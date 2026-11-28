@@ -72,7 +72,7 @@ window.LC = window.LC || {};
 
   // ================================================================ the trails, and where things happen
   LC.CH2 = {
-    trail1: [{ x: 31, y: 11 }, { x: 36, y: 8 }, { x: 41, y: 4 }, { x: 30, y: 3 }, { x: 17, y: 3 }, { x: 8, y: 7 }],   // hoofprints, east to west
+    trail1: [{ x: 28, y: 10 }, { x: 36, y: 8 }, { x: 41, y: 4 }, { x: 30, y: 3 }, { x: 17, y: 3 }, { x: 8, y: 7 }],   // from the dirt path east of camp into the hills
     temb: { x: 3, y: 7 }, bend: { x: 27, y: 13 }, home: { x: 27, y: 4 },
     trail2: [{ x: 11, y: 22 }, { x: 21, y: 26 }, { x: 27, y: 26 }], bird: { x: 40, y: 22 },   // feathers, along the walkways
     ship: { x: 41, y: 17 }, vase: { x: 26, y: 18 },
@@ -195,7 +195,7 @@ window.LC = window.LC || {};
       { who: 'alak', text: 'Look at them all, friend. Fourteen brothers by one fire, for the first time in our lives.' },
       { who: 'semaun', text: 'Now we need a place to build. A good river, deep water, sheltering hills...' },
       { who: 'berbai', text: 'Our father found his way by following a tembadau. Its tracks were seen again in these hills this morning. Perhaps it can guide us too.' },
-      { text: 'New task: follow the tembadau\'s hoofprints, starting east of the camp.' }
+      { text: 'Follow the tembadau\'s hoofprints. The first pair is on the dirt path east of the camp.' }
     ],
     tembadau: [
       { text: 'At the end of the trail stands a tembadau: a great wild ox with a dark coat, white stockings and gentle eyes. It watches you, ready to bolt.' },

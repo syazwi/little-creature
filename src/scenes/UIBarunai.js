@@ -22,7 +22,13 @@ window.LC = window.LC || {};
         var v = LC.VILLAGERS[vid], f = v.find, have = LC.State.count(f[0]), it = LC.ITEMS[f[0]];
         return 'Chapter 2: find the brothers (' + foundCount() + ' / ' + LC.BROTHERS.length + '). Next: ' + v.name + ' ' + FOUND_AREA[v.area] + ' wants ' + f[1] + ' ' + it.name + ' (you have ' + have + ')' + (have < f[1] && LC.CH2.findHow[f[0]] ? ': ' + LC.CH2.findHow[f[0]] : '') + '.';
       }
-      case 3: return 'Chapter 2: follow the tembadau\'s hoofprints in Barunai (' + Math.min(Q.ch2t1 || 0, LC.CH2.trail1.length) + ' / ' + LC.CH2.trail1.length + '). The arrow shows the next one; face it and press ' + use() + '.';
+      case 3: {
+        if (S.area !== 'barunai') return 'Chapter 2: return to Barunai to follow the tembadau trail.';
+        var count = Q.ch2t1 || 0;
+        if (count >= LC.CH2.trail1.length) return 'Chapter 2: approach the tembadau at the foot of the western hills.';
+        var where = count ? 'Follow the hoofprints into the hills (' + count + ' / ' + LC.CH2.trail1.length + ').' : 'Find the first hoofprints on the dirt path east of the brothers\' camp.';
+        return 'Chapter 2: ' + where + ' Face the prints and press ' + use() + '.';
+      }
       case 4: return 'Chapter 2: tell Awang Alak Betatar at the camp what the tembadau found by the river.';
       case 5: return 'Chapter 2: talk to Awang Semaun at the camp in Barunai. He has a voyage in mind.';
       case 6:
@@ -69,7 +75,7 @@ window.LC = window.LC || {};
           if (n2 < LC.BROTHERS.length) rows.push({ icon: 'ic_bond', label: 'Find our brothers (' + n2 + ' / ' + LC.BROTHERS.length + ')', sub: 'Still missing: ' + missing.map(function (b) { return LC.VILLAGERS[b].name + ' (' + FOUND_AREA[LC.VILLAGERS[b].area] + ')'; }).join(', ') + '.' });
           else rows.push({ icon: 'ic_bond', label: 'All fourteen brothers are together!', right: 'Talk', sub: 'Tell Awang Alak Betatar the good news.', action: function () { Q.ch2 = 3; LC.Audio.sfx('stage'); sayLines(LC.CH2TEXT.gatherDone, { onDone: function () { W.refreshBarunai(); } }); return 'close'; } });
         }
-        if (st === 3) rows.push({ icon: 'i_kepeng', label: 'The tembadau trail', sub: 'Follow the hoofprints, starting just east of the camp. Our father found his way like this, long ago.' });
+        if (st === 3) rows.push({ icon: 'jejak', label: 'The tembadau trail', sub: 'Look for tracks on the dirt path east of our camp. Our father found his way like this, long ago.' });
         if (st === 4) rows.push({ icon: 'ic_glow', label: 'The tembadau found the place!', right: 'Go', sub: 'Gather the brothers at the bend in the river.', action: function () { W.foundBarunai(); return 'close'; } });
         if (st === 7) {
           var d = dishes();

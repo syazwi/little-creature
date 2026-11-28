@@ -49,8 +49,16 @@ window.LC = window.LC || {};
     p.line(37, 26, 45, 24, '#6b4423'); p.line(37, 24, 45, 26, '#6b4423');
     p.ell(41, 21, 3, 4.6, '#ff8a3a'); p.ell(41, 22, 1.8, 2.6, '#ffd166'); p.px(41, 19, '#fff4c0');
   }
-  function drawJejak(p) {   // 14x10 two cloven hoofprints
-    [[3, 6], [10, 3]].forEach(function (h) { p.ell(h[0] - 1, h[1], 1.2, 2, '#5a3a20'); p.ell(h[0] + 1.5, h[1], 1.2, 2, '#5a3a20'); });
+  function drawJejak(p) {   // two cloven hoofprints pressed into exposed soil
+    p.ell(7.5, 7, 7.5, 6, '#e8bd7d');
+    p.ell(7.5, 7, 6.5, 5, '#b17a49');
+    [[5, 9], [10, 5]].forEach(function (h) {
+      var x = h[0], y = h[1];
+      p.rect(x - 2, y - 2, 2, 4, '#503322');
+      p.rect(x + 1, y - 2, 2, 4, '#503322');
+      p.px(x - 1, y + 2, '#503322');
+      p.px(x + 1, y + 2, '#503322');
+    });
   }
   function drawBulu(p) {   // 10x10 a shimmering feather
     p.line(1, 9, 8, 1, '#e8e0d0'); p.line(2, 7, 7, 1, '#8fd3ff'); p.line(3, 8, 8, 3, '#8fd3ff'); p.px(8, 1, '#ffd166'); p.px(7, 2, '#ffd166');
@@ -95,7 +103,7 @@ window.LC = window.LC || {};
     make(scene, 'rumah_air2', 48, 48, function (p) { drawRumahAir(p, true); }, true);
     make(scene, 'balai', 80, 48, drawBalai, true);
     make(scene, 'khemah', 48, 32, drawKhemah, true);
-    make(scene, 'jejak', 14, 10, drawJejak);
+    make(scene, 'jejak', 16, 14, drawJejak);
     make(scene, 'bulu', 10, 10, drawBulu, true);
     for (var f = 0; f < 2; f++) (function (f) {
       make(scene, 'tembadau_' + f, 30, 20, function (p) { drawTembadau(p, f); });
