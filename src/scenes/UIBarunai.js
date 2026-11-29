@@ -11,7 +11,7 @@ window.LC = window.LC || {};
 
   // the current Chapter 2 task, for the goal line and the Journal
   LC.ch2Goal = function () {
-    var S = LC.State.s, Q = S.quests, st = Q.ch2 || 0;
+    var S = LC.State.s, Q = S.quests, st = LC.ch2Step();
     if (!st) return null;
     switch (st) {
       case 1: return S.area === 'barunai' ? 'Chapter 2: talk to Awang Alak Betatar at the brothers\' camp (follow the arrow).' : 'Chapter 2: take Nenek\'s perahu at the farm jetty, across the sea to Barunai. Then talk to Awang Alak Betatar at the camp.';
@@ -24,10 +24,9 @@ window.LC = window.LC || {};
       }
       case 3: {
         if (S.area !== 'barunai') return 'Chapter 2: return to Barunai to follow the tembadau trail.';
-        var count = Q.ch2t1 || 0;
-        if (count >= LC.CH2.trail1.length) return 'Chapter 2: approach the tembadau at the foot of the western hills.';
-        var where = count ? 'Follow the hoofprints into the hills (' + count + ' / ' + LC.CH2.trail1.length + ').' : 'Find the first hoofprints on the dirt path east of the brothers\' camp.';
-        return 'Chapter 2: ' + where + ' Face the prints and press ' + use() + '.';
+        var clue = LC.tembadauClue(S);
+        if (clue.thing === 'temb') return 'Chapter 2: approach the tembadau in the western hills. Its location is marked on MAP.';
+        return 'Chapter 2: ' + clue.label + '. Open MAP to see the next clue. Face the tracks and press ' + use() + '.';
       }
       case 4: return 'Chapter 2: tell Awang Alak Betatar at the camp what the tembadau found by the river.';
       case 5: return 'Chapter 2: talk to Awang Semaun at the camp in Barunai. He has a voyage in mind.';
@@ -73,9 +72,12 @@ window.LC = window.LC || {};
         if (st === 2) {
           var n2 = foundCount(), missing = LC.BROTHERS.filter(function (b) { return !(Q.ch2found && Q.ch2found[b]); });
           if (n2 < LC.BROTHERS.length) rows.push({ icon: 'ic_bond', label: 'Find our brothers (' + n2 + ' / ' + LC.BROTHERS.length + ')', sub: 'Still missing: ' + missing.map(function (b) { return LC.VILLAGERS[b].name + ' (' + FOUND_AREA[LC.VILLAGERS[b].area] + ')'; }).join(', ') + '.' });
-          else rows.push({ icon: 'ic_bond', label: 'All fourteen brothers are together!', right: 'Talk', sub: 'Tell Awang Alak Betatar the good news.', action: function () { Q.ch2 = 3; LC.Audio.sfx('stage'); sayLines(LC.CH2TEXT.gatherDone, { onDone: function () { W.refreshBarunai(); } }); return 'close'; } });
+          else rows.push({ icon: 'ic_bond', label: 'All fourteen brothers are together!', right: 'Talk', sub: 'Tell Awang Alak Betatar the good news.', action: function () {
+            Q.ch2 = 3; W.refreshBarunai(); LC.State.save(); LC.Audio.sfx('stage'); sayLines(T2.gatherDone);
+          } });
         }
-        if (st === 3) rows.push({ icon: 'jejak', label: 'The tembadau trail', sub: 'Look for tracks on the dirt path east of our camp. Our father found his way like this, long ago.' });
+        if (st === 3) rows.push({ icon: 'jejak', label: 'The tembadau trail', right: 'Map', sub: 'The next clue is marked on the map. Pateh Berbai sells a Kompas and Peta Barunai.',
+          action: function () { self.openMap('barunai'); } });
         if (st === 4) rows.push({ icon: 'ic_glow', label: 'The tembadau found the place!', right: 'Go', sub: 'Gather the brothers at the bend in the river.', action: function () { W.foundBarunai(); return 'close'; } });
         if (st === 7) {
           var d = dishes();
@@ -110,6 +112,29 @@ window.LC = window.LC || {};
         } });
       }
       return rows;
+    },
+
+    drawBarunaiMapTrail: function (body, g, ox, oy, scale, bottom) {
+      var clue = LC.tembadauClue(this.S), surveyed = LC.State.count('peta_barunai') > 0;
+      if (!clue && !surveyed) return;
+      var self = this, trail = LC.CH2.trail1.concat(LC.CH2.temb);
+      function center(at) { return { x: ox + (at.x + 0.5) * scale, y: oy + (at.y + 0.5) * scale }; }
+      if (surveyed) {
+        g.lineStyle(2, 0x342924, 0.8).strokePoints(trail.map(center), false);
+        trail.forEach(function (at, i) {
+          var p = center(at), done = clue ? i < clue.index : LC.ch2Step() >= 4;
+          g.fillStyle(done ? 0xb99462 : 0x355056, 1).fillCircle(p.x, p.y, 7);
+          var text = i === trail.length - 1 ? 'T' : String(i + 1);
+          body.add(self.txt(p.x, p.y - 1, text, 11, '#fff2d4', { ox: 0.5, oy: 0.5 }));
+        });
+      }
+      if (clue) {
+        var p = center(clue);
+        g.lineStyle(2, 0x203239, 1).strokeCircle(p.x, p.y, 11);
+        g.lineStyle(3, 0x86f2ee, 1).strokeCircle(p.x, p.y, 9);
+      }
+      var text = clue ? 'Next: ' + clue.label + ' · tile (' + clue.x + ', ' + clue.y + ')' : 'Numbered markers show the hoofprint trail. T marks the tembadau.';
+      body.add(this.txt(480, bottom + 43, text, 15, '#9cefeb', { ox: 0.5 }));
     },
 
     // ================================================================ the Journal's Chapters page

@@ -170,8 +170,8 @@ window.LC = window.LC || {};
     h.boss.setPosition(px, y - 4).setText(boss.def.name).setVisible(true);
   };
   var map = U.openMap;
-  U.openMap = function () {
-    if (!this.world.wildScene) return map.apply(this, arguments);
+  U.openMap = function (area) {
+    if (area || !this.world.wildScene) return map.apply(this, arguments);
     this.openWildMap();
   };
   U.openWildMap = function () {

@@ -17,7 +17,9 @@ window.LC = window.LC || {};
     kain_tenun: { name: 'Kain Tenunan', kind: 'treasure', sell: 260, desc: 'Hand-woven cloth shot with gold thread, from the princess\'s dowry chest.' },
     tembaga: { name: 'Kendi Tembaga', kind: 'treasure', sell: 220, desc: 'A gleaming brass water jug, beaten by hand. Barunai\'s brassmiths are famous.' },
     ambuyat: { name: 'Ambuyat', kind: 'dish', price: 45, sell: 30, food: { full: 30, joy: 10 }, desc: 'Sticky sago starch, twirled on a bamboo chandas and dipped in a sour, spicy sauce.' },
-    kelupis: { name: 'Kelupis', kind: 'dish', price: 30, sell: 20, food: { full: 18, joy: 8 }, desc: 'Glutinous rice steamed in a tight leaf parcel.' }
+    kelupis: { name: 'Kelupis', kind: 'dish', price: 30, sell: 20, food: { full: 18, joy: 8 }, desc: 'Glutinous rice steamed in a tight leaf parcel.' },
+    peta_barunai: { name: 'Peta Barunai', icon: 'ic_map', kind: 'tool', price: 240, sell: 120, one: true,
+      desc: 'Shows all six hoofprint locations and marks the exact next clue. Hold it and press USE to open the Barunai map from anywhere.' }
   });
 
   // ================================================================ the map: hills, the old track, the river (and later the water village)
@@ -37,7 +39,7 @@ window.LC = window.LC || {};
   }
   // the water village's walkways, laid down on the day of "Baru nah!"
   LC.BARUNAI_WALKS = [[5, 21, 41, 21], [12, 22, 12, 26], [20, 22, 20, 26], [28, 22, 28, 26], [36, 22, 36, 26], [24, 15, 25, 20]];
-  LC.ch2Step = function () { var S = LC.State.s; return (S && S.quests && S.quests.ch2) || 0; };
+  LC.ch2Step = function () { var S = LC.State.s; return Number(S && S.quests && S.quests.ch2) || 0; };
   LC.ch2Founded = function () { return LC.ch2Step() >= 5; };
   LC.syncBarunai = function () {
     var g = LC.areaGrid('barunai'), on = ((LC.worldQuests ? LC.worldQuests() : LC.State.s.quests).ch2 || 0) >= 5;   // (v2.7.1: in co-op, built if anyone here has built it)
@@ -95,8 +97,27 @@ window.LC = window.LC || {};
       padi: 'grow it in the flooded sawah on your farm (5 days)'
     }
   };
+  LC.tembadauClue = function (S) {
+    if (!S || !S.quests || Number(S.quests.ch2) !== 3) return null;
+    var trail = LC.CH2.trail1, count = Number(S.quests.ch2t1);
+    var i = Number.isFinite(count) ? Math.min(trail.length, Math.max(0, Math.floor(count))) : 0;
+    var prints = i < trail.length, at = prints ? trail[i] : LC.CH2.temb;
+    return { x: at.x, y: at.y, index: i, total: trail.length, thing: prints ? 'marker' : 'temb', label: prints ? 'Hoofprints ' + (i + 1) + ' / ' + trail.length : 'Tembadau' };
+  };
+  var trailGear = ['kompas', 'peta_barunai'], warungStock = LC.warungStock;
+  LC.warungStock = function (season, level) {
+    var stock = warungStock.apply(this, arguments);
+    return level >= LC.AREAS.barunai.lvl || LC.ch2Step() >= 1 ? trailGear.concat(stock) : stock;
+  };
   LC.TEXT.tamu2 = 'The brothers\' guest house: a little stilt house on the hill, with a woven mat, a pillow and a mosquito net. "For our friend from across the sea," Awang Alak Betatar says. "Stay as long as you like."';
-  LC.AREAS.barunai.clear = LC.CH2.trail1.concat([LC.CH2.temb, LC.CH2.home]).map(function (p) { return { x: p.x, y: p.y, r: 1 }; });
+  var trailSpots = LC.CH2.trail1.concat([LC.CH2.temb]);
+  LC.AREAS.barunai.decor.clear = trailSpots;
+  LC.AREAS.barunai.clear = trailSpots.concat([LC.CH2.home]).map(function (p) { return { x: p.x, y: p.y, r: 1 }; });
+  var chestSpotOk = LC.chestSpotOk;
+  LC.chestSpotOk = function (area, x, y) {
+    if (area === 'barunai' && trailSpots.some(function (p) { return p.x === x && p.y === y; })) return false;
+    return chestSpotOk.apply(this, arguments);
+  };
   LC.LANGKAH = { cd: 4, dist: 56 };
   LC.hasLangkah = function () { return LC.ch2Step() >= 8; };
 
@@ -172,6 +193,7 @@ window.LC = window.LC || {};
     }
   });
   LC.VILLAGERS.hapu.shop = ['ambuyat', 'kelupis'];
+  LC.VILLAGERS.berbai.shop = trailGear;
   LC.VILLAGERS.berbai.buys = { items: ['emas', 'mutiara', 'kain_tenun', 'tembaga', 'kristal', 'pinggan_lama'], mult: 1.4 };
   // a brother is somewhere else until Chapter 2 begins; Semaun is away for a day; the princess arrives after him
   var baseVillager = LC.villager;

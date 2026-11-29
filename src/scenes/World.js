@@ -332,6 +332,7 @@ window.LC = window.LC || {};
         tries++;
         var x = rnd.between(1, this.W - 3), y = rnd.between(2, this.H - 3);
         if (g[y][x] !== D.on || this.solid[y][x] || near(x, y)) continue;
+        if (D.clear && D.clear.some(function (p) { return Math.abs(x - p.x) <= 1 && y >= p.y - 1 && y <= p.y + 2; })) continue;
         if (this.area === 'farm' && (LC.inLadang(x, y) || (LC.inFieldArea && LC.inFieldArea(x, y)))) continue;   // v1.7: Badang's land may become a field (v2.7.5: and the field grows)
         if (this.area === 'farm' && x >= LC.HOUSE_ZONE.x0 && x <= LC.HOUSE_ZONE.x1 && y >= LC.HOUSE_ZONE.y0 && y <= LC.HOUSE_ZONE.y1) continue;   // v1.8: room for the house to grow
         var by = (y + 1) * T - 1;

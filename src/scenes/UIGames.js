@@ -36,13 +36,14 @@ window.LC = window.LC || {};
     },
 
     // ================================================================ the map
-    openMap: function () {
+    openMap: function (area) {
       this.closeModal();
       var self = this, S = this.S, W = this.world, tab = 0, m;
+      area = area || W.area;
       var c = this.modalC(92, 0x000000, 0.55), X = 90, Y = 40, Wd = 780, Hd = 560;
       var bg = this.add.graphics(); this.panel(bg, X, Y, Wd, Hd); c.add(bg);
       this.closeX(c, X + Wd, Y, function () { if (self.modal === m) m.key('Escape'); });   // v2.7.7
-      var tabT = ['This place', 'The land'].map(function (l, k) {
+      var tabT = [area === W.area ? 'This place' : LC.AREAS[area].name, 'The land'].map(function (l, k) {
         var t = self.txt(X + 40 + k * 170, Y + 18, l, 20, '#cdb8a0').setInteractive({ useHandCursor: true });
         t.on('pointerdown', function () { tab = k; LC.Audio.sfx('click'); render(); });
         c.add(t); return t;
@@ -54,7 +55,7 @@ window.LC = window.LC || {};
         if (body) body.destroy();
         body = self.add.container(0, 0); c.add(body);
         tabT.forEach(function (t, k) { t.setColor(k === tab ? '#ffd166' : '#8a7a6a'); });
-        if (tab === 0) self.drawLocalMap(body, X, Y, Wd, Hd); else self.drawAtlas(body, X, Y, Wd, Hd);
+        if (tab === 0) self.drawLocalMap(body, X, Y, Wd, Hd, area); else self.drawAtlas(body, X, Y, Wd, Hd);
       }
       function close() { c.destroy(); if (self.modal === m) self.modal = null; }
       m = {
@@ -68,28 +69,36 @@ window.LC = window.LC || {};
       render();
       LC.Audio.sfx('click');
     },
-    drawLocalMap: function (body, X, Y, Wd, Hd) {
-      var self = this, W = this.world, A = W.A, gr = W.grid, S = this.S, H = gr.length, Wt = gr[0].length;
+    drawLocalMap: function (body, X, Y, Wd, Hd, area) {
+      var self = this, W = this.world, S = this.S;
+      area = area || W.area;
+      var here = area === W.area, A = here ? W.A : LC.AREAS[area];
+      if (!here && area === 'barunai') LC.syncBarunai();
+      var gr = here ? W.grid : LC.areaGrid(area), objects = here ? W.objects : LC.areaObjects(area), H = gr.length, Wt = gr[0].length;
       var sc = Math.floor(Math.min((Wd - 80) / Wt, (Hd - 150) / H)), mw = Wt * sc, mh = H * sc, ox = Math.round(480 - mw / 2), oy = Y + 92;
-      body.add(this.txt(X + Wd - 40, Y + 22, A.name + ' · ' + A.sub, 16, '#fbecc8', { ox: 1 }));
+      var title = area === 'barunai' ? (here ? A.name : 'Tembadau trail') : A.name + ' · ' + A.sub;
+      body.add(this.txt(X + Wd - 40, Y + 22, title, 16, '#fbecc8', { ox: 1 }));
       var g = this.add.graphics(); body.add(g);
       g.fillStyle(0x000000, 0.5); g.fillRect(ox - 4, oy - 4, mw + 8, mh + 8);
       for (var y = 0; y < H; y++) for (var x = 0; x < Wt; x++) { g.fillStyle(MAPCOL[gr[y][x]] || 0x6aa84f, 1); g.fillRect(ox + x * sc, oy + y * sc, sc, sc); }
-      W.objects.forEach(function (o) {
+      objects.forEach(function (o) {
+        if (!here && o.when && !o.when(o.shared && LC.worldS ? LC.worldS() : S)) return;
         if (o.hidden && !LC.State.wearing(o.hidden)) return;
         var col = { bldg: 0x8a5a3a, house: 0xb8834a, warung: 0xe9c46a, coop: 0xb8834a, pesta: 0xc8323a, shrine: 0xb8a8ff, spirit: 0xb8a8ff, portal: 0x2a1a2a, keris: 0xffe8a0, bunian_gate: 0xffe8a0, plot: 0xd8c890,
           tree: 0x2e6a2e, forage: 0x9be15d, sampan: 0x9a6a40, dive: 0x8fe8ff, surface: 0xe8f8ff, wreck: 0x5a4030, seagate: 0x7affc8, turtle: 0x7a9a4a, dapur: 0xff7a30, well: 0x8fd3ff, lift: 0xa8a296 }[o.type];
         if (!col || o.type === 'torch') return;
         g.fillStyle(col, 1); g.fillRect(ox + o.x * sc, oy + o.y * sc, (o.w || 1) * sc, (o.h || 1) * sc);
       });
-      Object.keys(S.chests || {}).forEach(function (id) { var ch = S.chests[id]; if (ch.area !== W.area) return; g.fillStyle(0xd9a94e, 1); g.fillRect(ox + ch.x * sc + 1, oy + ch.y * sc + 1, sc - 2, sc - 2); });
-      Object.keys(W.npcs || {}).forEach(function (vid) { var n = W.npcs[vid]; if (!n.here) return; g.fillStyle(0xffd166, 1); g.fillCircle(ox + (n.tx + 0.5) * sc, oy + (n.ty + 0.5) * sc, Math.max(3, sc * 0.45)); });
+      Object.keys(S.chests || {}).forEach(function (id) { var ch = S.chests[id]; if (ch.area !== area) return; g.fillStyle(0xd9a94e, 1); g.fillRect(ox + ch.x * sc + 1, oy + ch.y * sc + 1, sc - 2, sc - 2); });
+      if (here) Object.keys(W.npcs || {}).forEach(function (vid) { var n = W.npcs[vid]; if (!n.here) return; g.fillStyle(0xffd166, 1); g.fillCircle(ox + (n.tx + 0.5) * sc, oy + (n.ty + 0.5) * sc, Math.max(3, sc * 0.45)); });
       A.exits.forEach(function (e) {
         var ex = ox + ((e.x0 + e.x1) / 2 + 0.5) * sc, ey = oy + ((e.y0 + e.y1) / 2 + 0.5) * sc, open = LC.State.isOpen(e.to);
         g.fillStyle(open ? 0xffffff : 0x8a7a6a, 1); g.fillTriangle(ex - 6, ey + (e.dir === 'up' ? 4 : -4), ex + 6, ey + (e.dir === 'up' ? 4 : -4), ex, ey + (e.dir === 'up' ? -6 : 6));
         var lx = Math.max(ox + 70, Math.min(ox + mw - 70, ex)), ly = e.dir === 'up' ? oy - 16 : e.dir === 'down' ? oy + mh + 4 : ey - 22;
         body.add(self.txt(lx, ly, (open ? '' : '(locked) ') + LC.AREAS[e.to].name, 13, open ? '#fffdf2' : '#a08a6a', { ox: 0.5, stroke: 3 }));
       });
+      if (area === 'barunai') this.drawBarunaiMapTrail(body, g, ox, oy, sc, oy + mh);
+      if (!here) return;
       var px = ox + W.player.x / 16 * sc, py = oy + (W.player.y - 6) / 16 * sc;
       if (W.ghostHere && W.ghost) { g.fillStyle(0xb8a8ff, 1); g.fillCircle(ox + W.ghost.x / 16 * sc, oy + W.ghost.y / 16 * sc, Math.max(4, sc * 0.5)); }
       Object.keys(W.remote || {}).forEach(function (id) { var r = W.remote[id]; g.fillStyle(Phaser.Display.Color.HexStringToColor(LC.Art.OUTFIT_COLORS[r.color || 0]).color, 1); g.fillCircle(ox + r.spr.x / 16 * sc, oy + (r.spr.y - 6) / 16 * sc, Math.max(4, sc * 0.55)); });
@@ -119,10 +128,11 @@ window.LC = window.LC || {};
         body.add(self.txt(p.x, p.y - 16, hidden ? '???' : (A.mapName || A.name), 14, seen ? '#fbecc8' : open ? '#cdb8a0' : '#7a6a5a', { ox: 0.5, wrap: 124, align: 'center' }));
         body.add(self.txt(p.x, p.y + 8, hidden ? 'hidden' : !lvOk ? 'Pelita Lv ' + A.lvl : !open ? (A.needs ? 'needs a friend' : 'hidden') : seen ? 'visited' : 'new!', 11, !lvOk ? '#a08a6a' : '#9be15d', { ox: 0.5 }));
       });
-      var me = pos(W.area);
-      var dot = this.add.graphics(); body.add(dot);
-      dot.fillStyle(0xffffff, 1); dot.fillCircle(me.x - 52, me.y - 14, 6); dot.fillStyle(Phaser.Display.Color.HexStringToColor(LC.Art.OUTFIT_COLORS[W.pc || 0]).color, 1); dot.fillCircle(me.x - 52, me.y - 14, 4);
-      this.tweens.add({ targets: dot, alpha: 0.3, duration: 400, yoyo: true, repeat: -1 });
+      if (LC.MAP_POS[W.area]) {
+        var me = pos(W.area), dot = this.add.graphics(); body.add(dot);
+        dot.fillStyle(0xffffff, 1); dot.fillCircle(me.x - 52, me.y - 14, 6); dot.fillStyle(Phaser.Display.Color.HexStringToColor(LC.Art.OUTFIT_COLORS[W.pc || 0]).color, 1); dot.fillCircle(me.x - 52, me.y - 14, 4);
+        this.tweens.add({ targets: dot, alpha: 0.3, duration: 400, yoyo: true, repeat: -1 });
+      }
       var ga = W.ghostArea || 'farm';
       if (LC.MAP_POS[ga]) { var gp = pos(ga); body.add(this.add.image(gp.x + 74, gp.y - 22, LC.ghostTex(S.ghost.stage, 'happy')).setScale(1.4)); }
       body.add(this.txt(480, Y + Hd - 46, '(you are blinking)  ·  Pelita\'s icon shows where it is  ·  dashed lines: by boat, by diving or by secret ways', 13, '#cdb8a0', { ox: 0.5 }));

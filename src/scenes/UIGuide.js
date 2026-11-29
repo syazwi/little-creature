@@ -16,7 +16,7 @@ window.LC = window.LC || {};
 
   // ---------------------------------------------------------------- Chapter 2: Barunai
   LC.GUIDES.push(function (W) {
-    var S = LC.State.s, Q = S.quests, st = Q.ch2 || 0, a = W.area, c = W.ch2 || {};
+    var S = LC.State.s, Q = S.quests, st = LC.ch2Step(), a = W.area, c = W.ch2 || {};
     if (!st || st >= 8) return null;
     function npc(vid, label) { var n = W.npcs && W.npcs[vid]; return n && n.spr && n.spr.active ? { x: n.spr.x, y: n.spr.y - 20, label: label || LC.VILLAGERS[vid].name } : null; }
     function thing(k, label) { var t = c[k]; return t && t.spr && t.spr.active ? { x: t.spr.x, y: t.spr.y - 10, label: label } : null; }
@@ -32,7 +32,12 @@ window.LC = window.LC || {};
         miss.forEach(function (b) { var t = npc(b); if (!t) return; var d = Math.hypot(t.x - W.player.x, t.y - W.player.y); if (d < bd) { bd = d; best = t; } });
         return best;
       }
-      case 3: if (a !== 'barunai') return boat(); return thing('marker', 'Hoofprints') || thing('temb', 'The tembadau');
+      case 3: {
+        if (a !== 'barunai') return boat();
+        var clue = LC.tembadauClue(S), compass = LC.State.count('kompas') > 0, x = (clue.x + 0.5) * T, y = (clue.y + 0.8) * T;
+        var steps = Math.round(Math.hypot(W.player.x - x, W.player.y - y) / T);
+        return { x: x, y: y - 8, label: clue.label + (compass ? ' · ' + steps + ' m' : ''), compass: compass };
+      }
       case 4: return a === 'barunai' ? npc('alak') : boat();
       case 5: return a === 'barunai' ? npc('semaun') : boat();
       case 6:
@@ -57,16 +62,18 @@ window.LC = window.LC || {};
       }
       var g = this.guideG, tx = this.guideT;
       g.clear(); tx.setVisible(false);
-      if (!W || !W.player || !W.cameras || this.modal || W.cutscene || W.sleeping || W.leaving || S.guest || (S.flags && S.flags.noGuide)) return;
+      if (!W || !W.player || !W.cameras || this.modal || W.cutscene || W.sleeping || W.leaving) return;
       var t = LC.guideTarget(W);
-      if (!t) return;
+      if (!t || ((S.guest || S.flags && S.flags.noGuide) && !t.compass)) return;
+      var color = t.compass ? 0x86f2ee : 0xffd166;
+      tx.setColor(t.compass ? '#9cefeb' : '#ffe8a0');
       var cam = W.cameras.main, wv = cam.worldView, z = cam.zoom, sx = (t.x - wv.x) * z, sy = (t.y - wv.y) * z, sw = this.scale.width, sh = this.scale.height, now = this.time.now;
       var inside = sx > 30 && sx < sw - 30 && sy > 40 && sy < sh - 30;
       if (inside) {   // on screen: a bouncing arrow above it
         if (Math.hypot(t.x - W.player.x, t.y - W.player.y) < 24) return;   // (you are there)
         var by = sy - 14 + Math.sin(now / 180) * 5;
         g.fillStyle(0x1e1510, 0.85); g.fillTriangle(sx - 12, by - 17, sx + 12, by - 17, sx, by + 2);
-        g.fillStyle(0xffd166, 1); g.fillTriangle(sx - 8, by - 14, sx + 8, by - 14, sx, by - 2);
+        g.fillStyle(color, 1); g.fillTriangle(sx - 8, by - 14, sx + 8, by - 14, sx, by - 2);
         if (t.label) tx.setText(t.label).setPosition(Math.max(90, Math.min(sw - 90, sx)), by - 19).setVisible(true);
         return;
       }
@@ -76,8 +83,8 @@ window.LC = window.LC || {};
       var k = Math.min((sw / 2 - m) / Math.max(0.001, Math.abs(Math.cos(a))), ((bot - top) / 2) / Math.max(0.001, Math.abs(Math.sin(a))));
       var x = cx + Math.cos(a) * k, y = cy + Math.sin(a) * k, pulse = 0.7 + 0.3 * Math.sin(now / 200), nx = -Math.sin(a), ny = Math.cos(a);
       g.fillStyle(0x1e1510, 0.82); g.fillCircle(x, y, 20);
-      g.lineStyle(2, 0xffd166, pulse); g.strokeCircle(x, y, 20);
-      g.fillStyle(0xffd166, pulse);
+      g.lineStyle(2, color, pulse); g.strokeCircle(x, y, 20);
+      g.fillStyle(color, pulse);
       g.fillTriangle(x + Math.cos(a) * 31, y + Math.sin(a) * 31, x + Math.cos(a) * 21 + nx * 9, y + Math.sin(a) * 21 + ny * 9, x + Math.cos(a) * 21 - nx * 9, y + Math.sin(a) * 21 - ny * 9);
       g.fillStyle(0xffd166, 1); g.fillRect(x - 2, y - 10, 4, 12); g.fillRect(x - 2, y + 5, 4, 4);   // "!"
       if (t.label) tx.setText(t.label).setPosition(Math.max(90, Math.min(sw - 90, x)), Math.sin(a) < -0.5 ? y + 44 : y - 24).setVisible(true);   // (below the arrow when it points up)

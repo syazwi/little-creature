@@ -31,8 +31,9 @@ window.LC = window.LC || {};
   };
 
   var drawLocalMap = proto.drawLocalMap;
-  proto.drawLocalMap = function (body, X, Y, Wd, Hd) {
+  proto.drawLocalMap = function (body, X, Y, Wd, Hd, area) {
     drawLocalMap.apply(this, arguments);
+    if (area && area !== this.world.area) return;
     var self = this, W = this.world, gr = W.grid, H = gr.length, Wt = gr[0].length;
     var sc = Math.floor(Math.min((Wd - 80) / Wt, (Hd - 150) / H)), ox = Math.round(480 - Wt * sc / 2), oy = Y + 92;
     W.objects.forEach(function (o) {

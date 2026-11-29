@@ -20,6 +20,8 @@ window.LC = window.LC || {};
       // Chapter 1 ends: Nenek's second letter (once Pelita is a Legend of the Kampung)
       if (!blocked && this.area === 'farm' && LC.ch2Step() < 1 && LC.State.level() >= LC.LEGEND_LEVEL && (c.letterCheck -= dt) <= 0) { c.letterCheck = 2; this.showLetter(); }
       if (this.area !== 'barunai') return;
+      var clue = LC.tembadauClue(S), current = clue && c[clue.thing];
+      if (clue && (!current || !current.spr.active || current.tx !== clue.x || current.ty !== clue.y || this.objAt[clue.y][clue.x] !== current.o)) this.refreshBarunai();
       // the magic tempayan, on some quiet nights
       if (LC.ch2Founded()) {
         var q = Q(), want = isNight(S) && q.vaseDay !== S.day;
@@ -65,11 +67,9 @@ window.LC = window.LC || {};
     refreshBarunai: function () {
       var self = this, c = this.ch2, q = Q(), st = LC.ch2Step(), S = this.S, CH = LC.CH2;
       ['marker', 'temb', 'bird', 'ship'].forEach(function (k) { if (c[k]) self.removeThing(k); });
-      if (st === 3) {   // the hoofprints, one at a time
-        var i = q.ch2t1 || 0;
-        if (i < CH.trail1.length) this.placeThing('marker', CH.trail1[i], 'jejak', { type: 'jejak' });
-        else this.placeThing('temb', CH.temb, 'tembadau_0', { type: 'tembadau', anim: 'tembadau_walk' });
-      }
+      var clue = LC.tembadauClue(S);
+      if (clue && clue.thing === 'marker') this.placeThing('marker', clue, 'jejak', { type: 'jejak' });
+      if (clue && clue.thing === 'temb') this.placeThing('temb', clue, 'tembadau_0', { type: 'tembadau', anim: 'tembadau_walk' });
       if (st === 4) this.placeThing('temb', CH.bend, 'tembadau_0', { type: 'tembadau', anim: 'tembadau_walk' });
       if (st >= 5) this.placeThing('temb', CH.home, 'tembadau_0', { type: 'tembadau', anim: 'tembadau_walk' });
       var arrived = st >= 6 && S.day > (q.ch2day || 0);
@@ -81,12 +81,13 @@ window.LC = window.LC || {};
       if (q.ch2bird) this.placeThing('bird', { x: 20, y: 13 }, 'pinggai_0', { type: 'bldg', anim: 'pinggai_idle', text: 'Si Pinggai, safe on his perch beside the princess. He sings, very badly.' });
     },
     placeThing: function (k, at, tex, opt) {
-      var x = at.x * T + 8, y = (at.y + 1) * T - (opt.ring ? 2 : 0), o = { type: opt.type || k, text: opt.text };
+      var x = at.x * T + 8, y = (at.y + 1) * T - (opt.ring ? 2 : 0);
       var spr = this.add.sprite(x, y, tex).setOrigin(0.5, 1).setDepth(opt.ring ? y - 8 : y);
+      var o = { type: opt.type || k, text: opt.text, x: at.x, y: at.y, spr: spr };
       if (opt.anim) spr.play(opt.anim);
       if (opt.ring) this.tweens.add({ targets: spr, scale: 1.15, alpha: 0.7, duration: 900, yoyo: true, repeat: -1 });
       var glow = opt.glow ? this.add.image(x, y - 14, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(9001).setTint(opt.glow).setScale(0.8).setAlpha(0.6) : null;
-      this.ch2[k] = { spr: spr, glow: glow, tx: at.x, ty: at.y, o: o, y0: y, was: this.solid[at.y][at.x] };
+      this.ch2[k] = { spr: spr, glow: glow, tx: at.x, ty: at.y, o: o, y0: y, was: this.solid[at.y][at.x], below: this.objAt[at.y][at.x] };
       this.solid[at.y][at.x] = true; this.objAt[at.y][at.x] = o;
       return this.ch2[k];
     },
@@ -94,24 +95,27 @@ window.LC = window.LC || {};
       var t = this.ch2[k];
       if (!t) return;
       t.spr.destroy(); if (t.glow) t.glow.destroy();
-      if (this.objAt[t.ty][t.tx] === t.o) { this.solid[t.ty][t.tx] = t.was; this.objAt[t.ty][t.tx] = null; }
+      if (this.objAt[t.ty][t.tx] === t.o) { this.solid[t.ty][t.tx] = t.was; this.objAt[t.ty][t.tx] = t.below; }
       this.ch2[k] = null;
     },
     barunaiObjAction: function (o) {
       var self = this, q = Q(), CH = LC.CH2, T2 = LC.CH2TEXT;
       switch (o.type) {
         case 'jejak': return { label: 'Follow the hoofprints', fn: function () {
-          q.ch2t1 = (q.ch2t1 || 0) + 1;
+          var clue = LC.tembadauClue(self.S);
+          if (!clue || clue.thing !== 'marker' || self.ch2.marker?.o !== o) return;
+          q.ch2t1 = clue.index + 1;
           LC.Audio.sfx('pet');
-          var last = q.ch2t1 >= CH.trail1.length;
-          self.toast(last ? 'The prints end by the western hills. Something big is breathing behind the trees...' : 'Fresh hoofprints of a tembadau. They lead on' + (CH.trail1[q.ch2t1].x < self.ch2.marker.tx ? ' to the west...' : '...'), 'ic_moon');
+          var next = LC.tembadauClue(self.S);
+          self.toast(next.thing === 'temb' ? 'The prints end by the western hills. Something big is breathing behind the trees...' : 'Fresh tembadau prints. Check the map for the next set.', 'jejak');
           self.refreshBarunai();
+          LC.State.save();
         } };
         case 'tembadau':
           if (LC.ch2Step() !== 3) return { label: 'The tembadau', fn: function () { LC.Audio.sfx('pet'); self.toast('The tembadau snorts softly and nudges your hand. It seems to like Barunai.', 'ic_joy'); } };
           return { label: 'Approach the tembadau slowly', fn: function () {
             self.ui.say(T2.tembadau, { onDone: function () {
-              q.ch2 = 4; LC.Audio.sfx('chime');
+              q.ch2 = 4; LC.Audio.sfx('chime'); LC.State.save();
               var t = self.ch2.temb; if (t) self.tweens.add({ targets: t.spr, x: CH.bend.x * T + 8, y: (CH.bend.y + 1) * T, duration: 2600, onComplete: function () { self.refreshBarunai(); } });
             } });
           } };
@@ -226,4 +230,13 @@ window.LC = window.LC || {};
       this.tweens.add({ targets: p, x: tx, y: ty, duration: 130, ease: 'Quad.easeOut' });
     }
   });
+  var toolAction = LC.WorldScene.prototype.toolAction;
+  LC.WorldScene.prototype.toolAction = function (slot, item) {
+    var self = this, clue = LC.tembadauClue(this.S);
+    if (item && item.id === 'peta_barunai') return { label: 'Open Peta Barunai', fn: function () { self.ui.openMap('barunai'); } };
+    if (item && item.id === 'kompas' && clue) return { label: 'Read the Kompas', fn: function () {
+      self.toast(clue.label + ' · Barunai tile (' + clue.x + ', ' + clue.y + ').' + (self.area === 'barunai' ? ' Follow the blue arrow.' : ''), item.icon);
+    } };
+    return toolAction.apply(this, arguments);
+  };
 })(window.LC);

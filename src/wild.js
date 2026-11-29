@@ -78,7 +78,7 @@ window.LC = window.LC || {};
   function item(id, name, kind, sell, desc, extra) {
     LC.ITEMS[id] = Object.assign({ id: id, name: name, kind: kind, sell: sell, icon: 'i_' + id, desc: desc }, extra);
   }
-  item('kompas', 'Kompas', 'tool', 300, 'The needle always points toward the Tanah Luas landing.', { price: 600 });
+  item('kompas', 'Kompas', 'tool', 300, 'Points to the current Tembadau clue in Barunai and guides you back to the landing in Tanah Luas.', { price: 600, one: true });
   item('akar_tualang_purba', 'Akar Tualang Purba', 'material', 700, 'A root with rings older than the kampung. Use it to craft a wild lantern.');
   item('sisik_naga', 'Sisik Naga', 'material', 950, 'An iridescent scale from the wild Naga Ibu. Use it to craft a wild lantern.');
   item('batu_bulan', 'Batu Bulan', 'material', 800, 'A stone with a pale light inside. Use it to craft a wild lantern.');
@@ -490,7 +490,7 @@ window.LC = window.LC || {};
   var warungStock = LC.warungStock;
   LC.warungStock = function () {
     var stock = warungStock.apply(this, arguments);
-    return LC.wildUnlocked() ? stock.concat('kompas') : stock;
+    return LC.wildUnlocked() && !stock.includes('kompas') ? stock.concat('kompas') : stock;
   };
   LC.Wild = {
     ID: ID, CAVE: CAVE, N: N, WIDTH: WIDTH, hash: hash, key: key, chunkAt: chunkAt, pin: pin, around: around, origin: origin,

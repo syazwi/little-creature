@@ -162,7 +162,7 @@ window.LC = window.LC || {};
       if (v.shop) tabs.push({ label: 'Buy', rows: function () {
         return self.animalShopRows(v).concat(v.shop.map(function (id) {
           var it = LC.ITEMS[id], afford = S.kepeng >= it.price, room = LC.State.canAdd(id);
-          var need = v.shopNeeds && v.shopNeeds[id], friendOk = !need || LC.State.hearts(vid) >= need, owned = it.kind === 'vehicle' && LC.State.count(id) > 0;
+          var need = v.shopNeeds && v.shopNeeds[id], friendOk = !need || LC.State.hearts(vid) >= need, owned = (it.kind === 'vehicle' || it.one) && LC.State.owns(id);
           return { icon: it.icon, label: it.name + (owned ? '  (yours)' : ''), sub: it.desc + (need && !friendOk ? ' Only for friends: ' + need + ' ♥.' : ''), right: it.price + ' k',
             enabled: afford && room && friendOk && !owned, why: owned ? 'You already have one!' : !friendOk ? v.name + ' only sells it to a friend (' + need + ' ♥).' : afford ? 'Your bag is full!' : 'Not enough kepeng.',
             qty: it.kind === 'vehicle' || it.one ? null : { id: id, price: it.price },   // v2.7.5: choose how many
