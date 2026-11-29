@@ -100,4 +100,31 @@ assert.equal(X.rollTier(800, 0, 0, false, false, 14), 0);
 assert.equal(X.rollTier(800, 0, 0, false, false, 15), 2);
 assert.equal(LC.wildUnlocked({ quests: { c20tamat: 1 } }), false);
 assert.equal(LC.wildUnlocked({ quests: { c20tamat: 1, c20epi: true } }), true);
-console.log('Tanah Luas chunk, epoch, landing, boss, shadow and loot checks passed across 20 seeds.');
+
+// Exercise the world scene's rebase directly. Tile generation checks alone missed this coordinate jump.
+LC.WorldScene = function () {};
+runInNewContext(readFileSync(new URL('../src/scenes/WorldWild.js', import.meta.url), 'utf8'), { window: { LC } });
+const world = new LC.WorldScene();
+const player = { x: 2351, y: 1762, depth: 1762, setPosition(x, y) { this.x = x; this.y = y; }, setDepth(depth) { this.depth = depth; } };
+const camera = { scrollX: 1880, scrollY: 1440, worldView: { x: 2100, y: 1580 }, setScroll(x, y) { this.scrollX = x; this.scrollY = y; } };
+const flight = { x0: 2320, y0: 1770, tx: 2380, ty: 1788 };
+const label = { wx: 2351, wy: 1742 };
+Object.assign(world, {
+  area: X.ID, S: { wild: { origin: { cx: 24, cy: -11 } } }, player,
+  cameras: { main: camera }, children: { list: [player] }, tweens: { getTweens: () => [] },
+  flies: [], rays: [], enemies: [], critters: [{ tx: flight.tx, ty: flight.ty, fly: flight }], ui: { floats: [label] }
+});
+for (const [dx, dy] of [[1, 0], [0, -1], [-1, 1], [0, 1], [0, -1]]) {
+  const old = world.S.wild.origin, before = LC.wildCoordinates(world);
+  const viewX = player.x - camera.worldView.x, viewY = player.y - camera.worldView.y;
+  const flightX = flight.x0 - player.x, flightY = flight.y0 - player.y;
+  const labelX = label.wx - player.x, labelY = label.wy - player.y;
+  world.S.wild.origin = { cx: old.cx + dx, cy: old.cy + dy };
+  world.wildRebase(old.cx, old.cy);
+  const after = LC.wildCoordinates(world);
+  assert.ok(Math.abs(after.x - before.x) < 1e-9 && Math.abs(after.y - before.y) < 1e-9);
+  assert.deepEqual([player.x - camera.worldView.x, player.y - camera.worldView.y], [viewX, viewY]);
+  assert.deepEqual([flight.x0 - player.x, flight.y0 - player.y], [flightX, flightY]);
+  assert.deepEqual([label.wx - player.x, label.wy - player.y], [labelX, labelY]);
+}
+console.log('Tanah Luas chunk, epoch, landing, boss, shadow, loot and world rebase checks passed.');

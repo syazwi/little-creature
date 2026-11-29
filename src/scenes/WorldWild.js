@@ -111,7 +111,7 @@ window.LC = window.LC || {};
   var create = W.create;
   W.create = function (data) {
     data = data || {};
-    var S = LC.State.s, area = data.area || S.area, w = S.wild;
+    var S = LC.State.s, area = data.area || S.area, w = S.wild, recentered = false;
     this.wildScene = null;
     if (X.active(area)) {
       if (!LC.wildUnlocked(S) || LC.Net.active() || !w || w.trip === undefined || area === X.CAVE && !w.cave) {
@@ -119,6 +119,10 @@ window.LC = window.LC || {};
       } else {
         this.wildScene = { props: new Map(), band: X.band(Math.hypot(w.pos.x, w.pos.y)), check: 0, shadowReady: 0 };
         if (area === X.ID) {
+          var center = X.origin(w.pos.x, w.pos.y);
+          // Older builds could save the player outside the window after a bad shift.
+          recentered = Math.abs(center.cx - w.origin.cx) > 1 || Math.abs(center.cy - w.origin.cy) > 1;
+          if (recentered) w.origin = center;
           w.cave = null;
           data = Object.assign({}, data, { area: area, spawn: pixel(w, w.pos), dir: w.dir || 'down' });
           S.riding = w.riding ? 'buaya' : null;
@@ -133,6 +137,21 @@ window.LC = window.LC || {};
     if (this.area === X.CAVE) this.wildCreateCave();
     else this.wildSyncChunks();
     this.wildRefreshTent();
+    if (recentered) {
+      var p = this.player, blocked = S.riding === 'buaya' ? this.buayaBlocked : this.blockedAt;
+      if (blocked.call(this, p.x, p.y)) {
+        // The path down the middle of each chunk always has clear ground.
+        var tx = Math.floor(p.x / (N * T)) * N + 15;
+        var ty = Math.floor((p.y - 3) / T), top = X.chunkAt(ty) * N;
+        for (var i = 0; i < N; i++) {
+          var at = this.tilePx({ x: tx, y: top + (ty - top + i) % N });
+          if (blocked.call(this, at.x, at.y)) continue;
+          p.setPosition(at.x, at.y);
+          break;
+        }
+      }
+      syncPosition(this);
+    }
     this.cameras.main.centerOn(this.player.x, this.player.y);
     this.invuln = 1.5;
   };
@@ -232,7 +251,8 @@ window.LC = window.LC || {};
   };
   W.wildRebase = function (ox, oy) {
     var self = this, w = this.S.wild, cam = this.cameras.main;
-    var dx = (w.origin.cx - ox) * N * T, dy = (w.origin.cy - oy) * N * T;
+    // Local coordinates move opposite to the origin so world positions stay fixed.
+    var dx = (ox - w.origin.cx) * N * T, dy = (oy - w.origin.cy) * N * T;
     this.children.list.forEach(function (ob) {
       if (ob === self.ground || ob === self.dark) return;
       if (ob.type === 'ParticleEmitter') {
@@ -260,16 +280,18 @@ window.LC = window.LC || {};
     this.enemies.concat(this.critters).forEach(function (e) {
       e.tx += dx; e.ty += dy;
       if (e.zone) { e.zone.x0 += dx / T; e.zone.x1 += dx / T; e.zone.y0 += dy / T; e.zone.y1 += dy / T; }
+      if (e.fly) { e.fly.x0 += dx; e.fly.tx += dx; e.fly.y0 += dy; e.fly.ty += dy; }
       if (e.g && e.g.fixed) { e.g.fixed.x += dx / T; e.g.fixed.y += dy / T; }
       if (!e.twin) return;
       var m = e.twin.mirror;
       m.px += dx; m.py += dy; m.hx += dx; m.hy += dy;
       if (m.zone) { m.zone.x += dx; m.zone.y += dy; }
-      e.twin.marks.forEach(function (k) { k.x += dx; k.y += dy; });
+      e.twin.marks.forEach(function (k) {
+        k.x += dx; k.y += dy;
+        if (k.jet) { k.jetX += dx; k.jetY += dy; }
+      });
     });
-    this.ui.children.list.forEach(function (ob) {
-      if (ob.wildWorldAnchor) { ob.x += dx; ob.y += dy; }
-    });
+    (this.ui.floats || []).forEach(function (f) { f.wx += dx; f.wy += dy; });
   };
   W.wildShift = function (ox, oy) {
     var w = this.S.wild, old = w.origin, self = this;
