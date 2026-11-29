@@ -24,16 +24,19 @@ window.LC = window.LC || {};
       }
       case 3: {
         if (S.area !== 'barunai') return 'Chapter 2: return to Barunai to follow the tembadau trail.';
-        var clue = LC.tembadauClue(S);
+        var clue = LC.barunaiClue(S);
         if (clue.thing === 'temb') return 'Chapter 2: approach the tembadau in the western hills. Its location is marked on MAP.';
         return 'Chapter 2: ' + clue.label + '. Open MAP to see the next clue. Face the tracks and press ' + use() + '.';
       }
       case 4: return 'Chapter 2: tell Awang Alak Betatar at the camp what the tembadau found by the river.';
       case 5: return 'Chapter 2: talk to Awang Semaun at the camp in Barunai. He has a voyage in mind.';
-      case 6:
-        if (S.day <= (Q.ch2day || 0)) return 'Chapter 2: Awang Semaun is away in Johor until tomorrow. Sleep in the brothers\' guest house (on the hill west of the camp) or at home, and he will be back in the morning.';
+      case 6: {
+        var next = LC.barunaiClue(S);
+        if (next.wait) return 'Chapter 2: the feathers will appear tomorrow. Sleep in the Barunai guest house or at home for Semaun to return.';
         if (Q.ch2bird && Q.ch2ship) return 'Chapter 2: tell Tuan Puteri (by the camp) that her bird and her chest are safe.';
-        return 'Chapter 2: help Tuan Puteri: ' + (Q.ch2bird ? 'Si Pinggai is found' : 'follow Si Pinggai\'s feathers along the walkways') + ', and ' + (Q.ch2ship ? 'the chest is saved' : 'dive for her chest where the bubbles rise, off the old landing (east)') + '.';
+        if (S.area !== 'barunai') return 'Chapter 2: return to Barunai. Open Peta Barunai to see the next clue.';
+        return 'Chapter 2: ' + next.label + '. Open MAP to see the exact location.';
+      }
       case 7: return dishes() >= 5 ? 'Chapter 2: bring the 5 cooked dishes to Awang Alak Betatar in Barunai for the wedding kenduri.'
         : 'Chapter 2: cook 5 dishes for the wedding kenduri at Nenek\'s dapur on the farm (any cooked dishes; you have ' + dishes() + '), then bring them to Awang Alak Betatar.';
     }
@@ -103,7 +106,8 @@ window.LC = window.LC || {};
         if (st >= 8) rows.push({ icon: 'ic_langkah', label: 'Langkah Semaun', sub: 'His giant stride: press Shift (or tap the footprints beside your hotbar) to leap a few steps forward, even past enemies. Ready again after ' + LC.LANGKAH.cd + ' seconds.' });
       }
       if (vid === 'puteri' && st === 6) {
-        rows.push({ icon: 'bulu', iconScale: 2, label: Q.ch2bird ? 'Si Pinggai is home!' : 'Find Si Pinggai', sub: Q.ch2bird ? 'He is sitting on his perch, singing. Badly.' : 'Follow his feathers along the walkways of the water village.' });
+        rows.push({ icon: 'bulu', iconScale: 2, label: Q.ch2bird ? 'Si Pinggai is home!' : 'Find Si Pinggai', sub: Q.ch2bird ? 'He is sitting on his perch, singing. Badly.' : 'Find his blue feathers on the wooden walkways. The map marks the next one.',
+          right: Q.ch2bird ? '' : 'Map', action: Q.ch2bird ? null : function () { self.openMap('barunai'); } });
         rows.push({ icon: 'i_kain_tenun', label: Q.ch2ship ? 'The dowry chest is saved!' : 'The sunken ship', sub: Q.ch2ship ? 'The chest is safe on dry land.' : 'Dive where the bubbles rise, off the old landing at the east end of the river.' });
         if (Q.ch2bird && Q.ch2ship) rows.push({ icon: 'ic_joy', label: 'Thank you, friend!', right: 'Talk', sub: 'Now the wedding can go ahead.', action: function () {
           Q.ch2 = 7; LC.Audio.sfx('chime');
@@ -115,16 +119,17 @@ window.LC = window.LC || {};
     },
 
     drawBarunaiMapTrail: function (body, g, ox, oy, scale, bottom) {
-      var clue = LC.tembadauClue(this.S), surveyed = LC.State.count('peta_barunai') > 0;
+      var clue = LC.barunaiClue(this.S), surveyed = LC.State.count('peta_barunai') > 0, st = LC.ch2Step();
       if (!clue && !surveyed) return;
-      var self = this, trail = LC.CH2.trail1.concat(LC.CH2.temb);
+      var self = this, tracks = LC.BARUNAI_TRAILS;
+      var trail = clue?.trail || (st >= 6 ? tracks.pinggai : tracks.tembadau);
       function center(at) { return { x: ox + (at.x + 0.5) * scale, y: oy + (at.y + 0.5) * scale }; }
-      if (surveyed) {
-        g.lineStyle(2, 0x342924, 0.8).strokePoints(trail.map(center), false);
-        trail.forEach(function (at, i) {
-          var p = center(at), done = clue ? i < clue.index : LC.ch2Step() >= 4;
+      if (surveyed && !clue?.wait) {
+        g.lineStyle(2, 0x342924, 0.8).strokePoints(trail.points.map(center), false);
+        trail.points.forEach(function (at, i) {
+          var p = center(at), done = clue?.trail ? i < clue.index : st >= 4;
           g.fillStyle(done ? 0xb99462 : 0x355056, 1).fillCircle(p.x, p.y, 7);
-          var text = i === trail.length - 1 ? 'T' : String(i + 1);
+          var text = i === trail.points.length - 1 ? trail.tag : String(i + 1);
           body.add(self.txt(p.x, p.y - 1, text, 11, '#fff2d4', { ox: 0.5, oy: 0.5 }));
         });
       }
@@ -133,7 +138,8 @@ window.LC = window.LC || {};
         g.lineStyle(2, 0x203239, 1).strokeCircle(p.x, p.y, 11);
         g.lineStyle(3, 0x86f2ee, 1).strokeCircle(p.x, p.y, 9);
       }
-      var text = clue ? 'Next: ' + clue.label + ' · tile (' + clue.x + ', ' + clue.y + ')' : 'Numbered markers show the hoofprint trail. T marks the tembadau.';
+      var text = clue ? 'Next: ' + clue.label + ' · tile (' + clue.x + ', ' + clue.y + ')' : 'Numbered markers show the trail. ' + trail.tag + ' marks ' + trail.end + '.';
+      if (clue?.wait) text += ' · The feathers appear tomorrow.';
       body.add(this.txt(480, bottom + 43, text, 15, '#9cefeb', { ox: 0.5 }));
     },
 

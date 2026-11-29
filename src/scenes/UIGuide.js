@@ -16,13 +16,18 @@ window.LC = window.LC || {};
 
   // ---------------------------------------------------------------- Chapter 2: Barunai
   LC.GUIDES.push(function (W) {
-    var S = LC.State.s, Q = S.quests, st = LC.ch2Step(), a = W.area, c = W.ch2 || {};
+    var S = LC.State.s, Q = S.quests, st = LC.ch2Step(), a = W.area;
     if (!st || st >= 8) return null;
     function npc(vid, label) { var n = W.npcs && W.npcs[vid]; return n && n.spr && n.spr.active ? { x: n.spr.x, y: n.spr.y - 20, label: label || LC.VILLAGERS[vid].name } : null; }
-    function thing(k, label) { var t = c[k]; return t && t.spr && t.spr.active ? { x: t.spr.x, y: t.spr.y - 10, label: label } : null; }
     function at(tx, ty, label) { return { x: tx * T, y: ty * T, label: label }; }
     function boat() { return a === 'farm' ? at(19, 31.5, 'Nenek\'s perahu to Barunai') : null; }
     function dishes() { var n = 0; S.inv.forEach(function (sl) { if (sl && LC.ITEMS[sl.id].kind === 'dish') n += sl.n; }); return n; }
+    function barunai(clue) {
+      var target = at(clue.x + 0.5, clue.y + 0.3, clue.label);
+      target.compass = LC.State.count('kompas') > 0;
+      if (target.compass) target.label += ' · ' + Math.round(Math.hypot(W.player.x - target.x, W.player.y - (target.y + 8)) / T) + ' m';
+      return target;
+    }
     switch (st) {
       case 1: return a === 'barunai' ? npc('alak') : boat();
       case 2: {
@@ -32,20 +37,14 @@ window.LC = window.LC || {};
         miss.forEach(function (b) { var t = npc(b); if (!t) return; var d = Math.hypot(t.x - W.player.x, t.y - W.player.y); if (d < bd) { bd = d; best = t; } });
         return best;
       }
-      case 3: {
-        if (a !== 'barunai') return boat();
-        var clue = LC.tembadauClue(S), compass = LC.State.count('kompas') > 0, x = (clue.x + 0.5) * T, y = (clue.y + 0.8) * T;
-        var steps = Math.round(Math.hypot(W.player.x - x, W.player.y - y) / T);
-        return { x: x, y: y - 8, label: clue.label + (compass ? ' · ' + steps + ' m' : ''), compass: compass };
-      }
+      case 3: return a === 'barunai' ? barunai(LC.barunaiClue(S)) : boat();
       case 4: return a === 'barunai' ? npc('alak') : boat();
       case 5: return a === 'barunai' ? npc('semaun') : boat();
-      case 6:
-        if (S.day <= (Q.ch2day || 0)) return a === 'barunai' ? at(14.5, 6, 'The guest house: sleep here') : a === 'farm' ? at(4.5, 7, 'Sleep at home') : null;
-        if (a !== 'barunai') return boat();
-        if (!Q.ch2bird) return thing('marker', 'A feather') || thing('bird', 'Si Pinggai!');
-        if (!Q.ch2ship) return thing('ship', 'Dive here for the chest');
-        return npc('puteri');
+      case 6: {
+        var clue = LC.barunaiClue(S);
+        if (a === 'barunai') return barunai(clue);
+        return clue.wait && a === 'farm' ? at(4.5, 7, 'Sleep at home') : boat();
+      }
       case 7:
         if (dishes() >= 5) return a === 'barunai' ? npc('alak', 'Awang Alak Betatar: the kenduri') : boat();
         return a === 'farm' ? at(8, 8.5, 'Nenek\'s dapur: cook dishes') : a === 'barunai' ? at(8, 19.5, 'The perahu home, to cook') : null;

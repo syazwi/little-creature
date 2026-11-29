@@ -76,8 +76,8 @@ window.LC = window.LC || {};
       if (!here && area === 'barunai') LC.syncBarunai();
       var gr = here ? W.grid : LC.areaGrid(area), objects = here ? W.objects : LC.areaObjects(area), H = gr.length, Wt = gr[0].length;
       var sc = Math.floor(Math.min((Wd - 80) / Wt, (Hd - 150) / H)), mw = Wt * sc, mh = H * sc, ox = Math.round(480 - mw / 2), oy = Y + 92;
-      var title = area === 'barunai' ? (here ? A.name : 'Tembadau trail') : A.name + ' · ' + A.sub;
-      body.add(this.txt(X + Wd - 40, Y + 22, title, 16, '#fbecc8', { ox: 1 }));
+      var title = area === 'barunai' ? (LC.barunaiClue(S)?.trail?.name || A.name) : A.name + ' · ' + A.sub;
+      body.add(this.txt(X + Wd - 66, Y + 22, title, 16, '#fbecc8', { ox: 1 }));
       var g = this.add.graphics(); body.add(g);
       g.fillStyle(0x000000, 0.5); g.fillRect(ox - 4, oy - 4, mw + 8, mh + 8);
       for (var y = 0; y < H; y++) for (var x = 0; x < Wt; x++) { g.fillStyle(MAPCOL[gr[y][x]] || 0x6aa84f, 1); g.fillRect(ox + x * sc, oy + y * sc, sc, sc); }

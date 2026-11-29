@@ -19,7 +19,7 @@ window.LC = window.LC || {};
     ambuyat: { name: 'Ambuyat', kind: 'dish', price: 45, sell: 30, food: { full: 30, joy: 10 }, desc: 'Sticky sago starch, twirled on a bamboo chandas and dipped in a sour, spicy sauce.' },
     kelupis: { name: 'Kelupis', kind: 'dish', price: 30, sell: 20, food: { full: 18, joy: 8 }, desc: 'Glutinous rice steamed in a tight leaf parcel.' },
     peta_barunai: { name: 'Peta Barunai', icon: 'ic_map', kind: 'tool', price: 240, sell: 120, one: true,
-      desc: 'Shows all six hoofprint locations and marks the exact next clue. Hold it and press USE to open the Barunai map from anywhere.' }
+      desc: 'Shows the Tembadau and Si Pinggai trails with the exact next clue. Hold it and press USE to open the Barunai map from anywhere.' }
   });
 
   // ================================================================ the map: hills, the old track, the river (and later the water village)
@@ -76,7 +76,7 @@ window.LC = window.LC || {};
   LC.CH2 = {
     trail1: [{ x: 28, y: 10 }, { x: 36, y: 8 }, { x: 41, y: 4 }, { x: 30, y: 3 }, { x: 17, y: 3 }, { x: 8, y: 7 }],   // from the dirt path east of camp into the hills
     temb: { x: 3, y: 7 }, bend: { x: 27, y: 13 }, home: { x: 27, y: 4 },
-    trail2: [{ x: 11, y: 22 }, { x: 21, y: 26 }, { x: 27, y: 26 }], bird: { x: 40, y: 22 },   // feathers, along the walkways
+    trail2: [{ x: 12, y: 22 }, { x: 20, y: 26 }, { x: 28, y: 26 }], bird: { x: 36, y: 26 },   // on the wooden walkways
     ship: { x: 41, y: 17 }, vase: { x: 26, y: 18 },
     feast: { dish: 5 },
     lines: ['', 'nenek', 'gather', 'trail', 'found', 'voyage', 'pinggai', 'feast', 'done'],
@@ -97,12 +97,27 @@ window.LC = window.LC || {};
       padi: 'grow it in the flooded sawah on your farm (5 days)'
     }
   };
-  LC.tembadauClue = function (S) {
-    if (!S || !S.quests || Number(S.quests.ch2) !== 3) return null;
-    var trail = LC.CH2.trail1, count = Number(S.quests.ch2t1);
-    var i = Number.isFinite(count) ? Math.min(trail.length, Math.max(0, Math.floor(count))) : 0;
-    var prints = i < trail.length, at = prints ? trail[i] : LC.CH2.temb;
-    return { x: at.x, y: at.y, index: i, total: trail.length, thing: prints ? 'marker' : 'temb', label: prints ? 'Hoofprints ' + (i + 1) + ' / ' + trail.length : 'Tembadau' };
+  var CH = LC.CH2;
+  var trails = LC.BARUNAI_TRAILS = {
+    tembadau: { name: 'Tembadau trail', points: CH.trail1.concat(CH.temb), count: 'ch2t1', label: 'Hoofprints', sign: 'jejak', end: 'Tembadau', tag: 'T', thing: 'temb' },
+    pinggai: { name: 'Si Pinggai trail', points: CH.trail2.concat(CH.bird), count: 'ch2t2', label: 'Feather', sign: 'bulu', end: 'Si Pinggai', tag: 'P', thing: 'bird' }
+  };
+  function trailClue(trail, q) {
+    var count = Number(q[trail.count]), last = trail.points.length - 1;
+    var index = Number.isFinite(count) ? Math.min(last, Math.max(0, Math.floor(count))) : 0;
+    var end = index === last;
+    return Object.assign({ trail: trail, index: index, thing: end ? trail.thing : 'marker',
+      label: end ? trail.end : trail.label + ' ' + (index + 1) + ' / ' + last }, trail.points[index]);
+  }
+  LC.barunaiClue = function (S) {
+    var q = S && S.quests;
+    if (!q) return null;
+    if (Number(q.ch2) === 3) return trailClue(trails.tembadau, q);
+    if (Number(q.ch2) !== 6) return null;
+    if (S.day <= (q.ch2day || 0)) return Object.assign({ label: 'Guest house', wait: true }, CH.tamu);
+    if (!q.ch2bird) return trailClue(trails.pinggai, q);
+    if (!q.ch2ship) return Object.assign({ label: 'Dowry chest', thing: 'ship' }, CH.ship);
+    return Object.assign({ label: 'Tuan Puteri' }, LC.VILLAGERS.puteri.post);
   };
   var trailGear = ['kompas', 'peta_barunai'], warungStock = LC.warungStock;
   LC.warungStock = function (season, level) {

@@ -5,6 +5,7 @@ window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var T = 16;
+  var TRAIL_ACTORS = { temb: ['tembadau', 'tembadau_0', 'tembadau_walk'], bird: ['pinggai', 'pinggai_0', 'pinggai_idle'] };
   var DIRV = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
   function isNight(S) { return S.minutes >= 19 * 60 || S.minutes < 6 * 60; }
   function Q() { return LC.State.s.quests; }
@@ -20,8 +21,8 @@ window.LC = window.LC || {};
       // Chapter 1 ends: Nenek's second letter (once Pelita is a Legend of the Kampung)
       if (!blocked && this.area === 'farm' && LC.ch2Step() < 1 && LC.State.level() >= LC.LEGEND_LEVEL && (c.letterCheck -= dt) <= 0) { c.letterCheck = 2; this.showLetter(); }
       if (this.area !== 'barunai') return;
-      var clue = LC.tembadauClue(S), current = clue && c[clue.thing];
-      if (clue && (!current || !current.spr.active || current.tx !== clue.x || current.ty !== clue.y || this.objAt[clue.y][clue.x] !== current.o)) this.refreshBarunai();
+      var clue = LC.barunaiClue(S), current = clue && c[clue.thing];
+      if (clue && clue.thing && (!current || !current.spr.active || current.tx !== clue.x || current.ty !== clue.y || this.objAt[clue.y][clue.x] !== current.o)) this.refreshBarunai();
       // the magic tempayan, on some quiet nights
       if (LC.ch2Founded()) {
         var q = Q(), want = isNight(S) && q.vaseDay !== S.day;
@@ -67,17 +68,15 @@ window.LC = window.LC || {};
     refreshBarunai: function () {
       var self = this, c = this.ch2, q = Q(), st = LC.ch2Step(), S = this.S, CH = LC.CH2;
       ['marker', 'temb', 'bird', 'ship'].forEach(function (k) { if (c[k]) self.removeThing(k); });
-      var clue = LC.tembadauClue(S);
-      if (clue && clue.thing === 'marker') this.placeThing('marker', clue, 'jejak', { type: 'jejak' });
-      if (clue && clue.thing === 'temb') this.placeThing('temb', clue, 'tembadau_0', { type: 'tembadau', anim: 'tembadau_walk' });
+      var clue = LC.barunaiClue(S);
+      if (clue && clue.trail) {
+        var sign = clue.trail.sign, actor = TRAIL_ACTORS[clue.thing];
+        if (actor) this.placeThing(clue.thing, clue, actor[1], { type: actor[0], anim: actor[2] });
+        else this.placeThing('marker', clue, sign, { type: sign, passable: sign === 'bulu' });
+      }
       if (st === 4) this.placeThing('temb', CH.bend, 'tembadau_0', { type: 'tembadau', anim: 'tembadau_walk' });
       if (st >= 5) this.placeThing('temb', CH.home, 'tembadau_0', { type: 'tembadau', anim: 'tembadau_walk' });
-      var arrived = st >= 6 && S.day > (q.ch2day || 0);
-      if (arrived && st === 6) {
-        var j = q.ch2t2 || 0;
-        if (!q.ch2bird) { if (j < CH.trail2.length) this.placeThing('marker', CH.trail2[j], 'bulu', { type: 'bulu' }); else this.placeThing('bird', CH.bird, 'pinggai_0', { type: 'pinggai', anim: 'pinggai_idle' }); }
-        if (!q.ch2ship) this.placeThing('ship', CH.ship, 'dive_ring', { type: 'salvage', ring: true });
-      }
+      if (st === 6 && clue && !clue.wait && !q.ch2ship) this.placeThing('ship', CH.ship, 'dive_ring', { type: 'salvage', ring: true });
       if (q.ch2bird) this.placeThing('bird', { x: 20, y: 13 }, 'pinggai_0', { type: 'bldg', anim: 'pinggai_idle', text: 'Si Pinggai, safe on his perch beside the princess. He sings, very badly.' });
     },
     placeThing: function (k, at, tex, opt) {
@@ -88,7 +87,8 @@ window.LC = window.LC || {};
       if (opt.ring) this.tweens.add({ targets: spr, scale: 1.15, alpha: 0.7, duration: 900, yoyo: true, repeat: -1 });
       var glow = opt.glow ? this.add.image(x, y - 14, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(9001).setTint(opt.glow).setScale(0.8).setAlpha(0.6) : null;
       this.ch2[k] = { spr: spr, glow: glow, tx: at.x, ty: at.y, o: o, y0: y, was: this.solid[at.y][at.x], below: this.objAt[at.y][at.x] };
-      this.solid[at.y][at.x] = true; this.objAt[at.y][at.x] = o;
+      if (!opt.passable) this.solid[at.y][at.x] = true;
+      this.objAt[at.y][at.x] = o;
       return this.ch2[k];
     },
     removeThing: function (k) {
@@ -102,11 +102,11 @@ window.LC = window.LC || {};
       var self = this, q = Q(), CH = LC.CH2, T2 = LC.CH2TEXT;
       switch (o.type) {
         case 'jejak': return { label: 'Follow the hoofprints', fn: function () {
-          var clue = LC.tembadauClue(self.S);
-          if (!clue || clue.thing !== 'marker' || self.ch2.marker?.o !== o) return;
+          var clue = LC.barunaiClue(self.S);
+          if (clue?.trail?.sign !== 'jejak' || clue.thing !== 'marker' || self.ch2.marker?.o !== o) return;
           q.ch2t1 = clue.index + 1;
           LC.Audio.sfx('pet');
-          var next = LC.tembadauClue(self.S);
+          var next = LC.barunaiClue(self.S);
           self.toast(next.thing === 'temb' ? 'The prints end by the western hills. Something big is breathing behind the trees...' : 'Fresh tembadau prints. Check the map for the next set.', 'jejak');
           self.refreshBarunai();
           LC.State.save();
@@ -120,24 +120,34 @@ window.LC = window.LC || {};
             } });
           } };
         case 'bulu': return { label: 'Pick up the feather', fn: function () {
-          q.ch2t2 = (q.ch2t2 || 0) + 1;
+          var clue = LC.barunaiClue(self.S);
+          if (clue?.trail?.sign !== 'bulu' || clue.thing !== 'marker' || self.ch2.marker?.o !== o) return;
+          q.ch2t2 = clue.index + 1;
           LC.Audio.sfx('pet');
-          self.toast(q.ch2t2 >= CH.trail2.length ? 'A whole bunch of feathers! He must be close: up on a mooring post, by the end of the walkway...' : 'A shimmering blue feather. There is another one further along the walkway...', 'ic_glow');
+          var next = LC.barunaiClue(self.S);
+          self.toast(next.thing === 'bird' ? 'Si Pinggai is on a mooring post at the end of the eastern walkway. Check the map.'
+            : 'A blue feather! The map shows the next one.', 'bulu');
           self.refreshBarunai();
+          LC.State.save();
         } };
         case 'pinggai': return { label: 'Catch Si Pinggai gently', fn: function () {
-          q.ch2bird = 1; LC.Audio.sfx('chime');
-          self.ui.say(T2.bird, { onDone: function () { self.toast('Bring the good news to Tuan Puteri!', 'ic_joy'); self.refreshBarunai(); } });
+          if (LC.barunaiClue(self.S)?.thing !== 'bird' || self.ch2.bird?.o !== o) return;
+          q.ch2bird = 1; self.refreshBarunai(); LC.State.save(); LC.Audio.sfx('chime');
+          self.ui.say(T2.bird, { onDone: function () { self.toast(q.ch2ship ? 'Bring the good news to Tuan Puteri!' : 'The map now marks Tuan Puteri’s dowry chest.', 'ic_joy'); } });
         } };
         case 'salvage': return { label: 'Dive for the princess\'s chest', fn: function () {
+          var ship = self.ch2.ship;
+          if (!ship || ship.o !== o || ship.diving || q.ch2ship) return;
           var free = LC.State.s.inv.filter(function (sl) { return !sl; }).length;
           if (free < 3) { self.toast('Make room in your bag first (3 free slots)!'); LC.Audio.sfx('error'); return; }
+          ship.diving = true;
           LC.Audio.sfx('dive');
           self.cameras.main.fadeOut(300, 20, 60, 90);
           self.cameras.main.once('camerafadeoutcomplete', function () {
             self.cameras.main.fadeIn(500);
             q.ch2ship = 1; LC.State.add('kain_tenun', 1); LC.State.add('tembaga', 1); LC.State.add('emas', 1);
-            self.ui.say(T2.ship.concat([{ text: 'Inside the chest: Kain Tenunan, a Kendi Tembaga and a gold nugget, the princess\'s dowry. (She insists you keep them as thanks.)' }]), { onDone: function () { self.refreshBarunai(); } });
+            self.refreshBarunai(); LC.State.save();
+            self.ui.say(T2.ship.concat([{ text: 'Inside the chest: Kain Tenunan, a Kendi Tembaga and a gold nugget, the princess\'s dowry. (She insists you keep them as thanks.)' }]));
           });
         } };
         case 'vase': return { label: 'Reach into the magic tempayan', fn: function () { self.openVase(); } };
@@ -230,11 +240,18 @@ window.LC = window.LC || {};
       this.tweens.add({ targets: p, x: tx, y: ty, duration: 130, ease: 'Quad.easeOut' });
     }
   });
-  var toolAction = LC.WorldScene.prototype.toolAction;
-  LC.WorldScene.prototype.toolAction = function (slot, item) {
-    var self = this, clue = LC.tembadauClue(this.S);
+  var W = LC.WorldScene.prototype, getAction = W.getAction, toolAction = W.toolAction;
+  W.getAction = function () {
+    var feather = this.ch2?.marker, p = this.player;
+    if (this.area === 'barunai' && !this.tapFace && feather?.o.type === 'bulu' &&
+        Math.floor(p.x / T) === feather.tx && Math.floor((p.y - 3) / T) === feather.ty) return this.barunaiObjAction(feather.o);
+    return getAction.apply(this, arguments);
+  };
+  W.toolAction = function (slot, item) {
+    var self = this, clue = LC.barunaiClue(this.S);
     if (item && item.id === 'peta_barunai') return { label: 'Open Peta Barunai', fn: function () { self.ui.openMap('barunai'); } };
     if (item && item.id === 'kompas' && clue) return { label: 'Read the Kompas', fn: function () {
+      if (clue.wait) { self.toast('The feathers appear after Semaun returns tomorrow. Sleep at home or at the Barunai guest house (14, 7).', item.icon); return; }
       self.toast(clue.label + ' · Barunai tile (' + clue.x + ', ' + clue.y + ').' + (self.area === 'barunai' ? ' Follow the blue arrow.' : ''), item.icon);
     } };
     return toolAction.apply(this, arguments);

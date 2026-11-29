@@ -60,8 +60,11 @@ window.LC = window.LC || {};
       p.px(x + 1, y + 2, '#503322');
     });
   }
-  function drawBulu(p) {   // 10x10 a shimmering feather
-    p.line(1, 9, 8, 1, '#e8e0d0'); p.line(2, 7, 7, 1, '#8fd3ff'); p.line(3, 8, 8, 3, '#8fd3ff'); p.px(8, 1, '#ffd166'); p.px(7, 2, '#ffd166');
+  function drawBulu(p) {   // A bright blue feather against the brown boards.
+    p.poly([[3, 10], [4, 6], [8, 2], [12, 1], [12, 5], [8, 9], [5, 11]], '#51b5e9');
+    p.poly([[6, 8], [7, 4], [11, 2], [10, 5], [8, 7]], '#bbf6ff');
+    p.line(2, 12, 10, 4, '#fff1cb');
+    p.px(11, 2, '#fff1a0'); p.px(13, 7, '#fff1a0');
   }
   function drawTembadau(p, f) {   // 30x20 a wild ox: dark coat, white stockings and rump, curved horns
     var B = '#3a2a22', B2 = '#4e3a2e', W = '#f0e8d8';
@@ -104,7 +107,7 @@ window.LC = window.LC || {};
     make(scene, 'balai', 80, 48, drawBalai, true);
     make(scene, 'khemah', 48, 32, drawKhemah, true);
     make(scene, 'jejak', 16, 14, drawJejak);
-    make(scene, 'bulu', 10, 10, drawBulu, true);
+    make(scene, 'bulu', 15, 14, drawBulu, '#273745');
     for (var f = 0; f < 2; f++) (function (f) {
       make(scene, 'tembadau_' + f, 30, 20, function (p) { drawTembadau(p, f); });
       make(scene, 'pinggai_' + f, 16, 20, function (p) { drawPinggai(p, f); }, true);
