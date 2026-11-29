@@ -25,6 +25,9 @@ window.LC = window.LC || {};
     ketam: { walk: 'ketam_walk', speed: 12, w: 4, near: 6, r: 9, sfx: 'click', hop: true },
     penyu: { walk: 'penyu_walk', speed: 3, w: 8, near: 12, r: 14, sfx: 'pet' },
     biawak: { walk: 'biawak_walk', speed: 9, w: 10, near: 12, r: 14, sfx: 'pet' },
+    itik: { idle: 'itik_peck', walk: 'itik_walk', speed: 12, w: 4, near: 8, r: 10, sfx: 'quack' },
+    kambing: { walk: 'kambing_walk', speed: 9, w: 8, near: 12, r: 14, sfx: 'bleat' },
+    tembadau: { walk: 'tembadau_walk', speed: 9, w: 10, near: 18, r: 16, sfx: 'moo' },
     ikan_kecil: { walk: 'ikan_kecil_swim', speed: 22, w: 4, near: 16, r: 11, sfx: 'pet', hop: true },
     ubur: { walk: 'ubur_swim', speed: 5, w: 3, near: 8, r: 9, sfx: 'pet' }
   };

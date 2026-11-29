@@ -2,7 +2,7 @@
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
-  var ID = 'tanahluas', CAVE = 'tanahluas_cave', N = 32, WIDTH = 7;
+  var ID = 'tanahluas', CAVE = 'tanahluas_cave', N = 32, WIDTH = 7, VERSION = 2;
   var range = [100, 500, 1000, 2000, 4000];
   var weights = [[75, 22, 3, 0, 0], [55, 33, 10, 2, 0], [35, 35, 22, 7, 1], [20, 30, 30, 16, 4], [10, 25, 33, 24, 8]];
   var tiers = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
@@ -29,11 +29,26 @@ window.LC = window.LC || {};
     bandit: { name: 'Bandit camp', art: 'khemah_tent', min: 1 }
   };
   var biomes = {
-    coast: { tile: 's', forage: 'wild_wreck', critter: 'ketam', foe: 'ketam_batu', sites: ['wreck', 'camp'], bosses: ['nagaibu8', 'laksamana'] },
-    mangrove: { tile: '.', forage: 'fg_herbs', critter: 'biawak', foe: 'lipan', sites: ['nest', 'trader'], bosses: ['pontianak19', 'nagaibu8'] },
-    padi: { tile: 'p', forage: 'crop_padi_3', critter: 'kerbau', foe: 'babi', sites: ['kampung', 'trader'], bosses: ['sang_kelembai', 'garong17'] },
-    forest: { tile: 'g', forage: 'jtree', critter: 'kancil', foe: 'babi', sites: ['shrine', 'nest', 'grove'], bosses: ['sikelam', 'garong17'] },
-    hills: { tile: 'm', forage: 'fg_crystal', critter: 'chicken', foe: 'kala', sites: ['candi', 'cave', 'falls'], bosses: ['dune_giant', 'puaka_emas', 'penunggu'] }
+    coast: { forage: 'wild_wreck', critter: 'ketam', foe: 'ketam_batu', sites: ['wreck', 'camp'], bosses: ['nagaibu8', 'laksamana'], animals: ['ketam', 'penyu'], fruit: ['palm'], cover: ['palm', 'dunegrass', 'rock'] },
+    mangrove: { forage: 'fg_herbs', critter: 'biawak', foe: 'lipan', sites: ['nest', 'trader'], bosses: ['pontianak19', 'nagaibu8'], animals: ['biawak', 'itik', 'ketam'], fruit: ['palm', 'banana'], cover: ['wild_bakau', 'wild_reeds', 'fern'] },
+    padi: { forage: 'crop_padi_3', critter: 'kerbau', foe: 'babi', sites: ['kampung', 'trader'], bosses: ['sang_kelembai', 'garong17'], animals: ['kerbau', 'chicken', 'itik'], fruit: ['mango', 'banana'], cover: ['jtree2', 'lalang', 'hibiscus'] },
+    forest: { forage: 'jtree', critter: 'kancil', foe: 'babi', sites: ['shrine', 'nest', 'grove'], bosses: ['sikelam', 'garong17'], animals: ['kancil', 'tembadau', 'chicken'], fruit: ['durian', 'rambutan', 'banana'], cover: ['jtree', 'jtree2', 'bush', 'fern'] },
+    hills: { forage: 'fg_crystal', critter: 'chicken', foe: 'kala', sites: ['candi', 'cave', 'falls'], bosses: ['dune_giant', 'puaka_emas', 'penunggu'], animals: ['kambing', 'kancil', 'chicken'], fruit: ['mango', 'durian'], cover: ['pine', 'jtree2', 'rock', 'lalang'] },
+    dunes: { forage: 'fg_dragon', critter: 'kambing', foe: 'kala', sites: ['camp', 'candi', 'falls'], bosses: ['dune_giant', 'puaka_emas'], animals: ['kambing', 'biawak'], fruit: ['dragon', 'palm'], cover: ['dunegrass', 'rock', 'wild_cactus'] },
+    swamp: { forage: 'fg_herbs', critter: 'itik', foe: 'lipan', sites: ['nest', 'falls', 'shrine'], bosses: ['pontianak19', 'nagaibu8'], animals: ['itik', 'biawak', 'kerbau'], fruit: ['banana', 'rambutan'], cover: ['wild_bakau', 'wild_reeds', 'fern', 'lalang'] }
+  };
+  var fruits = {
+    mango: { item: 'mangga', count: 2, art: 'mango_f', empty: 'mango' },
+    banana: { item: 'pisang', count: 2, art: 'banana_f', empty: 'banana' },
+    palm: { item: 'kelapa', count: 2, art: 'palm_f', empty: 'palm' },
+    durian: { item: 'durian', count: 1, art: 'durian_f', empty: 'durian' },
+    rambutan: { item: 'rambutan', count: 3, art: 'rambutan_f', empty: 'rambutan' },
+    dragon: { item: 'buah_naga', count: 2, art: 'fg_dragon', empty: 'fg_dragon_e' }
+  };
+  var hunters = {
+    dara: { name: 'Dara the Tracker', text: 'Walk softly near the fruit trees. I saw tembadau tracks beside the durian grove this morning.' },
+    jali: { name: 'Pak Jali', text: 'Follow the wooden crossings through the swamp. If the water gets deep, call Anak Putih from the bank.' },
+    salmah: { name: 'Salmah the Scout', text: 'The pale tracks cross the dunes. The giant walks far off those trails, where the sand starts to shake.' }
   };
   var trophies = {
     dune_giant: 'akar_tualang_purba', nagaibu8: 'sisik_naga', puaka_emas: 'emas', sang_kelembai: 'batu_bulan',
@@ -129,18 +144,35 @@ window.LC = window.LC || {};
   function start(s, seed) {
     var w = progress(s);
     w.trips++;
-    Object.assign(w, { trip: seed === undefined ? hash(w.base, w.trips, 0, 1) : seed >>> 0, tripStart: time(s), sleeps: 0, offset: 0,
+    Object.assign(w, { ver: VERSION, trip: seed === undefined ? hash(w.base, w.trips, 0, 1) : seed >>> 0, tripStart: time(s), sleeps: 0, offset: 0,
       pos: { x: 0, y: 0 }, origin: origin(0, 0), held: {}, tent: null, cave: null, found: {}, taken: {}, map: {}, dry: 0, guidance: 0, blessing: null, brief: false, riding: false });
     return w;
   }
 
-  function biomeAt(seed, x, y) {
+  function biomeAt(seed, x, y, version) {
     var h = 0.72 * noise(seed, x, y, 115, 1) + 0.28 * noise(seed, x, y, 39, 2);
     var m = 0.78 * noise(seed, x, y, 88, 3) + 0.22 * noise(seed, x, y, 22, 4);
     if (h < 0.32) return 'coast';
+    if (version >= 2 && h > 0.48 && m < 0.34) return 'dunes';
+    if (version >= 2 && h < 0.59 && m > 0.69) return h < 0.39 ? 'mangrove' : 'swamp';
     if (h > 0.68 || h > 0.57 && m < 0.28) return 'hills';
     if (m > 0.7 && h < 0.48) return 'mangrove';
     return m > 0.53 ? 'forest' : 'padi';
+  }
+  function trail(x, y) { return x === 15 || x === 16 || y === 15 || y === 16; }
+  function landscape(h, m, valley, pool, x, y, fixed) {
+    var bay = ((x - 23) / 20) ** 2 + ((y - 3) / 8) ** 2;
+    if (fixed && x >= 4 && bay < 1.28) return bay < 0.64 ? 'o' : bay < 0.95 ? 'h' : 's';
+    if (!fixed && h < 0.22) return 'o';
+    if (!fixed && h < 0.275) return 'h';
+    if (h < 0.32) return 's';
+    if (!fixed && h < 0.62 && Math.abs(valley - 0.5) < 0.018 + m * 0.02) return 'w';
+    if ((!fixed || Math.abs(x) > 18 || Math.abs(y) > 18) && m > 0.63 && h < 0.66 && pool > 0.69) return 'q';
+    if (h > 0.48 && m < 0.34) return 'd';
+    if (h > 0.68) return !fixed && h > 0.81 && valley > 0.58 ? 'M' : 'm';
+    if (h < 0.59 && m > 0.69) return 't';
+    if (m > 0.54) return 'g';
+    return '.';
   }
   function bossSite(seed, cx, cy, e) {
     var rx = Math.floor(cx / 8), ry = Math.floor(cy / 8);
@@ -151,21 +183,31 @@ window.LC = window.LC || {};
     var dist = Math.hypot(cx * N + 16, cy * N + 16);
     return dist >= 220 && frac(seed, rx, ry, 19 + e * 7) < Math.min(0.93, 0.15 + (dist - 220) / 2100);
   }
-  function terrain(seed, cx, cy, e) {
+  function terrain(seed, cx, cy, e, version) {
+    version = version ?? VERSION;
     var fixed = pin(cx, cy), land = cx === 0 && cy === 0, salt = fixed ? 72361783 : hash(seed, e, 39, 961);
-    var wx = cx * N, wy = cy * N, biome = biomeAt(salt, wx + 16, wy + 16), info = biomes[biome];
+    var wx = cx * N, wy = cy * N, biome = biomeAt(salt, wx + 16, wy + 16, version), info = biomes[biome];
     var wildness = noise(salt, wx, wy, 180, 40) + Math.min(1, Math.hypot(wx, wy) / 2100);
     var high = sampled(salt, wx, wy, 115, 1), low = sampled(salt, wx, wy, 39, 2);
     var moist = sampled(salt, wx, wy, 88, 3), wet = sampled(salt, wx, wy, 22, 4);
-    var valleys = sampled(salt, wx, wy, 54, 11);
+    var valleys = sampled(salt, wx, wy, 54, 11), pools = version >= 2 && sampled(salt, wx, wy, 27, 23);
     var grid = [], art = [];
     // Sampling in world coordinates keeps the terrain continuous between chunks of the same epoch.
     for (var y = 0; y < N; y++) {
       var row = [], variants = [];
       for (var x = 0; x < N; x++) {
         var gx = wx + x, gy = wy + y, tile = '.', r = frac(salt, gx, gy, 8);
-        var path = x === 15 || x === 16 || y === 15 || y === 16;
-        if (land && y < 8) {
+        var path = trail(x, y);
+        if (version >= 2) {
+          var h = 0.72 * sample(high, x, y) + 0.28 * sample(low, x, y);
+          var m = 0.78 * sample(moist, x, y) + 0.22 * sample(wet, x, y);
+          tile = landscape(h, m, sample(valleys, x, y), sample(pools, x, y), gx, gy, fixed);
+          if (land && x >= 4 && x <= 10 && y >= 3 && y <= 5) tile = 'j';
+          else if (land && x < 2 && y < 15) tile = 'p';
+          else if (path) tile = LC.WATER_TILES[tile] || tile === 't' ? 'j' : tile === 'd' || tile === 's' ? 'z' : 'p';
+          else if (tile === '.' && h < 0.54 && m > 0.38 && y > 18 && y < 24 && x > 18 && x < 27) tile = y === 19 || x === 19 ? 'b' : 'r';
+          else if (tile === '.' && r < 0.1) tile = 'g';
+        } else if (land && y < 8) {
           tile = x < 2 ? 'p' : x < 8 ? 's' : 'o';
           if (x >= 5 && x <= 10 && y >= 3 && y <= 5) tile = 'j';
         } else if (path) tile = 'p';
@@ -183,19 +225,20 @@ window.LC = window.LC || {};
           else if (h < 0.54 && m > 0.38 && y > 18 && y < 24 && x > 18 && x < 27) tile = y === 19 || x === 19 ? 'b' : 'r';
           else if (r < 0.1) tile = 'g';
         }
-        if (land && x >= 14 && x <= 17 && y === 7) tile = 's';
+        if (version < 2 && land && x >= 14 && x <= 17 && y === 7) tile = 's';
         row.push(tile); variants.push(r);
       }
       grid.push(row); art.push(variants);
     }
     var props = [], enemies = [], used = new Set(), critters = [];
-    function spot(saltIndex, shore) {
+    function spot(saltIndex, shore, fits) {
       for (var i = 0; i < 36; i++) {
         var x = 2 + hash(salt, wx, wy, saltIndex + i * 2) % 28;
         var y = 2 + hash(salt, wx, wy, saltIndex + i * 2 + 1) % 28;
-        if (x === 15 || x === 16 || y === 15 || y === 16 || land && (x < 12 && y < 10)) continue;
+        if (trail(x, y) || land && x < 12 && y < 10) continue;
         var tile = grid[y][x], k = key(x, y);
         if (LC.SOLID_TILES[tile] || LC.WATER_TILES[tile] || used.has(k) || shore && tile !== 's') continue;
+        if (fits && !fits(tile, x, y)) continue;
         if ([[1, 0], [-1, 0], [0, 1], [0, -1]].every(function (d) { return LC.SOLID_TILES[grid[y + d[1]][x + d[0]]]; })) continue;
         used.add(k); return { x: x, y: y, key: k };
       }
@@ -212,6 +255,7 @@ window.LC = window.LC || {};
         { x: 1, y: 2, key: 'lantern', kind: 'lantern', art: 'torch_on' },
         { x: 3, y: 8, key: 'landing', kind: 'site', art: 'wild_camp', site: 'camp' },
         { x: 5, y: 10, key: 'trader', kind: 'site', art: 'gema_merchant', site: 'trader' });
+      if (version >= 2) props.forEach(function (p) { used.add(key(p.x, p.y)); });
     }
     var boss = !fixed && bossSite(seed, cx, cy, e) ? info.bosses[hash(salt, cx, cy, 216) % info.bosses.length] : null;
     var site = boss && requiredSite[boss];
@@ -225,7 +269,8 @@ window.LC = window.LC || {};
     if (landmark && site === 'candi') prop('decor', 'tiang_rahsia', 118);
     if (landmark && site === 'falls') {
       var lx = landmark.x, ly = landmark.y;
-      if (![15, 16].includes(lx + 1)) grid[ly][lx + 1] = 'q';
+      var path = version >= 2 ? trail(lx + 1, ly) : lx + 1 === 15 || lx + 1 === 16;
+      if (!path) grid[ly][lx + 1] = 'q';
     }
     if (boss && boss !== 'penunggu') {
       var b = spot(320, boss === 'laksamana');
@@ -243,14 +288,65 @@ window.LC = window.LC || {};
       var shade = spot(743);
       if (shade) enemies.push(Object.assign(shade, { kind: 'bayang', night: true }));
     }
+    // Older expeditions keep their terrain and saved discovery keys. Extra scenery uses its own keys.
+    function green(t) { return t === '.' || t === 'g' || t === 'b' || t === 't'; }
+    function addPlant(kind, artKey, at, extra) {
+      if (at) props.push(Object.assign(at, { kind: kind, art: artKey, biome: biome }, extra));
+    }
+    function atTile(x, y) {
+      var k = key(x, y), tile = grid[y][x];
+      if (used.has(k) || LC.SOLID_TILES[tile] || LC.WATER_TILES[tile]) return null;
+      used.add(k);
+      return { x: x, y: y, key: k };
+    }
+    if (land) {
+      props.forEach(function (p) { used.add(key(p.x, p.y)); });
+      addPlant('hunter', 'wild_hunter_dara_0', atTile(8, 12) || spot(4377), { hunter: 'dara', passable: version < 2 });
+      addPlant('fruit', fruits.mango.art, atTile(3, 5), { fruit: 'mango', passable: version < 2 });
+      addPlant('fruit', fruits.banana.art, atTile(3, 11), { fruit: 'banana', passable: version < 2 });
+      [[2, 1, 'lalang'], [2, 4, 'gd_flower1'], [4, 6, 'gd_leaf0'], [2, 9, 'fern'], [4, 12, 'gd_leaf3'], [6, 11, 'hibiscus'], [8, 10, 'dunegrass']].forEach(function (p) {
+        addPlant('trim', p[2], atTile(p[0], p[1]), { passable: true });
+      });
+      var duck = atTile(11, 11);
+      if (duck) critters.push(Object.assign(duck, { kind: 'itik' }));
+    } else if (cx === -1 && cy === 0) {
+      addPlant('scenery', 'jtree2', atTile(29, 4), { passable: version < 2 });
+      addPlant('fruit', fruits.rambutan.art, atTile(27, 10), { fruit: 'rambutan', passable: version < 2 });
+      [[30, 2, 'gd_leaf0'], [28, 6, 'fern'], [26, 8, 'hibiscus'], [29, 11, 'lalang']].forEach(function (p) {
+        addPlant('trim', p[2], atTile(p[0], p[1]), { passable: true });
+      });
+    }
+    var groundCover = biome === 'dunes' || biome === 'coast' ? ['dunegrass', 'rock'] : ['gd_leaf0', 'gd_leaf3', 'gd_flower1', 'lalang', 'fern'];
+    var groveCount = biome === 'forest' || biome === 'swamp' ? 8 : 5;
+    for (var f = 0; f < 4; f++) {
+      var fruit = info.fruit[hash(salt, cx, cy, 910 + f) % info.fruit.length], def = fruits[fruit];
+      addPlant('fruit', def.art, spot(1000 + f * 81, false, function (tile) {
+        return fruit === 'dragon' ? tile === 'd' || tile === 's' : green(tile) || fruit === 'palm' && tile === 's';
+      }), { fruit: fruit, passable: version < 2 });
+    }
+    for (var t = 0; t < groveCount + 13; t++) {
+      var cover = info.cover[hash(salt, cx, cy, 1800 + t) % info.cover.length];
+      var small = t >= groveCount || ['rock', 'dunegrass', 'lalang', 'hibiscus', 'bush', 'fern', 'wild_reeds'].includes(cover);
+      var texture = t < groveCount ? cover : groundCover[hash(salt, cx, cy, 2024 + t) % groundCover.length];
+      addPlant(small ? 'trim' : 'scenery', texture, spot(2150 + t * 81), { passable: small || version < 2 });
+    }
+    if (!land && frac(salt, cx, cy, 4077) < 0.18) {
+      var hunter = biome === 'dunes' || biome === 'hills' ? 'salmah' : biome === 'swamp' ? 'jali' : 'dara';
+      addPlant('hunter', 'wild_hunter_' + hunter + '_0', spot(4377), { hunter: hunter, passable: version < 2 });
+    }
+    if (beast && version >= 2) beast.kind = info.animals[hash(salt, cx, cy, 4430) % info.animals.length];
+    for (var a = 0; a < 2; a++) {
+      var wildlife = spot(4510 + a * 80);
+      if (wildlife) critters.push(Object.assign(wildlife, { kind: info.animals[(hash(salt, cx, cy, 4500) + a) % info.animals.length] }));
+    }
     return { cx: cx, cy: cy, epoch: e, biome: biome, grid: grid, art: art, props: props, enemies: enemies, critters: critters, boss: boss };
   }
 
   var cacheSeed, cache = new Map();
-  function chunk(seed, cx, cy, e) {
+  function chunk(seed, cx, cy, e, version) {
     if (cacheSeed !== seed) { cache.clear(); cacheSeed = seed; }
-    var id = key(cx, cy) + ',' + e, c = cache.get(id);
-    if (c) cache.delete(id); else c = terrain(seed, cx, cy, e);
+    var id = key(cx, cy) + ',' + e + ',' + (version ?? VERSION), c = cache.get(id);
+    if (c) cache.delete(id); else c = terrain(seed, cx, cy, e, version);
     cache.set(id, c);
     if (cache.size > 64) cache.delete(cache.keys().next().value);
     return c;
@@ -260,7 +356,7 @@ window.LC = window.LC || {};
     var grid = Array.from({ length: N * WIDTH }, function () { return new Array(N * WIDTH); });
     for (var j = 0; j < WIDTH; j++) for (var i = 0; i < WIDTH; i++) {
       var cx = w.origin.cx + i, cy = w.origin.cy + j, id = key(cx, cy), e = chunkEpoch(w, cx, cy, now);
-      var c = chunk(w.trip, cx, cy, e);
+      var c = chunk(w.trip, cx, cy, e, w.ver || 1);
       chunks.set(id, c); held[id] = e;
       for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) grid[j * N + y][i * N + x] = c.grid[y][x];
     }
@@ -280,7 +376,7 @@ window.LC = window.LC || {};
     return { grid: grid, objects: [], enemies: [], chunks: new Map() };
   }
   var area = { lvl: 1, exits: [], ride: {}, objects: [], pond: 'lake', amb: 'forest', decor: { n: 0 }, home: { x: 5, y: 19 }, chunked: true };
-  LC.AREAS[ID] = Object.assign({}, area, { name: 'Tanah Luas', sub: 'beyond the last familiar shore', layout: layout });
+  LC.AREAS[ID] = Object.assign({}, area, { name: 'Tanah Luas', sub: 'beyond the last familiar shore', layout: layout, ride: { bike: 1 } });
   LC.AREAS[CAVE] = Object.assign({}, area, { name: 'Gua Tanah Luas', sub: 'a hollow beneath the shifting land', layout: caveLayout, cave: true, amb: 'cave', pond: 'cave' });
   LC.AREA_HOWTO[ID] = 'Finish Janji Buaya Putih and its epilogue, then buy a Kompas from Mak Ani.';
   LC.AREA_HOWTO[CAVE] = 'Find a cave entrance in the hills of Tanah Luas.';
@@ -293,7 +389,7 @@ window.LC = window.LC || {};
     ID: ID, CAVE: CAVE, N: N, WIDTH: WIDTH, hash: hash, key: key, chunkAt: chunkAt, pin: pin, around: around, origin: origin,
     epoch: epoch, chunkEpoch: chunkEpoch, progress: progress, start: start, night: night, band: band, odds: odds, maxTier: maxTier,
     rollTier: rollTier, shadowCap: shadowCap, shadowWait: shadowWait, chunk: chunk, terrain: terrain, layout: layout, bossSite: bossSite,
-    biomes: biomes, finds: finds, goods: goods, tiers: tiers, colors: colors, trophies: trophies,
+    biomes: biomes, finds: finds, goods: goods, tiers: tiers, colors: colors, trophies: trophies, fruits: fruits, hunters: hunters,
     active: function (areaId) { return areaId === ID || areaId === CAVE; }
   };
 })(window.LC);

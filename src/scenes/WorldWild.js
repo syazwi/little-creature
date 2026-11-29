@@ -4,7 +4,7 @@ window.LC = window.LC || {};
   'use strict';
   var X = LC.Wild, W = LC.WorldScene.prototype, T = 16, N = X.N;
   var COMPASS = 'Without it you will not find your way home.';
-  var WATERS = { o: ['SEA0', 3], h: ['SHAL0', 3], w: ['RIV0', 3], q: ['POND0', 2], r: ['PADDY0', 2] };
+  var WATERS = { o: ['SEA0', 3], h: ['SHAL0', 2], w: ['RIV0', 3], q: ['POND0', 2], r: ['PADDY0', 2] };
   var HINTS = ['The camp lantern is still close.', 'The land feels older here.',
     'Your reflection in the water does not move when you do.', 'Several reflections follow in your footsteps.', 'The oldest part of the wild lies ahead.'];
   function waterIndex(def, x, y, frame) {
@@ -39,6 +39,8 @@ window.LC = window.LC || {};
           case 'j': idx = TI.JETTY; break;
           case 's': idx = TI.SAND; break;
           case 'b': idx = TI.BUND; break;
+          case 't': idx = r < 0.65 ? TI.WILD_MUD : TI.WILD_MUD + 1; break;
+          case 'z': idx = TI.WILD_SAND_PATH; break;
           case 'd': idx = r < 0.7 ? TI.DUNE0 : TI.DUNE1; break;
           case 'm': idx = r < 0.8 ? TI.ROCK0 : TI.ROCK1; break;
           case 'M': idx = TI.CLIFF; break;
@@ -77,7 +79,7 @@ window.LC = window.LC || {};
     var S = world.S, w = S.wild;
     if (world.area === X.CAVE) { w.cave.pos = { x: world.player.x, y: world.player.y }; return; }
     w.pos = longitude(world);
-    w.riding = S.riding === 'buaya';
+    w.riding = S.riding;
     w.dir = world.dir;
     w.farthest = Math.max(w.farthest, Math.floor(Math.hypot(w.pos.x, w.pos.y)));
   }
@@ -125,7 +127,7 @@ window.LC = window.LC || {};
           if (recentered) w.origin = center;
           w.cave = null;
           data = Object.assign({}, data, { area: area, spawn: pixel(w, w.pos), dir: w.dir || 'down' });
-          S.riding = w.riding ? 'buaya' : null;
+          S.riding = w.riding === true ? 'buaya' : w.riding || null;
         } else {
           data = Object.assign({}, data, { area: area, spawn: w.cave.pos || this.tilePx(LC.AREAS[X.CAVE].home), dir: 'up' });
           S.riding = null;
@@ -153,6 +155,7 @@ window.LC = window.LC || {};
       syncPosition(this);
     }
     this.cameras.main.centerOn(this.player.x, this.player.y);
+    this.wildDrawProps();
     this.invuln = 1.5;
   };
   var useBoat = W.useBoat;
@@ -176,7 +179,8 @@ window.LC = window.LC || {};
     if (this.S.wild && this.S.wild.packed) {
       this.toast('Make room for the khemah from your last trip before leaving.', 'i_khemah'); return false;
     }
-    X.start(this.S, seed);
+    var mount = this.S.riding, trip = X.start(this.S, seed);
+    if (mount === 'bike' || mount === 'naga') trip.riding = mount;
     this.S.riding = null;
     this.goArea(X.ID);
     return true;
@@ -216,24 +220,47 @@ window.LC = window.LC || {};
   W.wildPutProp = function (c, d, x, y) {
     var w = this.S.wild, id = epochKey(c) + ':' + d.key;
     if (d.kind === 'gather' && taken(w, c)[d.key]) return;
+    var tent = w.tent;
+    if (tent && d.passable && tent.y === c.cy * N + d.y && Math.abs(tent.x + 0.5 - c.cx * N - d.x) < 1) return;
     var p = this.wildScene.props.get(id);
     if (!p) {
-      var by = (y + 1) * T, texture = this.textures.exists(d.art) ? d.art : 'wild_spark';
-      p = { type: 'wild_prop', d: d, chunk: c, id: id, spr: this.add.image(x * T + 8, by, texture).setOrigin(0.5, 1).setDepth(d.kind === 'trim' ? -6 : by) };
-      if (d.kind === 'lantern') p.light = this.addLight(x * T + 8, by - 24, 0xffc478, 0.9, true);
+      p = { type: 'wild_prop', d: d, chunk: c, id: id, spr: null };
       this.wildScene.props.set(id, p);
     }
     p.keep = true; p.x = x; p.y = y;
     if (d.kind === 'trim') return;
     this.objAt[y][x] = p;
-    this.solid[y][x] = true;
+    if (!d.passable) this.solid[y][x] = true;
+  };
+  W.wildDrawProps = function () {
+    var self = this, player = this.player, cam = this.cameras.main, w = this.S.wild;
+    // Keep collision for the entire window. Only give nearby props a sprite.
+    var rx = cam.width / (2 * cam.zoom) + 210, ry = cam.height / (2 * cam.zoom) + 210;
+    this.wildScene.props.forEach(function (p) {
+      var d = p.d, px = p.x * T + 8, by = (p.y + 1) * T;
+      if (self.area !== X.CAVE && (Math.abs(px - player.x) > rx || Math.abs(by - player.y) > ry)) {
+        self.wildRemovePropSprite(p);
+        return;
+      }
+      if (p.spr) return;
+      var fruit = X.fruits[d.fruit], art = fruit && taken(w, p.chunk)[d.key] ? fruit.empty : d.art;
+      var texture = self.textures.exists(art) ? art : 'wild_spark';
+      if (d.kind === 'hunter') p.spr = self.add.sprite(px, by, texture).play('wild_hunter_' + d.hunter + '_idle');
+      else p.spr = self.add.image(px, by, texture);
+      p.spr.setOrigin(0.5, 1).setDepth(d.kind === 'trim' ? -6 : by);
+      if (d.kind === 'lantern') p.light = self.addLight(px, by - 24, 0xffc478, 0.9, true);
+    });
+  };
+  W.wildRemovePropSprite = function (p) {
+    if (p.light) { this.wildRemoveLight(p.light); p.light = null; }
+    if (p.spr) { p.spr.destroy(); p.spr = null; }
   };
   W.wildClearProp = function (p) {
     if (this.objAt[p.y] && this.objAt[p.y][p.x] === p) {
       this.objAt[p.y][p.x] = null; this.solid[p.y][p.x] = !!LC.SOLID_TILES[this.grid[p.y][p.x]];
     }
-    if (p.light) this.wildRemoveLight(p.light);
-    p.spr.destroy(); this.wildScene.props.delete(p.id);
+    this.wildRemovePropSprite(p);
+    this.wildScene.props.delete(p.id);
   };
   W.wildRemoveLight = function (l) {
     l.img.destroy();
@@ -304,6 +331,7 @@ window.LC = window.LC || {};
     this.wildRebase(old.cx, old.cy);
     this.wildSyncChunks();
     this.wildRefreshTent();
+    this.wildDrawProps();
     var now = X.epoch(this.S) + w.offset;
     function keep(id) {
       var p = id.split(':')[0].split(',').map(Number), key = X.key(p[0], p[1]), epoch = p[2];
@@ -369,7 +397,7 @@ window.LC = window.LC || {};
         f.band = zone;
       }
     }
-    if ((f.check -= dt) <= 0) { f.check = 0.45; this.wildActors(dist); }
+    if ((f.check -= dt) <= 0) { f.check = 0.3; this.wildDrawProps(); this.wildActors(dist); }
     this.wildShadows(dt, dist);
     this.wildBosses(dt);
   };
@@ -416,7 +444,7 @@ window.LC = window.LC || {};
     this.enemies.splice(this.enemies.indexOf(e), 1);
   };
   W.wildActors = function (dist) {
-    var self = this, f = this.wildScene, w = this.S.wild, p = this.player;
+    var self = this, w = this.S.wild, p = this.player;
     function near(pt) { return Math.hypot(pt.x - p.x, pt.y - p.y); }
     this.enemies.slice().forEach(function (e) {
       if (!e.wild || e.wild.shadow && !e.dead) return;
@@ -439,10 +467,10 @@ window.LC = window.LC || {};
         candidates.push({ c: c, d: Object.assign({}, d, { key: key }), pt: pt, dist: m });
       });
       c.critters.forEach(function (d) {
-        var pt = pixel(w, { x: c.cx * N + d.x, y: c.cy * N + d.y });
-        if (self.critters.length >= 16 || near(pt) > 445 || self.blockedAt(pt.x, pt.y) || self.critters.some(function (k) { return k.id === epochKey(c); })) return;
+        var pt = pixel(w, { x: c.cx * N + d.x, y: c.cy * N + d.y }), id = epochKey(c) + ':' + d.key;
+        if (self.critters.length >= 16 || near(pt) > 445 || self.blockedAt(pt.x, pt.y) || self.critters.some(function (k) { return k.id === id; })) return;
         var k = self.spawnCritter(d.kind, self.wildZone(pt, 3), pt);
-        k.id = epochKey(c);
+        k.id = id;
       });
     });
     candidates.sort(function (a, b) { return Number(b.d.boss) - Number(a.d.boss) || a.dist - b.dist; });
@@ -620,10 +648,24 @@ window.LC = window.LC || {};
     if (!LC.State.canAdd(loot.id)) { this.toast('Make room in your bag first.', 'ic_moon'); return false; }
     if (!this.useEnergy(cost) || !this.wildAward(loot, false)) return false;
     markTaken(w, prop.chunk, d.key);
-    this.fx.sparkle.explode(10, prop.spr.x, prop.spr.y - 5);
+    this.fx.sparkle.explode(10, prop.x * T + 8, (prop.y + 1) * T - 5);
     LC.Audio.sfx(d.art === 'jtree' || d.art === 'jtree2' ? 'chop' : 'dig');
     if (d.kind === 'gather') this.wildClearProp(prop);
     return true;
+  };
+  W.wildPickFruit = function (prop) {
+    var w = this.S.wild, d = prop.d, fruit = X.fruits[d.fruit], item = LC.ITEMS[fruit.item];
+    if (taken(w, prop.chunk)[d.key]) { this.toast('You already picked this fruit.', item.icon); return; }
+    var roll = this.wildRoll(distance(this), 0, d.biome);
+    var n = Math.min(LC.State.room(fruit.item), fruit.count + Number(roll.tier >= 1));
+    if (!n) { this.toast('Make room in your bag for ' + item.name + '.', item.icon); return; }
+    if (!this.useEnergy(2) || !LC.State.add(fruit.item, n)) return;
+    markTaken(w, prop.chunk, d.key);
+    if (prop.spr && this.textures.exists(fruit.empty)) prop.spr.setTexture(fruit.empty);
+    this.fx.leaf.explode(9, prop.x * T + 8, (prop.y + 1) * T - 11);
+    LC.Audio.sfx('harvest');
+    this.toast('Picked ' + n + ' ' + item.name + '.', item.icon);
+    if (roll.tier >= 2) this.wildDrop(roll);
   };
   W.wildSite = function (prop) {
     var self = this, w = this.S.wild, d = prop.d, spec = X.finds[d.site];
@@ -724,6 +766,16 @@ window.LC = window.LC || {};
     if (d.kind === 'exit') return { label: 'Climb out of the cave', fn: function () { self.goArea(X.ID); } };
     if (d.kind === 'lantern') return { label: 'Landing lantern', fn: function () { self.toast('The lantern marks the landing. Juragan Wira waits on the wooden jetty.', 'i_kompas'); } };
     if (d.kind === 'site') return { label: X.finds[d.site].name, fn: function () { self.wildSite(o); } };
+    if (d.kind === 'hunter') {
+      var hunter = X.hunters[d.hunter];
+      return { label: 'Talk to ' + hunter.name, fn: function () { self.ui.say([{ name: hunter.name, portrait: d.art, text: hunter.text }]); } };
+    }
+    if (d.kind === 'fruit') {
+      var fruit = X.fruits[d.fruit];
+      return { label: taken(this.S.wild, o.chunk)[d.key] ? 'Look at the plant' : 'Pick ' + LC.ITEMS[fruit.item].name,
+        fn: function () { self.wildPickFruit(o); } };
+    }
+    if (d.kind === 'scenery') return undefined;
     if (d.kind === 'gather') return { label: d.art === 'jtree' || d.art === 'jtree2' ? 'Gather from the wild tree' : 'Gather in the wild',
       fn: function () { self.wildHarvest(o, 0); } };
     return { label: 'Look closer', fn: function () { self.toast('The land has grown around this ruin.', 'ic_moon'); } };
@@ -735,11 +787,29 @@ window.LC = window.LC || {};
     var world = X.active(area) && currentWorld();
     if (!world || world.area !== area) return spotOk.apply(this, arguments);
     var ch = world.grid[y] && world.grid[y][x];
-    return area === X.ID && ch !== undefined && !world.solid[y][x] && !LC.WATER_TILES[ch] && !['r', 'b', 'j'].includes(ch);
+    return area === X.ID && ch !== undefined && !world.solid[y][x] && !world.objAt[y][x] && !LC.WATER_TILES[ch] && !['r', 'b', 'j'].includes(ch);
   };
   W.toolAction15 = function (slot, item, ch, tile, tx, ty, hint) {
     if (this.wildScene && item.kind === 'chest') return hint('Pitch a khemah for shelter. Store your goods at home.');
     return tool.apply(this, arguments);
+  };
+  var toolAction = W.toolAction, doAction = W.doAction;
+  W.toolAction = function (slot, item) {
+    var self = this;
+    if (this.area === X.ID && this.S.riding === 'buaya' && item && item.kind === 'vehicle') {
+      return { label: 'Climb off Anak Putih', ride: true, fn: function () { self.buayaRideOff(); } };
+    }
+    return toolAction.apply(this, arguments);
+  };
+  W.doAction = function () {
+    if (this.area === X.ID && this.S.riding === 'buaya' && this.blockedAt(this.player.x, this.player.y)) {
+      var action = this.getAction();
+      if (action && !action.ride && (action.tile || action.work)) {
+        this.toast('Reach dry ground before getting off Anak Putih.', 'buaya20_face');
+        return;
+      }
+    }
+    return doAction.apply(this, arguments);
   };
   W.pitchTent = function (x, y) {
     if (!this.wildScene) return pitch.apply(this, arguments);

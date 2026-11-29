@@ -27,10 +27,12 @@ function reachable(grid, startX, startY) {
 }
 
 const layouts = [];
+const biomes = new Set(), terrain = new Set(), animals = new Set(), hunters = new Set();
 for (let seed = 0; seed < 20; seed++) {
   const s = { day: 3, minutes: 420, quests: { c20tamat: 2, c20epi: true } };
   const state = X.start(s, seed);
   const layout = X.layout(s);
+  assert.equal(state.ver, 2);
   assert.equal(layout.chunks.size, 49);
   const landing = X.chunk(seed, 0, 0, 0);
   layouts.push(JSON.stringify(landing.grid));
@@ -47,6 +49,15 @@ for (let seed = 0; seed < 20; seed++) {
   const discoveryKinds = new Set();
   for (let y = -13; y <= 13; y++) for (let x = -13; x <= 13; x++) {
     const c = X.chunk(seed, x, y, 0);
+    if (!seed) {
+      biomes.add(c.biome);
+      for (let j = 0; j < X.N; j++) {
+        for (const tile of c.grid[j]) terrain.add(tile);
+        for (const tile of [c.grid[j][15], c.grid[j][16], c.grid[15][j], c.grid[16][j]]) assert.ok(['p', 'j', 'z'].includes(tile));
+      }
+      c.critters.forEach(d => animals.add(d.kind));
+      c.props.filter(d => d.hunter).forEach(d => hunters.add(d.hunter));
+    }
     for (const prop of [...c.props, ...c.enemies, ...c.critters]) {
       assert.ok(!solid[c.grid[prop.y][prop.x]], JSON.stringify({ seed, x, y, prop }));
       if (prop.site) discoveryKinds.add(prop.site);
@@ -79,6 +90,21 @@ for (let seed = 0; seed < 20; seed++) {
   assert.equal(Object.keys(state.found).length + Object.keys(state.taken).length, 0);
 }
 assert.equal(new Set(layouts).size, 1);
+for (const biome of ['swamp', 'dunes']) assert.ok(biomes.has(biome));
+for (const tile of ['h', 'q', 'j', 't', 'd', 'z']) assert.ok(terrain.has(tile));
+for (const animal of ['itik', 'kambing', 'tembadau']) assert.ok(animals.has(animal));
+for (const hunter of ['dara', 'jali', 'salmah']) assert.ok(hunters.has(hunter));
+const landing = X.chunk(0, 0, 0, 0);
+const landingGrid = landing.grid.map(row => row.slice());
+for (const d of landing.props) if (d.kind !== 'trim' && !d.passable) landingGrid[d.y][d.x] = 'M';
+const landingReach = reachable(landingGrid, 0, 0);
+for (const d of landing.props.filter(d => ['boat', 'trader', 'landing'].includes(d.key) || d.fruit || d.hunter)) {
+  assert.ok([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => landingReach.has((d.y + dy) * X.N + d.x + dx)), d.key);
+}
+const oldLanding = X.chunk(0, 0, 0, 0, 1);
+assert.equal(oldLanding.grid[2][12], 'o');
+assert.ok(oldLanding.props.some(d => d.fruit));
+assert.ok(oldLanding.props.filter(d => d.fruit || d.hunter || d.kind === 'scenery').every(d => d.passable));
 assert.equal(X.shadowCap(799.9), 0);
 assert.equal(X.shadowCap(800), 1);
 assert.equal(X.shadowCap(1200), 2);
@@ -127,4 +153,4 @@ for (const [dx, dy] of [[1, 0], [0, -1], [-1, 1], [0, 1], [0, -1]]) {
   assert.deepEqual([flight.x0 - player.x, flight.y0 - player.y], [flightX, flightY]);
   assert.deepEqual([label.wx - player.x, label.wy - player.y], [labelX, labelY]);
 }
-console.log('Tanah Luas chunk, epoch, landing, boss, shadow, loot and world rebase checks passed.');
+console.log('Tanah Luas terrain, wildlife, landing, legacy, boss, shadow, loot and world rebase checks passed.');

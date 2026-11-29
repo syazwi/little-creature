@@ -3,9 +3,9 @@ window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var X = LC.Wild, U = LC.UIScene.prototype;
-  var BIOME_COLOR = { coast: 0xcbab71, mangrove: 0x4e9877, padi: 0x91ad66, forest: 0x527d51, hills: 0xa28b90 };
+  var BIOME_COLOR = { coast: 0xcbab71, mangrove: 0x4e9877, padi: 0x91ad66, forest: 0x527d51, hills: 0xa28b90, dunes: 0xbb8053, swamp: 0x677e58 };
   var MAP_TILE = { o: 0x286487, h: 0x3f91a1, w: 0x388da5, q: 0x367d94, j: 0xaa7851, s: 0xd3b376, p: 0xc99562,
-    r: 0x81ba78, b: 0x78935c, g: 0x5c965d, J: 0x395f49, m: 0x98847e, M: 0x72606c, d: 0xba9164 };
+    r: 0x81ba78, b: 0x78935c, g: 0x5c965d, J: 0x395f49, m: 0x98847e, M: 0x72606c, d: 0xba9164, t: 0x6d7051, z: 0xe5b887 };
   var DANGER = [0xebd58c, 0xf3bb6c, 0xdc99e9, 0xec9599, 0xff7b78];
   var DIR = ['east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'north', 'northeast'];
   function hasCompass() { return LC.State.count('kompas') > 0; }
@@ -199,7 +199,7 @@ window.LC = window.LC || {};
     function drawChunk(id) {
       var c = id.split(',').map(Number), m = w.map[id], q = spot(c[0], c[1]);
       if (q.x >= right || q.y >= bottom || q.x + Z <= left || q.y + Z <= top) return;
-      var chunk = X.chunk(w.trip, c[0], c[1], m.epoch), unit = Z / (X.N / 2);
+      var chunk = X.chunk(w.trip, c[0], c[1], m.epoch, w.ver || 1), unit = Z / (X.N / 2);
       for (var y = 1; y < X.N; y += 2) {
         var y0 = Math.max(top, Math.round(q.y + (y - 1) / 2 * unit)), y1 = Math.min(bottom, Math.round(q.y + (y + 1) / 2 * unit));
         if (y0 >= y1) continue;
@@ -275,6 +275,22 @@ window.LC = window.LC || {};
   LC.State.isOpen = function (id) { return X.active(id) ? LC.wildUnlocked() : isOpen.apply(this, arguments); };
 
   // Original, small pixel sprites to match the scale and palette of the base game.
+  var atlas = LC.Art.extraTiles, first = LC.Art.TI.SHORE1 + 1 + atlas.length;
+  LC.Art.TI.WILD_MUD = first;
+  LC.Art.TI.WILD_SAND_PATH = first + 2;
+  [0, 1].forEach(function (variant) {
+    atlas.push({ fn: function (p) {
+      p.rect(0, 0, 16, 16, '#717648');
+      p.speck(0, 0, 16, 16, '#5d6240', 18);
+      p.ell(variant ? 5 : 10, variant ? 7 : 11, 4, 2, '#657353');
+      p.speck(0, 0, 16, 16, '#82905b', 14);
+    } });
+  });
+  atlas.push({ fn: function (p) {
+    p.rect(0, 0, 16, 16, '#e6a974');
+    p.speck(0, 0, 16, 16, '#d89561', 16);
+    p.speck(0, 0, 16, 16, '#efbc86', 13);
+  } });
   var gen = LC.Art.generate;
   LC.Art.generate = function (scene) {
     gen.apply(this, arguments);
@@ -283,6 +299,42 @@ window.LC = window.LC || {};
       if (scene.textures.exists(k)) scene.textures.remove(k);
       make(scene, k, w, h, draw);
     }
+    var looks = {
+      dara: { skin: '#ba8259', shirt: '#527455', shirt2: '#385d49', bottom: '#4e3d38', bottom2: '#3a2b26', hair: '#342823', hat: 'terendak' },
+      jali: { skin: '#9f6845', shirt: '#577d8b', shirt2: '#365b73', bottom: '#4b4239', hair: '#5b5248', beard: '#514a47', hat: 'headband' },
+      salmah: { skin: '#c3875b', shirt: '#aa6847', shirt2: '#825147', bottom: '#433c55', hair: '#3c2a25', hat: 'tudung', hatColor: '#b082ad' }
+    };
+    Object.keys(looks).forEach(function (id) {
+      var key = 'wild_hunter_' + id;
+      [0, 1].forEach(function (frame) {
+        art(key + '_' + frame, 16, 20, function (p) { LC.Art.drawVillager(p, looks[id], frame === 1); });
+      });
+      if (!scene.anims.exists(key + '_idle')) scene.anims.create({ key: key + '_idle',
+        frames: [{ key: key + '_0', duration: 2500 }, { key: key + '_1', duration: 110 }], repeat: -1 });
+    });
+    art('wild_reeds', 16, 16, function (p) {
+      p.ell(8, 13, 7, 2, '#52654b');
+      for (var i = 0; i < 5; i++) {
+        p.line(7 + i % 3, 13, 2 + i * 3, 4 - i % 2 * 2, i % 2 ? '#6b8d4c' : '#8e9e59');
+        if (i % 2) p.rect(1 + i * 3, 2, 2, 3, '#866046');
+      }
+    });
+    art('wild_bakau', 39, 43, function (p) {
+      p.ell(19, 39, 15, 3, '#4a6350');
+      [[8, 40], [13, 38], [24, 37], [31, 40]].forEach(function (q) { p.line(19, 26, q[0], q[1], '#70543d', 2); });
+      p.rect(17, 20, 5, 16, '#866547');
+      [[11, 18, 10], [26, 17, 10], [19, 10, 10]].forEach(function (q) {
+        p.disc(q[0], q[1], q[2], '#4b6f4c'); p.ell(q[0] - 2, q[1] - 2, q[2] - 2, q[2] - 4, '#608b53');
+      });
+      p.speck(7, 5, 24, 16, '#82a366', 16);
+    });
+    art('wild_cactus', 18, 26, function (p) {
+      p.ell(9, 23, 7, 2, '#986944');
+      p.rect(7, 5, 5, 18, '#4c754c'); p.rect(8, 6, 2, 16, '#7a9357');
+      p.rect(3, 11, 2, 8, '#567851'); p.rect(4, 17, 5, 2, '#567851');
+      p.rect(12, 15, 4, 2, '#567851'); p.rect(14, 10, 2, 6, '#6c8955');
+      p.disc(9, 5, 2, '#de8b75');
+    });
     art('i_kompas', 16, 16, function (p) {
       p.disc(8, 8, 7, '#433047'); p.disc(8, 8, 6, '#e1b566'); p.disc(8, 8, 4.7, '#293f46');
       p.line(6, 11, 10, 5, '#fff2bd'); p.px(9, 6, '#e76a69'); p.px(8, 8, '#fff7da');
