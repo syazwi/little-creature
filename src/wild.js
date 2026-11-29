@@ -73,6 +73,8 @@ window.LC = window.LC || {};
     wild_horn: { name: 'Raja Tanduk', hp: 140, dmg: 23, speed: 30, sight: 133, hitHeight: 13, w: 15, level: 32, charge: true }
   });
   var requiredSite = { puaka_emas: 'candi', sang_kelembai: 'kampung', penunggu: 'cave', garong17: 'bandit', laksamana: 'wreck' };
+  var caveGuardian = { kind: 'penunggu', x: 18, y: 4, key: 'cave_18', boss: true };
+  var roamingKinds = new Set(Object.values(biomes).flatMap(function (b) { return b.bosses; }));
   function item(id, name, kind, sell, desc, extra) {
     LC.ITEMS[id] = Object.assign({ id: id, name: name, kind: kind, sell: sell, icon: 'i_' + id, desc: desc }, extra);
   }
@@ -127,7 +129,11 @@ window.LC = window.LC || {};
   function time(s) { return (s.day - 1) * 1440 + s.minutes; }
   function epoch(s) { return Math.max(0, Math.floor((time(s) - s.wild.tripStart) / 120)) + s.wild.sleeps; }
   function chunkEpoch(w, cx, cy, now) {
-    return pin(cx, cy) ? 0 : w.tent && around(cx, cy, w.tent) ? w.tent.held[key(cx, cy)] : w.held[key(cx, cy)] ?? now;
+    var id = key(cx, cy), target = w.bossTarget;
+    if (pin(cx, cy)) return 0;
+    if (w.tent && around(cx, cy, w.tent)) return w.tent.held[id] ?? now;
+    if (target && chunkAt(target.x) === cx && chunkAt(target.y) === cy) return target.epoch;
+    return w.held[id] ?? now;
   }
   function origin(x, y) { return { cx: chunkAt(x) - 3, cy: chunkAt(y) - 3 }; }
   function night(s) { return s.minutes < 360 || s.minutes >= 1140; }
@@ -163,7 +169,7 @@ window.LC = window.LC || {};
     var w = progress(s);
     w.trips++;
     Object.assign(w, { ver: VERSION, trip: seed === undefined ? hash(w.base, w.trips, 0, 1) : seed >>> 0, tripStart: time(s), sleeps: 0, offset: 0,
-      pos: { x: 0, y: 0 }, origin: origin(0, 0), held: {}, tent: null, cave: null, found: {}, taken: {}, map: {}, dry: 0, guidance: 0, blessing: null, brief: false, riding: false });
+      pos: { x: 0, y: 0 }, origin: origin(0, 0), held: {}, tent: null, cave: null, bossTarget: null, found: {}, taken: {}, map: {}, dry: 0, guidance: 0, blessing: null, brief: false, riding: false });
     return w;
   }
 
@@ -192,15 +198,19 @@ window.LC = window.LC || {};
     if (m > 0.54) return 'g';
     return '.';
   }
-  function bossSite(seed, cx, cy, e) {
-    var rx = Math.floor(cx / 8), ry = Math.floor(cy / 8);
+  function bossChunk(seed, rx, ry) {
     // Two chunks of margin give at least five chunks between candidates in adjacent regions.
-    var x = rx * 8 + 2 + Math.floor(frac(seed, rx, ry, 17) * 4);
-    var y = ry * 8 + 2 + Math.floor(frac(seed, rx, ry, 18) * 4);
-    if (cx !== x || cy !== y) return false;
+    return { cx: rx * 8 + 2 + Math.floor(frac(seed, rx, ry, 17) * 4), cy: ry * 8 + 2 + Math.floor(frac(seed, rx, ry, 18) * 4) };
+  }
+  function bossRoll(seed, rx, ry, cx, cy, e) {
     var dist = Math.hypot(cx * N + 16, cy * N + 16);
     return dist >= 220 && frac(seed, rx, ry, 19 + e * 7) < Math.min(0.93, 0.15 + (dist - 220) / 2100);
   }
+  function bossSite(seed, cx, cy, e) {
+    var rx = Math.floor(cx / 8), ry = Math.floor(cy / 8), c = bossChunk(seed, rx, ry);
+    return cx === c.cx && cy === c.cy && bossRoll(seed, rx, ry, cx, cy, e);
+  }
+  function regionalBoss(info, salt, cx, cy) { return info.bosses[hash(salt, cx, cy, 216) % info.bosses.length]; }
   function terrain(seed, cx, cy, e, version) {
     version = version ?? VERSION;
     var fixed = pin(cx, cy), land = cx === 0 && cy === 0, salt = fixed ? 72361783 : hash(seed, e, 39, 961);
@@ -275,7 +285,7 @@ window.LC = window.LC || {};
         { x: 5, y: 10, key: 'trader', kind: 'site', art: 'gema_merchant', site: 'trader' });
       if (version >= 2) props.forEach(function (p) { used.add(key(p.x, p.y)); });
     }
-    var boss = !fixed && bossSite(seed, cx, cy, e) ? info.bosses[hash(salt, cx, cy, 216) % info.bosses.length] : null;
+    var boss = !fixed && bossSite(seed, cx, cy, e) ? regionalBoss(info, salt, cx, cy) : null;
     var site = boss && requiredSite[boss];
     if (!site && frac(salt, cx, cy, 12) < 0.35) {
       var sites = ['camp', 'cache'].concat(info.sites);
@@ -415,6 +425,39 @@ window.LC = window.LC || {};
     if (cache.size > 64) cache.delete(cache.keys().next().value);
     return c;
   }
+  function bossMarkers(s, p) {
+    var w = s.wild, seed = w.trip, version = w.ver || 1, now = epoch(s) + w.offset, target = w.bossTarget;
+    var rx = Math.floor(chunkAt(p.x) / 8), ry = Math.floor(chunkAt(p.y) / 8), candidates = [], closest = new Map(), limit = Infinity;
+    if (target) closest.set(target.kind, Object.assign({}, target, { distance: Math.hypot(target.x - p.x, target.y - p.y) }));
+    // Survey the regional rolls first. Generate terrain only to confirm a candidate's actual spawn.
+    for (var y = ry - 16; y <= ry + 16; y++) for (var x = rx - 16; x <= rx + 16; x++) {
+      var c = bossChunk(seed, x, y), cx = c.cx, cy = c.cy, e = chunkEpoch(w, cx, cy, now);
+      if (!bossRoll(seed, x, y, cx, cy, e)) continue;
+      var wx = cx * N, wy = cy * N;
+      c.min = Math.hypot(Math.max(wx - p.x, p.x - (wx + N - 1), 0), Math.max(wy - p.y, p.y - (wy + N - 1), 0));
+      c.epoch = e; candidates.push(c);
+    }
+    candidates.sort(function (a, b) { return a.min - b.min; });
+    for (var i = 0; i < candidates.length; i++) {
+      var r = candidates[i], wx = r.cx * N, wy = r.cy * N;
+      if (r.min >= limit) break;
+      var salt = hash(seed, r.epoch, 39, 961), info = biomes[biomeAt(salt, wx + 16, wy + 16, version)];
+      var kind = regionalBoss(info, salt, r.cx, r.cy), best = closest.get(kind);
+      if (target && target.kind === kind) continue;
+      if (best && best.distance <= r.min) continue;
+      var c = chunk(seed, r.cx, r.cy, r.epoch, version), cave = kind === caveGuardian.kind;
+      var spawn = cave ? c.props.find(function (d) { return d.site === 'cave'; }) : c.enemies.find(function (d) { return d.boss && d.kind === kind; });
+      if (!spawn || c.boss !== kind) continue;
+      var defeatKey = cave ? caveGuardian.key : 'e' + spawn.key;
+      var record = w.taken[key(c.cx, c.cy) + ',' + c.epoch];
+      if (record && record[defeatKey]) continue;
+      var bx = wx + spawn.x, by = wy + spawn.y, distance = Math.hypot(bx - p.x, by - p.y);
+      if (best && distance >= best.distance) continue;
+      closest.set(kind, { kind: kind, x: bx, y: by, distance: distance, cave: cave, night: !!spawn.night, epoch: c.epoch, defeatKey: defeatKey });
+      if (closest.size === roamingKinds.size) limit = Math.max.apply(null, Array.from(closest.values(), function (b) { return b.distance; }));
+    }
+    return Array.from(closest.values()).sort(function (a, b) { return a.distance - b.distance; });
+  }
   function layout(s) {
     var w = s.wild, now = epoch(s) + w.offset, chunks = new Map(), held = {};
     var grid = Array.from({ length: N * WIDTH }, function () { return new Array(N * WIDTH); });
@@ -453,6 +496,7 @@ window.LC = window.LC || {};
     ID: ID, CAVE: CAVE, N: N, WIDTH: WIDTH, hash: hash, key: key, chunkAt: chunkAt, pin: pin, around: around, origin: origin,
     epoch: epoch, chunkEpoch: chunkEpoch, progress: progress, start: start, night: night, band: band, odds: odds, maxTier: maxTier,
     rollTier: rollTier, shadowCap: shadowCap, shadowWait: shadowWait, chunk: chunk, terrain: terrain, layout: layout, bossSite: bossSite,
+    bossMarkers: bossMarkers, caveGuardian: caveGuardian,
     biomes: biomes, finds: finds, goods: goods, tiers: tiers, colors: colors, trophies: trophies, fruits: fruits, hunters: hunters, encounters: encounters,
     active: function (areaId) { return areaId === ID || areaId === CAVE; }
   };

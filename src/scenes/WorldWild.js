@@ -510,9 +510,9 @@ window.LC = window.LC || {};
     });
   };
   W.wildOmen = function (e, c) {
-    var map = this.wildVisit(c), name = e.def.name;
+    this.wildVisit(c);
+    var name = e.def.name;
     e.wild.omen = true;
-    if (!e.wild.landmark) map.boss = e.kind;
     if (e.kind === 'dune_giant') { this.toast('Heavy breathing carries across the dunes.', 'dune_giant_sleep_0'); return; }
     LC.Audio.sfx('lunge');
     this.toast('A warning on the wind. ' + name + ' is near.', 'ic_moon');
@@ -684,6 +684,10 @@ window.LC = window.LC || {};
     if (e.dead) return;
     var S = this.S, w = S.wild, d = e.wild, dist = distance(this);
     e.dead = true; e.respawn = Infinity; e.light.base = 0;
+    var tracked = w.bossTarget;
+    var defeatedTarget = tracked && d.boss && e.kind === tracked.kind && d.c.epoch === tracked.epoch && d.key === tracked.defeatKey &&
+      d.c.cx === X.chunkAt(tracked.x) && d.c.cy === X.chunkAt(tracked.y);
+    if (defeatedTarget) w.bossTarget = null;
     if (this.duneGiant && this.duneGiant.enemy === e) {
       this.duneGiant.ground.clear(); this.duneGiant.club.setVisible(false);
     }
@@ -707,7 +711,7 @@ window.LC = window.LC || {};
         this.cameras.main.flash(320, 255, 237, 183);
       } else if (Math.random() < (night(this) ? 0.38 : 0.24)) this.wildDrop(this.wildRoll(dist, 0, d.c.biome));
     }
-    if (d.landmark) LC.State.save();
+    if (d.landmark || defeatedTarget) LC.State.save();
   };
   W.wildDrop = function (item) {
     if (this.wildAward(item, true)) { this.toast(LC.ITEMS[item.id].name + ' · ' + X.tiers[item.tier], LC.ITEMS[item.id].icon); return; }
@@ -844,11 +848,11 @@ window.LC = window.LC || {};
       { x: 7, y: 5, key: 'cave_cache', kind: 'site', site: 'cache', art: 'peti_harta' },
       { x: 11, y: 5, key: 'cave_crystal', kind: 'gather', art: 'fg_crystal', biome: 'hills' }].forEach(function (d) { self.wildPutProp(c, d, d.x, d.y); });
     var candidates = [{ x: 9, y: 7, kind: 'kelawar' }, { x: 22, y: 10, kind: 'kelawar' }];
-    if (cave.boss) candidates.push({ x: 18, y: 4, kind: 'penunggu', boss: true });
+    if (cave.boss) candidates.push(X.caveGuardian);
     candidates.forEach(function (d) {
-      d.key = 'cave_' + d.x;
-      if (taken(w, c)[d.key]) return;
-      var e = self.wildSpawn(d.kind, self.tilePx(d), c, d);
+      var spawn = Object.assign({ key: 'cave_' + d.x }, d);
+      if (taken(w, c)[spawn.key]) return;
+      var e = self.wildSpawn(d.kind, self.tilePx(d), c, spawn);
       if (e && d.boss) self.time.delayedCall(700, function () { if (!self.leaving) self.wildOmen(e, c); });
     });
   };

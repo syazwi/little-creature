@@ -254,7 +254,7 @@ The World scene assumes one fixed-size place: `this.grid`, `this.solid`, `this.o
 
 ## Map and UI
 
-- **Map (M):** in Tanah Luas, show a map of the chunks seen this epoch around the player, which can be dragged or scrolled, with discovered places and seen bosses marked. When the land shifts, the map fades what changed ("The land has moved."). With the compass, the landing and the tent are marked, and a line points home when the landing is off the map.
+- **Map (M):** drag or scroll to inspect explored terrain and discovered places. The **Wild Bosses** tab shows the nearest undefeated encounter of each roaming boss type found around the player, with distance, direction, and night or cave notes. Selecting a boss centres the map on its territory or cave entrance. **Track boss** keeps that chunk stable and shows its direction on the HUD. Tracking clears after that boss is defeated or a new expedition begins. The Kompas marks the landing and tent and points home when the landing is off the map.
 - **HUD:**
   - the compass needle and the distance (see The compass)
   - a small danger mark as the distance crosses each band ("The land feels older here...", "Your reflection watches you.")

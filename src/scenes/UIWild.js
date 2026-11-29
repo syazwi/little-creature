@@ -8,6 +8,8 @@ window.LC = window.LC || {};
     r: 0x81ba78, b: 0x78935c, g: 0x5c965d, J: 0x395f49, m: 0x98847e, M: 0x72606c, d: 0xba9164, t: 0x6d7051, z: 0xe5b887 };
   var DANGER = [0xebd58c, 0xf3bb6c, 0xdc99e9, 0xec9599, 0xff7b78];
   var DIR = ['east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'north', 'northeast'];
+  function direction(dx, dy) { return DIR[(Math.round(Math.atan2(dy, dx) * 4 / Math.PI) + 8) % 8]; }
+  function sameBoss(a, b) { return !!a && !!b && a.kind === b.kind && a.x === b.x && a.y === b.y && a.epoch === b.epoch; }
   function hasCompass() { return LC.State.count('kompas') > 0; }
   function shopRow(ui, id) {
     var S = ui.S, it = LC.ITEMS[id], price = it.price || Math.round(it.sell * 1.9);
@@ -118,8 +120,13 @@ window.LC = window.LC || {};
     var ground = this.world.area === X.CAVE ? 'Gua Tanah Luas' : 'Tanah Luas';
     var count = Object.keys(w.found).length, t = ground + ' · ' + count + (count === 1 ? ' place found.' : ' places found.');
     if (!hasCompass()) return t + ' Find a trader for a spare Kompas.';
+    if (w.bossTarget && this.world.area === X.ID) {
+      var b = w.bossTarget, dx = b.x - p.x, dy = b.y - p.y, name = LC.ENEMIES[b.kind].name;
+      var away = Math.round(Math.hypot(dx, dy));
+      return 'Tracking ' + name + (away > 2 ? ' · ' + away + ' m ' + direction(dx, dy) + '.' : b.cave ? ' · Enter the cave.' : ' · You are in its territory.');
+    }
     var d = Math.round(Math.hypot(p.x, p.y));
-    var dir = DIR[(Math.round(Math.atan2(-p.y, -p.x) * 4 / Math.PI) + 8) % 8];
+    var dir = direction(-p.x, -p.y);
     return t + (d < 26 && this.world.area === X.ID ? ' Open MAP for nearby encounters.' : ' Landing ' + d + ' m ' + dir + '.');
   };
   var update = U.update;
@@ -183,24 +190,90 @@ window.LC = window.LC || {};
     var zone = this.add.zone(mx, my, right - left, bottom - top).setInteractive();
     zone.on('pointerdown', function (pointer) { drag = { id: pointer.id, x: pointer.x, y: pointer.y, cx: center.x, cy: center.y }; });
     box.add([back, map, title, hint, zone]);
-    var markers = Object.keys(X.encounters).map(function (id) {
+    var landmarks = Object.keys(X.encounters).map(function (id) {
       var d = X.encounters[id];
       return { name: X.finds[id].name, color: d.color, time: d.time, x: d.cx * X.N + d.x, y: d.cy * X.N + d.y };
     });
-    box.add(this.txt(620, 148, 'Landmarks', 17, '#ffe0a1'));
-    markers.forEach(function (d, i) {
-      var y = 188 + i * 57, distance = Math.round(Math.hypot(p.x - d.x, p.y - d.y));
-      var row = self.add.graphics();
-      row.fillStyle(0x312a2f, 1).fillRoundedRect(611, y - 8, 210, 47, 5);
-      row.fillStyle(d.color, 1).fillCircle(623, y + 5, 4);
-      var label = self.txt(634, y, d.name, 14, '#fff2d0');
-      var sub = self.txt(634, y + 19, distance + ' m' + (d.time ? ' · ' + d.time : ''), 13, '#c9b9b4');
-      var hit = self.add.zone(716, y + 15, 210, 47).setInteractive({ useHandCursor: true });
-      hit.on('pointerdown', function () { center.x = (d.x + 0.5) / X.N; center.y = (d.y + 0.5) / X.N; render(); });
-      box.add([row, label, sub, hit]);
+    var bosses = X.bossMarkers(S, p).map(function (d) {
+      return Object.assign(d, { name: LC.ENEMIES[d.kind].name, color: 0xef837c, time: d.cave ? 'In a cave' : d.night ? 'After 7 PM' : '' });
     });
+    var markers = landmarks.concat(bosses), selected, tab = 0, page = 0, perPage = 5;
+    var sidebar = this.add.container(0, 0);
+    box.add(sidebar);
+    var tabs = ['Landmarks', 'Wild Bosses'].map(function (label, i) {
+      return button(box, 611 + i * 107, 143, 103, label, function () { showTab(i); });
+    });
+    var trackBar = this.add.container(0, 0);
+    box.add(trackBar);
+    var trackLabel = button(trackBar, 144, 526, 139, 'Track boss', toggleTrack);
+    var mapHint = hint.text;
+    drawSidebar();
     this.closeX(box, 842, 70, finish);
     W.wildScene.mapShifted = false;
+    function button(parent, x, y, width, label, press) {
+      var t = self.txt(x + width / 2, y + 7, label, 14, '#efddbe', { ox: 0.5 });
+      var b = self.add.graphics().fillStyle(0x312a2f, 1).fillRoundedRect(x, y, width, 30, 5);
+      var hit = self.add.zone(x + width / 2, y + 15, width, 30).setInteractive({ useHandCursor: true });
+      hit.on('pointerdown', press);
+      parent.add([b, t, hit]);
+      return t;
+    }
+    function drawSidebar() {
+      sidebar.removeAll(true);
+      tabs.forEach(function (t, i) { t.setColor(tab === i ? '#ffe0a1' : '#c9b9b4'); });
+      trackBar.setVisible(!!(tab && selected));
+      trackLabel.setText(sameBoss(selected, w.bossTarget) ? 'Stop tracking' : 'Track boss');
+      hint.setX(tab && selected ? 556 : 480).setText(tab ? 'Tracking keeps the boss location fixed as you travel.' : mapHint);
+      var list = tab ? bosses : landmarks;
+      list.slice(page * perPage, (page + 1) * perPage).forEach(function (d, i) {
+        var y = 185 + i * 57, dx = d.x - p.x, dy = d.y - p.y, distance = Math.round(Math.hypot(dx, dy));
+        var row = self.add.graphics();
+        row.fillStyle(d === selected ? 0x56413a : 0x312a2f, 1).fillRoundedRect(611, y, 210, 51, 5);
+        row.fillStyle(sameBoss(d, w.bossTarget) ? 0xffd166 : d.color, 1).fillCircle(623, y + 13, 4);
+        var label = self.txt(634, y + 5, d.name, 14, '#fff2d0');
+        var sub = self.txt(634, y + 22, distance ? distance + ' m ' + direction(dx, dy) : 'You are here', 13, '#c9b9b4');
+        sidebar.add([row, label, sub]);
+        if (d.time) sidebar.add(self.txt(634, y + 36, d.time, 12, '#efc290'));
+        var hit = self.add.zone(716, y + 25, 210, 51).setInteractive({ useHandCursor: true });
+        hit.on('pointerdown', function () { focus(d); drawSidebar(); render(); });
+        sidebar.add(hit);
+      });
+      if (!list.length) sidebar.add(self.txt(620, 194, 'No bosses in range.', 14, '#c9b9b4'));
+      var pages = Math.ceil(list.length / perPage);
+      if (pages > 1) {
+        if (page > 0) button(sidebar, 611, 482, 61, 'Prev', function () { turnPage(-1); });
+        sidebar.add(self.txt(716, 490, (page + 1) + ' / ' + pages, 14, '#efddbe', { ox: 0.5 }));
+        if (page + 1 < pages) button(sidebar, 760, 482, 61, 'Next', function () { turnPage(1); });
+      }
+    }
+    function focus(d) {
+      selected = d;
+      if (d) { center.x = (d.x + 0.5) / X.N; center.y = (d.y + 0.5) / X.N; }
+      else { center.x = p.x / X.N; center.y = p.y / X.N; }
+    }
+    function showTab(i) {
+      if (tab === i) return;
+      tab = i; page = 0;
+      var active = tab ? bosses.findIndex(function (b) { return sameBoss(b, w.bossTarget); }) : -1;
+      if (active >= 0) page = Math.floor(active / perPage);
+      focus(tab ? bosses[Math.max(0, active)] : null);
+      drawSidebar(); render();
+    }
+    function toggleTrack() {
+      if (!tab || !selected) return;
+      if (sameBoss(selected, w.bossTarget)) w.bossTarget = null;
+      else {
+        var d = selected;
+        w.bossTarget = { kind: d.kind, x: d.x, y: d.y, epoch: d.epoch, cave: d.cave, night: d.night, defeatKey: d.defeatKey };
+      }
+      LC.State.save(); drawSidebar(); render();
+    }
+    function turnPage(amount) {
+      var next = page + amount;
+      if (!tab || next < 0 || next * perPage >= bosses.length) return;
+      page = next;
+      focus(bosses[page * perPage]); drawSidebar(); render();
+    }
     function spot(x, y) { return { x: mx + (x - center.x) * Z, y: my + (y - center.y) * Z }; }
     function dot(p, color, r, outline) {
       var margin = r + 2;
@@ -212,17 +285,17 @@ window.LC = window.LC || {};
       }
       return false;
     }
-    function drawChunk(id) {
-      var c = id.split(',').map(Number), m = w.map[id], q = spot(c[0], c[1]);
+    function drawChunk(id, m) {
+      var c = id.split(',').map(Number), q = spot(c[0], c[1]);
       if (q.x >= right || q.y >= bottom || q.x + Z <= left || q.y + Z <= top) return;
-      var chunk = X.chunk(w.trip, c[0], c[1], m.epoch, w.ver || 1), unit = Z / (X.N / 2);
+      var chunk = X.chunk(w.trip, c[0], c[1], m.epoch, w.ver || 1), unit = Z / (X.N / 2), biome = BIOME_COLOR[chunk.biome];
       for (var y = 1; y < X.N; y += 2) {
         var y0 = Math.max(top, Math.round(q.y + (y - 1) / 2 * unit)), y1 = Math.min(bottom, Math.round(q.y + (y + 1) / 2 * unit));
         if (y0 >= y1) continue;
         var row = chunk.grid[y];
         for (var x = 1; x < X.N;) {
-          var color = MAP_TILE[row[x]] || BIOME_COLOR[m.biome], from = x;
-          do { x += 2; } while (x < X.N && (MAP_TILE[row[x]] || BIOME_COLOR[m.biome]) === color);
+          var color = MAP_TILE[row[x]] || biome, from = x;
+          do { x += 2; } while (x < X.N && (MAP_TILE[row[x]] || biome) === color);
           var x0 = Math.max(left, Math.round(q.x + (from - 1) / 2 * unit)), x1 = Math.min(right, Math.round(q.x + (x - 1) / 2 * unit));
           if (x0 < x1) map.fillStyle(color, 1).fillRect(x0, y0, x1 - x0, y1 - y0);
         }
@@ -232,13 +305,21 @@ window.LC = window.LC || {};
           dot(spot(c[0] + (d.x + 0.5) / X.N, c[1] + (d.y + 0.5) / X.N), 0xf6efe1, 4);
         }
       });
-      if (m.boss) dot({ x: q.x + Z / 2, y: q.y + Z / 2 }, 0xef837c, 5);
     }
     function render() {
       map.clear().fillStyle(0x171820, 1).fillRect(left, top, right - left, bottom - top);
-      Object.keys(w.map).forEach(drawChunk);
+      Object.keys(w.map).forEach(function (id) { drawChunk(id, w.map[id]); });
+      if (selected && selected.kind) {
+        var cx = X.chunkAt(selected.x), cy = X.chunkAt(selected.y), now = X.epoch(S) + w.offset;
+        for (var yy = cy - 1; yy <= cy + 1; yy++) for (var xx = cx - 1; xx <= cx + 1; xx++) {
+          var id = X.key(xx, yy), e = xx === cx && yy === cy ? selected.epoch : X.chunkEpoch(w, xx, yy, now);
+          if (!w.map[id] || w.map[id].epoch !== e) drawChunk(id, { epoch: e });
+        }
+      }
       var half = 0.5 / X.N, at = spot(p.x / X.N + half, p.y / X.N + half), rim;
-      markers.forEach(function (d) { dot(spot(d.x / X.N + half, d.y / X.N + half), d.color, 6); });
+      markers.forEach(function (d) {
+        dot(spot(d.x / X.N + half, d.y / X.N + half), sameBoss(d, w.bossTarget) ? 0xffd166 : d.color, 6, d === selected ? 0xfff2d0 : 0);
+      });
       if (compass) {
         var landing = spot(half, half);
         if (Math.hypot(at.x - landing.x, at.y - landing.y) <= 11) rim = 0xffd166;
@@ -275,6 +356,8 @@ window.LC = window.LC || {};
         if (code === 'ArrowRight') pan(1, 0);
         if (code === 'ArrowUp') pan(0, -1);
         if (code === 'ArrowDown') pan(0, 1);
+        if (code === 'PageUp') turnPage(-1);
+        if (code === 'PageDown') turnPage(1);
       } };
     render();
   };

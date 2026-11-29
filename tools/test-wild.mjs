@@ -129,6 +129,38 @@ for (const version of [1, 2]) {
     assert.equal(JSON.stringify(enemies), JSON.stringify(X.chunk(99, p.cx, p.cy, 0, version).enemies.filter(d => d.landmark === id)));
   }
 }
+for (const version of [1, 2]) {
+  const s = { day: 3, minutes: 420 }, w = X.start(s, 8721), p = { x: 0, y: 0 };
+  w.ver = version;
+  const held = JSON.stringify(w.held), bosses = X.bossMarkers(s, p);
+  assert.equal(bosses.length, 9);
+  assert.equal(new Set(bosses.map(b => b.kind)).size, bosses.length);
+  assert.equal(JSON.stringify(w.held), held);
+  for (const [i, b] of bosses.entries()) {
+    if (i) assert.ok(bosses[i - 1].distance <= b.distance);
+    const cx = X.chunkAt(b.x), cy = X.chunkAt(b.y), c = X.chunk(w.trip, cx, cy, b.epoch, version);
+    assert.equal(c.boss, b.kind);
+    const spawn = b.cave ? c.props.find(d => d.site === 'cave') : c.enemies.find(d => 'e' + d.key === b.defeatKey);
+    assert.equal(b.x, cx * X.N + spawn.x);
+    assert.equal(b.y, cy * X.N + spawn.y);
+    if (b.cave) assert.equal(b.defeatKey, X.caveGuardian.key);
+    else assert.equal(b.night, !!spawn.night);
+  }
+  for (const b of [bosses[0], bosses.find(b => b.cave)]) {
+    w.taken[X.key(X.chunkAt(b.x), X.chunkAt(b.y)) + ',' + b.epoch] = { [b.defeatKey]: 1 };
+    assert.ok(!X.bossMarkers(s, p).some(a => a.kind === b.kind && a.x === b.x && a.y === b.y));
+  }
+  const target = w.bossTarget = bosses.find(b => b.kind === 'nagaibu8');
+  s.minutes += 240;
+  const cx = X.chunkAt(target.x), cy = X.chunkAt(target.y), id = X.key(cx, cy);
+  w.origin = X.origin(target.x, target.y);
+  const arrive = X.layout(s).chunks.get(id);
+  assert.equal(arrive.epoch, target.epoch);
+  assert.equal(arrive.boss, target.kind);
+  assert.ok(X.bossMarkers(s, p).some(b => b.x === target.x && b.y === target.y && b.kind === target.kind));
+  X.start(s, 23);
+  assert.equal(w.bossTarget, null);
+}
 assert.equal(X.shadowCap(799.9), 0);
 assert.equal(X.shadowCap(800), 1);
 assert.equal(X.shadowCap(1200), 2);
@@ -177,4 +209,4 @@ for (const [dx, dy] of [[1, 0], [0, -1], [-1, 1], [0, 1], [0, -1]]) {
   assert.deepEqual([flight.x0 - player.x, flight.y0 - player.y], [flightX, flightY]);
   assert.deepEqual([label.wx - player.x, label.wy - player.y], [labelX, labelY]);
 }
-console.log('Tanah Luas terrain, wildlife, landing, legacy, boss, shadow, loot and world rebase checks passed.');
+console.log('Tanah Luas terrain, wildlife, landing, legacy, boss map, shadow, loot and world rebase checks passed.');
