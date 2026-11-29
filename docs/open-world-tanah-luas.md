@@ -13,7 +13,7 @@ Build **Stage 1** only (see the end for later stages). It must run smoothly on a
 | Question | Stage 1 |
 |---|---|
 | Finite or endless world? | **Endless.** The world is generated around the player chunk by chunk, forever. |
-| Does the world stay the same? | **No, it is always changing.** Every trip is a new world. While you are out, the land also shifts: places you walked away from are different when you come back. Only the landing, and the ground around your tent, stay put. |
+| Does the world stay the same? | The landing, its nearby landmarks, and the ground around your tent stay put. Farther out, the land changes between trips and can shift after you leave. |
 | Getting home | **The compass.** The player buys a **Kompas** before the first trip. It points to the **landing** (where you arrive and leave), with the distance, and it is needed for every way home. |
 | Monsters | **They see you from further away than normal** (about 1.5 times their usual range) and **chase longer**. |
 | Bosses | **Wild bosses can be found**: the giant, the dragon and others from the story, roaming the land. They are rarer near home and more common far out. |
@@ -28,7 +28,7 @@ Build **Stage 1** only (see the end for later stages). It must run smoothly on a
 
 1. After the Season 1 epilogue at Nenek's jetty, Pelita Putih glows toward the sea. A one-time note says a new spirit path has opened: **Tanah Luas**. **You will need a compass.**
 2. **Mak Ani's shop** in Kampung Tepian now sells the **Kompas** (an item, kind `tool`, about 600 kepeng). Without one, the entry rows say so ("Juragan Wira will not take you without a compass."). Nobody can enter Tanah Luas without a compass, so nobody gets stranded.
-3. The player chooses **Tanah Luas** from the farm jetty's boat menu or the pause menu's **Paths** tab. They arrive at **the landing**: a small jetty, a lantern post and a camp, at world position (0, 0). The landing is the same every time. **Everything beyond it is new on every trip.**
+3. The player chooses **Tanah Luas** from the farm jetty's boat menu or the pause menu's **Paths** tab. They arrive at a small jetty, a lantern post and a camp at world position (0, 0). The landing and its nearby landmarks keep their positions. The land farther out changes with each trip.
 4. They explore in any direction, forever:
    - Biomes: padi plains, rainforest, mangrove, beaches and coast, hills, rivers, lakes and caves.
    - The **further from the landing**, the rarer the finds and the more dangerous the land: stronger monsters, wild bosses, and eventually the Bayang Cermin.
@@ -75,7 +75,7 @@ Build **Stage 1** only (see the end for later stages). It must run smoothly on a
 - **Sea:** keep the world mostly land, with coasts, bays and some straits. Never make water the only way onward near the landing. Wide water further out can be crossed with Anak Putih.
 - **Rivers and lakes:** rivers (`w`) follow low ridges of the height noise, with shallows (`h`) and fords. Add small lakes (`q` pond tiles).
 - **The landing** (chunk 0,0) is hand-shaped and never changes: a beach, a jetty, a lantern post, a camp, and a clear path inland.
-- **Rules that must always hold:** nothing spawns on water or solid tiles, and the landing chunk and its neighbours are always reachable on foot.
+- **Rules that must always hold:** land creatures and props spawn on walkable tiles. The sea ghosts spawn on water. The landing and its surroundings stay reachable on foot.
 
 ## Distance from the landing
 
@@ -165,12 +165,26 @@ Bosses from the story roam Tanah Luas, using their existing art and `LC.ENEMIES`
 | **Panglima Garong** (`garong17`) | at bandit camps | Comes with a few bandits. |
 | **Laksamana Kebo Taruna** (`laksamana`) | on coasts, from a wrecked ship | A duel on the sand. |
 
-- **How they appear:** each 8 × 8-chunk region rolls (from the trip seed and epoch) whether it holds a boss, and which one by biome. The chance is 0 within 200 tiles of the landing and rises with distance (see the distance table). There is never more than one boss within about 3 chunks of another.
+- **Roaming bosses:** each 8 × 8-chunk region rolls from the trip seed and epoch to choose a boss by biome. Roaming bosses start beyond 200 tiles, become more common at greater distances, and stay at least three chunks apart.
 - **Omens:** before you meet one, give a warning: a roar, a darker sky in that direction, tracks on the ground, or a toast ("The ground shakes. Something huge walks nearby.").
 - **The fight:** a health bar at the top while fighting, like the Chapter 20 rematch (see the `UIScene.update` wrapper in `src/scenes/WorldTwoShadows.js`). Bosses chase with the larger sight too.
 - **Rewards:** a defeated boss drops something rare, rarer with distance (for example rare materials, a strong weapon part, or a trophy for the Journal). Record it in `S.wild.bosses`: kills by kind and the farthest distance a kill happened at.
 - **Respawning:** a defeated boss is gone for the rest of that epoch. When the land shifts, a region can roll a boss again.
 - **Later (Stage 2):** the sea bosses (the Bakunawa and the Kraken) on wide water, with their own wild versions of their sea fights.
+
+### Permanent landmarks near the landing
+
+The Tanah Luas map lists the five landmarks and their distance from the player. Selecting a landmark centres the map on its signpost. Each landmark keeps its location across seeds and works in active trips saved before the landmark update. Defeated encounters reset on the next expedition.
+
+| Landmark | Encounter |
+|---|---|
+| Forgotten Graveyard | Eight zombies rise from their graves after 7 PM. A pontianak haunts the graveyard until dawn. |
+| Singing Shoal | Three sea ghosts sing from the shallows. Players can fight from the bank or ride Anak Putih out. Lagu Mayang interrupts the ghosts’ song. |
+| Sleeping Giant Dunes | The giant sleeps beside his tree club. He wakes when approached or disturbed and marks the arc of his swing in the sand. |
+| Lembah Purba | Two fast raptors hunt around the fossil bed. Raja Tanduk, the horned dinosaur, telegraphs a charging attack. |
+| Batu Penunggu | Sang Kelembai guards a stone marker and attacks with a curse. |
+
+In Developer Tools, open **Tanah Luas**, pick a landmark, and select **Visit landmark**. The graveyard shortcut sets the clock to 8 PM.
 
 ## Bayang Cermin: your shadows, far from home
 
@@ -283,9 +297,9 @@ The World scene assumes one fixed-size place: `this.grid`, `this.solid`, `this.o
   - Rebuilding a chunk at the same epoch gives identical tiles and objects. A new epoch gives a different chunk.
   - Chunks in the window never change in front of the player. The landing and the tent's chunks never change.
   - The landing area is reachable on foot.
-  - Nothing spawns on water or solid tiles.
+  - Land creatures and props spawn on walkable tiles. Sea ghosts spawn in water within reach of the shore.
   - No Bayang Cermin appear within 800 tiles. Their number at once and their return time follow the formulas.
-  - No boss appears within 200 tiles, and bosses never crowd each other.
+  - Roaming bosses start beyond 200 tiles and retain their spacing. All five near-landing encounters have accessible signposts in both terrain versions.
   - Walking far (for example 5,000 tiles out and back) keeps the live sprite count, enemy count and memory flat, and window shifts take under about 16 ms.
   - The save stays small after a long trip, and a new trip clears the old trip's records.
   - **Loot:**
@@ -300,7 +314,7 @@ The World scene assumes one fixed-size place: `this.grid`, `this.solid`, `this.o
 - Without a compass you cannot enter. With one, the needle always points to the landing with the right distance, even after the land shifts.
 - Each trip is a new world. Walking away and coming back after the land shifts shows a different place, except at the landing and around the tent.
 - Monsters notice you from further away than in the story areas, chase longer, and story areas' monsters are unchanged.
-- Bosses appear only past 200 tiles, with an omen and a health bar, and drop their rewards.
+- Landmarks are available near the landing. Roaming bosses appear past 200 tiles. Defeated bosses give rewards and count toward the Journal.
 - The Bayang Cermin appear only past 800 tiles: more at once and returning faster the further you are, never inside Pintu Cermin's records.
 - The deeper you go, the rarer the finds: near the landing mostly common, far out Epic and Legendary turn up. The new wild-only items have icons, sell prices and uses at home.
 - Going far, sleeping in the tent, saving, loading and coming home all work. Loading reopens at the same spot in Tanah Luas, and older saves still load on the farm as before.

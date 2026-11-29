@@ -172,12 +172,14 @@ window.LC = window.LC || {};
     '<label>World X <input type="number" id="lc-wild-x" value="850"></label>' +
     '<label>World Y <input type="number" id="lc-wild-y" value="0"></label>' +
     '<button type="button" id="lc-wild-teleport">Teleport</button><button type="button" id="lc-wild-epoch">Advance epoch</button>' +
+    '<label>Landmark <select id="lc-wild-landmark"></select></label><button type="button" id="lc-wild-visit">Visit landmark</button>' +
     '<label>Boss <select id="lc-wild-boss"></select></label><button type="button" id="lc-wild-summon">Summon boss</button></div>';
   panel.insertBefore(wildFields, status);
   style.textContent += '#lc-dev-tools input{box-sizing:border-box;width:100%;min-height:32px;border:1px solid #807099;border-radius:5px;background:#35284c;color:inherit;padding:4px;font:inherit}';
   var X = LC.Wild;
   function field(name) { return wildFields.querySelector('#lc-wild-' + name); }
-  var boss = field('boss');
+  var boss = field('boss'), landmark = field('landmark');
+  Object.keys(X.encounters).forEach(function (id) { landmark.add(new Option(X.finds[id].name, id)); });
   Object.keys(X.trophies).forEach(function (kind) { boss.add(new Option(LC.ENEMIES[kind].name, kind)); });
   field('jump').onclick = function () {
     if (!available()) return;
@@ -220,6 +222,15 @@ window.LC = window.LC || {};
     if (!w) return;
     var x = Math.trunc(Number(field('x').value)), y = Math.trunc(Number(field('y').value));
     if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y) || Math.abs(x) > 1e8 || Math.abs(y) > 1e8) return;
+    wildTeleport(w, x, y);
+  };
+  field('visit').onclick = function () {
+    var w = wildWorld(), site = X.encounters[landmark.value];
+    if (!w || !site) return;
+    if (site.time) w.S.minutes = 20 * 60;
+    wildTeleport(w, site.cx * X.N + site.x, site.cy * X.N + site.y);
+  };
+  function wildTeleport(w, x, y) {
     var o = X.origin(x, y);
     w.ui.closeModal();
     w.enemies.slice().forEach(function (e) { w.wildRemoveEnemy(e); });
@@ -233,7 +244,7 @@ window.LC = window.LC || {};
     State.save();
     status.textContent = 'Teleported to ' + Math.round(w.S.wild.pos.x) + ', ' + Math.round(w.S.wild.pos.y);
     collapseTools();
-  };
+  }
   field('summon').onclick = function () {
     var w = wildWorld();
     if (!w) return;
@@ -241,7 +252,8 @@ window.LC = window.LC || {};
     var p = LC.wildCoordinates(w), cx = X.chunkAt(p.x), cy = X.chunkAt(p.y), c = w.areaLayout.chunks.get(X.key(cx, cy));
     var at = w.randomFree(w.wildZone(w.player, 6));
     if (w.blockedAt(at.x, at.y) || w.enemies.length >= 12) return;
-    var e = w.wildSpawn(boss.value, at, c, { key: 'devBoss', boss: true });
+    var e = w.wildSpawn(boss.value, at, c, { key: 'devBoss', boss: true, sea: boss.value === 'wild_siren' });
+    if (!e) { status.textContent = 'That boss is already nearby.'; return; }
     w.wildOmen(e, c);
     status.textContent = boss.options[boss.selectedIndex].text + ' is nearby.';
     collapseTools();

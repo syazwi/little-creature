@@ -26,7 +26,19 @@ window.LC = window.LC || {};
     trader: { name: 'Travelling trader', art: 'gema_merchant' },
     camp: { name: 'Camp clearing', art: 'wild_camp' },
     cave: { name: 'Cave entrance', art: 'laluan_pintu' },
-    bandit: { name: 'Bandit camp', art: 'khemah_tent', min: 1 }
+    bandit: { name: 'Bandit camp', art: 'khemah_tent', min: 1 },
+    giant_bed: { name: 'Sleeping Giant Dunes', art: 'dune_giant_sleep_0', text: 'A tree trunk lies across the giant’s hands. Get close enough to wake him, and watch the sand for the arc of his swing.' },
+    graveyard: { name: 'Forgotten Graveyard', art: 'wild_tomb', text: 'Eight graves lie beneath the reeds. At night the earth moves, and a pale woman calls for a name no one remembers.' },
+    siren_shore: { name: 'Singing Shoal', art: 'siren20_face', text: 'Three voices sing from the shallows. Fight from the bank or ride Anak Putih out. The Ulek Mayang melody can break their song.' },
+    fossil_valley: { name: 'Lembah Purba', art: 'wild_fossil', text: 'Fresh tracks circle a bed of old bones. The little hunters rush in first. Watch for the horned one’s charge.' },
+    stone_watch: { name: 'Batu Penunggu', art: 'wild_watch', text: 'The villagers left a stone here when the forest began to petrify. Sang Kelembai still watches from the other side.' }
+  };
+  var encounters = {
+    graveyard: { cx: -1, cy: 0, x: 19, y: 17, color: 0xc9a7f4, time: 'After 7 PM' },
+    siren_shore: { cx: 0, cy: 0, x: 23, y: 11, color: 0x87e3e7 },
+    giant_bed: { cx: 0, cy: 1, x: 13, y: 18, color: 0xf4b269 },
+    fossil_valley: { cx: 1, cy: 1, x: 13, y: 17, color: 0x9ddd88 },
+    stone_watch: { cx: -1, cy: -1, x: 17, y: 14, color: 0xd4d0b3 }
   };
   var biomes = {
     coast: { forage: 'wild_wreck', critter: 'ketam', foe: 'ketam_batu', sites: ['wreck', 'camp'], bosses: ['nagaibu8', 'laksamana'], animals: ['ketam', 'penyu'], fruit: ['palm'], cover: ['palm', 'dunegrass', 'rock'] },
@@ -52,8 +64,14 @@ window.LC = window.LC || {};
   };
   var trophies = {
     dune_giant: 'akar_tualang_purba', nagaibu8: 'sisik_naga', puaka_emas: 'emas', sang_kelembai: 'batu_bulan',
-    penunggu: 'kristal', sikelam: 'serpihan_bayang', pontianak19: 'seed_bunga_pelita', garong17: 'bijih_emas', laksamana: 'mutiara'
+    penunggu: 'kristal', sikelam: 'serpihan_bayang', pontianak19: 'seed_bunga_pelita', garong17: 'bijih_emas', laksamana: 'mutiara',
+    wild_siren: 'mutiara', wild_horn: 'kristal'
   };
+  Object.assign(LC.ENEMIES, {
+    wild_siren: { name: 'Puteri Arus', texture: 'siren20_0', hp: 46, dmg: 17, speed: 0, sight: 121, hitHeight: 12, w: 13, level: 30 },
+    wild_raptor: { name: 'Pemburu Purba', hp: 39, dmg: 18, speed: 38, sight: 126, hitHeight: 10, w: 8, level: 28, charge: true },
+    wild_horn: { name: 'Raja Tanduk', hp: 140, dmg: 23, speed: 30, sight: 133, hitHeight: 13, w: 15, level: 32, charge: true }
+  });
   var requiredSite = { puaka_emas: 'candi', sang_kelembai: 'kampung', penunggu: 'cave', garong17: 'bandit', laksamana: 'wreck' };
   function item(id, name, kind, sell, desc, extra) {
     LC.ITEMS[id] = Object.assign({ id: id, name: name, kind: kind, sell: sell, icon: 'i_' + id, desc: desc }, extra);
@@ -339,7 +357,53 @@ window.LC = window.LC || {};
       var wildlife = spot(4510 + a * 80);
       if (wildlife) critters.push(Object.assign(wildlife, { kind: info.animals[(hash(salt, cx, cy, 4500) + a) % info.animals.length] }));
     }
+    if (fixed) addLandmarks(cx, cy, version, grid, props, enemies);
     return { cx: cx, cy: cy, epoch: e, biome: biome, grid: grid, art: art, props: props, enemies: enemies, critters: critters, boss: boss };
+  }
+
+  function addLandmarks(cx, cy, version, grid, props, enemies) {
+    var id = Object.keys(encounters).find(function (k) { var p = encounters[k]; return p.cx === cx && p.cy === cy; });
+    if (!id) return;
+    var p = encounters[id];
+    function scenery(x, y, art, key, site) {
+      props.push({ x: x, y: y, key: key, site: site, kind: site ? 'site' : 'scenery', art: art, passable: true });
+    }
+    function foe(kind, x, y, options) {
+      enemies.push(Object.assign({ kind: kind, x: x, y: y, key: id + '_' + x + '_' + y, landmark: id }, options));
+    }
+    scenery(p.x, p.y, 'wild_trailpost', id, id);
+    switch (id) {
+      case 'giant_bed':
+        for (var y = 17; y <= 28; y++) for (var x = 3; x < 15; x++) {
+          if (['.', 'g'].includes(grid[y][x]) && Math.hypot((x - 10) / 7, (y - 22) / 6) < 1) grid[y][x] = 'd';
+        }
+        scenery(6, 21, 'dunegrass', 'giant_grass');
+        foe('dune_giant', 11, 22, { boss: true });
+        break;
+      case 'graveyard':
+        [[5, 19], [8, 22], [7, 25], [12, 24], [18, 19], [22, 18], [21, 22], [24, 26]].forEach(function (at, i) {
+          scenery(at[0], at[1] - 1, 'wild_tomb', 'tomb_' + i);
+          foe('grave_zombie', at[0], at[1], { night: true, rise: true, texture: 'grave_zombie_' + i });
+        });
+        foe('pontianak19', 20, 24, { night: true, boss: true });
+        break;
+      case 'siren_shore':
+        [19, 24, 29].forEach(function (x, i) {
+          foe('wild_siren', x, version >= 2 ? 10 : 7, { boss: i === 1, sea: true, texture: 'siren20_' + i, voice: i });
+        });
+        break;
+      case 'fossil_valley':
+        scenery(7, 22, 'wild_fossil', 'purba_bones');
+        scenery(13, 24, 'wild_fossil', 'purba_skull');
+        foe('wild_raptor', 10, 18);
+        foe('wild_raptor', 11, 25);
+        foe('wild_horn', 10, 21, { boss: true });
+        break;
+      case 'stone_watch':
+        scenery(22, 13, 'wild_watch', 'watch_stone');
+        foe('sang_kelembai', 22, 12, { boss: true });
+        break;
+    }
   }
 
   var cacheSeed, cache = new Map();
@@ -389,7 +453,7 @@ window.LC = window.LC || {};
     ID: ID, CAVE: CAVE, N: N, WIDTH: WIDTH, hash: hash, key: key, chunkAt: chunkAt, pin: pin, around: around, origin: origin,
     epoch: epoch, chunkEpoch: chunkEpoch, progress: progress, start: start, night: night, band: band, odds: odds, maxTier: maxTier,
     rollTier: rollTier, shadowCap: shadowCap, shadowWait: shadowWait, chunk: chunk, terrain: terrain, layout: layout, bossSite: bossSite,
-    biomes: biomes, finds: finds, goods: goods, tiers: tiers, colors: colors, trophies: trophies, fruits: fruits, hunters: hunters,
+    biomes: biomes, finds: finds, goods: goods, tiers: tiers, colors: colors, trophies: trophies, fruits: fruits, hunters: hunters, encounters: encounters,
     active: function (areaId) { return areaId === ID || areaId === CAVE; }
   };
 })(window.LC);

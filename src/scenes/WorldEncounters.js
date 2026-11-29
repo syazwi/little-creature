@@ -142,9 +142,10 @@ window.LC = window.LC || {};
       if (near && m.groan <= 0) { LC.Audio.sfx('graveGroan'); m.groan = 5 + Math.random() * 3; }
     },
 
-    createDuneGiant: function () {
-      var home = this.tilePx(G.home);
-      var e = this.spawnEnemy({ kind: 'dune_giant', fixed: G.home, awake: false }, true);
+    createDuneGiant: function (e) {
+      e = e || this.spawnEnemy({ kind: 'dune_giant', fixed: G.home, awake: false }, true);
+      var home = { x: e.spr.x, y: e.spr.y };
+      e.away = true; e.g.awake = false; e.light.base = 0;
       e.spr.anims.stop();
       e.spr.setVisible(true).setTexture('dune_giant_sleep_0');
       var club = this.add.image(home.x, home.y, 'dune_tree_club').setOrigin(0.085, 0.5).setScale(0.86);
@@ -156,7 +157,7 @@ window.LC = window.LC || {};
       var g = this.duneGiant;
       if (!atRest(g)) return;
       var e = g.enemy, strength = G.strengthMultiplier * Math.max(1, Math.floor(this.S.str || 10));
-      e.def = Object.assign({}, LC.ENEMIES.dune_giant, { strength: strength, dmg: 8 + Math.floor(strength / 25) });
+      e.def = Object.assign({}, e.def, { strength: strength, dmg: 8 + Math.floor(strength / 25) });
       e.g.awake = true; e.away = false;
       e.light.base = 0.24; e.light.img.setTint(0xd29860);
       g.phase = 'wake'; g.t = 0; g.face = bearing(e.spr, this.player);

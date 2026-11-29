@@ -4,6 +4,7 @@ window.LC = window.LC || {};
   'use strict';
   var X = LC.Wild, W = LC.WorldScene.prototype, T = 16, N = X.N;
   var COMPASS = 'Without it you will not find your way home.';
+  var choir;
   var WATERS = { o: ['SEA0', 3], h: ['SHAL0', 2], w: ['RIV0', 3], q: ['POND0', 2], r: ['PADDY0', 2] };
   var HINTS = ['The camp lantern is still close.', 'The land feels older here.',
     'Your reflection in the water does not move when you do.', 'Several reflections follow in your footsteps.', 'The oldest part of the wild lies ahead.'];
@@ -119,7 +120,7 @@ window.LC = window.LC || {};
       if (!LC.wildUnlocked(S) || LC.Net.active() || !w || w.trip === undefined || area === X.CAVE && !w.cave) {
         data = Object.assign({}, data, { area: 'farm', spawn: null }); S.area = 'farm';
       } else {
-        this.wildScene = { props: new Map(), band: X.band(Math.hypot(w.pos.x, w.pos.y)), check: 0, shadowReady: 0 };
+        this.wildScene = { props: new Map(), rises: new Map(), band: X.band(Math.hypot(w.pos.x, w.pos.y)), check: 0, shadowReady: 0 };
         if (area === X.ID) {
           var center = X.origin(w.pos.x, w.pos.y);
           // Older builds could save the player outside the window after a bad shift.
@@ -156,6 +157,8 @@ window.LC = window.LC || {};
     }
     this.cameras.main.centerOn(this.player.x, this.player.y);
     this.wildDrawProps();
+    var f = this.wildScene;
+    this.events.once('shutdown', function () { if (f.choir) f.choir.run(false); });
     this.invuln = 1.5;
   };
   var useBoat = W.useBoat;
@@ -318,6 +321,7 @@ window.LC = window.LC || {};
         if (k.jet) { k.jetX += dx; k.jetY += dy; }
       });
     });
+    if (this.duneGiant && this.duneGiant.enemy.wild) { this.duneGiant.home.x += dx; this.duneGiant.home.y += dy; }
     (this.ui.floats || []).forEach(function (f) { f.wx += dx; f.wy += dy; });
   };
   W.wildShift = function (ox, oy) {
@@ -370,7 +374,10 @@ window.LC = window.LC || {};
   var update = W.update;
   W.update = function (time, delta) {
     update.apply(this, arguments);
-    if (!this.ui || !this.ui.ready || this.leaving || this.sleeping || this.cutscene || this.ui.isBlocking()) return;
+    if (!this.ui || !this.ui.ready || this.leaving || this.sleeping || this.cutscene || this.ui.isBlocking()) {
+      if (this.wildScene && this.wildScene.choir) this.wildScene.choir.run(false);
+      return;
+    }
     if (!this.wildScene) {
       if (this.area === 'farm' && LC.wildUnlocked(this.S) && !(this.c20b && this.c20b.epiPending)) {
         var record = X.progress(this.S), self = this;
@@ -398,32 +405,38 @@ window.LC = window.LC || {};
       }
     }
     if ((f.check -= dt) <= 0) { f.check = 0.3; this.wildDrawProps(); this.wildActors(dist); }
+    this.wildRises(dt);
     this.wildShadows(dt, dist);
     this.wildBosses(dt);
+    this.wildSirens(dt);
   };
 
   // Local actor budgets keep combat and animation costs independent of the size of the map.
   W.wildSpawn = function (kind, pt, c, d) {
     var base = LC.ENEMIES[kind], dist = Math.hypot(c.cx * N + (d.x || 0), c.cy * N + (d.y || 0));
-    if (!base) return null;
+    if (!base || kind === 'dune_giant' && this.duneGiant) return null;
     var lv = LC.plLevel(), natural = LC.monsterLevel(kind, base);
     var depth = Math.min(3.5, dist / 1350), boss = !!(d.boss || d.shadow);
     var scale = 0.85 + depth * 0.42 + Math.max(0, lv - natural) * (boss ? 0.018 : 0.009);
     var def = Object.assign({}, base, { boss: boss, hp: Math.round(Math.max(base.hp, boss ? 52 : 14) * scale),
-      dmg: Math.max(2, Math.round((kind === 'dune_giant' ? 24 : base.dmg) * scale)), sight: Math.round(base.sight * 1.5),
+      dmg: Math.max(2, Math.round(base.dmg * scale)), sight: Math.round(base.sight * 1.5),
       chaseSight: Math.round(base.sight * 2.5), speed: kind === 'sang_kelembai' ? 0 : base.speed,
       level: Math.max(natural, Math.round(lv * 0.68 + depth * 6)), drop: [] });
     if (d.shadow) { def.hp = Math.round(56 + lv * 0.45 + depth * 32); def.speed = 50; def.sight = 270; def.chaseSight = 450; }
-    var opts = { kind: kind, def: def, texture: d.texture, awake: true, night: !!d.night,
+    var opts = { kind: kind, def: def, texture: d.texture, awake: kind !== 'dune_giant', night: !!d.night,
       fixed: { x: pt.x / T - 0.5, y: pt.y / T - 0.8 }, zone: this.wildZone(pt, 5) };
     var e = this.spawnEnemy(opts, true);
     // fixed is just the initial spawn point. The standard combat loop uses the local wander zone thereafter.
-    opts.fixed = null;
-    e.wild = { c: c, key: d.key, shadow: !!d.shadow, boss: !!d.boss };
+    if (kind !== 'dune_giant' && !d.sea) opts.fixed = null;
+    e.wild = { c: c, key: d.key, shadow: !!d.shadow, boss: !!d.boss, landmark: d.landmark };
     e.maxHp = e.hp;
-    if (d.boss) {
-      e.spr.setScale(kind === 'dune_giant' ? 1.25 : 1);
-      e.light.img.setTint(0xffb06d);
+    if (d.boss) e.light.img.setTint(0xffb06d);
+    if (kind === 'dune_giant') this.createDuneGiant(e);
+    if (d.sea) {
+      e.wild.songCd = 0.9 + (d.voice || 0) * 2.4;
+      var anim = (d.texture || base.texture) + '_swim';
+      if (this.anims.exists(anim)) e.spr.play(anim);
+      e.light.img.setTint(0x91c9e7);
     }
     return e;
   };
@@ -432,8 +445,12 @@ window.LC = window.LC || {};
     return { x0: x - radius, y0: y - radius, x1: x + radius, y1: y + radius };
   };
   var groupOn = W.groupOn;
-  W.groupOn = function (g) { return g.def ? (!g.night || night(this)) : groupOn.apply(this, arguments); };
+  W.groupOn = function (g) { return g.def && g.kind !== 'dune_giant' ? (!g.night || night(this)) : groupOn.apply(this, arguments); };
   W.wildRemoveEnemy = function (e) {
+    var g = this.duneGiant;
+    if (g && g.enemy === e) {
+      this.tweens.killTweensOf(g.club); g.club.destroy(); g.ground.destroy(); this.duneGiant = null;
+    }
     if (e.twin) {
       var m = e.twin.mirror;
       [m.aura, m.g, m.whirl && m.whirl.spr].forEach(function (o) { if (o) o.destroy(); });
@@ -448,7 +465,10 @@ window.LC = window.LC || {};
     function near(pt) { return Math.hypot(pt.x - p.x, pt.y - p.y); }
     this.enemies.slice().forEach(function (e) {
       if (!e.wild || e.wild.shadow && !e.dead) return;
-      if (e.dead && !e.spr.visible || e.away || near(e.spr) > (e.hunt > 0 ? 850 : 575)) self.wildRemoveEnemy(e);
+      var sleepingGiant = self.duneGiant && self.duneGiant.enemy === e && !e.dead;
+      var m = near(e.spr);
+      if (e.dead && !e.spr.visible || e.away && !sleepingGiant || m > (e.wild.boss || e.hunt > 0 ? 850 : 575)) self.wildRemoveEnemy(e);
+      else if (e.wild.landmark && e.wild.boss && !e.dead && !e.wild.omen && m < 170) self.wildOmen(e, e.wild.c);
     });
     if (this.area !== X.ID) return;
     this.critters.slice().forEach(function (c) {
@@ -462,8 +482,15 @@ window.LC = window.LC || {};
       var done = taken(w, c);
       c.enemies.forEach(function (d) {
         var pt = pixel(w, { x: c.cx * N + d.x, y: c.cy * N + d.y }), m = near(pt), key = 'e' + d.key;
-        if (m > (d.boss ? 632 : 420) || done[key] || d.night && !night(self) || self.blockedAt(pt.x, pt.y)) return;
-        if (self.enemies.some(function (e) { return e.wild && e.wild.c === c && e.wild.key === key; })) return;
+        if (m > (d.rise ? LC.GRAVEYARD_ZOMBIES.wakeRange : d.boss ? 632 : 420) || done[key] || d.night && !night(self)) return;
+        if (!d.sea && self.blockedAt(pt.x, pt.y)) {
+          if (!d.landmark) return;
+          // A tent pitched in an older save may cover a new landmark's spawn tile.
+          var open = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(function (v) { return !self.blockedAt(pt.x + v[0] * T, pt.y + v[1] * T); });
+          if (!open) return;
+          pt.x += open[0] * T; pt.y += open[1] * T;
+        }
+        if (self.enemies.some(function (e) { return e.wild && e.wild.key === key && epochKey(e.wild.c) === epochKey(c); })) return;
         candidates.push({ c: c, d: Object.assign({}, d, { key: key }), pt: pt, dist: m });
       });
       c.critters.forEach(function (d) {
@@ -473,19 +500,83 @@ window.LC = window.LC || {};
         k.id = id;
       });
     });
-    candidates.sort(function (a, b) { return Number(b.d.boss) - Number(a.d.boss) || a.dist - b.dist; });
+    candidates.sort(function (a, b) { return Number(!!b.d.landmark) - Number(!!a.d.landmark) || Number(!!b.d.boss) - Number(!!a.d.boss) || a.dist - b.dist; });
     var normalLimit = 12 - X.shadowCap(dist);
     candidates.forEach(function (v) {
       if (self.enemies.length >= 12 || self.enemies.filter(function (e) { return !e.wild.shadow; }).length >= normalLimit) return;
+      if (v.d.rise) { self.wildStartRise(v); return; }
       var e = self.wildSpawn(v.d.kind, v.pt, v.c, v.d);
-      if (e && v.d.boss) self.wildOmen(e, v.c);
+      if (e && v.d.boss && (!v.d.landmark || v.dist < 170)) self.wildOmen(e, v.c);
     });
   };
   W.wildOmen = function (e, c) {
     var map = this.wildVisit(c), name = e.def.name;
-    map.boss = e.kind;
-    LC.Audio.sfx(e.kind === 'dune_giant' ? 'stomp' : 'lunge');
-    this.toast(e.kind === 'dune_giant' ? 'The ground shakes. Something huge walks nearby.' : 'A warning on the wind. ' + name + ' is near.', 'ic_moon');
+    e.wild.omen = true;
+    if (!e.wild.landmark) map.boss = e.kind;
+    if (e.kind === 'dune_giant') { this.toast('Heavy breathing carries across the dunes.', 'dune_giant_sleep_0'); return; }
+    LC.Audio.sfx('lunge');
+    this.toast('A warning on the wind. ' + name + ' is near.', 'ic_moon');
+  };
+
+  W.wildStartRise = function (v) {
+    var rises = this.wildScene.rises;
+    if (rises.has(v.d.key)) return;
+    v.spr = this.add.image(v.pt.x, v.pt.y, 'grave_soil').setOrigin(0.5, 1).setDepth(v.pt.y);
+    v.t = 0; v.frame = -1;
+    rises.set(v.d.key, v);
+    this.fx.dirt.explode(5, v.pt.x, v.pt.y - 4);
+    LC.Audio.sfx('graveStir');
+  };
+  W.wildRises = function (dt) {
+    var self = this, rises = this.wildScene.rises, Z = LC.GRAVEYARD_ZOMBIES;
+    rises.forEach(function (v, id) {
+      if (!night(self) || Math.hypot(self.player.x - v.spr.x, self.player.y - v.spr.y) > 180) {
+        v.spr.destroy(); rises.delete(id); return;
+      }
+      v.t += dt;
+      if (v.t < Z.stirTime) return;
+      if (v.t >= Z.stirTime + Z.riseTime) {
+        if (self.enemies.length >= 12) return;
+        var e = self.wildSpawn(v.d.kind, v.spr, v.c, v.d);
+        e.light.base = 0.12; e.light.img.setTint(0x9eb7a3);
+        e.atkCd = 0.85;
+        v.spr.destroy(); rises.delete(id); return;
+      }
+      var frame = Math.min(4, Math.floor((v.t - Z.stirTime) / Z.riseTime * 5));
+      if (frame === v.frame) return;
+      if (v.frame < 0) { self.fx.dirt.explode(10, v.spr.x, v.spr.y - 5); LC.Audio.sfx('graveGroan'); }
+      v.frame = frame;
+      v.spr.setTexture(v.d.texture + '_rise_' + frame);
+    });
+  };
+
+  W.wildSirens = function (dt) {
+    var self = this, p = this.player, f = this.wildScene, singer, range = 92;
+    this.enemies.forEach(function (e) {
+      if (!e.wild || !e.g.fixed || e.kind !== 'wild_siren' || e.dead || e.away) return;
+      var d = e.wild, x = e.spr.x, y = e.spr.y, near = Math.hypot(x - p.x, y - p.y);
+      if (e.stoneT > 0 || e.tranceT > 0) { d.songT = 0; d.songCd = 2.5; return; }
+      if (d.songT > 0) {
+        d.songT -= dt;
+        if (d.songT <= 0) {
+          self.shockwave(x, y - 3, range, 0x9be6f3);
+          self.fx.drop.explode(18, x, y - 5);
+          LC.Audio.sfx('sirenDive');
+          if (near < range) self.playerHurt(e.def.dmg, e);
+        } else if (near < 210) singer = e;
+        return;
+      }
+      if (near > range + 16 || (d.songCd -= dt) > 0) return;
+      d.songT = 1.85; d.songCd = 5.1;
+      self.ui.floatText(x, y - 28, 'Sea song', '#baf4ff');
+      self.shockwave(x, y - 3, range, 0xbcebf0);
+      singer = e;
+    });
+    if (singer) {
+      f.choir = choir || (choir = new LC.Singer({ base: 349, bpm: 84, mel: [[0, 0.65, 'o'], [2, 0.6, 'a'], [1, 0.7, 'o'], [0, 0.8, 'u']] }));
+      f.choir.set(0.68, Phaser.Math.Clamp((singer.spr.x - p.x) / 220, -1, 1));
+    }
+    if (f.choir) f.choir.run(!!singer);
   };
 
   W.wildShadows = function (dt, dist) {
@@ -544,19 +635,19 @@ window.LC = window.LC || {};
       if (!e.wild || !e.wild.boss || e.dead || e.away) return;
       var d = Math.hypot(p.x - e.spr.x, p.y - e.spr.y);
       if (e.kind === 'pontianak19' && LC.State.count('bunga_sundal')) { e.windT = e.strikeT = 0; e.restT = 0.4; return; }
-      if (e.stoneT > 0 || d > e.def.sight || !['dune_giant', 'sang_kelembai', 'nagaibu8'].includes(e.kind)) return;
+      if (e.stoneT > 0 || d > e.def.sight || !['sang_kelembai', 'nagaibu8'].includes(e.kind)) return;
       e.wild.skill = (e.wild.skill ?? 3) - dt;
       if (e.wild.skill > 0 || d > (e.kind === 'nagaibu8' ? 150 : 88)) return;
       e.wild.skill = 5.5;
       e.restT = 1.2;
       var x = e.spr.x, y = e.spr.y;
-      self.ui.floatText(x, y - e.spr.height, e.kind === 'dune_giant' ? 'Tree swing!' : e.kind === 'nagaibu8' ? 'Tidal strike!' : 'Stone curse!', '#ffd6a3');
+      self.ui.floatText(x, y - e.spr.height, e.kind === 'nagaibu8' ? 'Tidal strike!' : 'Stone curse!', '#ffd6a3');
       self.fx.dirt.explode(14, x, y);
       self.time.delayedCall(730, function () {
         if (e.dead || !e.spr.active || e.stoneT > 0 || self.leaving || self.ui.isBlocking()) return;
         var ex = e.spr.x, ey = e.spr.y, r = e.kind === 'nagaibu8' ? 142 : 76;
         self.shockwave(ex, ey - 5, r, e.kind === 'nagaibu8' ? 0x94deff : 0xffbf82);
-        LC.Audio.sfx(e.kind === 'dune_giant' ? 'swing' : 'cast');
+        LC.Audio.sfx('cast');
         if (Math.hypot(p.x - ex, p.y - ey) < r) self.playerHurt(e.def.dmg, e);
       });
     });
@@ -593,6 +684,9 @@ window.LC = window.LC || {};
     if (e.dead) return;
     var S = this.S, w = S.wild, d = e.wild, dist = distance(this);
     e.dead = true; e.respawn = Infinity; e.light.base = 0;
+    if (this.duneGiant && this.duneGiant.enemy === e) {
+      this.duneGiant.ground.clear(); this.duneGiant.club.setVisible(false);
+    }
     S.stats.kills = (S.stats.kills || 0) + 1;
     this.killXp(e);
     LC.Audio.sfx('poof'); this.fx.smoke.explode(d.boss ? 24 : 10, e.spr.x, e.spr.y - 8);
@@ -613,6 +707,7 @@ window.LC = window.LC || {};
         this.cameras.main.flash(320, 255, 237, 183);
       } else if (Math.random() < (night(this) ? 0.38 : 0.24)) this.wildDrop(this.wildRoll(dist, 0, d.c.biome));
     }
+    if (d.landmark) LC.State.save();
   };
   W.wildDrop = function (item) {
     if (this.wildAward(item, true)) { this.toast(LC.ITEMS[item.id].name + ' · ' + X.tiers[item.tier], LC.ITEMS[item.id].icon); return; }
@@ -671,6 +766,7 @@ window.LC = window.LC || {};
     var self = this, w = this.S.wild, d = prop.d, spec = X.finds[d.site];
     if (d.site === 'nest' && !night(this)) { this.toast('The nest is quiet. Come back after dark.', 'ic_moon'); return; }
     arrived(this, prop);
+    if (X.encounters[d.site]) { this.ui.say([{ text: spec.text }]); return; }
     switch (d.site) {
       case 'camp': this.wildCamp(false, prop); break;
       case 'trader': this.ui.openWildTrader(); break;

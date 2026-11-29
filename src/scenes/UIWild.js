@@ -120,7 +120,7 @@ window.LC = window.LC || {};
     if (!hasCompass()) return t + ' Find a trader for a spare Kompas.';
     var d = Math.round(Math.hypot(p.x, p.y));
     var dir = DIR[(Math.round(Math.atan2(-p.y, -p.x) * 4 / Math.PI) + 8) % 8];
-    return t + (d < 1 ? ' You’re at the landing.' : ' Landing ' + d + ' m ' + dir + '.');
+    return t + (d < 26 && this.world.area === X.ID ? ' Open MAP for nearby encounters.' : ' Landing ' + d + ' m ' + dir + '.');
   };
   var update = U.update;
   U.update = function () {
@@ -172,7 +172,7 @@ window.LC = window.LC || {};
     var self = this, S = this.S, W = this.world, w = S.wild, p = LC.wildCoordinates(W);
     W.wildRevealView();
     var compass = hasCompass(), modal, box = this.modalC(103, 0x000000, 0.45), map = this.add.graphics(), Z = 64;
-    var left = 150, right = 810, top = 142, bottom = 515, mx = 480, my = (top + bottom) / 2, drag = null;
+    var left = 144, right = 600, top = 142, bottom = 515, mx = (left + right) / 2, my = (top + bottom) / 2, drag = null;
     var center = { x: p.x / X.N, y: p.y / X.N };
     var back = this.add.graphics();
     back.fillStyle(0x241e20, 1).fillRoundedRect(118, 70, 724, 505, 12);
@@ -183,6 +183,22 @@ window.LC = window.LC || {};
     var zone = this.add.zone(mx, my, right - left, bottom - top).setInteractive();
     zone.on('pointerdown', function (pointer) { drag = { id: pointer.id, x: pointer.x, y: pointer.y, cx: center.x, cy: center.y }; });
     box.add([back, map, title, hint, zone]);
+    var markers = Object.keys(X.encounters).map(function (id) {
+      var d = X.encounters[id];
+      return { name: X.finds[id].name, color: d.color, time: d.time, x: d.cx * X.N + d.x, y: d.cy * X.N + d.y };
+    });
+    box.add(this.txt(620, 148, 'Landmarks', 17, '#ffe0a1'));
+    markers.forEach(function (d, i) {
+      var y = 188 + i * 57, distance = Math.round(Math.hypot(p.x - d.x, p.y - d.y));
+      var row = self.add.graphics();
+      row.fillStyle(0x312a2f, 1).fillRoundedRect(611, y - 8, 210, 47, 5);
+      row.fillStyle(d.color, 1).fillCircle(623, y + 5, 4);
+      var label = self.txt(634, y, d.name, 14, '#fff2d0');
+      var sub = self.txt(634, y + 19, distance + ' m' + (d.time ? ' · ' + d.time : ''), 13, '#c9b9b4');
+      var hit = self.add.zone(716, y + 15, 210, 47).setInteractive({ useHandCursor: true });
+      hit.on('pointerdown', function () { center.x = (d.x + 0.5) / X.N; center.y = (d.y + 0.5) / X.N; render(); });
+      box.add([row, label, sub, hit]);
+    });
     this.closeX(box, 842, 70, finish);
     W.wildScene.mapShifted = false;
     function spot(x, y) { return { x: mx + (x - center.x) * Z, y: my + (y - center.y) * Z }; }
@@ -222,6 +238,7 @@ window.LC = window.LC || {};
       map.clear().fillStyle(0x171820, 1).fillRect(left, top, right - left, bottom - top);
       Object.keys(w.map).forEach(drawChunk);
       var half = 0.5 / X.N, at = spot(p.x / X.N + half, p.y / X.N + half), rim;
+      markers.forEach(function (d) { dot(spot(d.x / X.N + half, d.y / X.N + half), d.color, 6); });
       if (compass) {
         var landing = spot(half, half);
         if (Math.hypot(at.x - landing.x, at.y - landing.y) <= 11) rim = 0xffd166;
@@ -334,6 +351,60 @@ window.LC = window.LC || {};
       p.rect(3, 11, 2, 8, '#567851'); p.rect(4, 17, 5, 2, '#567851');
       p.rect(12, 15, 4, 2, '#567851'); p.rect(14, 10, 2, 6, '#6c8955');
       p.disc(9, 5, 2, '#de8b75');
+    });
+    make(scene, 'wild_trailpost', 17, 21, function (p) {
+      p.rect(7, 3, 3, 17, '#815636'); p.rect(8, 3, 1, 17, '#bc8d5e');
+      p.poly([[2, 4], [12, 4], [16, 7], [12, 10], [2, 10]], '#bd8750');
+      p.line(3, 5, 12, 5, '#f4ce86'); p.line(5, 8, 11, 8, '#725138');
+    }, '#302629');
+    make(scene, 'wild_tomb', 21, 17, function (p) {
+      p.ell(10, 14, 9, 2, '#514a3a'); p.ell(7, 8, 4, 6, '#777679');
+      p.line(7, 3, 8, 8, '#b4acb0'); p.rect(4, 9, 5, 4, '#676062');
+      p.ell(15, 11, 3, 3, '#938482'); p.line(8, 5, 5, 9, '#51474e');
+      p.line(4, 13, 7, 12, '#7c8961'); p.px(14, 14, '#c99cbe');
+    }, '#382e37');
+    make(scene, 'wild_fossil', 32, 16, function (p) {
+      p.ell(16, 12, 14, 3, '#75644e');
+      p.line(3, 10, 21, 11, '#c7a981', 3);
+      for (var i = 0; i < 5; i++) p.line(5 + i * 3, 7 + i % 2, 8 + i * 3, 12, '#e7c8a3', 2);
+      p.ell(25, 7, 5, 4, '#dcc09c'); p.rect(26, 9, 4, 2, '#bc956f'); p.rect(24, 6, 2, 2, '#584a40');
+    }, '#524139');
+    make(scene, 'wild_watch', 29, 29, function (p) {
+      p.poly([[3, 24], [9, 9], [13, 4], [21, 6], [26, 25], [19, 28], [6, 27]], '#6d6c65');
+      p.poly([[7, 21], [12, 7], [19, 7], [22, 24], [13, 26]], '#918b79');
+      p.line(11, 15, 19, 15, '#5c514e', 2); p.px(13, 14, '#d4be86'); p.px(17, 14, '#d4be86');
+      p.speck(8, 21, 13, 5, '#687957', 14);
+    }, '#353237');
+    var ink = '#30282d';
+    [0, 1, 2].forEach(function (frame) {
+      var step = [0, 2, -2][frame];
+      make(scene, 'wild_raptor_' + frame, 34, 28, function (p) {
+        p.line(15, 17, 8, 14 - step, '#4c634a', 4); p.line(8, 14 - step, 2, 17 - step, '#587754', 2);
+        p.line(17, 19, 15 - step, 24, '#4d6055', 3); p.line(15 - step, 24, 19 - step, 25, '#716d5d', 2);
+        p.ell(16, 16, 8, 5, '#628653');
+        p.poly([[19, 17], [19, 11], [23, 5], [28, 5], [32, 9], [31, 14], [25, 14], [23, 19]], '#7b995a');
+        p.poly([[17, 15], [20, 5], [23, 2], [26, 4], [22, 8], [21, 13]], '#a65951');
+        p.line(20, 20, 20 + step, 24, '#668357', 3); p.line(20 + step, 24, 24 + step, 25, '#b08a65', 2);
+        p.line(22, 16, 27, 19, '#58764f', 2); p.line(28, 12, 31, 11, ink); p.px(27, 8, '#ffcf80'); p.px(28, 8, ink);
+        p.line(14, 13, 17, 15, '#395d50', 2); p.line(18, 12, 20, 14, '#395d50');
+      }, ink);
+      make(scene, 'wild_horn_' + frame, 60, 37, function (p) {
+        p.poly([[2, 26], [14, 19], [18, 21], [12, 26], [5, 28]], '#6d5862');
+        p.line(19, 26, 17 - step, 32, '#574752', 5); p.line(35, 26, 35 + step, 33, '#574752', 5);
+        p.ell(25, 22, 17, 9, '#81616b'); p.ell(24, 19, 13, 5, '#a57778');
+        p.poly([[30, 19], [29, 12], [32, 6], [36, 7], [40, 4], [44, 9], [48, 12], [47, 23], [37, 27]], '#865362');
+        p.poly([[32, 18], [33, 10], [40, 8], [45, 14], [43, 22], [37, 24]], '#b77571');
+        p.ell(46, 23, 10, 6, '#927179'); p.ell(49, 24, 6, 3, '#b3948e');
+        p.poly([[42, 21], [45, 15], [54, 12], [49, 20]], '#f3d39f');
+        p.poly([[49, 22], [53, 16], [57, 16], [55, 23]], '#ffe2b4');
+        p.px(46, 22, '#ffcf80'); p.px(47, 22, ink); p.line(52, 25, 55, 25, ink);
+        p.line(22, 26, 22 + step, 33, '#8d6a71', 5); p.line(36, 27, 36 - step, 33, '#8d6a71', 5);
+        p.line(20 + step, 34, 25 + step, 34, '#bea296', 2); p.line(34 - step, 34, 39 - step, 34, '#bea296', 2);
+      }, ink);
+    });
+    ['wild_raptor', 'wild_horn'].forEach(function (k) {
+      if (!scene.anims.exists(k + '_walk')) scene.anims.create({ key: k + '_walk',
+        frames: [0, 1, 0, 2].map(function (frame) { return { key: k + '_' + frame }; }), frameRate: 7, repeat: -1 });
     });
     art('i_kompas', 16, 16, function (p) {
       p.disc(8, 8, 7, '#433047'); p.disc(8, 8, 6, '#e1b566'); p.disc(8, 8, 4.7, '#293f46');

@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 const solid = { J: 1, S: 1, M: 1, X: 1, o: 1, h: 1, w: 1, q: 1 };
 const LC = {
   SOLID_TILES: solid, WATER_TILES: { o: 'sea', h: 'sea', w: 'river', q: 'lake' },
-  ITEMS: {}, CROPS: {}, MAKES: [], AREAS: {}, AREA_HOWTO: {}, State: { s: null }, warungStock: () => []
+  ITEMS: {}, ENEMIES: {}, CROPS: {}, MAKES: [], AREAS: {}, AREA_HOWTO: {}, State: { s: null }, warungStock: () => []
 };
 runInNewContext(readFileSync(new URL('../src/wild.js', import.meta.url), 'utf8'), { window: { LC } });
 const X = LC.Wild;
@@ -59,7 +59,8 @@ for (let seed = 0; seed < 20; seed++) {
       c.props.filter(d => d.hunter).forEach(d => hunters.add(d.hunter));
     }
     for (const prop of [...c.props, ...c.enemies, ...c.critters]) {
-      assert.ok(!solid[c.grid[prop.y][prop.x]], JSON.stringify({ seed, x, y, prop }));
+      const tile = c.grid[prop.y][prop.x];
+      assert.ok(prop.sea ? ['o', 'h'].includes(tile) : !solid[tile], JSON.stringify({ seed, x, y, prop }));
       if (prop.site) discoveryKinds.add(prop.site);
     }
     if (!c.boss) continue;
@@ -105,6 +106,29 @@ const oldLanding = X.chunk(0, 0, 0, 0, 1);
 assert.equal(oldLanding.grid[2][12], 'o');
 assert.ok(oldLanding.props.some(d => d.fruit));
 assert.ok(oldLanding.props.filter(d => d.fruit || d.hunter || d.kind === 'scenery').every(d => d.passable));
+const landmarkEnemies = { graveyard: ['grave_zombie', 'pontianak19'], siren_shore: ['wild_siren'], giant_bed: ['dune_giant'],
+  fossil_valley: ['wild_raptor', 'wild_horn'], stone_watch: ['sang_kelembai'] };
+for (const version of [1, 2]) {
+  const s = { day: 3, minutes: 420 };
+  const w = X.start(s, 9);
+  w.ver = version;
+  const { grid, chunks } = X.layout(s);
+  const seen = reachable(grid, X.N * 3, X.N * 3);
+  for (const [id, p] of Object.entries(X.encounters)) {
+    const c = chunks.get(X.key(p.cx, p.cy));
+    const post = c.props.find(d => d.site === id);
+    assert.ok(post.passable && post.x === p.x && post.y === p.y);
+    assert.equal(c.props.filter(d => d.x === p.x && d.y === p.y && d.kind !== 'trim').length, 1);
+    assert.ok(seen.has(((p.cy + 3) * X.N + p.y) * grid[0].length + (p.cx + 3) * X.N + p.x));
+    const enemies = c.enemies.filter(d => d.landmark === id);
+    assert.equal(enemies.filter(d => d.boss).length, 1);
+    assert.deepEqual(Array.from(new Set(enemies.map(d => d.kind))), landmarkEnemies[id]);
+    if (id === 'graveyard') assert.equal(enemies.filter(d => d.rise && d.night).length, 8);
+    if (id === 'siren_shore') assert.ok(enemies.length === 3 && enemies.every(d => ['o', 'h'].includes(c.grid[d.y][d.x])));
+    else assert.ok(enemies.every(d => !solid[c.grid[d.y][d.x]] && !c.props.some(p => !p.passable && p.kind !== 'trim' && p.x === d.x && p.y === d.y)));
+    assert.equal(JSON.stringify(enemies), JSON.stringify(X.chunk(99, p.cx, p.cy, 0, version).enemies.filter(d => d.landmark === id)));
+  }
+}
 assert.equal(X.shadowCap(799.9), 0);
 assert.equal(X.shadowCap(800), 1);
 assert.equal(X.shadowCap(1200), 2);
