@@ -4,6 +4,8 @@ window.LC = window.LC || {};
   'use strict';
   var X = LC.Wild, U = LC.UIScene.prototype;
   var BIOME_COLOR = { coast: 0xcbab71, mangrove: 0x4e9877, padi: 0x91ad66, forest: 0x527d51, hills: 0xa28b90 };
+  var MAP_TILE = { o: 0x286487, h: 0x3f91a1, w: 0x388da5, q: 0x367d94, j: 0xaa7851, s: 0xd3b376, p: 0xc99562,
+    r: 0x81ba78, b: 0x78935c, g: 0x5c965d, J: 0x395f49, m: 0x98847e, M: 0x72606c, d: 0xba9164 };
   var DANGER = [0xebd58c, 0xf3bb6c, 0xdc99e9, 0xec9599, 0xff7b78];
   var DIR = ['east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'north', 'northeast'];
   function hasCompass() { return LC.State.count('kompas') > 0; }
@@ -168,68 +170,87 @@ window.LC = window.LC || {};
   U.openWildMap = function () {
     this.closeModal();
     var self = this, S = this.S, W = this.world, w = S.wild, p = LC.wildCoordinates(W);
-    var compass = hasCompass(), modal, box = this.modalC(103), map = this.add.graphics(), Z = 35;
-    var left = 150, right = 810, top = 129, bottom = 515, mx = 480, my = 322, drag = null;
+    W.wildRevealView();
+    var compass = hasCompass(), modal, box = this.modalC(103, 0x000000, 0.45), map = this.add.graphics(), Z = 64;
+    var left = 150, right = 810, top = 142, bottom = 515, mx = 480, my = (top + bottom) / 2, drag = null;
     var center = { x: p.x / X.N, y: p.y / X.N };
     var back = this.add.graphics();
     back.fillStyle(0x241e20, 1).fillRoundedRect(118, 70, 724, 505, 12);
     this.panel(back, 118, 70, 724, 505);
     var title = this.txt(480, 94, 'Tanah Luas', 25, '#ffe0a1', { ox: 0.5 });
-    var hint = this.txt(480, 535, (W.wildScene.mapShifted ? 'The land has moved. ' : '') + 'Drag or use arrows to pan. Gold marks the landing.', 15, '#efddbe', { ox: 0.5 });
+    var hint = this.txt(480, 535, (W.wildScene.mapShifted ? 'The land has moved. ' : '') + 'Drag to pan. Purple is you. Gold marks the landing.', 15, '#efddbe', { ox: 0.5 });
     if (!compass) hint.setText('Drag or use arrows to pan. A Kompas reveals camp and landing.');
-    var close = this.txt(804, 86, '×', 28, '#ffe0a1', { ox: 0.5 }).setInteractive({ useHandCursor: true });
-    close.on('pointerdown', finish);
     var zone = this.add.zone(mx, my, right - left, bottom - top).setInteractive();
-    zone.on('pointerdown', function (pointer) { drag = { x: pointer.x, y: pointer.y, cx: center.x, cy: center.y }; });
-    box.add([back, map, title, hint, close, zone]);
+    zone.on('pointerdown', function (pointer) { drag = { id: pointer.id, x: pointer.x, y: pointer.y, cx: center.x, cy: center.y }; });
+    box.add([back, map, title, hint, zone]);
+    this.closeX(box, 842, 70, finish);
     W.wildScene.mapShifted = false;
     function spot(x, y) { return { x: mx + (x - center.x) * Z, y: my + (y - center.y) * Z }; }
-    function dot(p, color, r) {
-      if (p.x > left && p.x < right && p.y > top && p.y < bottom) {
+    function dot(p, color, r, outline) {
+      var margin = r + 2;
+      if (p.x >= left + margin && p.x <= right - margin && p.y >= top + margin && p.y <= bottom - margin) {
         map.fillStyle(0x241b18, 1).fillCircle(p.x, p.y, r + 2);
-        map.fillStyle(color, 1).fillCircle(p.x, p.y, r); return true;
+        map.fillStyle(color, 1).fillCircle(p.x, p.y, r);
+        if (outline) map.lineStyle(2, outline, 1).strokeCircle(p.x, p.y, r + 2);
+        return true;
       }
       return false;
     }
+    function drawChunk(id) {
+      var c = id.split(',').map(Number), m = w.map[id], q = spot(c[0], c[1]);
+      if (q.x >= right || q.y >= bottom || q.x + Z <= left || q.y + Z <= top) return;
+      var chunk = X.chunk(w.trip, c[0], c[1], m.epoch), unit = Z / (X.N / 2);
+      for (var y = 1; y < X.N; y += 2) {
+        var y0 = Math.max(top, Math.round(q.y + (y - 1) / 2 * unit)), y1 = Math.min(bottom, Math.round(q.y + (y + 1) / 2 * unit));
+        if (y0 >= y1) continue;
+        var row = chunk.grid[y];
+        for (var x = 1; x < X.N;) {
+          var color = MAP_TILE[row[x]] || BIOME_COLOR[m.biome], from = x;
+          do { x += 2; } while (x < X.N && (MAP_TILE[row[x]] || BIOME_COLOR[m.biome]) === color);
+          var x0 = Math.max(left, Math.round(q.x + (from - 1) / 2 * unit)), x1 = Math.min(right, Math.round(q.x + (x - 1) / 2 * unit));
+          if (x0 < x1) map.fillStyle(color, 1).fillRect(x0, y0, x1 - x0, y1 - y0);
+        }
+      }
+      chunk.props.forEach(function (d) {
+        if (d.site && w.found[id + ',' + m.epoch + ':' + d.key]) {
+          dot(spot(c[0] + (d.x + 0.5) / X.N, c[1] + (d.y + 0.5) / X.N), 0xf6efe1, 4);
+        }
+      });
+      if (m.boss) dot({ x: q.x + Z / 2, y: q.y + Z / 2 }, 0xef837c, 5);
+    }
     function render() {
       map.clear().fillStyle(0x171820, 1).fillRect(left, top, right - left, bottom - top);
-      Object.keys(w.map).forEach(function (id) {
-        var c = id.split(',').map(Number), m = w.map[id], q = spot(c[0], c[1]);
-        var x0 = Math.max(left, q.x), y0 = Math.max(top, q.y), x1 = Math.min(right, q.x + Z), y1 = Math.min(bottom, q.y + Z);
-        if (x0 >= x1 || y0 >= y1) return;
-        map.fillStyle(BIOME_COLOR[m.biome], 0.92).fillRect(x0, y0, x1 - x0 - 1, y1 - y0 - 1);
-        if (m.site) dot({ x: q.x + 13, y: q.y + 17 }, 0xf6efe1, 4);
-        if (m.boss) dot({ x: q.x + 23, y: q.y + 17 }, 0xef837c, 5);
-      });
-      var at = spot(p.x / X.N, p.y / X.N);
+      Object.keys(w.map).forEach(drawChunk);
+      var half = 0.5 / X.N, at = spot(p.x / X.N + half, p.y / X.N + half), rim;
       if (compass) {
-        var landing = spot(0, 0);
-        if (!dot(landing, 0xffd166, 7) && at.x > left && at.x < right && at.y > top && at.y < bottom) {
+        var landing = spot(half, half);
+        if (Math.hypot(at.x - landing.x, at.y - landing.y) <= 11) rim = 0xffd166;
+        else if (!dot(landing, 0xffd166, 7) && at.x > left && at.x < right && at.y > top && at.y < bottom) {
           var a = Math.atan2(landing.y - at.y, landing.x - at.x);
-          var length = Math.min((Math.cos(a) > 0 ? right - at.x : at.x - left) / Math.max(0.001, Math.abs(Math.cos(a))),
-            (Math.sin(a) > 0 ? bottom - at.y : at.y - top) / Math.max(0.001, Math.abs(Math.sin(a)))) - 8;
+          var length = Math.max(0, Math.min((Math.cos(a) > 0 ? right - at.x : at.x - left) / Math.max(0.001, Math.abs(Math.cos(a))),
+            (Math.sin(a) > 0 ? bottom - at.y : at.y - top) / Math.max(0.001, Math.abs(Math.sin(a)))) - 8);
           var x = at.x + Math.cos(a) * length, y = at.y + Math.sin(a) * length;
           map.lineStyle(2, 0xffd166, 0.8).lineBetween(at.x, at.y, x, y);
           dot({ x: x, y: y }, 0xffd166, 4);
         }
-        if (w.tent) dot(spot(w.tent.x / X.N, w.tent.y / X.N), 0xf2a96c, 6);
+        if (w.tent) dot(spot(w.tent.x / X.N + half, w.tent.y / X.N + half), 0xf2a96c, 6);
       }
-      dot(at, 0xcdb8ff, 6);
+      dot(at, 0xcdb8ff, 6, rim);
     }
     function move(pointer) {
-      if (!drag || !pointer.isDown) return;
+      if (!drag || drag.id !== pointer.id || !pointer.isDown) return;
       center.x = drag.cx - (pointer.x - drag.x) / Z;
       center.y = drag.cy - (pointer.y - drag.y) / Z;
       render();
     }
-    function stop() { drag = null; }
+    function stop(pointer) { if (drag && drag.id === pointer.id) drag = null; }
     function finish() {
-      self.input.off('pointermove', move); self.input.off('pointerup', stop);
+      self.input.off('pointermove', move); self.input.off('pointerup', stop); self.input.off('pointerupoutside', stop);
       box.destroy();
       if (self.modal === modal) self.modal = null;
     }
     function pan(x, y) { center.x += x; center.y += y; render(); }
-    self.input.on('pointermove', move); self.input.on('pointerup', stop);
+    self.input.on('pointermove', move); self.input.on('pointerup', stop); self.input.on('pointerupoutside', stop);
     modal = this.modal = { type: 'wildMap', close: finish, wheel: function (dy) { pan(0, Math.sign(dy)); },
       key: function (code) {
         if (/^(Escape|KeyM|Tab)$/.test(code)) finish();

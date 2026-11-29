@@ -46,12 +46,13 @@ window.LC = window.LC || {};
     ctx.drawImage(sheet, 0, 32, width, 16, pathStart * 16, 0, width, 16);
   };
 
-  Art.sunnysidePathIndex = function (grid, x, y) {
+  Art.sunnysidePathIndex = function (grid, x, y, variant) {
     if (!Art.sunnysidePathStart) return Art.TI.PATH;
     var row = grid[y], north = grid[y - 1], south = grid[y + 1];
     var mask = (north && north[x] === '.' ? 1 : 0) | (row[x + 1] === '.' ? 2 : 0) |
       (south && south[x] === '.' ? 4 : 0) | (row[x - 1] === '.' ? 8 : 0);
-    var variation = (x * 17 + y * 31 + x * y) % 11 < 3 ? 16 : 0;
+    if (variant === undefined) variant = (x * 17 + y * 31 + x * y) % 11 < 3;
+    var variation = variant ? 16 : 0;
     return Art.sunnysidePathStart + mask + variation;
   };
 

@@ -7,6 +7,10 @@ window.LC = window.LC || {};
   var WATERS = { o: ['SEA0', 3], h: ['SHAL0', 3], w: ['RIV0', 3], q: ['POND0', 2], r: ['PADDY0', 2] };
   var HINTS = ['The camp lantern is still close.', 'The land feels older here.',
     'Your reflection in the water does not move when you do.', 'Several reflections follow in your footsteps.', 'The oldest part of the wild lies ahead.'];
+  function waterIndex(def, x, y, frame) {
+    var phase = (x + y + frame) % def[1];
+    return LC.Art.TI[def[0]] + (phase < 0 ? phase + def[1] : phase);
+  }
   var fish = {
     sea: [['ikan_kembung'], ['sotong'], ['ikan_kerapu'], ['mutiara', 'ikan_kerapu'], ['mutiara_hitam']],
     river: [['ikan_keli', 'ikan_tilapia'], ['udang'], ['ikan_kelah'], ['ikan_emas', 'ikan_kelah'], ['benih_bintang']],
@@ -23,14 +27,15 @@ window.LC = window.LC || {};
   };
   W.wildGroundIndexes = function (tiles) {
     var TI = LC.Art.TI, grid = this.grid, cw = this.S.wild.origin, indexes = [];
+    var ox = cw.cx * N, oy = cw.cy * N, frame = tiles ? this.waterFrame : 0;
     var chunks = this.areaLayout.chunks, cols = X.WIDTH, art = [];
     for (var j = 0; j < cols; j++) for (var i = 0; i < cols; i++) art.push(chunks.get(X.key(cw.cx + i, cw.cy + j)).art);
     for (var y = 0; y < this.H; y++) {
       var row = tiles ? tiles[y] : new Array(this.W), solidity = this.solid[y], band = (y >> 5) * cols;
       for (var x = 0; x < this.W; x++) {
-        var ch = grid[y][x], idx, r = art[band + (x >> 5)][y & 31][x & 31];
+        var ch = grid[y][x], idx, water = WATERS[ch], r = art[band + (x >> 5)][y & 31][x & 31];
         switch (ch) {
-          case 'p': idx = LC.Art.sunnysidePathIndex(grid, x, y); break;
+          case 'p': idx = LC.Art.sunnysidePathIndex(grid, x, y, r < 3 / 11); break;
           case 'j': idx = TI.JETTY; break;
           case 's': idx = TI.SAND; break;
           case 'b': idx = TI.BUND; break;
@@ -39,7 +44,7 @@ window.LC = window.LC || {};
           case 'M': idx = TI.CLIFF; break;
           case 'J': idx = r < 0.5 ? TI.JUN0 : TI.JUN1; break;
           case 'g': idx = r < 0.75 ? TI.FG0 : TI.FG1; break;
-          default: idx = WATERS[ch] ? TI[WATERS[ch][0]] : r < 0.68 ? TI.G0 : r < 0.85 ? TI.G1 : r < 0.95 ? TI.G2 : TI.G3;
+          default: idx = water ? waterIndex(water, ox + x, oy + y, frame) : r < 0.68 ? TI.G0 : r < 0.85 ? TI.G1 : r < 0.95 ? TI.G2 : TI.G3;
         }
         if (tiles) row[x].index = idx; else row[x] = idx;
         solidity[x] = !!LC.SOLID_TILES[ch];
@@ -51,12 +56,12 @@ window.LC = window.LC || {};
   var water = W.animateWater;
   W.animateWater = function () {
     if (this.area !== X.ID) return water.apply(this, arguments);
-    var view = this.cameras.main.worldView, frame = ++this.waterFrame, TI = LC.Art.TI, ox = this.S.wild.origin.cx * N, oy = this.S.wild.origin.cy * N;
+    var view = this.cameras.main.worldView, frame = ++this.waterFrame, ox = this.S.wild.origin.cx * N, oy = this.S.wild.origin.cy * N;
     var tiles = this.ground.layer.data;
     for (var y = Math.max(0, Math.floor(view.y / T) - 2); y < Math.min(this.H, Math.ceil(view.bottom / T) + 2); y++) {
       for (var x = Math.max(0, Math.floor(view.x / T) - 2); x < Math.min(this.W, Math.ceil(view.right / T) + 2); x++) {
         var def = WATERS[this.grid[y][x]];
-        if (def) tiles[y][x].index = TI[def[0]] + (((ox + x + oy + y + frame) % def[1]) + def[1]) % def[1];
+        if (def) tiles[y][x].index = waterIndex(def, ox + x, oy + y, frame);
       }
     }
   };
@@ -247,6 +252,9 @@ window.LC = window.LC || {};
       });
     });
     cam.setScroll(cam.scrollX + dx, cam.scrollY + dy);
+    // The UI and tile logic read the view before Phaser recalculates it for the next render.
+    cam.worldView.x += dx;
+    cam.worldView.y += dy;
     [this.gpos, this.cpos].forEach(function (p) { if (p) { p.x += dx; p.y += dy; } });
     [this.flies, this.rays].forEach(function (a) { a.forEach(function (p) { p.bx += dx; if (p.by !== undefined) p.by += dy; }); });
     this.enemies.concat(this.critters).forEach(function (e) {
@@ -274,7 +282,6 @@ window.LC = window.LC || {};
     this.wildRebase(old.cx, old.cy);
     this.wildSyncChunks();
     this.wildRefreshTent();
-    this.animateWater();
     var now = X.epoch(this.S) + w.offset;
     function keep(id) {
       var p = id.split(':')[0].split(',').map(Number), key = X.key(p[0], p[1]), epoch = p[2];
@@ -294,6 +301,20 @@ window.LC = window.LC || {};
     var ids = Object.keys(w.map);
     if (ids.length > 220) delete w.map[ids[0]];
     return m;
+  };
+  W.wildRevealView = function () {
+    if (this.area !== X.ID) return;
+    var view = this.cameras.main.worldView, o = this.S.wild.origin, chunks = this.areaLayout.chunks;
+    var size = N * T;
+    var x0 = Math.floor(view.left / size), x1 = Math.ceil(view.right / size);
+    var y0 = Math.floor(view.top / size), y1 = Math.ceil(view.bottom / size);
+    for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) {
+      var c = chunks.get(X.key(o.cx + x, o.cy + y));
+      if (c) this.wildVisit(c);
+    }
+    // The view can lag just after a teleport or the initial camera setup.
+    var p = longitude(this), here = chunks.get(X.key(X.chunkAt(p.x + 0.5), X.chunkAt(p.y + 0.8)));
+    if (here) this.wildVisit(here);
   };
 
   var update = W.update;
@@ -318,8 +339,7 @@ window.LC = window.LC || {};
         var ox = w.origin.cx, oy = w.origin.cy;
         this.wildShift(ox + (cx - ox < 2 ? -1 : cx - ox > 4 ? 1 : 0), oy + (cy - oy < 2 ? -1 : cy - oy > 4 ? 1 : 0));
       }
-      var c = this.areaLayout.chunks.get(X.key(cx, cy));
-      if (c) this.wildVisit(c);
+      this.wildRevealView();
       var zone = X.band(dist);
       if (zone !== f.band) {
         if (zone !== 2 || !w.brief) this.toast(HINTS[zone], zone >= 2 ? 'ic_moon' : 'i_kompas');
