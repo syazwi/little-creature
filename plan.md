@@ -668,3 +668,12 @@ The user picked the Sarawak legend of Puteri Santubong and Puteri Sejinjang (res
 - Saving a co-op guest's villager friendships and fish log with their bag.
 - Gamepad support, and a Play Store release (that would need an AAB build).
 - Co-op extras: shared (synced) enemies, gifting items between players, a "everyone ready to sleep" vote, chat emotes, and a self-hosted PeerJS server for reliability.
+
+## 10. Tanah Luas
+
+Stage 1 is the solo post-epilogue expedition described in [the Tanah Luas design](docs/open-world-tanah-luas.md). It shares the Season 1 save and rewards flow back to the farm.
+
+- `src/wild.js` generates deterministic 32-tile chunks and defines distance-based threats and loot. The landing and the nine chunks around a pitched khemah hold their epochs.
+- `src/scenes/WorldWild.js` streams the fixed seven-chunk window, preserves the player's world position across shifts and saves, and uses the existing combat and life systems. `src/scenes/UIWild.js` adds the compass, map, trips, journal and art.
+- The developer panel can start a finished Season 1 expedition with a chosen seed, advance the epoch, teleport by world tile and summon a boss.
+- Future stages in the design cover Kompas Bunian, sea bosses, new biomes and cooperative exploring. Season 2 remains an independent story.

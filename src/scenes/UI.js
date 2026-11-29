@@ -1209,7 +1209,7 @@ window.LC = window.LC || {};
           { label: 'Offer', empty: 'You have no offerings. Buy colok at the warung, or craft one in the Craft tab.', rows: function () {
             var rows = [];
             if (g.stage === 0 || !W.wasFollowing) rows.push({ icon: 'ic_joy', label: 'Pet Pelita', sub: 'Gently pat the little light in the doorway.', action: function () { W.petGhost(); } });
-            ['colok', 'malai', 'canang'].forEach(function (id) {
+            ['colok', 'malai', 'canang', 'pelita_hutan', 'bunga_pelita'].forEach(function (id) {
               var n = LC.State.count(id); if (!n) return;
               var it = LC.ITEMS[id];
               rows.push({ icon: it.icon, label: 'Place ' + it.name + '  x' + n, sub: it.desc + '  (+' + it.glow + ' glow)', action: function () { W.offer(id); } });

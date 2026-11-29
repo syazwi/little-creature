@@ -35,13 +35,13 @@ window.LC = window.LC || {};
       return true;
     },
     spawnEnemy: function (g, first, e) {
-      var D = LC.ENEMIES[g.kind], p = g.fixed ? this.tilePx(g.fixed) : this.randomFree(g.zone), pl = this.player;
+      var D = g.def || LC.ENEMIES[g.kind], p = g.fixed ? this.tilePx(g.fixed) : this.randomFree(g.zone), pl = this.player;
       for (var k = 0; k < 8 && !g.fixed && !first && Math.hypot(p.x - pl.x, p.y - pl.y) < 110; k++) p = this.randomFree(g.zone);
       if (!e) {
         var texture = g.texture || D.texture || g.kind;
         e = { kind: g.kind, def: D, zone: g.zone, g: g };
         e.spr = this.add.sprite(p.x, p.y, texture + '_0').setOrigin(0.5, 1);
-        e.spr.play(texture + '_walk');
+        if (this.anims.exists(texture + '_walk')) e.spr.play(texture + '_walk');
         e.light = this.addLight(p.x, p.y - 8, D.boss ? 0xff7040 : g.kind === 'obor' ? 0xff9050 : 0xff3050, D.boss ? 0.9 : 0.35, true);
         this.enemies.push(e);
       }
@@ -101,7 +101,12 @@ window.LC = window.LC || {};
         }
         if (e.away) return;
         var dx = p.x - s.x, dy = (p.y - 4) - (s.y - 4), d = Math.max(0.5, Math.hypot(dx, dy));
-        if (d < D.sight + 10) { fighting = true; if (D.boss) boss = true; }
+        if (D.chaseSight) {
+          if (d < D.sight) e.hunt = 4;
+          else e.hunt = d < D.chaseSight ? Math.max(0, (e.hunt || 0) - dt) : 0;
+        }
+        var hunting = d < D.sight || D.chaseSight && e.hunt > 0;
+        if (hunting || d < D.sight + 10) { fighting = true; if (D.boss) boss = true; }
         if (e.hurtT > 0) { e.hurtT -= dt; if (e.hurtT <= 0) { if (e.stoneT > 0) s.setTint(0x9a96a0); else s.clearTint(); } }
         if (blocked || self.leaving || self.sleeping) { e.light.img.setPosition(s.x, s.y - 8); return; }
         if (e.stoneT > 0) {   // turned to stone: still as a statue
@@ -129,7 +134,7 @@ window.LC = window.LC || {};
           if (e.strikeT <= 0) { e.restT = 0.7 + Math.random() * 0.5; e.atkCd = D.boss ? 1.6 : 1 + Math.random() * 0.6; }
         } else if (e.restT > 0) {     // catch its breath, backing off a little
           e.restT -= dt; vx = -dx / d * 0.5; vy = -dy / d * 0.5; sp = D.speed * 0.6;
-        } else if (d < D.sight) {     // hunt
+        } else if (hunting) {         // hunt
           vx = dx / d; vy = dy / d;
           if (D.erratic) { vx += Math.sin(time / 180 + e.ph) * 0.9; vy += Math.cos(time / 230 + e.ph) * 0.9; }
           if (D.side) vy *= 0.45;

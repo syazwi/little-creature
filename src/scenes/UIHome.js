@@ -314,7 +314,8 @@ window.LC = window.LC || {};
         close();
         var choices = [{ label: 'Keep it', fn: reopen }, { label: 'Throw away 1', fn: function () { toss(1); } }];
         if (count > 1) choices.push({ label: 'Throw away all ' + count, fn: function () { toss(count); } });
-        self.say([{ text: 'Throw away ' + it.name + (count > 1 ? ' (' + count + ' in this slot)' : '') + '? It will be gone for good.' + (it.sell ? ' (Mak Ani would pay ' + it.sell + ' kepeng each.)' : '') }], { choices: choices });
+        var warning = id === 'kompas' && LC.Wild.active(S.area) ? ' ' + LC.wildCompassWarning : '';
+        self.say([{ text: 'Throw away ' + it.name + (count > 1 ? ' (' + count + ' in this slot)' : '') + '? It will be gone for good.' + warning + (it.sell ? ' (Mak Ani would pay ' + it.sell + ' kepeng each.)' : '') }], { choices: choices });
       }
       // v2.4.3: hand it to a friend standing near you (pick who if several are close, then how many)
       function give() {

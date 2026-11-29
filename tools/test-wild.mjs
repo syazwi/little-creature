@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+
+const solid = { J: 1, S: 1, M: 1, X: 1, o: 1, h: 1, w: 1, q: 1 };
+const LC = {
+  SOLID_TILES: solid, WATER_TILES: { o: 'sea', h: 'sea', w: 'river', q: 'lake' },
+  ITEMS: {}, CROPS: {}, MAKES: [], AREAS: {}, AREA_HOWTO: {}, State: { s: null }, warungStock: () => []
+};
+runInNewContext(readFileSync(new URL('../src/wild.js', import.meta.url), 'utf8'), { window: { LC } });
+const X = LC.Wild;
+
+function reachable(grid, startX, startY) {
+  const w = grid[0].length;
+  const first = startY * w + startX;
+  const seen = new Set([first]), queue = [first];
+  for (let i = 0; i < queue.length; i++) {
+    const at = queue[i], x = at % w, y = Math.floor(at / w);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const xx = x + dx, yy = y + dy, next = yy * w + xx;
+      if (xx < 0 || xx >= w || yy < 0 || yy >= grid.length || seen.has(next) || solid[grid[yy][xx]]) continue;
+      seen.add(next);
+      queue.push(next);
+    }
+  }
+  return seen;
+}
+
+const layouts = [];
+for (let seed = 0; seed < 20; seed++) {
+  const s = { day: 3, minutes: 420, quests: { c20tamat: 2, c20epi: true } };
+  const state = X.start(s, seed);
+  const layout = X.layout(s);
+  assert.equal(layout.chunks.size, 49);
+  const landing = X.chunk(seed, 0, 0, 0);
+  layouts.push(JSON.stringify(landing.grid));
+  const grid = layout.grid, start = 3 * X.N;
+  const seen = reachable(grid, start, start);
+  for (let cy = -1; cy <= 1; cy++) for (let cx = -1; cx <= 1; cx++) {
+    assert.ok(seen.has((start + cy * X.N + 16) * grid[0].length + start + cx * X.N + 16));
+  }
+  const cx = 5 + seed % 3, cy = seed - 12;
+  const chunk = X.terrain(seed, cx, cy, 0);
+  assert.equal(JSON.stringify(chunk), JSON.stringify(X.terrain(seed, cx, cy, 0)));
+  assert.notEqual(JSON.stringify(chunk.grid), JSON.stringify(X.terrain(seed, cx, cy, 1).grid));
+  const bosses = [];
+  const discoveryKinds = new Set();
+  for (let y = -13; y <= 13; y++) for (let x = -13; x <= 13; x++) {
+    const c = X.chunk(seed, x, y, 0);
+    for (const prop of [...c.props, ...c.enemies, ...c.critters]) {
+      assert.ok(!solid[c.grid[prop.y][prop.x]], JSON.stringify({ seed, x, y, prop }));
+      if (prop.site) discoveryKinds.add(prop.site);
+    }
+    if (!c.boss) continue;
+    assert.ok(bosses.every(([xx, yy]) => Math.hypot(xx - x, yy - y) > 3));
+    bosses.push([x, y]);
+    for (const d of c.enemies.filter(e => e.boss)) assert.ok(Math.hypot(x * X.N + d.x, y * X.N + d.y) >= 200);
+  }
+  assert.ok(discoveryKinds.has('trader') && discoveryKinds.has('camp') && discoveryKinds.has('cave'));
+  const prior = state.held['2,0'];
+  const tentHeld = {};
+  for (let y = -1; y <= 1; y++) for (let x = 1; x <= 3; x++) tentHeld[X.key(x, y)] = state.held[X.key(x, y)];
+  state.tent = { x: 2 * X.N + 10, y: 10, epoch: prior, held: tentHeld };
+  s.minutes += 240;
+  assert.equal(X.epoch(s), 2);
+  assert.equal(X.layout(s).chunks.get('2,0').epoch, prior);
+  state.origin = X.origin(350, -150);
+  X.layout(s);
+  state.origin = X.origin(0, 0);
+  let back = X.layout(s);
+  assert.equal(back.chunks.get('2,0').epoch, prior);
+  assert.equal(back.chunks.get('-2,0').epoch, 2);
+  assert.equal(back.chunks.get('0,0').epoch, 0);
+  state.found.demo = 1;
+  state.taken.demo = { item: 1 };
+  const earlier = state.trip;
+  X.start(s, seed + 1);
+  assert.notEqual(state.trip, earlier);
+  assert.equal(Object.keys(state.found).length + Object.keys(state.taken).length, 0);
+}
+assert.equal(new Set(layouts).size, 1);
+assert.equal(X.shadowCap(799.9), 0);
+assert.equal(X.shadowCap(800), 1);
+assert.equal(X.shadowCap(1200), 2);
+assert.equal(X.shadowCap(2400), 5);
+assert.equal(X.shadowCap(4000), 6);
+assert.equal(X.shadowWait(800), 90);
+assert.equal(X.shadowWait(2500), 25);
+
+for (const d of [100, 500, 1000, 2000, 4000]) {
+  const count = [0, 0, 0, 0, 0], number = 75000;
+  for (let i = 0; i < number; i++) count[X.rollTier(d, X.hash(1771, i, d, 4) / 4294967296)]++;
+  X.odds(d).forEach((rate, i) => assert.ok(Math.abs(count[i] / number * 100 - rate) <= 0.75, JSON.stringify({ d, i, rate, count })));
+  assert.ok(X.rollTier(d, 0, 2, false, false, 0) >= 2);
+  if (d >= 1500) assert.ok(X.rollTier(d, 0, 3, false, false, 0) >= 3);
+}
+assert.equal(X.rollTier(199, 0.999999, 4, true, true, 40), 2);
+assert.equal(X.rollTier(799, 0.999999, 4, true, true, 40), 3);
+assert.equal(X.rollTier(800, 0, 0, false, false, 14), 0);
+assert.equal(X.rollTier(800, 0, 0, false, false, 15), 2);
+assert.equal(LC.wildUnlocked({ quests: { c20tamat: 1 } }), false);
+assert.equal(LC.wildUnlocked({ quests: { c20tamat: 1, c20epi: true } }), true);
+console.log('Tanah Luas chunk, epoch, landing, boss, shadow and loot checks passed across 20 seeds.');

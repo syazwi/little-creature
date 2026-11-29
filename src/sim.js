@@ -37,7 +37,8 @@ window.LC = window.LC || {};
       if (!t || !t.crop || LC.cropStage(t.crop) !== 3) return null;
       var d = LC.CROPS[t.crop.id], n = d.count;
       if (d.paddy && LC.State.friend('semangat')) n += 2;   // the Semangat Padi's blessing
-      t.crop = null;
+      if (d.regrow) t.crop.g = Math.max(0, d.days - d.regrow);
+      else t.crop = null;
       return { item: d.item, count: n };
     },
     // fruit trees and forage spots anywhere in the world (their regrow timers live in S.trees)

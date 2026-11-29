@@ -89,7 +89,7 @@ window.LC = window.LC || {};
   W.scatterGrassDetails = function () {
     var self = this, A = this.A, g = this.grid, farm = this.area === 'farm';
     this.grassDetails = [];
-    if (!this.textures.exists('gd_leaf0')) return;
+    if (A.chunked || !this.textures.exists('gd_leaf0')) return;
     var rnd = new Phaser.Math.RandomDataGenerator(['grass-' + this.area]);
     var clear = A.clear || [];
     function cleared(x, y) { return clear.some(function (c) { return Math.hypot(x - c.x, y - c.y) <= (c.r || 1); }); }

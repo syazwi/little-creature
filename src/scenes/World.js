@@ -789,12 +789,14 @@ window.LC = window.LC || {};
       var self = this;
       this.critters = [];
       (this.A.critters || []).forEach(function (c) {
-        for (var i = 0; i < c.n; i++) {
-          var p = self.randomFree(c.zone);
-          var s = self.add.sprite(p.x, p.y, c.kind + '_0').setOrigin(0.5, 1);
-          self.critters.push({ kind: c.kind, def: CRIT[c.kind], spr: s, zone: c.zone, tx: p.x, ty: p.y, wait: Math.random() * 2, anim: '' });
-        }
+        for (var i = 0; i < c.n; i++) self.spawnCritter(c.kind, c.zone, self.randomFree(c.zone));
       });
+    }
+    spawnCritter(kind, zone, p) {
+      var s = this.add.sprite(p.x, p.y, kind + '_0').setOrigin(0.5, 1).setDepth(p.y);
+      var c = { kind: kind, def: CRIT[kind], spr: s, zone: zone, tx: p.x, ty: p.y, wait: Math.random() * 2, anim: '' };
+      this.critters.push(c);
+      return c;
     }
     randomFree(z) {
       for (var i = 0; i < 80; i++) {

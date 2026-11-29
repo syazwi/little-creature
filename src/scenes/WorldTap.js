@@ -66,7 +66,7 @@ window.LC = window.LC || {};
         if (yy >= this.H || xx < 0 || xx >= this.W) continue;
         var o = this.objAt[yy][xx];
         if (!o) continue;
-        var img = (o.id && this.objImgs && this.objImgs[o.id]) || (o.id && this.trees && this.trees[o.id] && this.trees[o.id].spr);
+        var img = o.spr || (o.id && this.objImgs && this.objImgs[o.id]) || (o.id && this.trees && this.trees[o.id] && this.trees[o.id].spr);
         if (img && img.visible && img.getBounds().contains(x, y)) best = this.tapNearestTile(o);
       }
       if (best) return best;
