@@ -88,11 +88,12 @@ LC.TitleScene = class extends Phaser.Scene {
     // Redraw for the new shape when the window is resized, rotated or goes fullscreen.
     var w0 = W, h0 = H;
     function onResize() {
-      if (self.starting || (self.scale.width === w0 && self.scale.height === h0)) return;
+      if (self.starting || self.scene.isPaused() || (self.scale.width === w0 && self.scale.height === h0)) return;
       self.scene.restart({ quiet: true, sel: self.sel, menu: self.inSlots ? 'slots' : 'main', mode: self.slotMode, page: self.slotPage });
     }
     this.scale.on('resize', onResize);
-    this.events.once('shutdown', function () { self.scale.off('resize', onResize); });
+    this.events.on('resume', onResize);
+    this.events.once('shutdown', function () { self.scale.off('resize', onResize); self.events.off('resume', onResize); });
   }
 
   // a list of options, centred under Pelita. size/gap shrink for the save-slot list.
@@ -118,7 +119,8 @@ LC.TitleScene = class extends Phaser.Scene {
     if (has) opts.push({ label: 'Load Game', fn: function () { self.slotMenu('load'); } });
     opts.push({ label: 'New Game', fn: function () { self.slotMenu('new'); } });
     opts.push({ label: 'Play with Friends', fn: function () { self.openLobby(); } });
-    this.setOptions(opts, sel || 0, has ? 28 : 30, has ? 40 : 44, has ? 446 : 458);
+    opts.push({ label: 'Gelanggang Rimba', fn: function () { LC.ArenaLobby.open(); } });
+    this.setOptions(opts, sel || 0, has ? 26 : 30, has ? 37 : 44, has ? 427 : 446);
   }
   // pick a save slot to load, or to start a new farm in (a used slot asks twice before it is overwritten)
   slotMenu(mode, sel, page) {

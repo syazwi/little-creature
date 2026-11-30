@@ -62,6 +62,8 @@
   // Returns false on the title screen so the app can go to the background.
   LC.onBack = function () {
     var g = LC.game;
+    if (LC.ArenaLobby.isOpen) { LC.ArenaLobby.close(); return true; }
+    if (g && g.scene.isActive('Arena')) { g.scene.getScene('Arena').requestExit(); return true; }
     if (!g || !g.scene.isActive('UI')) return false;
     g.scene.getScene('UI').pressKey('Escape');
     return true;
@@ -236,7 +238,7 @@
       render: { powerPreference: LC.MOBILE ? 'low-power' : 'default' },
       input: { activePointers: 3 },
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-      scene: [LC.BootScene, LC.TitleScene, LC.WorldScene, LC.UIScene]
+      scene: [LC.BootScene, LC.TitleScene, LC.WorldScene, LC.UIScene, LC.ArenaScene]
     });
     LC.game.scale.on('resize', snapCanvas);
     setTimeout(snapCanvas, 500);

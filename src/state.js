@@ -80,9 +80,12 @@ window.LC = window.LC || {};
     },
     rememberSlot: function (n) { this.slot = n; try { localStorage.setItem(LC.SAVE_KEY + '.last', String(n)); } catch (e) { /* ignore */ } },
     slotExists: function (n) { try { return !!localStorage.getItem(this.slotKey(n)); } catch (e) { return false; } },
+    readSlot: function (n) {
+      try { return JSON.parse(localStorage.getItem(this.slotKey(n)) || 'null'); } catch (e) { return null; }
+    },
     slotInfo: function (n) {
       try {
-        var d = JSON.parse(localStorage.getItem(this.slotKey(n)) || 'null');
+        var d = this.readSlot(n);
         if (!d || !d.ghost) return null;
         return { day: d.day, kepeng: d.kepeng, level: LC.levelFor(d.ghost.bond || 0), savedAt: d.savedAt || 0, places: Object.keys(d.visited || {}).length,
           houses: Object.keys(d.buildings || {}).length, animals: (d.animals || []).length };
@@ -174,6 +177,15 @@ window.LC = window.LC || {};
         if (!data.wear || typeof data.wear !== 'object') data.wear = {};
         if (data.flags.metAni) data.visited.kampung = data.visited.kampung || false;
         while (data.inv.length < LC.INV_SIZE) data.inv.push(null);
+        // The arena replaced Tanah Luas. Recover any tent left in the old expedition.
+        if (data.wild?.tent || data.wild?.packed) {
+          var tent = data.inv.find(function (sl) { return sl?.id === 'khemah' && sl.n < 99; });
+          var free = data.inv.findIndex(function (sl) { return !sl; });
+          if (tent) tent.n++;
+          else if (free >= 0) data.inv[free] = { id: 'khemah', n: 1 };
+          else data.kepeng = (data.kepeng || 0) + LC.ITEMS.khemah.price;
+        }
+        delete data.wild;
         // v2.7.4: the car left the game. Abang Zul buys his father's kereta back (1200 kepeng each), from the bag and every chest.
         var cars = 0;
         data.inv.forEach(function (sl, i) { if (sl && sl.id === 'kereta') { cars += sl.n; data.inv[i] = null; } });

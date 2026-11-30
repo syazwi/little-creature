@@ -229,6 +229,18 @@ window.LC = window.LC || {};
 
     // ================================================================ boats and shrines
     useBoat: function (o) {
+      if (this.area === 'farm' && this.S.quests.c20epi && !LC.Net.role) {
+        var self = this;
+        this.ui.say([{ name: 'Juragan Wira', text: 'Hear that gong across the water? Gelanggang Rimba is open. Bring a friend and see who stays standing.' }], { choices: [
+          { label: 'Gelanggang Rimba', fn: function () { LC.ArenaLobby.open(self); } },
+          { label: 'Sail to ' + LC.AREAS[o.to].name, fn: function () { self.rowBoat(o); } },
+          { label: 'Stay' }
+        ] });
+        return;
+      }
+      this.rowBoat(o);
+    },
+    rowBoat: function (o) {
       var self = this, to = o.to, A = LC.AREAS[to];
       if (!LC.State.isOpen(to)) {
         this.toast('Nenek\'s old sampan. The sea is wide and dark... with Pelita (Lv ' + A.lvl + ') to light the way, you could row to ' + A.name + '.', 'i_joran');

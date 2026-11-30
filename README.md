@@ -365,13 +365,12 @@ Finished a chapter and want to play it again? Open **Pause > Chapter** (or **Sto
 
 Both parts close Season 1. Chapter 21 will open Season 2. See [Story seasons](docs/story-seasons.md) for the handoff.
 
-### Tanah Luas
+### Gelanggang Rimba
 
-After the Season 1 epilogue, buy a **Kompas** for 600 kepeng from Mak Ani. Choose **Tanah Luas** at Nenek’s jetty or under **Pause → Paths** to begin a solo expedition on your existing save.
+Choose **Gelanggang Rimba** on the title screen or speak to Juragan Wira at Nenek's jetty after the Season 1 epilogue. Pick a save slot to bring an owned weapon and one unlocked companion. Both fighters can also borrow a practice sword or bow. The host shares a five-character code for their opponent to join.
 
-The compass points to the landing. Away from the landing and a pitched khemah, terrain changes when you leave it behind. The further you go, the more powerful the wild bosses and Bayang Cermin become, and the rarer the things you can bring back. Use **M** or **MAP** to view explored chunks, and open **Journal → Tanah Luas** for discoveries, records and rare finds.
+Use **WASD** or the arrows to move, **E** or **Space** to attack, and **Q** to summon your companion once. On mobile, drag the left side to move and tap **Attack** or **Summon**. A gong warns when a monster is about to spawn. Monsters can attack either player, and the last player standing wins. Duels are separate from farm health, inventory and story progress.
 
-Sleep or save in your khemah. Fainting returns you to camp with your bag intact. To return to the farm, use the landing boat or choose **Home** at camp or in **Paths**. If you discard your compass, buy a spare from a traveller or sleep in your khemah and ask Pelita Putih for guidance.
 
 Late on a night after Chapter 19 (after 9 PM), a white light flashes under the river behind the farm, and the water goes black. Nenek tells you why it matters: when her mother was a baby, a **white crocodile** carried her basket out of a great flood. Without her, there would be no Nenek, and no you. Built on the Malay folklore of the buaya putih (shown as a dignified guardian, with no offerings and no worship) and the old folk tales of **Sang Kancil**.
 

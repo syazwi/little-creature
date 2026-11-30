@@ -1,0 +1,382 @@
+/* Arena presentation and controls. Only the host advances the simulation. */
+window.LC = window.LC || {};
+(function (LC) {
+  'use strict';
+  var A = LC.Arena, STEP = 1 / 30, TIMEOUT = 12000;
+  var colors = [0x79e6da, 0xff9276], cloth = [0x38746a, 0x964936];
+
+  LC.ArenaScene = class extends Phaser.Scene {
+    constructor() { super('Arena'); }
+
+    create(data) {
+      this.room = data.room;
+      this.returnTo = data.returnTo;
+      this.hosting = this.room.role === 'host';
+      this.me = this.hosting ? 0 : 1;
+      this.actors = new Map();
+      this.bolts = new Map();
+      this.eventId = 0;
+      this.acc = this.nextSend = this.attackTap = this.summonTap = 0;
+      this.attackFinger = null;
+      this.stick = null;
+      this.exitPrompt = this.leaving = false;
+      this.interrupted = '';
+      this.cameras.main.setBackgroundColor('#201715');
+      this.field = this.add.container();
+      this.paintField();
+      this.pieces = this.add.container();
+      this.marks = this.add.graphics();
+      this.field.add([this.marks, this.pieces]);
+      this.hud = this.add.container();
+      this.buildHud();
+      this.layout();
+      this.scale.on('resize', this.layout, this);
+      this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,SPACE,Q');
+      this.input.keyboard.on('keydown', this.keyboard, this);
+      this.input.on('pointerdown', this.pressStick, this);
+      this.input.on('pointermove', this.dragStick, this);
+      this.input.on('pointerup', this.releaseTouch, this);
+      this.input.on('pointerupoutside', this.releaseTouch, this);
+      this.room.onLost = (why) => { if (this.room.state.phase !== 'done' && !this.leaving) this.interrupted = why; };
+      this.onHide = () => { this.stick = this.attackFinger = null; this.attackTap = this.summonTap = 0; };
+      this.game.events.on('blur', this.onHide);
+      this.events.once('shutdown', () => {
+        this.scale.off('resize', this.layout, this);
+        this.input.keyboard.off('keydown', this.keyboard, this);
+        this.input.off('pointerdown', this.pressStick, this).off('pointermove', this.dragStick, this)
+          .off('pointerup', this.releaseTouch, this).off('pointerupoutside', this.releaseTouch, this);
+        this.game.events.off('blur', this.onHide);
+        this.room.onLost = null;
+        this.room.close(this.leaving ? 250 : 0);
+        LC.Audio.setBattle(false);
+      });
+      LC.Audio.init();
+      this.drawMatch(this.room.state, 1, 0);
+    }
+
+    label(x, y, value, size, color) {
+      return this.add.text(x, y, value, { fontFamily: LC.FONT, fontSize: size + 'px', color: color || '#fcebd0',
+        stroke: '#211817', strokeThickness: 2, align: 'center' }).setOrigin(0.5);
+    }
+
+    paintField() {
+      var g = this.add.graphics(), B = A.bounds;
+      this.field.add(g);
+      g.fillStyle(0x2b1d21).fillRoundedRect(3, 3, 474, 254, 10);
+      g.fillStyle(0x513b3a).fillRoundedRect(9, 9, 462, 242, 9);
+      g.lineStyle(2, 0x936351).strokeRoundedRect(13, 13, 454, 234, 8);
+      g.fillStyle(0x765242).fillRoundedRect(31, 62, 418, 175, 8);
+      g.fillStyle(0xbf8d57).fillRoundedRect(36, 69, 408, 161, 8);
+      g.fillStyle(0xd0a468).fillRoundedRect(40, 76, 400, 148, 6);
+      for (var y = 83; y < 224; y += 5) {
+        for (var x = 44; x < 435; x += 7) {
+          var n = (x * 19 + y * 7) % 31;
+          if (n < 9) g.fillStyle(n < 4 ? 0xb88e58 : 0xe6bb7d, 0.58).fillRect(x + n % 3, y, n % 3 + 1, 1);
+        }
+      }
+      g.lineStyle(1, 0xf2c580, 0.85).strokeRoundedRect(B.left + 2, B.top + 3, B.right - B.left - 4, B.bottom - B.top - 3, 3);
+      g.lineStyle(2, 0xb88c55, 0.9).strokeCircle(240, 148, 30);
+      g.lineStyle(1, 0xe7bf7e).strokeCircle(240, 148, 24);
+      g.fillStyle(0xb58256, 0.65).fillPoints([{ x: 240, y: 133 }, { x: 252, y: 148 }, { x: 240, y: 163 }, { x: 228, y: 148 }], true);
+      [103, 377].forEach(function (x, i) {
+        g.lineStyle(1, cloth[i], 0.6).strokeCircle(x, 148, 15);
+        g.fillStyle(cloth[i], 0.55).fillCircle(x, 148, 3);
+      });
+      for (var row = 0; row < 3; row++) {
+        var seat = 25 + row * 13;
+        g.fillStyle(row % 2 ? 0x67463b : 0x5b3b34).fillRect(27, seat - 4, 426, 6);
+        for (var col = 0; col < 32; col++) {
+          if ((col + row) % 11 === 0 || (col >= 14 && col <= 17 && row >= 1)) continue;
+          var sx = 30 + col * 13.5 + row % 2 * 4, sy = seat - (col % 3) * 1.5;
+          g.fillStyle([0x924d52, 0xb08352, 0x386355, 0x6b5278, 0xb17960][(col * 7 + row) % 5]).fillRect(sx - 2, sy - 1, 5, 5);
+          g.fillStyle([0xc7926a, 0xe3b382, 0x936049][(col + row) % 3]).fillRect(sx - 1, sy - 4, 3, 3);
+        }
+      }
+      for (var bx of [54, 100, 380, 426]) {
+        var i = bx < 240 ? 0 : 1;
+        g.fillStyle(0xdbad73).fillRect(bx - 9, 36, 18, 2);
+        g.fillStyle(cloth[i]).fillPoints([{ x: bx - 6, y: 38 }, { x: bx + 6, y: 38 }, { x: bx + 6, y: 55 },
+          { x: bx, y: 60 }, { x: bx - 6, y: 55 }], true);
+        g.fillStyle(colors[i], 0.9).fillRect(bx - 1, 44, 2, 8);
+      }
+      this.gateBars = A.gates.map((p, i) => {
+        var y = i ? 218 : 53;
+        g.fillStyle(0x4c322c).fillRoundedRect(p.x - 22, y, 44, 30, 5);
+        g.fillStyle(0x261c21).fillRoundedRect(p.x - 15, y + 3, 30, 23, 4);
+        g.fillStyle(0xa17856).fillRect(p.x - 22, y + 5, 6, 24).fillRect(p.x + 16, y + 5, 6, 24);
+        var bars = this.add.graphics();
+        for (var x = -12; x <= 12; x += 6) bars.fillStyle(0x866847).fillRect(x, 0, 2, 20);
+        bars.fillStyle(0xc49359).fillRect(-14, 4, 29, 2).fillRect(-14, 14, 29, 2);
+        this.field.add(bars.setPosition(p.x, y + 5));
+        for (var dx of [-27, 27]) {
+          this.field.add(this.add.image(p.x + dx, y + 10, 'glow').setScale(0.66).setTint(0xffa94e)
+            .setAlpha(0.55).setBlendMode(Phaser.BlendModes.ADD));
+          g.fillStyle(0xf0a351).fillRect(p.x + dx - 1, y + 8, 3, 5);
+        }
+        return bars;
+      });
+      A.pillars.forEach(function (p) {
+        var x = p[0], y = p[1], w = p[2], h = p[3];
+        g.fillStyle(0x6a4d42, 0.3).fillEllipse(x + w / 2 + 3, y + h - 2, w + 14, 13);
+        g.fillStyle(0x654e4c).fillRoundedRect(x, y - 11, w, h + 10, 3);
+        g.fillStyle(0xa78c73).fillRect(x + 2, y - 10, w - 5, h + 6);
+        g.fillStyle(0xd1b08b).fillRect(x - 1, y - 12, w + 2, 4);
+        g.fillStyle(0x765853).fillRect(x, y + h - 6, w, 3);
+      });
+    }
+
+    button(text, width, height, color, press) {
+      var c = this.add.container(), g = this.add.graphics();
+      g.fillStyle(0x2c211d).fillRoundedRect(-width / 2, -height / 2, width, height, 6);
+      g.lineStyle(2, color).strokeRoundedRect(-width / 2, -height / 2, width, height, 6);
+      c.add([g, this.label(0, 1, text, 17)]);
+      c.setSize(width, height).setInteractive({ useHandCursor: true }).on('pointerdown', press);
+      return c;
+    }
+
+    buildHud() {
+      this.title = this.label(0, 0, 'Gelanggang Rimba', 25, '#ffd990');
+      this.health = this.add.graphics();
+      this.names = [this.label(0, 0, '', 18), this.label(0, 0, '', 18)];
+      this.status = this.label(0, 0, '', 21, '#ffe097');
+      this.help = this.label(0, 0, '', 15, '#e5bc91');
+      this.touch = LC.MOBILE || this.sys.game.device.input.touch || localStorage.getItem('littleCreature.touch') === 'on';
+      this.exit = this.button('Leave', 74, 34, 0xae8058, () => this.requestExit());
+      this.attack = this.button('Attack', 104, 45, 0xd99259, (p) => { this.attackFinger = p.id; this.attackTap = this.time.now + 140; });
+      this.summon = this.button('Summon', 108, 45, 0x9cbd7d, () => { this.summonTap = this.time.now + 160; });
+      this.joy = this.add.graphics();
+      this.hud.add([this.title, this.health, ...this.names, this.status, this.help, this.exit, this.joy, this.attack, this.summon]);
+      this.overlay = this.add.container().setVisible(false);
+      this.hud.add(this.overlay);
+      var bg = this.add.graphics();
+      bg.fillStyle(0x191418, 0.96).fillRoundedRect(-202, -65, 404, 145, 9);
+      bg.lineStyle(2, 0xd9a566).strokeRoundedRect(-202, -65, 404, 145, 9);
+      this.result = this.label(0, -39, '', 24, '#ffe2a0');
+      this.resultHint = this.label(0, -7, '', 17);
+      this.cancel = this.button('Stay', 100, 38, 0x9a815f, () => { this.exitPrompt = false; });
+      this.leave = this.button('Return', 116, 38, 0xd9a566, () => this.leaveMatch());
+      this.overlay.add([bg, this.result, this.resultHint, this.cancel.setPosition(-70, 40), this.leave.setPosition(70, 40)]);
+    }
+
+    layout() {
+      var w = this.scale.width, h = this.scale.height, safe = LC.safeArea();
+      var zoom = Math.min(2.6, (w - 38) / A.width, (h - 174) / A.height);
+      this.field.setPosition(Math.round((w - A.width * zoom) / 2), Math.round(83 + (h - 152 - A.height * zoom) / 2)).setScale(zoom);
+      this.title.setPosition(w / 2, 23 + safe.t);
+      this.names[0].setPosition(w / 2 - 164, 52 + safe.t);
+      this.names[1].setPosition(w / 2 + 164, 52 + safe.t);
+      this.status.setPosition(w / 2, h - 49 - safe.b);
+      this.help.setPosition(w / 2, h - 23 - safe.b);
+      this.attack.setPosition(w - 65 - safe.r, h - 53 - safe.b);
+      this.summon.setPosition(w - 182 - safe.r, h - 53 - safe.b);
+      this.exit.setPosition(w - 50 - safe.r, 29 + safe.t);
+      this.overlay.setPosition(w / 2, h / 2);
+      this.joyX = 80 + safe.l; this.joyY = h - 75 - safe.b;
+    }
+
+    keyboard(evt) {
+      if (evt.code === 'Escape' && !evt.repeat) this.requestExit();
+      if (evt.code === 'KeyE' || evt.code === 'Space') this.attackTap = this.time.now + 140;
+      if (evt.code === 'KeyQ') this.summonTap = this.time.now + 160;
+    }
+    pressStick(p) {
+      if (!this.touch || this.exitPrompt || this.overlay.visible || this.stick || p.x > this.scale.width * 0.44 || p.y < this.scale.height * 0.50) return;
+      this.stick = { id: p.id, bx: p.x, by: p.y, x: p.x, y: p.y };
+    }
+    dragStick(p) {
+      if (this.stick?.id === p.id) { this.stick.x = p.x; this.stick.y = p.y; }
+    }
+    releaseTouch(p) {
+      if (this.stick?.id === p.id) this.stick = null;
+      if (this.attackFinger === p.id) this.attackFinger = null;
+    }
+    requestExit() {
+      if (this.room.state.phase === 'done' || this.interrupted) this.leaveMatch();
+      else this.exitPrompt = !this.exitPrompt;
+    }
+    leaveMatch() {
+      if (this.leaving) return;
+      var room = this.room;
+      if (!this.interrupted && room.state.phase !== 'done') {
+        if (this.hosting) {
+          A.finish(room.state, 1, 'forfeit');
+          room.send({ t: 'state', state: room.state });
+        } else room.send({ t: 'forfeit' });
+      }
+      this.leaving = true;
+      this.returnTo.forEach((key) => this.scene.resume(key));
+      this.scene.stop();
+    }
+
+    controls(time) {
+      if (this.exitPrompt) return {};
+      var k = this.keys, s = this.stick;
+      var x = +(k.D.isDown || k.RIGHT.isDown) - +(k.A.isDown || k.LEFT.isDown);
+      var y = +(k.S.isDown || k.DOWN.isDown) - +(k.W.isDown || k.UP.isDown);
+      if (s) {
+        var dx = s.x - s.bx, dy = s.y - s.by, d = Math.max(30, Math.hypot(dx, dy));
+        x = dx / d; y = dy / d;
+      }
+      return { x: x, y: y, attack: k.E.isDown || k.SPACE.isDown || this.attackFinger !== null || time < this.attackTap,
+        summon: k.Q.isDown || time < this.summonTap };
+    }
+    update(time, delta) {
+      var room = this.room, m = room.state, input = this.controls(time);
+      if (m.phase !== 'done' && Date.now() - room.lastHeard > TIMEOUT) {
+        this.interrupted = 'The connection timed out.';
+        room.close();
+      }
+      if (!this.interrupted) {
+        if (this.hosting) {
+          this.acc = Math.min(this.acc + delta / 1000, 0.15);
+          var remote = Date.now() - room.lastHeard < 320 ? room.input : null;
+          while (this.acc >= STEP) { A.step(m, [input, remote], STEP); this.acc -= STEP; }
+        }
+        if (time >= this.nextSend) {
+          this.nextSend = time + 55;
+          if (this.hosting) room.send({ t: 'state', state: m });
+          else room.send(Object.assign({ t: 'input' }, input));
+        }
+      }
+      this.drawMatch(m, Math.min(1, delta / (this.hosting ? 28 : 59)), time);
+    }
+
+    drawMatch(m, lerp, time) {
+      var live = new Set(), g = this.marks.clear();
+      m.gates.forEach((gate, i) => {
+        var at = A.gates[i], mob = gate.mob, warning = !mob && gate.warned;
+        this.gateBars[i].setAlpha(warning || mob && mob.age < 1 ? 0.22 : 1);
+        if (warning) {
+          var opacity = 0.6 + Math.sin(time / 82) * 0.32;
+          g.fillStyle(0xf2a457, opacity * 0.23).fillCircle(at.x, at.y, 17);
+          g.lineStyle(1, 0xffce83, opacity).strokeCircle(at.x, at.y, 17);
+        }
+        if (!mob) return;
+        var d = A.monsters[mob.kind];
+        var tex = mob.asleep ? d.asleep : mob.kind === 'zombie' && mob.age < 1 ? 'grave_zombie_0_rise_' + Math.min(4, Math.floor(mob.age * 5)) :
+          mob.kind === 'giant' ? 'dune_giant_' + (mob.wind > 0 ? 2 : mob.moving ? Math.floor(time / 130) % 3 : 0) : d.tex;
+        this.renderActor(mob, tex, !mob.asleep && mob.moving && d.anim, 0xe8a252, d.hp, lerp, live, mob.kind === 'giant' ? 0.56 : 1);
+        if (mob.wind > 0) {
+          g.fillStyle(0xe76e59, 0.2).fillCircle(mob.x, mob.y, d.range);
+          g.lineStyle(1, 0xf68a5e, 0.92).strokeCircle(mob.x, mob.y, d.range);
+        }
+      });
+      m.players.forEach((p, i) => {
+        var x = Math.cos(p.face), y = Math.sin(p.face), dir = Math.abs(x) > Math.abs(y) ? 'side' : y < 0 ? 'up' : 'down';
+        var sprite = this.renderActor(p, LC.Art.plKey(i) + '_' + dir + '_0', p.moving && LC.Art.walkKey(i) + '_' + dir, colors[i], A.hp, lerp, live);
+        sprite.setFlipX(dir === 'side' && x < 0);
+        var summon = m.summons[i];
+        if (summon) this.renderActor(summon, A.allies[summon.kind].tex, null, colors[i], 30, lerp, live);
+      });
+      this.removeMissing(this.actors, live);
+      var shots = new Set();
+      m.shots.forEach((bolt) => {
+        var w = A.weapon(bolt.weapon), s = this.bolts.get(bolt.id);
+        if (!s) {
+          s = this.add.image(bolt.x, bolt.y - 8, w.shot);
+          this.bolts.set(bolt.id, s); this.pieces.add(s);
+        }
+        shots.add(bolt.id);
+        s.setPosition(bolt.x, bolt.y - 8).setRotation(bolt.face).setDepth(bolt.y + 1);
+      });
+      this.removeMissing(this.bolts, shots);
+      this.pieces.sort('depth');
+      m.events.forEach((event) => { if (event.id > this.eventId) { this.eventId = event.id; this.effect(event); } });
+      this.drawHud(m, time);
+    }
+
+    removeMissing(map, present) {
+      map.forEach(function (s, key) { if (!present.has(key)) { s.destroy(); map.delete(key); } });
+    }
+    renderActor(e, tex, anim, color, max, lerp, live, scale) {
+      var s = this.actors.get(e.id), g = this.marks;
+      if (!s) {
+        s = this.add.sprite(e.x, e.y, this.textures.exists(tex) ? tex : 'ic_comp').setOrigin(0.5, 1);
+        this.actors.set(e.id, s); this.pieces.add(s);
+      }
+      live.add(e.id);
+      var x = Phaser.Math.Linear(s.x, e.x, lerp), y = Phaser.Math.Linear(s.y, e.y, lerp);
+      s.setPosition(x, y).setDepth(y).setAlpha(e.hp > 0 ? 1 : 0.38).setScale(scale || 1).setFlipX(Math.cos(e.face) < 0);
+      if (anim && this.anims.exists(anim)) s.play(anim, true);
+      else {
+        if (s.anims.isPlaying) s.stop();
+        if (this.textures.exists(tex) && s.texture.key !== tex) s.setTexture(tex);
+      }
+      g.fillStyle(0x433126, 0.37).fillEllipse(x, y, 20, 8);
+      g.lineStyle(1, color, 0.9).strokeEllipse(x, y, 19, 7);
+      if (e.hp < max && e.hp > 0) {
+        var h = s.displayHeight + 3;
+        g.fillStyle(0x291c20).fillRect(x - 10, y - h, 20, 2);
+        g.fillStyle(color).fillRect(x - 10, y - h, 20 * e.hp / max, 2);
+      }
+      return s;
+    }
+
+    effect(e) {
+      if (e.type === 'attack') {
+        var w = A.weapon(e.weapon), x = Math.cos(e.face), y = Math.sin(e.face);
+        var arc = this.add.image(e.x + x * (w.ranged ? 4 : 14), e.y - 9 + y * 11,
+          w.ranged ? w.tex : 'slash_right').setRotation(e.face).setDepth(e.y + 4);
+        this.pieces.add(arc);
+        this.tweens.add({ targets: arc, alpha: 0, scale: w.ranged ? 0.7 : 1.35, duration: 180, onComplete: () => arc.destroy() });
+        LC.Audio.sfx(w.sound);
+      } else if (e.type === 'hit') {
+        var sprite = this.actors.get(e.target);
+        if (sprite) {
+          sprite.setTintFill(0xffa17b);
+          this.time.delayedCall(110, () => { if (sprite.active) sprite.clearTint(); });
+        }
+        var t = this.label(e.x, e.y - 19, String(e.amount), 10, '#ffe6a1').setDepth(e.y + 20);
+        this.pieces.add(t);
+        this.tweens.add({ targets: t, y: t.y - 12, alpha: 0, duration: 410, onComplete: () => t.destroy() });
+        LC.Audio.sfx('hurt');
+      } else if (e.type === 'summon' || e.type === 'assist' || e.type === 'monsterHit') {
+        var ring = this.add.graphics().setDepth(e.y + 8);
+        if (e.type === 'assist') ring.lineStyle(2, 0xd1ffa3, 0.83).lineBetween(e.x, e.y - 7, e.toX, e.toY - 7);
+        else ring.lineStyle(2, e.type === 'summon' ? 0xa9f7a6 : 0xff9f67, 0.82).strokeCircle(e.x, e.y, e.kind ? A.monsters[e.kind].range : 20);
+        this.pieces.add(ring);
+        this.tweens.add({ targets: ring, alpha: 0, duration: 330, onComplete: () => ring.destroy() });
+        LC.Audio.sfx(e.type === 'summon' ? 'cast' : e.type === 'monsterHit' ? 'swing' : 'toss');
+      } else if (e.type === 'gong' || e.type === 'start') {
+        var a = LC.Audio;
+        if (a.ctx?.state === 'running') a.gong(116, a.ctx.currentTime, 1.6, 0.23);
+        if (e.type === 'start') a.setBattle(true);
+      } else if (e.type === 'spawn' && e.kind === 'zombie') LC.Audio.sfx('graveGroan');
+    }
+
+    drawHud(m, time) {
+      var g = this.health.clear(), result = m.phase === 'done', self = m.players[this.me], prompt = this.exitPrompt && !result && !this.interrupted;
+      m.players.forEach((p, i) => {
+        var n = this.names[i], y = n.y + 14;
+        n.setText(p.name + (i === this.me ? ' (You)' : '') + '   ' + p.hp + ' HP');
+        g.fillStyle(0x332326).fillRoundedRect(n.x - 111, y, 222, 10, 3);
+        g.fillStyle(colors[i]).fillRoundedRect(n.x - 109, y + 2, 218 * p.hp / A.hp, 6, 2);
+      });
+      var warnings = m.gates.filter((gate) => gate.warned && !gate.mob).map((gate) => A.monsters[A.rotation[m.gates.indexOf(gate)][gate.next]].name);
+      this.status.setText(m.phase === 'ready' ? 'Duel starts in ' + Math.max(1, Math.ceil(m.left)) :
+        warnings.length ? 'Gate opening · ' + warnings.join(' and ') : m.age < 2 ? 'Fight!' : '');
+      var hasAlly = !!self.ally;
+      this.help.setText(this.touch ? 'Drag left to move' : 'WASD / Arrows to move   ·   E / Space to attack' + (hasAlly ? '   ·   Q to summon' : ''));
+      this.summon.setVisible(hasAlly).setAlpha(self.used ? 0.38 : 1);
+      this.summon.input.enabled = hasAlly && !self.used && !this.overlay.visible;
+      this.attack.input.enabled = !this.overlay.visible;
+      this.joy.clear();
+      if (this.touch) {
+        var s = this.stick, bx = s ? s.bx : this.joyX, by = s ? s.by : this.joyY;
+        var corner = this.controls(time);
+        this.joy.fillStyle(0x342422, 0.55).fillCircle(bx, by, 34)
+          .lineStyle(2, 0xc89c6e, 0.7).strokeCircle(bx, by, 34)
+          .fillStyle(0xd3a574, 0.75).fillCircle(bx + (corner.x || 0) * 24, by + (corner.y || 0) * 24, 12);
+      }
+      this.overlay.setVisible(!!(result || prompt || this.interrupted));
+      if (!this.overlay.visible) return;
+      this.cancel.setVisible(prompt);
+      this.leave.x = prompt ? 70 : 0;
+      this.result.setText(prompt ? 'Leave the duel?' : this.interrupted ? 'Duel interrupted' :
+        m.winner === null ? 'Draw' : m.winner === this.me ? 'You win!' : 'You were defeated');
+      this.resultHint.setText(prompt ? 'Leaving gives your opponent the win.' : this.interrupted ||
+        (m.reason === 'forfeit' ? 'Your opponent left the arena.' : m.winner === null ? 'Both fighters fell.' : m.players[m.winner].name + ' is the last one standing.'));
+      if (result || this.interrupted) LC.Audio.setBattle(false);
+    }
+  };
+})(window.LC);

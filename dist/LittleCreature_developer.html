@@ -28,46 +28,50 @@
     #rotate b { font-size: 56px; }
     @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
     /* co-op lobby overlay */
-    #lobby { display: none; position: fixed; inset: 0; z-index: 20; background: rgba(10, 7, 18, 0.72);
+    :is(#lobby,#arena-lobby) { display: none; position: fixed; inset: 0; z-index: 20; background: rgba(10, 7, 18, 0.72);
       align-items: center; justify-content: center; font-family: 'Pixelify Sans', monospace; }
-    #lobby.open { display: flex; }
-    .font-modern #rotate, .font-modern #lobby { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-    #lobby .card { width: min(94vw, 640px); max-height: 94vh; overflow: auto; box-sizing: border-box; padding: 14px 20px;
+    :is(#lobby,#arena-lobby).open { display: flex; }
+    .font-modern #rotate, .font-modern :is(#lobby,#arena-lobby) { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    :is(#lobby,#arena-lobby) .card { width: min(94vw, 640px); max-height: 94vh; overflow: auto; box-sizing: border-box; padding: 14px 20px;
       background: #1e1510; border: 3px solid #d9a94e; border-radius: 10px; color: #fbecc8; box-shadow: 0 10px 40px #000a;
       -webkit-user-select: text; user-select: text; }
-    #lobby h2 { margin: 0; color: #ffd166; font-size: 26px; text-align: center; }
-    #lobby h3 { margin: 0 0 4px; color: #ffd166; font-size: 18px; }
-    #lobby p { margin: 4px 0; color: #cdb8a0; font-size: 14px; line-height: 1.3; }
-    #lobby .sub { text-align: center; }
-    #lobby label { display: block; margin: 8px 0 3px; color: #e8cf86; font-size: 15px; }
-    #lobby input { width: 100%; box-sizing: border-box; font: inherit; font-size: 20px; padding: 6px 10px; border-radius: 6px;
+    :is(#lobby,#arena-lobby) h2 { margin: 0; color: #ffd166; font-size: 26px; text-align: center; }
+    :is(#lobby,#arena-lobby) h3 { margin: 0 0 4px; color: #ffd166; font-size: 18px; }
+    :is(#lobby,#arena-lobby) p { margin: 4px 0; color: #cdb8a0; font-size: 14px; line-height: 1.3; }
+    :is(#lobby,#arena-lobby) .sub { text-align: center; }
+    :is(#lobby,#arena-lobby) label { display: block; margin: 8px 0 3px; color: #e8cf86; font-size: 15px; }
+    :is(#lobby,#arena-lobby) input { width: 100%; box-sizing: border-box; font: inherit; font-size: 20px; padding: 6px 10px; border-radius: 6px;
       border: 2px solid #8a6a3a; background: #2e2219; color: #fffdf2; outline: none; }
-    #lobby input:focus { border-color: #ffd166; }
-    #lobby input.code { text-transform: uppercase; letter-spacing: 6px; text-align: center; }
-    #lobby select { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; padding: 5px 6px; margin-top: 6px; border-radius: 6px;
+    :is(#lobby,#arena-lobby) input:focus { border-color: #ffd166; }
+    :is(#lobby,#arena-lobby) input.code { text-transform: uppercase; letter-spacing: 6px; text-align: center; }
+    :is(#lobby,#arena-lobby) select { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; padding: 5px 6px; margin-top: 6px; border-radius: 6px;
       border: 2px solid #8a6a3a; background: #2e2219; color: #fffdf2; outline: none; }
-    #lobby select:focus { border-color: #ffd166; }
-    #lobby .cols { display: flex; gap: 14px; margin-top: 10px; }
-    #lobby .col { flex: 1; background: #2b1f17; border: 1px solid #6a5034; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; }
-    #lobby .col button { margin-top: auto; }
-    #lobby button { font: inherit; font-size: 19px; padding: 8px 12px; margin-top: 8px; width: 100%; border-radius: 8px; cursor: pointer;
+    :is(#lobby,#arena-lobby) select:focus { border-color: #ffd166; }
+    :is(#lobby,#arena-lobby) .cols { display: flex; gap: 14px; margin-top: 10px; }
+    :is(#lobby,#arena-lobby) .col { flex: 1; background: #2b1f17; border: 1px solid #6a5034; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; }
+    :is(#lobby,#arena-lobby) .col button { margin-top: auto; }
+    :is(#lobby,#arena-lobby) button { font: inherit; font-size: 19px; padding: 8px 12px; margin-top: 8px; width: 100%; border-radius: 8px; cursor: pointer;
       border: 2px solid #d9a94e; background: #5a4024; color: #fffdf2; }
-    #lobby button:hover { background: #6e4e2c; }
-    #lobby button.alt { background: #2e2219; }
-    #lobby button:disabled { opacity: 0.5; cursor: wait; }
-    #lobby .status { min-height: 20px; margin-top: 8px; text-align: center; color: #ffd166; }
-    #lobby .status.err { color: #ff8a7a; }
-    #lobby .tiny { font-size: 12px; color: #8a7a6a; text-align: center; }
+    :is(#lobby,#arena-lobby) button:hover { background: #6e4e2c; }
+    :is(#lobby,#arena-lobby) button.alt { background: #2e2219; }
+    :is(#lobby,#arena-lobby) button:disabled { opacity: 0.5; cursor: wait; }
+    :is(#lobby,#arena-lobby) .status { min-height: 20px; margin-top: 8px; text-align: center; color: #ffd166; }
+    :is(#lobby,#arena-lobby) .status.err { color: #ff8a7a; }
+    :is(#lobby,#arena-lobby) .tiny { font-size: 12px; color: #8a7a6a; text-align: center; }
+    #arena-lobby .kit { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+    #arena-lobby [hidden] { display: none; }
+    #arena-lobby .kit select { margin-top: 3px; }
+    #arena-lobby .cols input[data-field="invite"] { color: #ffd166; border-color: #d9a94e; }
     @media (max-height: 470px) {   /* phones in landscape */
-      #lobby .card { padding: 8px 14px; }
-      #lobby h2 { font-size: 20px; }
-      #lobby .sub, #lobby .tiny, #lobby #lb-hostinfo { display: none; }
-      #lobby label { margin: 4px 0 2px; }
-      #lobby input { font-size: 17px; padding: 4px 8px; }
-      #lobby .cols { margin-top: 6px; }
-      #lobby .col { padding: 6px 8px; }
-      #lobby button { font-size: 16px; padding: 6px 10px; margin-top: 6px; }
-      #lobby .status { margin-top: 4px; min-height: 16px; }
+      :is(#lobby,#arena-lobby) .card { padding: 8px 14px; }
+      :is(#lobby,#arena-lobby) h2 { font-size: 20px; }
+      :is(#lobby,#arena-lobby) .sub, :is(#lobby,#arena-lobby) .tiny, :is(#lobby,#arena-lobby) #lb-hostinfo { display: none; }
+      :is(#lobby,#arena-lobby) label { margin: 4px 0 2px; }
+      :is(#lobby,#arena-lobby) input { font-size: 17px; padding: 4px 8px; }
+      :is(#lobby,#arena-lobby) .cols { margin-top: 6px; }
+      :is(#lobby,#arena-lobby) .col { padding: 6px 8px; }
+      :is(#lobby,#arena-lobby) button { font-size: 16px; padding: 6px 10px; margin-top: 6px; }
+      :is(#lobby,#arena-lobby) .status { margin-top: 4px; min-height: 16px; }
     }
   </style>
 </head>
@@ -93,7 +97,7 @@
   <script>/* src/version.js */
 /* Generated by tools/build-web.mjs when the game is built: this version, and where to look for a newer one. Do not edit. */
 window.LC = window.LC || {};
-LC.VERSION = {"code":120,"name":"3.41.3","built":"2026-11-29T14:49:24.072Z"};
+LC.VERSION = {"code":121,"name":"3.42.0","built":"2026-11-30T01:46:56.076Z"};
 LC.UPDATE_URLS = {"check":"https://raw.githubusercontent.com/syazwi/little-creature/main/dist/version.json","apk":"https://github.com/syazwi/little-creature/raw/main/dist/LittleCreature.apk","page":"https://github.com/syazwi/little-creature/blob/main/dist/LittleCreature.html","full":"https://github.com/syazwi/little-creature/blob/main/dist/LittleCreature_full.html"};
 
 </script>
@@ -6918,9 +6922,12 @@ window.LC = window.LC || {};
     },
     rememberSlot: function (n) { this.slot = n; try { localStorage.setItem(LC.SAVE_KEY + '.last', String(n)); } catch (e) { /* ignore */ } },
     slotExists: function (n) { try { return !!localStorage.getItem(this.slotKey(n)); } catch (e) { return false; } },
+    readSlot: function (n) {
+      try { return JSON.parse(localStorage.getItem(this.slotKey(n)) || 'null'); } catch (e) { return null; }
+    },
     slotInfo: function (n) {
       try {
-        var d = JSON.parse(localStorage.getItem(this.slotKey(n)) || 'null');
+        var d = this.readSlot(n);
         if (!d || !d.ghost) return null;
         return { day: d.day, kepeng: d.kepeng, level: LC.levelFor(d.ghost.bond || 0), savedAt: d.savedAt || 0, places: Object.keys(d.visited || {}).length,
           houses: Object.keys(d.buildings || {}).length, animals: (d.animals || []).length };
@@ -7012,6 +7019,15 @@ window.LC = window.LC || {};
         if (!data.wear || typeof data.wear !== 'object') data.wear = {};
         if (data.flags.metAni) data.visited.kampung = data.visited.kampung || false;
         while (data.inv.length < LC.INV_SIZE) data.inv.push(null);
+        // The arena replaced Tanah Luas. Recover any tent left in the old expedition.
+        if (data.wild?.tent || data.wild?.packed) {
+          var tent = data.inv.find(function (sl) { return sl?.id === 'khemah' && sl.n < 99; });
+          var free = data.inv.findIndex(function (sl) { return !sl; });
+          if (tent) tent.n++;
+          else if (free >= 0) data.inv[free] = { id: 'khemah', n: 1 };
+          else data.kepeng = (data.kepeng || 0) + LC.ITEMS.khemah.price;
+        }
+        delete data.wild;
         // v2.7.4: the car left the game. Abang Zul buys his father's kereta back (1200 kepeng each), from the bag and every chest.
         var cars = 0;
         data.inv.forEach(function (sl, i) { if (sl && sl.id === 'kereta') { cars += sl.n; data.inv[i] = null; } });
@@ -16399,11 +16415,12 @@ LC.TitleScene = class extends Phaser.Scene {
     // Redraw for the new shape when the window is resized, rotated or goes fullscreen.
     var w0 = W, h0 = H;
     function onResize() {
-      if (self.starting || (self.scale.width === w0 && self.scale.height === h0)) return;
+      if (self.starting || self.scene.isPaused() || (self.scale.width === w0 && self.scale.height === h0)) return;
       self.scene.restart({ quiet: true, sel: self.sel, menu: self.inSlots ? 'slots' : 'main', mode: self.slotMode, page: self.slotPage });
     }
     this.scale.on('resize', onResize);
-    this.events.once('shutdown', function () { self.scale.off('resize', onResize); });
+    this.events.on('resume', onResize);
+    this.events.once('shutdown', function () { self.scale.off('resize', onResize); self.events.off('resume', onResize); });
   }
 
   // a list of options, centred under Pelita. size/gap shrink for the save-slot list.
@@ -16429,7 +16446,8 @@ LC.TitleScene = class extends Phaser.Scene {
     if (has) opts.push({ label: 'Load Game', fn: function () { self.slotMenu('load'); } });
     opts.push({ label: 'New Game', fn: function () { self.slotMenu('new'); } });
     opts.push({ label: 'Play with Friends', fn: function () { self.openLobby(); } });
-    this.setOptions(opts, sel || 0, has ? 28 : 30, has ? 40 : 44, has ? 446 : 458);
+    opts.push({ label: 'Gelanggang Rimba', fn: function () { LC.ArenaLobby.open(); } });
+    this.setOptions(opts, sel || 0, has ? 26 : 30, has ? 37 : 44, has ? 427 : 446);
   }
   // pick a save slot to load, or to start a new farm in (a used slot asks twice before it is overwritten)
   slotMenu(mode, sel, page) {
@@ -18349,6 +18367,18 @@ window.LC = window.LC || {};
 
     // ================================================================ boats and shrines
     useBoat: function (o) {
+      if (this.area === 'farm' && this.S.quests.c20epi && !LC.Net.role) {
+        var self = this;
+        this.ui.say([{ name: 'Juragan Wira', text: 'Hear that gong across the water? Gelanggang Rimba is open. Bring a friend and see who stays standing.' }], { choices: [
+          { label: 'Gelanggang Rimba', fn: function () { LC.ArenaLobby.open(self); } },
+          { label: 'Sail to ' + LC.AREAS[o.to].name, fn: function () { self.rowBoat(o); } },
+          { label: 'Stay' }
+        ] });
+        return;
+      }
+      this.rowBoat(o);
+    },
+    rowBoat: function (o) {
       var self = this, to = o.to, A = LC.AREAS[to];
       if (!LC.State.isOpen(to)) {
         this.toast('Nenek\'s old sampan. The sea is wide and dark... with Pelita (Lv ' + A.lvl + ') to light the way, you could row to ' + A.name + '.', 'i_joran');
@@ -29512,8 +29542,7 @@ window.LC = window.LC || {};
         close();
         var choices = [{ label: 'Keep it', fn: reopen }, { label: 'Throw away 1', fn: function () { toss(1); } }];
         if (count > 1) choices.push({ label: 'Throw away all ' + count, fn: function () { toss(count); } });
-        var warning = id === 'kompas' && LC.Wild.active(S.area) ? ' ' + LC.wildCompassWarning : '';
-        self.say([{ text: 'Throw away ' + it.name + (count > 1 ? ' (' + count + ' in this slot)' : '') + '? It will be gone for good.' + warning + (it.sell ? ' (Mak Ani would pay ' + it.sell + ' kepeng each.)' : '') }], { choices: choices });
+        self.say([{ text: 'Throw away ' + it.name + (count > 1 ? ' (' + count + ' in this slot)' : '') + '? It will be gone for good.' + (it.sell ? ' (Mak Ani would pay ' + it.sell + ' kepeng each.)' : '') }], { choices: choices });
       }
       // v2.4.3: hand it to a friend standing near you (pick who if several are close, then how many)
       function give() {
@@ -49707,1998 +49736,41 @@ window.LC = window.LC || {};
 })(window.LC);
 
 </script>
-  <script>/* src/wild.js */
-/* Tanah Luas: generation and progression shared by the world, UI and developer checks. */
+  <script>/* src/legacy-expedition.js */
+/* Preserve the items and recipes that players brought back from Tanah Luas. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
-  var ID = 'tanahluas', CAVE = 'tanahluas_cave', N = 32, WIDTH = 7, VERSION = 2;
-  var range = [100, 500, 1000, 2000, 4000];
-  var weights = [[75, 22, 3, 0, 0], [55, 33, 10, 2, 0], [35, 35, 22, 7, 1], [20, 30, 30, 16, 4], [10, 25, 33, 24, 8]];
-  var tiers = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
-  var colors = ['#e7e0bc', '#9de289', '#8bcdf4', '#d9a3ff', '#ffd777'];
-  var goods = [
-    ['kayu', 'batu', 'rotan', 'herba', 'kelapa', 'seed_padi'],
-    ['madu_tualang', 'tanah_liat', 'bijih_emas', 'durian', 'jamu_kuat'],
-    ['kristal', 'emas', 'mutiara', 'serpihan_bayang', 'seed_tembikai'],
-    ['akar_tualang_purba', 'sisik_naga', 'batu_bulan', 'seed_bunga_pelita'],
-    ['mutiara_hitam', 'cermin_purba', 'benih_bintang']
-  ];
-  var finds = {
-    kampung: { name: 'Abandoned kampung', art: 'rumah_air', min: 1 },
-    shrine: { name: 'Keramat shrine', art: 'shrine', min: 1 },
-    nest: { name: 'Spirit nest', art: 'wild_nest', min: 1 },
-    candi: { name: 'Ruined candi', art: 'wild_candi', min: 2 },
-    cache: { name: 'Buried cache', art: 'wild_spark', min: 0 },
-    grove: { name: 'Hidden grove', art: 'jtree2', min: 1 },
-    falls: { name: 'Waterfall pool', art: 'wild_falls', min: 1 },
-    wreck: { name: 'Wrecked boat', art: 'wild_wreck', min: 0 },
-    trader: { name: 'Travelling trader', art: 'gema_merchant' },
-    camp: { name: 'Camp clearing', art: 'wild_camp' },
-    cave: { name: 'Cave entrance', art: 'laluan_pintu' },
-    bandit: { name: 'Bandit camp', art: 'khemah_tent', min: 1 },
-    giant_bed: { name: 'Sleeping Giant Dunes', art: 'dune_giant_sleep_0', text: 'A tree trunk lies across the giant’s hands. Get close enough to wake him, and watch the sand for the arc of his swing.' },
-    graveyard: { name: 'Forgotten Graveyard', art: 'wild_tomb', text: 'Eight graves lie beneath the reeds. At night the earth moves, and a pale woman calls for a name no one remembers.' },
-    siren_shore: { name: 'Singing Shoal', art: 'siren20_face', text: 'Three voices sing from the shallows. Fight from the bank or ride Anak Putih out. The Ulek Mayang melody can break their song.' },
-    fossil_valley: { name: 'Lembah Purba', art: 'wild_fossil', text: 'Fresh tracks circle a bed of old bones. The little hunters rush in first. Watch for the horned one’s charge.' },
-    stone_watch: { name: 'Batu Penunggu', art: 'wild_watch', text: 'The villagers left a stone here when the forest began to petrify. Sang Kelembai still watches from the other side.' }
-  };
-  var encounters = {
-    graveyard: { cx: -1, cy: 0, x: 19, y: 17, color: 0xc9a7f4, time: 'After 7 PM' },
-    siren_shore: { cx: 0, cy: 0, x: 23, y: 11, color: 0x87e3e7 },
-    giant_bed: { cx: 0, cy: 1, x: 13, y: 18, color: 0xf4b269 },
-    fossil_valley: { cx: 1, cy: 1, x: 13, y: 17, color: 0x9ddd88 },
-    stone_watch: { cx: -1, cy: -1, x: 17, y: 14, color: 0xd4d0b3 }
-  };
-  var biomes = {
-    coast: { forage: 'wild_wreck', critter: 'ketam', foe: 'ketam_batu', sites: ['wreck', 'camp'], bosses: ['nagaibu8', 'laksamana'], animals: ['ketam', 'penyu'], fruit: ['palm'], cover: ['palm', 'dunegrass', 'rock'] },
-    mangrove: { forage: 'fg_herbs', critter: 'biawak', foe: 'lipan', sites: ['nest', 'trader'], bosses: ['pontianak19', 'nagaibu8'], animals: ['biawak', 'itik', 'ketam'], fruit: ['palm', 'banana'], cover: ['wild_bakau', 'wild_reeds', 'fern'] },
-    padi: { forage: 'crop_padi_3', critter: 'kerbau', foe: 'babi', sites: ['kampung', 'trader'], bosses: ['sang_kelembai', 'garong17'], animals: ['kerbau', 'chicken', 'itik'], fruit: ['mango', 'banana'], cover: ['jtree2', 'lalang', 'hibiscus'] },
-    forest: { forage: 'jtree', critter: 'kancil', foe: 'babi', sites: ['shrine', 'nest', 'grove'], bosses: ['sikelam', 'garong17'], animals: ['kancil', 'tembadau', 'chicken'], fruit: ['durian', 'rambutan', 'banana'], cover: ['jtree', 'jtree2', 'bush', 'fern'] },
-    hills: { forage: 'fg_crystal', critter: 'chicken', foe: 'kala', sites: ['candi', 'cave', 'falls'], bosses: ['dune_giant', 'puaka_emas', 'penunggu'], animals: ['kambing', 'kancil', 'chicken'], fruit: ['mango', 'durian'], cover: ['pine', 'jtree2', 'rock', 'lalang'] },
-    dunes: { forage: 'fg_dragon', critter: 'kambing', foe: 'kala', sites: ['camp', 'candi', 'falls'], bosses: ['dune_giant', 'puaka_emas'], animals: ['kambing', 'biawak'], fruit: ['dragon', 'palm'], cover: ['dunegrass', 'rock', 'wild_cactus'] },
-    swamp: { forage: 'fg_herbs', critter: 'itik', foe: 'lipan', sites: ['nest', 'falls', 'shrine'], bosses: ['pontianak19', 'nagaibu8'], animals: ['itik', 'biawak', 'kerbau'], fruit: ['banana', 'rambutan'], cover: ['wild_bakau', 'wild_reeds', 'fern', 'lalang'] }
-  };
-  var fruits = {
-    mango: { item: 'mangga', count: 2, art: 'mango_f', empty: 'mango' },
-    banana: { item: 'pisang', count: 2, art: 'banana_f', empty: 'banana' },
-    palm: { item: 'kelapa', count: 2, art: 'palm_f', empty: 'palm' },
-    durian: { item: 'durian', count: 1, art: 'durian_f', empty: 'durian' },
-    rambutan: { item: 'rambutan', count: 3, art: 'rambutan_f', empty: 'rambutan' },
-    dragon: { item: 'buah_naga', count: 2, art: 'fg_dragon', empty: 'fg_dragon_e' }
-  };
-  var hunters = {
-    dara: { name: 'Dara the Tracker', text: 'Walk softly near the fruit trees. I saw tembadau tracks beside the durian grove this morning.' },
-    jali: { name: 'Pak Jali', text: 'Follow the wooden crossings through the swamp. If the water gets deep, call Anak Putih from the bank.' },
-    salmah: { name: 'Salmah the Scout', text: 'The pale tracks cross the dunes. The giant walks far off those trails, where the sand starts to shake.' }
-  };
-  var trophies = {
-    dune_giant: 'akar_tualang_purba', nagaibu8: 'sisik_naga', puaka_emas: 'emas', sang_kelembai: 'batu_bulan',
-    penunggu: 'kristal', sikelam: 'serpihan_bayang', pontianak19: 'seed_bunga_pelita', garong17: 'bijih_emas', laksamana: 'mutiara',
-    wild_siren: 'mutiara', wild_horn: 'kristal'
-  };
-  Object.assign(LC.ENEMIES, {
-    wild_siren: { name: 'Puteri Arus', texture: 'siren20_0', hp: 46, dmg: 17, speed: 0, sight: 121, hitHeight: 12, w: 13, level: 30 },
-    wild_raptor: { name: 'Pemburu Purba', hp: 39, dmg: 18, speed: 38, sight: 126, hitHeight: 10, w: 8, level: 28, charge: true },
-    wild_horn: { name: 'Raja Tanduk', hp: 140, dmg: 23, speed: 30, sight: 133, hitHeight: 13, w: 15, level: 32, charge: true }
-  });
-  var requiredSite = { puaka_emas: 'candi', sang_kelembai: 'kampung', penunggu: 'cave', garong17: 'bandit', laksamana: 'wreck' };
-  var caveGuardian = { kind: 'penunggu', x: 18, y: 4, key: 'cave_18', boss: true };
-  var roamingKinds = new Set(Object.values(biomes).flatMap(function (b) { return b.bosses; }));
   function item(id, name, kind, sell, desc, extra) {
     LC.ITEMS[id] = Object.assign({ id: id, name: name, kind: kind, sell: sell, icon: 'i_' + id, desc: desc }, extra);
   }
-  item('kompas', 'Kompas', 'tool', 300, 'Points to the next Tembadau or Si Pinggai clue in Barunai and guides you back to the landing in Tanah Luas.', { price: 600, one: true });
-  item('akar_tualang_purba', 'Akar Tualang Purba', 'material', 700, 'A root with rings older than the kampung. Use it to craft a wild lantern.');
-  item('sisik_naga', 'Sisik Naga', 'material', 950, 'An iridescent scale from the wild Naga Ibu. Use it to craft a wild lantern.');
-  item('batu_bulan', 'Batu Bulan', 'material', 800, 'A stone with a pale light inside. Use it to craft a wild lantern.');
+  item('kompas', 'Kompas', 'tool', 300, 'Points to the next Tembadau or Si Pinggai clue in Barunai.', { price: 600, one: true });
+  item('akar_tualang_purba', 'Akar Tualang Purba', 'material', 700, 'A root with rings older than the kampung. Use it to craft a forest lantern.');
+  item('sisik_naga', 'Sisik Naga', 'material', 950, 'An iridescent scale from the wild Naga Ibu. Use it to craft a forest lantern.');
+  item('batu_bulan', 'Batu Bulan', 'material', 800, 'A stone with a pale light inside. Use it to craft a forest lantern.');
   item('bunga_pelita', 'Bunga Pelita', 'flower', 520, 'A wild flower that holds a little evening light. An offering for Pelita.', { cat: 'flower', glow: 24, bond: 6 });
   item('seed_bunga_pelita', 'Bunga Pelita Seeds', 'seed', 500, 'Plant in tilled soil at home. Ready in six days.', { crop: 'bunga_pelita' });
-  item('mutiara_hitam', 'Mutiara Hitam', 'treasure', 2400, 'A perfectly dark pearl from the deepest reaches of Tanah Luas.');
+  item('mutiara_hitam', 'Mutiara Hitam', 'treasure', 2400, 'A perfectly dark pearl recovered from the old expedition.');
   item('cermin_purba', 'Cermin Purba', 'material', 2700, 'Ancient mirror glass that reflects the stars at noon.');
   item('benih_bintang', 'Benih Bintang', 'seed', 3000, 'Plant this legendary seed in tilled soil at home to grow a small star tree.', { crop: 'pokok_bintang' });
   item('buah_bintang', 'Buah Bintang', 'fruit', 420, 'A fruit from the star tree. It ripens with a pale gold shine.', { food: { full: 28, joy: 14 } });
   item('pelita_hutan', 'Pelita Hutan', 'offering', 1400, 'A forest lantern that gives Pelita 55 glow.', { glow: 55, bond: 8 });
   LC.CROPS.bunga_pelita = { name: 'Bunga Pelita', days: 6, item: 'bunga_pelita', count: 1 };
   LC.CROPS.pokok_bintang = { name: 'Pokok Bintang', days: 10, item: 'buah_bintang', count: 1, regrow: 5 };
-  LC.MAKES.push({ out: 'pelita_hutan', inp: { batu_bulan: 1, akar_tualang_purba: 1, sisik_naga: 1 }, when: function (s) { return LC.wildUnlocked(s); } });
-
-  function hash(seed, x, y, z) {
-    var h = seed ^ Math.imul(x, 0x9e3779b1) ^ Math.imul(y, 0x85ebca6b) ^ Math.imul(z, 0xc2b2ae35);
-    h = Math.imul(h ^ h >>> 16, 0x7feb352d);
-    h = Math.imul(h ^ h >>> 15, 0x846ca68b);
-    return (h ^ h >>> 16) >>> 0;
-  }
-  function frac(seed, x, y, z) { return hash(seed, x, y, z) / 4294967296; }
-  function lerp(a, b, t) { return a + (b - a) * t; }
-  function smooth(t) { return t * t * (3 - 2 * t); }
-  function noise(seed, x, y, period, channel) {
-    var ix = Math.floor(x / period), iy = Math.floor(y / period);
-    var dx = smooth(x / period - ix), dy = smooth(y / period - iy);
-    return lerp(lerp(frac(seed, ix, iy, channel), frac(seed, ix + 1, iy, channel), dx),
-      lerp(frac(seed, ix, iy + 1, channel), frac(seed, ix + 1, iy + 1, channel), dx), dy);
-  }
-  function sampled(seed, wx, wy, period, channel) {
-    var lattice = [];
-    for (var y = 0; y <= 8; y++) {
-      var row = [];
-      for (var x = 0; x <= 8; x++) row.push(noise(seed, wx + x * 4, wy + y * 4, period, channel));
-      lattice.push(row);
-    }
-    return lattice;
-  }
-  function sample(lattice, x, y) {
-    var ix = x >> 2, iy = y >> 2, fx = (x & 3) / 4, fy = (y & 3) / 4;
-    var a = lattice[iy], b = lattice[iy + 1];
-    return lerp(lerp(a[ix], a[ix + 1], fx), lerp(b[ix], b[ix + 1], fx), fy);
-  }
-  function chunkAt(tile) { return Math.floor(tile / N); }
-  function key(x, y) { return x + ',' + y; }
-  function pin(cx, cy) { return Math.abs(cx) <= 1 && Math.abs(cy) <= 1; }
-  function around(cx, cy, at) { return Math.abs(cx - chunkAt(at.x)) <= 1 && Math.abs(cy - chunkAt(at.y)) <= 1; }
-  function time(s) { return (s.day - 1) * 1440 + s.minutes; }
-  function epoch(s) { return Math.max(0, Math.floor((time(s) - s.wild.tripStart) / 120)) + s.wild.sleeps; }
-  function chunkEpoch(w, cx, cy, now) {
-    var id = key(cx, cy), target = w.bossTarget;
-    if (pin(cx, cy)) return 0;
-    if (w.tent && around(cx, cy, w.tent)) return w.tent.held[id] ?? now;
-    if (target && chunkAt(target.x) === cx && chunkAt(target.y) === cy) return target.epoch;
-    return w.held[id] ?? now;
-  }
-  function origin(x, y) { return { cx: chunkAt(x) - 3, cy: chunkAt(y) - 3 }; }
-  function night(s) { return s.minutes < 360 || s.minutes >= 1140; }
-  function maxTier(dist) { return dist < 200 ? 2 : dist < 800 ? 3 : 4; }
-  function odds(dist) {
-    if (dist <= range[0]) return weights[0].slice();
-    if (dist >= range[4]) return weights[4].slice();
-    var i = range.findIndex(function (n) { return n > dist; }) - 1;
-    var ratio = (dist - range[i]) / (range[i + 1] - range[i]), cap = maxTier(dist);
-    var out = weights[i].map(function (v, j) { return lerp(v, weights[i + 1][j], ratio); });
-    for (var k = out.length - 1; k > cap; k--) { out[cap] += out[k]; out[k] = 0; }
-    return out;
-  }
-  function rollTier(dist, r, min, lucky, dark, dry) {
-    var cap = maxTier(dist), w = odds(dist), n = r * 100, tier = 0;
-    while (tier < cap && n >= w[tier]) n -= w[tier++];
-    var boost = lucky && n < w[tier] * 0.24 || dark && n < w[tier] * 0.09;
-    return Math.min(cap, Math.max(tier + (boost ? 1 : 0), min || 0, dist >= 800 && dry >= 15 ? 2 : 0));
-  }
-  function shadowCap(dist) { return dist < 800 ? 0 : Math.min(6, 1 + Math.floor((dist - 800) / 400)); }
-  function shadowWait(dist) { return lerp(90, 25, Math.min(1, Math.max(0, (dist - 800) / 1700))); }
-  function band(dist) { return dist < 200 ? 0 : dist < 800 ? 1 : dist < 1500 ? 2 : dist < 3000 ? 3 : 4; }
-
-  LC.wildUnlocked = function (s) {
-    s = s || LC.State.s;
-    return !!(s && s.quests && s.quests.c20tamat && s.quests.c20epi);
-  };
-  function progress(s) {
-    return s.wild || (s.wild = { ver: 1, base: hash(Date.now() | 0, s.day, s.minutes | 0, Math.random() * 4294967296 | 0),
-      trips: 0, farthest: 0, places: {}, spirits: {}, bosses: {}, shadows: { defeated: 0, most: 0 }, best: {} });
-  }
-  function start(s, seed) {
-    var w = progress(s);
-    w.trips++;
-    Object.assign(w, { ver: VERSION, trip: seed === undefined ? hash(w.base, w.trips, 0, 1) : seed >>> 0, tripStart: time(s), sleeps: 0, offset: 0,
-      pos: { x: 0, y: 0 }, origin: origin(0, 0), held: {}, tent: null, cave: null, bossTarget: null, found: {}, taken: {}, map: {}, dry: 0, guidance: 0, blessing: null, brief: false, riding: false });
-    return w;
-  }
-
-  function biomeAt(seed, x, y, version) {
-    var h = 0.72 * noise(seed, x, y, 115, 1) + 0.28 * noise(seed, x, y, 39, 2);
-    var m = 0.78 * noise(seed, x, y, 88, 3) + 0.22 * noise(seed, x, y, 22, 4);
-    if (h < 0.32) return 'coast';
-    if (version >= 2 && h > 0.48 && m < 0.34) return 'dunes';
-    if (version >= 2 && h < 0.59 && m > 0.69) return h < 0.39 ? 'mangrove' : 'swamp';
-    if (h > 0.68 || h > 0.57 && m < 0.28) return 'hills';
-    if (m > 0.7 && h < 0.48) return 'mangrove';
-    return m > 0.53 ? 'forest' : 'padi';
-  }
-  function trail(x, y) { return x === 15 || x === 16 || y === 15 || y === 16; }
-  function landscape(h, m, valley, pool, x, y, fixed) {
-    var bay = ((x - 23) / 20) ** 2 + ((y - 3) / 8) ** 2;
-    if (fixed && x >= 4 && bay < 1.28) return bay < 0.64 ? 'o' : bay < 0.95 ? 'h' : 's';
-    if (!fixed && h < 0.22) return 'o';
-    if (!fixed && h < 0.275) return 'h';
-    if (h < 0.32) return 's';
-    if (!fixed && h < 0.62 && Math.abs(valley - 0.5) < 0.018 + m * 0.02) return 'w';
-    if ((!fixed || Math.abs(x) > 18 || Math.abs(y) > 18) && m > 0.63 && h < 0.66 && pool > 0.69) return 'q';
-    if (h > 0.48 && m < 0.34) return 'd';
-    if (h > 0.68) return !fixed && h > 0.81 && valley > 0.58 ? 'M' : 'm';
-    if (h < 0.59 && m > 0.69) return 't';
-    if (m > 0.54) return 'g';
-    return '.';
-  }
-  function bossChunk(seed, rx, ry) {
-    // Two chunks of margin give at least five chunks between candidates in adjacent regions.
-    return { cx: rx * 8 + 2 + Math.floor(frac(seed, rx, ry, 17) * 4), cy: ry * 8 + 2 + Math.floor(frac(seed, rx, ry, 18) * 4) };
-  }
-  function bossRoll(seed, rx, ry, cx, cy, e) {
-    var dist = Math.hypot(cx * N + 16, cy * N + 16);
-    return dist >= 220 && frac(seed, rx, ry, 19 + e * 7) < Math.min(0.93, 0.15 + (dist - 220) / 2100);
-  }
-  function bossSite(seed, cx, cy, e) {
-    var rx = Math.floor(cx / 8), ry = Math.floor(cy / 8), c = bossChunk(seed, rx, ry);
-    return cx === c.cx && cy === c.cy && bossRoll(seed, rx, ry, cx, cy, e);
-  }
-  function regionalBoss(info, salt, cx, cy) { return info.bosses[hash(salt, cx, cy, 216) % info.bosses.length]; }
-  function terrain(seed, cx, cy, e, version) {
-    version = version ?? VERSION;
-    var fixed = pin(cx, cy), land = cx === 0 && cy === 0, salt = fixed ? 72361783 : hash(seed, e, 39, 961);
-    var wx = cx * N, wy = cy * N, biome = biomeAt(salt, wx + 16, wy + 16, version), info = biomes[biome];
-    var wildness = noise(salt, wx, wy, 180, 40) + Math.min(1, Math.hypot(wx, wy) / 2100);
-    var high = sampled(salt, wx, wy, 115, 1), low = sampled(salt, wx, wy, 39, 2);
-    var moist = sampled(salt, wx, wy, 88, 3), wet = sampled(salt, wx, wy, 22, 4);
-    var valleys = sampled(salt, wx, wy, 54, 11), pools = version >= 2 && sampled(salt, wx, wy, 27, 23);
-    var grid = [], art = [];
-    // Sampling in world coordinates keeps the terrain continuous between chunks of the same epoch.
-    for (var y = 0; y < N; y++) {
-      var row = [], variants = [];
-      for (var x = 0; x < N; x++) {
-        var gx = wx + x, gy = wy + y, tile = '.', r = frac(salt, gx, gy, 8);
-        var path = trail(x, y);
-        if (version >= 2) {
-          var h = 0.72 * sample(high, x, y) + 0.28 * sample(low, x, y);
-          var m = 0.78 * sample(moist, x, y) + 0.22 * sample(wet, x, y);
-          tile = landscape(h, m, sample(valleys, x, y), sample(pools, x, y), gx, gy, fixed);
-          if (land && x >= 4 && x <= 10 && y >= 3 && y <= 5) tile = 'j';
-          else if (land && x < 2 && y < 15) tile = 'p';
-          else if (path) tile = LC.WATER_TILES[tile] || tile === 't' ? 'j' : tile === 'd' || tile === 's' ? 'z' : 'p';
-          else if (tile === '.' && h < 0.54 && m > 0.38 && y > 18 && y < 24 && x > 18 && x < 27) tile = y === 19 || x === 19 ? 'b' : 'r';
-          else if (tile === '.' && r < 0.1) tile = 'g';
-        } else if (land && y < 8) {
-          tile = x < 2 ? 'p' : x < 8 ? 's' : 'o';
-          if (x >= 5 && x <= 10 && y >= 3 && y <= 5) tile = 'j';
-        } else if (path) tile = 'p';
-        else {
-          var h = 0.72 * sample(high, x, y) + 0.28 * sample(low, x, y);
-          var m = 0.78 * sample(moist, x, y) + 0.22 * sample(wet, x, y);
-          var river = sample(valleys, x, y), riverBed = Math.abs(river - 0.5);
-          if (!fixed && h < 0.23) tile = 'o';
-          else if (!fixed && h < 0.275) tile = 'h';
-          else if (h < 0.32) tile = 's';
-          else if (!fixed && h < 0.57 && riverBed < 0.025) tile = h < 0.39 ? 'h' : 'w';
-          else if (!fixed && h > 0.45 && m > 0.72 && river > 0.75) tile = 'q';
-          else if (h > 0.68) tile = !fixed && h > 0.78 && r < 0.4 ? 'M' : m < 0.37 ? 'd' : 'm';
-          else if (m > 0.59) tile = !fixed && m > 0.74 && r < wildness * 0.16 ? 'J' : 'g';
-          else if (h < 0.54 && m > 0.38 && y > 18 && y < 24 && x > 18 && x < 27) tile = y === 19 || x === 19 ? 'b' : 'r';
-          else if (r < 0.1) tile = 'g';
-        }
-        if (version < 2 && land && x >= 14 && x <= 17 && y === 7) tile = 's';
-        row.push(tile); variants.push(r);
-      }
-      grid.push(row); art.push(variants);
-    }
-    var props = [], enemies = [], used = new Set(), critters = [];
-    function spot(saltIndex, shore, fits) {
-      for (var i = 0; i < 36; i++) {
-        var x = 2 + hash(salt, wx, wy, saltIndex + i * 2) % 28;
-        var y = 2 + hash(salt, wx, wy, saltIndex + i * 2 + 1) % 28;
-        if (trail(x, y) || land && x < 12 && y < 10) continue;
-        var tile = grid[y][x], k = key(x, y);
-        if (LC.SOLID_TILES[tile] || LC.WATER_TILES[tile] || used.has(k) || shore && tile !== 's') continue;
-        if (fits && !fits(tile, x, y)) continue;
-        if ([[1, 0], [-1, 0], [0, 1], [0, -1]].every(function (d) { return LC.SOLID_TILES[grid[y + d[1]][x + d[0]]]; })) continue;
-        used.add(k); return { x: x, y: y, key: k };
-      }
-      return null;
-    }
-    function prop(kind, texture, i, site) {
-      var p = spot(i, site === 'wreck');
-      if (!p) return null;
-      props.push(Object.assign(p, { kind: kind, art: texture, site: site, biome: biome }));
-      return p;
-    }
-    if (land) {
-      props.push({ x: 7, y: 4, key: 'boat', kind: 'boat', art: 'sampan' },
-        { x: 1, y: 2, key: 'lantern', kind: 'lantern', art: 'torch_on' },
-        { x: 3, y: 8, key: 'landing', kind: 'site', art: 'wild_camp', site: 'camp' },
-        { x: 5, y: 10, key: 'trader', kind: 'site', art: 'gema_merchant', site: 'trader' });
-      if (version >= 2) props.forEach(function (p) { used.add(key(p.x, p.y)); });
-    }
-    var boss = !fixed && bossSite(seed, cx, cy, e) ? regionalBoss(info, salt, cx, cy) : null;
-    var site = boss && requiredSite[boss];
-    if (!site && frac(salt, cx, cy, 12) < 0.35) {
-      var sites = ['camp', 'cache'].concat(info.sites);
-      site = sites[hash(salt, cx, cy, 13) % sites.length];
-      if (site === 'grove' && Math.hypot(wx, wy) < 200) site = 'shrine';
-    }
-    var landmark = site && prop('site', finds[site].art, 72, site);
-    if (landmark && site === 'kampung') prop('decor', 'rumah_air2', 106);
-    if (landmark && site === 'candi') prop('decor', 'tiang_rahsia', 118);
-    if (landmark && site === 'falls') {
-      var lx = landmark.x, ly = landmark.y;
-      var path = version >= 2 ? trail(lx + 1, ly) : lx + 1 === 15 || lx + 1 === 16;
-      if (!path) grid[ly][lx + 1] = 'q';
-    }
-    if (boss && boss !== 'penunggu') {
-      var b = spot(320, boss === 'laksamana');
-      if (b && Math.hypot(wx + b.x, wy + b.y) >= 200) enemies.push(Object.assign(b, { kind: boss, boss: true, night: boss === 'sikelam' || boss === 'pontianak19' }));
-      if (b && boss === 'garong17') [350, 370].forEach(function (i) { var a = spot(i); if (a) enemies.push(Object.assign(a, { kind: 'raider12' })); });
-    }
-    for (var i = 0; i < 2 + (biome === 'forest' ? 1 : 0); i++) prop('gather', i % 2 ? info.forage : biome === 'forest' ? 'jtree2' : info.forage, 422 + i * 43);
-    prop('trim', 'gd_leaf' + hash(seed, cx, cy, 39) % 16, 565);
-    if (biome === 'forest' || biome === 'padi') prop('trim', 'gd_flower' + hash(seed, cx, cy, 49) % 5, 583);
-    var beast = spot(614);
-    if (beast) critters.push(Object.assign(beast, { kind: biome === 'coast' && frac(salt, cx, cy, 81) < 0.5 ? 'penyu' : info.critter }));
-    if (!fixed && frac(salt, cx, cy, 24) < Math.min(0.93, 0.6 + wildness * 0.14)) {
-      var foe = spot(712);
-      if (foe) enemies.push(Object.assign(foe, { kind: info.foe, night: Math.hypot(wx + foe.x, wy + foe.y) < 200 }));
-      var shade = spot(743);
-      if (shade) enemies.push(Object.assign(shade, { kind: 'bayang', night: true }));
-    }
-    // Older expeditions keep their terrain and saved discovery keys. Extra scenery uses its own keys.
-    function green(t) { return t === '.' || t === 'g' || t === 'b' || t === 't'; }
-    function addPlant(kind, artKey, at, extra) {
-      if (at) props.push(Object.assign(at, { kind: kind, art: artKey, biome: biome }, extra));
-    }
-    function atTile(x, y) {
-      var k = key(x, y), tile = grid[y][x];
-      if (used.has(k) || LC.SOLID_TILES[tile] || LC.WATER_TILES[tile]) return null;
-      used.add(k);
-      return { x: x, y: y, key: k };
-    }
-    if (land) {
-      props.forEach(function (p) { used.add(key(p.x, p.y)); });
-      addPlant('hunter', 'wild_hunter_dara_0', atTile(8, 12) || spot(4377), { hunter: 'dara', passable: version < 2 });
-      addPlant('fruit', fruits.mango.art, atTile(3, 5), { fruit: 'mango', passable: version < 2 });
-      addPlant('fruit', fruits.banana.art, atTile(3, 11), { fruit: 'banana', passable: version < 2 });
-      [[2, 1, 'lalang'], [2, 4, 'gd_flower1'], [4, 6, 'gd_leaf0'], [2, 9, 'fern'], [4, 12, 'gd_leaf3'], [6, 11, 'hibiscus'], [8, 10, 'dunegrass']].forEach(function (p) {
-        addPlant('trim', p[2], atTile(p[0], p[1]), { passable: true });
-      });
-      var duck = atTile(11, 11);
-      if (duck) critters.push(Object.assign(duck, { kind: 'itik' }));
-    } else if (cx === -1 && cy === 0) {
-      addPlant('scenery', 'jtree2', atTile(29, 4), { passable: version < 2 });
-      addPlant('fruit', fruits.rambutan.art, atTile(27, 10), { fruit: 'rambutan', passable: version < 2 });
-      [[30, 2, 'gd_leaf0'], [28, 6, 'fern'], [26, 8, 'hibiscus'], [29, 11, 'lalang']].forEach(function (p) {
-        addPlant('trim', p[2], atTile(p[0], p[1]), { passable: true });
-      });
-    }
-    var groundCover = biome === 'dunes' || biome === 'coast' ? ['dunegrass', 'rock'] : ['gd_leaf0', 'gd_leaf3', 'gd_flower1', 'lalang', 'fern'];
-    var groveCount = biome === 'forest' || biome === 'swamp' ? 8 : 5;
-    for (var f = 0; f < 4; f++) {
-      var fruit = info.fruit[hash(salt, cx, cy, 910 + f) % info.fruit.length], def = fruits[fruit];
-      addPlant('fruit', def.art, spot(1000 + f * 81, false, function (tile) {
-        return fruit === 'dragon' ? tile === 'd' || tile === 's' : green(tile) || fruit === 'palm' && tile === 's';
-      }), { fruit: fruit, passable: version < 2 });
-    }
-    for (var t = 0; t < groveCount + 13; t++) {
-      var cover = info.cover[hash(salt, cx, cy, 1800 + t) % info.cover.length];
-      var small = t >= groveCount || ['rock', 'dunegrass', 'lalang', 'hibiscus', 'bush', 'fern', 'wild_reeds'].includes(cover);
-      var texture = t < groveCount ? cover : groundCover[hash(salt, cx, cy, 2024 + t) % groundCover.length];
-      addPlant(small ? 'trim' : 'scenery', texture, spot(2150 + t * 81), { passable: small || version < 2 });
-    }
-    if (!land && frac(salt, cx, cy, 4077) < 0.18) {
-      var hunter = biome === 'dunes' || biome === 'hills' ? 'salmah' : biome === 'swamp' ? 'jali' : 'dara';
-      addPlant('hunter', 'wild_hunter_' + hunter + '_0', spot(4377), { hunter: hunter, passable: version < 2 });
-    }
-    if (beast && version >= 2) beast.kind = info.animals[hash(salt, cx, cy, 4430) % info.animals.length];
-    for (var a = 0; a < 2; a++) {
-      var wildlife = spot(4510 + a * 80);
-      if (wildlife) critters.push(Object.assign(wildlife, { kind: info.animals[(hash(salt, cx, cy, 4500) + a) % info.animals.length] }));
-    }
-    if (fixed) addLandmarks(cx, cy, version, grid, props, enemies);
-    return { cx: cx, cy: cy, epoch: e, biome: biome, grid: grid, art: art, props: props, enemies: enemies, critters: critters, boss: boss };
-  }
-
-  function addLandmarks(cx, cy, version, grid, props, enemies) {
-    var id = Object.keys(encounters).find(function (k) { var p = encounters[k]; return p.cx === cx && p.cy === cy; });
-    if (!id) return;
-    var p = encounters[id];
-    function scenery(x, y, art, key, site) {
-      props.push({ x: x, y: y, key: key, site: site, kind: site ? 'site' : 'scenery', art: art, passable: true });
-    }
-    function foe(kind, x, y, options) {
-      enemies.push(Object.assign({ kind: kind, x: x, y: y, key: id + '_' + x + '_' + y, landmark: id }, options));
-    }
-    scenery(p.x, p.y, 'wild_trailpost', id, id);
-    switch (id) {
-      case 'giant_bed':
-        for (var y = 17; y <= 28; y++) for (var x = 3; x < 15; x++) {
-          if (['.', 'g'].includes(grid[y][x]) && Math.hypot((x - 10) / 7, (y - 22) / 6) < 1) grid[y][x] = 'd';
-        }
-        scenery(6, 21, 'dunegrass', 'giant_grass');
-        foe('dune_giant', 11, 22, { boss: true });
-        break;
-      case 'graveyard':
-        [[5, 19], [8, 22], [7, 25], [12, 24], [18, 19], [22, 18], [21, 22], [24, 26]].forEach(function (at, i) {
-          scenery(at[0], at[1] - 1, 'wild_tomb', 'tomb_' + i);
-          foe('grave_zombie', at[0], at[1], { night: true, rise: true, texture: 'grave_zombie_' + i });
-        });
-        foe('pontianak19', 20, 24, { night: true, boss: true });
-        break;
-      case 'siren_shore':
-        [19, 24, 29].forEach(function (x, i) {
-          foe('wild_siren', x, version >= 2 ? 10 : 7, { boss: i === 1, sea: true, texture: 'siren20_' + i, voice: i });
-        });
-        break;
-      case 'fossil_valley':
-        scenery(7, 22, 'wild_fossil', 'purba_bones');
-        scenery(13, 24, 'wild_fossil', 'purba_skull');
-        foe('wild_raptor', 10, 18);
-        foe('wild_raptor', 11, 25);
-        foe('wild_horn', 10, 21, { boss: true });
-        break;
-      case 'stone_watch':
-        scenery(22, 13, 'wild_watch', 'watch_stone');
-        foe('sang_kelembai', 22, 12, { boss: true });
-        break;
-    }
-  }
-
-  var cacheSeed, cache = new Map();
-  function chunk(seed, cx, cy, e, version) {
-    if (cacheSeed !== seed) { cache.clear(); cacheSeed = seed; }
-    var id = key(cx, cy) + ',' + e + ',' + (version ?? VERSION), c = cache.get(id);
-    if (c) cache.delete(id); else c = terrain(seed, cx, cy, e, version);
-    cache.set(id, c);
-    if (cache.size > 64) cache.delete(cache.keys().next().value);
-    return c;
-  }
-  function bossMarkers(s, p) {
-    var w = s.wild, seed = w.trip, version = w.ver || 1, now = epoch(s) + w.offset, target = w.bossTarget;
-    var rx = Math.floor(chunkAt(p.x) / 8), ry = Math.floor(chunkAt(p.y) / 8), candidates = [], closest = new Map(), limit = Infinity;
-    if (target) closest.set(target.kind, Object.assign({}, target, { distance: Math.hypot(target.x - p.x, target.y - p.y) }));
-    // Survey the regional rolls first. Generate terrain only to confirm a candidate's actual spawn.
-    for (var y = ry - 16; y <= ry + 16; y++) for (var x = rx - 16; x <= rx + 16; x++) {
-      var c = bossChunk(seed, x, y), cx = c.cx, cy = c.cy, e = chunkEpoch(w, cx, cy, now);
-      if (!bossRoll(seed, x, y, cx, cy, e)) continue;
-      var wx = cx * N, wy = cy * N;
-      c.min = Math.hypot(Math.max(wx - p.x, p.x - (wx + N - 1), 0), Math.max(wy - p.y, p.y - (wy + N - 1), 0));
-      c.epoch = e; candidates.push(c);
-    }
-    candidates.sort(function (a, b) { return a.min - b.min; });
-    for (var i = 0; i < candidates.length; i++) {
-      var r = candidates[i], wx = r.cx * N, wy = r.cy * N;
-      if (r.min >= limit) break;
-      var salt = hash(seed, r.epoch, 39, 961), info = biomes[biomeAt(salt, wx + 16, wy + 16, version)];
-      var kind = regionalBoss(info, salt, r.cx, r.cy), best = closest.get(kind);
-      if (target && target.kind === kind) continue;
-      if (best && best.distance <= r.min) continue;
-      var c = chunk(seed, r.cx, r.cy, r.epoch, version), cave = kind === caveGuardian.kind;
-      var spawn = cave ? c.props.find(function (d) { return d.site === 'cave'; }) : c.enemies.find(function (d) { return d.boss && d.kind === kind; });
-      if (!spawn || c.boss !== kind) continue;
-      var defeatKey = cave ? caveGuardian.key : 'e' + spawn.key;
-      var record = w.taken[key(c.cx, c.cy) + ',' + c.epoch];
-      if (record && record[defeatKey]) continue;
-      var bx = wx + spawn.x, by = wy + spawn.y, distance = Math.hypot(bx - p.x, by - p.y);
-      if (best && distance >= best.distance) continue;
-      closest.set(kind, { kind: kind, x: bx, y: by, distance: distance, cave: cave, night: !!spawn.night, epoch: c.epoch, defeatKey: defeatKey });
-      if (closest.size === roamingKinds.size) limit = Math.max.apply(null, Array.from(closest.values(), function (b) { return b.distance; }));
-    }
-    return Array.from(closest.values()).sort(function (a, b) { return a.distance - b.distance; });
-  }
-  function layout(s) {
-    var w = s.wild, now = epoch(s) + w.offset, chunks = new Map(), held = {};
-    var grid = Array.from({ length: N * WIDTH }, function () { return new Array(N * WIDTH); });
-    for (var j = 0; j < WIDTH; j++) for (var i = 0; i < WIDTH; i++) {
-      var cx = w.origin.cx + i, cy = w.origin.cy + j, id = key(cx, cy), e = chunkEpoch(w, cx, cy, now);
-      var c = chunk(w.trip, cx, cy, e, w.ver || 1);
-      chunks.set(id, c); held[id] = e;
-      for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) grid[j * N + y][i * N + x] = c.grid[y][x];
-    }
-    w.held = held;
-    return { grid: grid, objects: [], enemies: [], chunks: chunks };
-  }
-  function caveLayout(s) {
-    var w = s.wild, cave = w.cave, seed = hash(w.trip, cave.x, cave.y, cave.epoch), grid = [];
-    var bend = 5 + seed % 15;
-    for (var y = 0; y < 23; y++) {
-      var row = [];
-      for (var x = 0; x < 32; x++) row.push(
-        y > 1 && y < 12 && x > 2 && x < 29 || y > 8 && y < 17 && Math.abs(x - bend) < 2 ||
-        y > 14 && y < 21 && x > 2 && x < 29 ? (y < 7 && x > 20 && x < 26 ? 'q' : 'c') : 'X');
-      grid.push(row);
-    }
-    return { grid: grid, objects: [], enemies: [], chunks: new Map() };
-  }
-  var area = { lvl: 1, exits: [], ride: {}, objects: [], pond: 'lake', amb: 'forest', decor: { n: 0 }, home: { x: 5, y: 19 }, chunked: true };
-  LC.AREAS[ID] = Object.assign({}, area, { name: 'Tanah Luas', sub: 'beyond the last familiar shore', layout: layout, ride: { bike: 1 } });
-  LC.AREAS[CAVE] = Object.assign({}, area, { name: 'Gua Tanah Luas', sub: 'a hollow beneath the shifting land', layout: caveLayout, cave: true, amb: 'cave', pond: 'cave' });
-  LC.AREA_HOWTO[ID] = 'Finish Janji Buaya Putih and its epilogue, then buy a Kompas from Mak Ani.';
-  LC.AREA_HOWTO[CAVE] = 'Find a cave entrance in the hills of Tanah Luas.';
-  var warungStock = LC.warungStock;
-  LC.warungStock = function () {
-    var stock = warungStock.apply(this, arguments);
-    return LC.wildUnlocked() && !stock.includes('kompas') ? stock.concat('kompas') : stock;
-  };
-  LC.Wild = {
-    ID: ID, CAVE: CAVE, N: N, WIDTH: WIDTH, hash: hash, key: key, chunkAt: chunkAt, pin: pin, around: around, origin: origin,
-    epoch: epoch, chunkEpoch: chunkEpoch, progress: progress, start: start, night: night, band: band, odds: odds, maxTier: maxTier,
-    rollTier: rollTier, shadowCap: shadowCap, shadowWait: shadowWait, chunk: chunk, terrain: terrain, layout: layout, bossSite: bossSite,
-    bossMarkers: bossMarkers, caveGuardian: caveGuardian,
-    biomes: biomes, finds: finds, goods: goods, tiers: tiers, colors: colors, trophies: trophies, fruits: fruits, hunters: hunters, encounters: encounters,
-    active: function (areaId) { return areaId === ID || areaId === CAVE; }
-  };
+  LC.MAKES.push({ out: 'pelita_hutan', inp: { batu_bulan: 1, akar_tualang_purba: 1, sisik_naga: 1 }, when: function (s) { return !!s.quests.c20epi; } });
 })(window.LC);
 
 </script>
-  <script>/* src/scenes/WorldWild.js */
-/* Tanah Luas uses ordinary World collisions and combat inside a moving tile window. */
+  <script>/* src/arena-art.js */
+/* Existing expedition rewards and the raptor keep their pixel art in the arena release. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
-  var X = LC.Wild, W = LC.WorldScene.prototype, T = 16, N = X.N;
-  var COMPASS = 'Without it you will not find your way home.';
-  var choir;
-  var WATERS = { o: ['SEA0', 3], h: ['SHAL0', 2], w: ['RIV0', 3], q: ['POND0', 2], r: ['PADDY0', 2] };
-  var HINTS = ['The camp lantern is still close.', 'The land feels older here.',
-    'Your reflection in the water does not move when you do.', 'Several reflections follow in your footsteps.', 'The oldest part of the wild lies ahead.'];
-  function waterIndex(def, x, y, frame) {
-    var phase = (x + y + frame) % def[1];
-    return LC.Art.TI[def[0]] + (phase < 0 ? phase + def[1] : phase);
-  }
-  var fish = {
-    sea: [['ikan_kembung'], ['sotong'], ['ikan_kerapu'], ['mutiara', 'ikan_kerapu'], ['mutiara_hitam']],
-    river: [['ikan_keli', 'ikan_tilapia'], ['udang'], ['ikan_kelah'], ['ikan_emas', 'ikan_kelah'], ['benih_bintang']],
-    lake: [['ikan_puyu'], ['ikan_haruan', 'ikan_sebarau'], ['ikan_emas'], ['ikan_emas', 'batu_bulan'], ['mutiara_hitam']],
-    cave: [['ikan_buta'], ['ikan_keli'], ['ikan_buta'], ['batu_bulan'], ['mutiara_hitam']]
-  };
-  var ground = W.buildGround;
-  W.buildGround = function () {
-    if (this.area !== X.ID) return ground.apply(this, arguments);
-    var indexes = this.wildGroundIndexes();
-    var map = this.make.tilemap({ data: indexes, tileWidth: T, tileHeight: T });
-    this.ground = map.createLayer(0, map.addTilesetImage('tiles'), 0, 0).setDepth(-10);
-    this.animTiles = [];
-  };
-  W.wildGroundIndexes = function (tiles) {
-    var TI = LC.Art.TI, grid = this.grid, cw = this.S.wild.origin, indexes = [];
-    var ox = cw.cx * N, oy = cw.cy * N, frame = tiles ? this.waterFrame : 0;
-    var chunks = this.areaLayout.chunks, cols = X.WIDTH, art = [];
-    for (var j = 0; j < cols; j++) for (var i = 0; i < cols; i++) art.push(chunks.get(X.key(cw.cx + i, cw.cy + j)).art);
-    for (var y = 0; y < this.H; y++) {
-      var row = tiles ? tiles[y] : new Array(this.W), solidity = this.solid[y], band = (y >> 5) * cols;
-      for (var x = 0; x < this.W; x++) {
-        var ch = grid[y][x], idx, water = WATERS[ch], r = art[band + (x >> 5)][y & 31][x & 31];
-        switch (ch) {
-          case 'p': idx = LC.Art.sunnysidePathIndex(grid, x, y, r < 3 / 11); break;
-          case 'j': idx = TI.JETTY; break;
-          case 's': idx = TI.SAND; break;
-          case 'b': idx = TI.BUND; break;
-          case 't': idx = r < 0.65 ? TI.WILD_MUD : TI.WILD_MUD + 1; break;
-          case 'z': idx = TI.WILD_SAND_PATH; break;
-          case 'd': idx = r < 0.7 ? TI.DUNE0 : TI.DUNE1; break;
-          case 'm': idx = r < 0.8 ? TI.ROCK0 : TI.ROCK1; break;
-          case 'M': idx = TI.CLIFF; break;
-          case 'J': idx = r < 0.5 ? TI.JUN0 : TI.JUN1; break;
-          case 'g': idx = r < 0.75 ? TI.FG0 : TI.FG1; break;
-          default: idx = water ? waterIndex(water, ox + x, oy + y, frame) : r < 0.68 ? TI.G0 : r < 0.85 ? TI.G1 : r < 0.95 ? TI.G2 : TI.G3;
-        }
-        if (tiles) row[x].index = idx; else row[x] = idx;
-        solidity[x] = !!LC.SOLID_TILES[ch];
-      }
-      if (!tiles) indexes.push(row);
-    }
-    return indexes;
-  };
-  var water = W.animateWater;
-  W.animateWater = function () {
-    if (this.area !== X.ID) return water.apply(this, arguments);
-    var view = this.cameras.main.worldView, frame = ++this.waterFrame, ox = this.S.wild.origin.cx * N, oy = this.S.wild.origin.cy * N;
-    var tiles = this.ground.layer.data;
-    for (var y = Math.max(0, Math.floor(view.y / T) - 2); y < Math.min(this.H, Math.ceil(view.bottom / T) + 2); y++) {
-      for (var x = Math.max(0, Math.floor(view.x / T) - 2); x < Math.min(this.W, Math.ceil(view.right / T) + 2); x++) {
-        var def = WATERS[this.grid[y][x]];
-        if (def) tiles[y][x].index = waterIndex(def, ox + x, oy + y, frame);
-      }
-    }
-  };
-
-  function pixel(w, pos) {
-    return { x: (pos.x - w.origin.cx * N + 0.5) * T, y: (pos.y - w.origin.cy * N + 0.8) * T };
-  }
-  function longitude(world) {
-    var w = world.S.wild, p = world.player;
-    return world.area === X.CAVE ? (w.cave || w.pos) : { x: p.x / T - 0.5 + w.origin.cx * N, y: p.y / T - 0.8 + w.origin.cy * N };
-  }
-  function syncPosition(world) {
-    var S = world.S, w = S.wild;
-    if (world.area === X.CAVE) { w.cave.pos = { x: world.player.x, y: world.player.y }; return; }
-    w.pos = longitude(world);
-    w.riding = S.riding;
-    w.dir = world.dir;
-    w.farthest = Math.max(w.farthest, Math.floor(Math.hypot(w.pos.x, w.pos.y)));
-  }
-  function epochKey(c) { return X.key(c.cx, c.cy) + ',' + c.epoch; }
-  function taken(w, c) { return w.taken[epochKey(c)] || {}; }
-  function markTaken(w, c, key) { (w.taken[epochKey(c)] || (w.taken[epochKey(c)] = {}))[key] = 1; }
-  function night(world) { return X.night(world.S); }
-  function distance(world) { var p = longitude(world); return Math.hypot(p.x, p.y); }
-  function currentWorld() { return LC.game && LC.game.scene.isActive('World') && LC.game.scene.getScene('World'); }
-
-  // The stored area is used only for solo saves with a valid active trip.
-  var save = LC.State.save, load = LC.State.load;
-  LC.State.save = function () {
-    var world = currentWorld();
-    if (world && world.S === this.s && X.active(this.s.area) && world.wildScene && !world.leaving) syncPosition(world);
-    return save.apply(this, arguments);
-  };
-  LC.State.load = function (slot) {
-    var ok = load.apply(this, arguments), s = this.s;
-    if (ok && LC.wildUnlocked(s) && s.wild && s.wild.trip !== undefined && s.wild.pos && !s.guest && !LC.Net.active()) {
-      try {
-        var raw = JSON.parse(localStorage.getItem(this.slotKey(this.slot)));
-        if (raw && (raw.area === X.ID || raw.area === X.CAVE && s.wild.cave)) {
-          s.area = raw.area;
-          if (Number.isFinite(raw.minutes)) s.minutes = raw.minutes;
-        }
-      } catch (err) { /* the regular save loader has already supplied its fallback */ }
-    }
-    return ok;
-  };
-  var create = W.create;
-  W.create = function (data) {
-    data = data || {};
-    var S = LC.State.s, area = data.area || S.area, w = S.wild, recentered = false;
-    this.wildScene = null;
-    if (X.active(area)) {
-      if (!LC.wildUnlocked(S) || LC.Net.active() || !w || w.trip === undefined || area === X.CAVE && !w.cave) {
-        data = Object.assign({}, data, { area: 'farm', spawn: null }); S.area = 'farm';
-      } else {
-        this.wildScene = { props: new Map(), rises: new Map(), band: X.band(Math.hypot(w.pos.x, w.pos.y)), check: 0, shadowReady: 0 };
-        if (area === X.ID) {
-          var center = X.origin(w.pos.x, w.pos.y);
-          // Older builds could save the player outside the window after a bad shift.
-          recentered = Math.abs(center.cx - w.origin.cx) > 1 || Math.abs(center.cy - w.origin.cy) > 1;
-          if (recentered) w.origin = center;
-          w.cave = null;
-          data = Object.assign({}, data, { area: area, spawn: pixel(w, w.pos), dir: w.dir || 'down' });
-          S.riding = w.riding === true ? 'buaya' : w.riding || null;
-        } else {
-          data = Object.assign({}, data, { area: area, spawn: w.cave.pos || this.tilePx(LC.AREAS[X.CAVE].home), dir: 'up' });
-          S.riding = null;
-        }
-      }
-    }
-    create.call(this, data);
-    if (!this.wildScene) return;
-    if (this.area === X.CAVE) this.wildCreateCave();
-    else this.wildSyncChunks();
-    this.wildRefreshTent();
-    if (recentered) {
-      var p = this.player, blocked = S.riding === 'buaya' ? this.buayaBlocked : this.blockedAt;
-      if (blocked.call(this, p.x, p.y)) {
-        // The path down the middle of each chunk always has clear ground.
-        var tx = Math.floor(p.x / (N * T)) * N + 15;
-        var ty = Math.floor((p.y - 3) / T), top = X.chunkAt(ty) * N;
-        for (var i = 0; i < N; i++) {
-          var at = this.tilePx({ x: tx, y: top + (ty - top + i) % N });
-          if (blocked.call(this, at.x, at.y)) continue;
-          p.setPosition(at.x, at.y);
-          break;
-        }
-      }
-      syncPosition(this);
-    }
-    this.cameras.main.centerOn(this.player.x, this.player.y);
-    this.wildDrawProps();
-    var f = this.wildScene;
-    this.events.once('shutdown', function () { if (f.choir) f.choir.run(false); });
-    this.invuln = 1.5;
-  };
-  var useBoat = W.useBoat;
-  W.useBoat = function (o) {
-    if (this.area !== 'farm' || !LC.wildUnlocked(this.S)) return useBoat.apply(this, arguments);
-    var self = this, dest = LC.AREAS[o.to];
-    this.ui.say([{ text: 'Where will you sail from Nenek’s jetty?' }], { choices: [
-      { label: dest.name, fn: function () { useBoat.call(self, o); } },
-      { label: 'Tanah Luas', fn: function () { self.enterWild(); } },
-      { label: 'Stay' }
-    ] });
-  };
-  W.enterWild = function (seed) {
-    if (this.leaving || this.sleeping || !LC.wildUnlocked(this.S)) return false;
-    if (LC.Net.active() || this.S.guest) { this.toast('Tanah Luas is single-player. Close co-op to sail.', 'ic_moon'); return false; }
-    if (!LC.State.count('kompas')) {
-      this.ui.say([{ name: 'Juragan Wira', text: 'I won’t take you without a compass. Mak Ani sells a Kompas for 600 kepeng.' }]);
-      return false;
-    }
-    this.wildRecoverTent();
-    if (this.S.wild && this.S.wild.packed) {
-      this.toast('Make room for the khemah from your last trip before leaving.', 'i_khemah'); return false;
-    }
-    var mount = this.S.riding, trip = X.start(this.S, seed);
-    if (mount === 'bike' || mount === 'naga') trip.riding = mount;
-    this.S.riding = null;
-    this.goArea(X.ID);
-    return true;
-  };
-  W.wildRecoverTent = function () {
-    var w = this.S.wild;
-    if (w && w.packed && LC.State.add('khemah', 1)) {
-      delete w.packed;
-      this.toast('Juragan Wira returns your khemah.', 'i_khemah');
-    }
-  };
-  W.wildHome = function (guidance) {
-    var S = this.S, w = S.wild;
-    if (!this.wildScene || this.leaving || this.sleeping) return false;
-    if (!LC.State.count('kompas') && !(guidance && w.tent && w.guidance !== S.day)) {
-      this.toast('Pelita cannot follow the way home without a Kompas. A trader has spares.', 'i_kompas');
-      return false;
-    }
-    if (guidance) w.guidance = S.day;
-    if (w.borrowed) { LC.State.remove('kompas', 1); delete w.borrowed; }
-    if (w.tent) { w.packed = true; w.tent = null; }
-    w.cave = null; w.riding = false; S.riding = null;
-    LC.Audio.sfx('chime'); this.wildRecoverTent();
-    // Save the destination immediately so an app suspension during the fade cannot reload a half-ended trip.
-    S.area = 'farm';
-    if (guidance) LC.State.endDay(false);
-    else LC.State.save();
-    this.goArea('farm', this.tilePx({ x: 20.5, y: 30.5 }), 'right');
-    return true;
-  };
-  var go = W.goArea;
-  W.goArea = function (to) {
-    if (this.wildScene && !X.active(to) && this.S.area !== 'farm') return this.wildHome(false);
-    return go.apply(this, arguments);
-  };
-
-  W.wildPutProp = function (c, d, x, y) {
-    var w = this.S.wild, id = epochKey(c) + ':' + d.key;
-    if (d.kind === 'gather' && taken(w, c)[d.key]) return;
-    var tent = w.tent;
-    if (tent && d.passable && tent.y === c.cy * N + d.y && Math.abs(tent.x + 0.5 - c.cx * N - d.x) < 1) return;
-    var p = this.wildScene.props.get(id);
-    if (!p) {
-      p = { type: 'wild_prop', d: d, chunk: c, id: id, spr: null };
-      this.wildScene.props.set(id, p);
-    }
-    p.keep = true; p.x = x; p.y = y;
-    if (d.kind === 'trim') return;
-    this.objAt[y][x] = p;
-    if (!d.passable) this.solid[y][x] = true;
-  };
-  W.wildDrawProps = function () {
-    var self = this, player = this.player, cam = this.cameras.main, w = this.S.wild;
-    // Keep collision for the entire window. Only give nearby props a sprite.
-    var rx = cam.width / (2 * cam.zoom) + 210, ry = cam.height / (2 * cam.zoom) + 210;
-    this.wildScene.props.forEach(function (p) {
-      var d = p.d, px = p.x * T + 8, by = (p.y + 1) * T;
-      if (self.area !== X.CAVE && (Math.abs(px - player.x) > rx || Math.abs(by - player.y) > ry)) {
-        self.wildRemovePropSprite(p);
-        return;
-      }
-      if (p.spr) return;
-      var fruit = X.fruits[d.fruit], art = fruit && taken(w, p.chunk)[d.key] ? fruit.empty : d.art;
-      var texture = self.textures.exists(art) ? art : 'wild_spark';
-      if (d.kind === 'hunter') p.spr = self.add.sprite(px, by, texture).play('wild_hunter_' + d.hunter + '_idle');
-      else p.spr = self.add.image(px, by, texture);
-      p.spr.setOrigin(0.5, 1).setDepth(d.kind === 'trim' ? -6 : by);
-      if (d.kind === 'lantern') p.light = self.addLight(px, by - 24, 0xffc478, 0.9, true);
-    });
-  };
-  W.wildRemovePropSprite = function (p) {
-    if (p.light) { this.wildRemoveLight(p.light); p.light = null; }
-    if (p.spr) { p.spr.destroy(); p.spr = null; }
-  };
-  W.wildClearProp = function (p) {
-    if (this.objAt[p.y] && this.objAt[p.y][p.x] === p) {
-      this.objAt[p.y][p.x] = null; this.solid[p.y][p.x] = !!LC.SOLID_TILES[this.grid[p.y][p.x]];
-    }
-    this.wildRemovePropSprite(p);
-    this.wildScene.props.delete(p.id);
-  };
-  W.wildRemoveLight = function (l) {
-    l.img.destroy();
-    var i = this.lights.indexOf(l);
-    if (i >= 0) this.lights.splice(i, 1);
-  };
-  W.wildSyncChunks = function () {
-    var self = this, w = this.S.wild, scene = this.wildScene;
-    scene.props.forEach(function (p) { p.keep = false; });
-    this.areaLayout.chunks.forEach(function (c) {
-      var x = (c.cx - w.origin.cx) * N, y = (c.cy - w.origin.cy) * N;
-      c.props.forEach(function (d) { self.wildPutProp(c, d, x + d.x, y + d.y); });
-    });
-    scene.props.forEach(function (p) { if (!p.keep) self.wildClearProp(p); });
-  };
-  W.wildRebase = function (ox, oy) {
-    var self = this, w = this.S.wild, cam = this.cameras.main;
-    // Local coordinates move opposite to the origin so world positions stay fixed.
-    var dx = (ox - w.origin.cx) * N * T, dy = (oy - w.origin.cy) * N * T;
-    this.children.list.forEach(function (ob) {
-      if (ob === self.ground || ob === self.dark) return;
-      if (ob.type === 'ParticleEmitter') {
-        ob.forEachAlive(function (p) { p.x += dx; p.y += dy; });
-        return;
-      }
-      if (ob.type === 'Graphics' || typeof ob.x !== 'number') return;
-      ob.setPosition(ob.x + dx, ob.y + dy);
-      if (ob.depth >= 3 && ob.depth < 8500 && Math.abs(ob.depth - ob.y + dy) < 100) ob.setDepth(ob.depth + dy);
-    });
-    // Phaser position tweens remember absolute endpoints. Move those along with their targets.
-    this.tweens.getTweens().forEach(function (tween) {
-      (tween.data || []).forEach(function (data) {
-        if (!data.target || !data.target.scene || data.key !== 'x' && data.key !== 'y') return;
-        var d = data.key === 'x' ? dx : dy;
-        ['start', 'end', 'current', 'previous'].forEach(function (k) { if (typeof data[k] === 'number') data[k] += d; });
-      });
-    });
-    cam.setScroll(cam.scrollX + dx, cam.scrollY + dy);
-    // The UI and tile logic read the view before Phaser recalculates it for the next render.
-    cam.worldView.x += dx;
-    cam.worldView.y += dy;
-    [this.gpos, this.cpos].forEach(function (p) { if (p) { p.x += dx; p.y += dy; } });
-    [this.flies, this.rays].forEach(function (a) { a.forEach(function (p) { p.bx += dx; if (p.by !== undefined) p.by += dy; }); });
-    this.enemies.concat(this.critters).forEach(function (e) {
-      e.tx += dx; e.ty += dy;
-      if (e.zone) { e.zone.x0 += dx / T; e.zone.x1 += dx / T; e.zone.y0 += dy / T; e.zone.y1 += dy / T; }
-      if (e.fly) { e.fly.x0 += dx; e.fly.tx += dx; e.fly.y0 += dy; e.fly.ty += dy; }
-      if (e.g && e.g.fixed) { e.g.fixed.x += dx / T; e.g.fixed.y += dy / T; }
-      if (!e.twin) return;
-      var m = e.twin.mirror;
-      m.px += dx; m.py += dy; m.hx += dx; m.hy += dy;
-      if (m.zone) { m.zone.x += dx; m.zone.y += dy; }
-      e.twin.marks.forEach(function (k) {
-        k.x += dx; k.y += dy;
-        if (k.jet) { k.jetX += dx; k.jetY += dy; }
-      });
-    });
-    if (this.duneGiant && this.duneGiant.enemy.wild) { this.duneGiant.home.x += dx; this.duneGiant.home.y += dy; }
-    (this.ui.floats || []).forEach(function (f) { f.wx += dx; f.wy += dy; });
-  };
-  W.wildShift = function (ox, oy) {
-    var w = this.S.wild, old = w.origin, self = this;
-    if (ox === old.cx && oy === old.cy) return;
-    w.origin = { cx: ox, cy: oy };
-    this.areaLayout = X.layout(this.S);
-    this.grid = this.areaLayout.grid;
-    this.objAt.forEach(function (row) { row.fill(null); });
-    this.wildGroundIndexes(this.ground.layer.data);
-    this.wildRebase(old.cx, old.cy);
-    this.wildSyncChunks();
-    this.wildRefreshTent();
-    this.wildDrawProps();
-    var now = X.epoch(this.S) + w.offset;
-    function keep(id) {
-      var p = id.split(':')[0].split(',').map(Number), key = X.key(p[0], p[1]), epoch = p[2];
-      return epoch === now || w.held[key] === epoch || X.pin(p[0], p[1]) && epoch === 0 || w.tent && w.tent.held[key] === epoch;
-    }
-    [w.taken, w.found].forEach(function (records) { Object.keys(records).forEach(function (id) { if (!keep(id)) delete records[id]; }); });
-    Object.keys(w.map).forEach(function (id) {
-      var m = w.map[id];
-      if (!keep(id + ',' + m.epoch)) { delete w.map[id]; self.wildScene.mapShifted = true; }
-    });
-    this.wildScene.check = 0;
-  };
-  W.wildVisit = function (c) {
-    var w = this.S.wild, id = X.key(c.cx, c.cy);
-    if (w.map[id] && w.map[id].epoch === c.epoch) return w.map[id];
-    var m = w.map[id] = { epoch: c.epoch, biome: c.biome };
-    var ids = Object.keys(w.map);
-    if (ids.length > 220) delete w.map[ids[0]];
-    return m;
-  };
-  W.wildRevealView = function () {
-    if (this.area !== X.ID) return;
-    var view = this.cameras.main.worldView, o = this.S.wild.origin, chunks = this.areaLayout.chunks;
-    var size = N * T;
-    var x0 = Math.floor(view.left / size), x1 = Math.ceil(view.right / size);
-    var y0 = Math.floor(view.top / size), y1 = Math.ceil(view.bottom / size);
-    for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) {
-      var c = chunks.get(X.key(o.cx + x, o.cy + y));
-      if (c) this.wildVisit(c);
-    }
-    // The view can lag just after a teleport or the initial camera setup.
-    var p = longitude(this), here = chunks.get(X.key(X.chunkAt(p.x + 0.5), X.chunkAt(p.y + 0.8)));
-    if (here) this.wildVisit(here);
-  };
-
-  var update = W.update;
-  W.update = function (time, delta) {
-    update.apply(this, arguments);
-    if (!this.ui || !this.ui.ready || this.leaving || this.sleeping || this.cutscene || this.ui.isBlocking()) {
-      if (this.wildScene && this.wildScene.choir) this.wildScene.choir.run(false);
-      return;
-    }
-    if (!this.wildScene) {
-      if (this.area === 'farm' && LC.wildUnlocked(this.S) && !(this.c20b && this.c20b.epiPending)) {
-        var record = X.progress(this.S), self = this;
-        if (!record.note && !this.S.guest && !LC.Net.isGuest()) {
-          record.note = true; LC.State.save();
-          this.ui.say([{ name: 'Pelita Putih', portrait: 'ghost', text: 'Beyond the jetty, where the maps run out, there’s a path called Tanah Luas. Its shores move. Ask Mak Ani for a Kompas before we go.' }]);
-        } else if (record.packed && LC.State.canAdd('khemah')) self.wildRecoverTent();
-      }
-      return;
-    }
-    var dt = Math.min(delta / 1000, 0.1), w = this.S.wild, f = this.wildScene, dist = distance(this);
-    if (this.area === X.ID) {
-      syncPosition(this);
-      var cx = X.chunkAt(w.pos.x), cy = X.chunkAt(w.pos.y);
-      if (cx - w.origin.cx < 2 || cx - w.origin.cx > 4 || cy - w.origin.cy < 2 || cy - w.origin.cy > 4) {
-        var ox = w.origin.cx, oy = w.origin.cy;
-        this.wildShift(ox + (cx - ox < 2 ? -1 : cx - ox > 4 ? 1 : 0), oy + (cy - oy < 2 ? -1 : cy - oy > 4 ? 1 : 0));
-      }
-      this.wildRevealView();
-      var zone = X.band(dist);
-      if (zone !== f.band) {
-        if (zone !== 2 || !w.brief) this.toast(HINTS[zone], zone >= 2 ? 'ic_moon' : 'i_kompas');
-        if (zone >= 2) w.brief = true;
-        f.band = zone;
-      }
-    }
-    if ((f.check -= dt) <= 0) { f.check = 0.3; this.wildDrawProps(); this.wildActors(dist); }
-    this.wildRises(dt);
-    this.wildShadows(dt, dist);
-    this.wildBosses(dt);
-    this.wildSirens(dt);
-  };
-
-  // Local actor budgets keep combat and animation costs independent of the size of the map.
-  W.wildSpawn = function (kind, pt, c, d) {
-    var base = LC.ENEMIES[kind], dist = Math.hypot(c.cx * N + (d.x || 0), c.cy * N + (d.y || 0));
-    if (!base || kind === 'dune_giant' && this.duneGiant) return null;
-    var lv = LC.plLevel(), natural = LC.monsterLevel(kind, base);
-    var depth = Math.min(3.5, dist / 1350), boss = !!(d.boss || d.shadow);
-    var scale = 0.85 + depth * 0.42 + Math.max(0, lv - natural) * (boss ? 0.018 : 0.009);
-    var def = Object.assign({}, base, { boss: boss, hp: Math.round(Math.max(base.hp, boss ? 52 : 14) * scale),
-      dmg: Math.max(2, Math.round(base.dmg * scale)), sight: Math.round(base.sight * 1.5),
-      chaseSight: Math.round(base.sight * 2.5), speed: kind === 'sang_kelembai' ? 0 : base.speed,
-      level: Math.max(natural, Math.round(lv * 0.68 + depth * 6)), drop: [] });
-    if (d.shadow) { def.hp = Math.round(56 + lv * 0.45 + depth * 32); def.speed = 50; def.sight = 270; def.chaseSight = 450; }
-    var opts = { kind: kind, def: def, texture: d.texture, awake: kind !== 'dune_giant', night: !!d.night,
-      fixed: { x: pt.x / T - 0.5, y: pt.y / T - 0.8 }, zone: this.wildZone(pt, 5) };
-    var e = this.spawnEnemy(opts, true);
-    // fixed is just the initial spawn point. The standard combat loop uses the local wander zone thereafter.
-    if (kind !== 'dune_giant' && !d.sea) opts.fixed = null;
-    e.wild = { c: c, key: d.key, shadow: !!d.shadow, boss: !!d.boss, landmark: d.landmark };
-    e.maxHp = e.hp;
-    if (d.boss) e.light.img.setTint(0xffb06d);
-    if (kind === 'dune_giant') this.createDuneGiant(e);
-    if (d.sea) {
-      e.wild.songCd = 0.9 + (d.voice || 0) * 2.4;
-      var anim = (d.texture || base.texture) + '_swim';
-      if (this.anims.exists(anim)) e.spr.play(anim);
-      e.light.img.setTint(0x91c9e7);
-    }
-    return e;
-  };
-  W.wildZone = function (pt, radius) {
-    var x = Math.floor(pt.x / T), y = Math.floor(pt.y / T);
-    return { x0: x - radius, y0: y - radius, x1: x + radius, y1: y + radius };
-  };
-  var groupOn = W.groupOn;
-  W.groupOn = function (g) { return g.def && g.kind !== 'dune_giant' ? (!g.night || night(this)) : groupOn.apply(this, arguments); };
-  W.wildRemoveEnemy = function (e) {
-    var g = this.duneGiant;
-    if (g && g.enemy === e) {
-      this.tweens.killTweensOf(g.club); g.club.destroy(); g.ground.destroy(); this.duneGiant = null;
-    }
-    if (e.twin) {
-      var m = e.twin.mirror;
-      [m.aura, m.g, m.whirl && m.whirl.spr].forEach(function (o) { if (o) o.destroy(); });
-      m.orbs.forEach(function (o) { if (o.img.active) o.img.destroy(); if (o.glow.active) o.glow.destroy(); });
-    }
-    this.tweens.killTweensOf(e.spr); e.spr.destroy();
-    this.wildRemoveLight(e.light);
-    this.enemies.splice(this.enemies.indexOf(e), 1);
-  };
-  W.wildActors = function (dist) {
-    var self = this, w = this.S.wild, p = this.player;
-    function near(pt) { return Math.hypot(pt.x - p.x, pt.y - p.y); }
-    this.enemies.slice().forEach(function (e) {
-      if (!e.wild || e.wild.shadow && !e.dead) return;
-      var sleepingGiant = self.duneGiant && self.duneGiant.enemy === e && !e.dead;
-      var m = near(e.spr);
-      if (e.dead && !e.spr.visible || e.away && !sleepingGiant || m > (e.wild.boss || e.hunt > 0 ? 850 : 575)) self.wildRemoveEnemy(e);
-      else if (e.wild.landmark && e.wild.boss && !e.dead && !e.wild.omen && m < 170) self.wildOmen(e, e.wild.c);
-    });
-    if (this.area !== X.ID) return;
-    this.critters.slice().forEach(function (c) {
-      if (near(c.spr) <= 550) return;
-      c.spr.destroy(); if (c.shadow) c.shadow.destroy();
-      self.critters.splice(self.critters.indexOf(c), 1);
-    });
-    var candidates = [];
-    this.areaLayout.chunks.forEach(function (c) {
-      if (Math.abs((c.cx - w.origin.cx + 0.5) * N * T - p.x) > 800 || Math.abs((c.cy - w.origin.cy + 0.5) * N * T - p.y) > 800) return;
-      var done = taken(w, c);
-      c.enemies.forEach(function (d) {
-        var pt = pixel(w, { x: c.cx * N + d.x, y: c.cy * N + d.y }), m = near(pt), key = 'e' + d.key;
-        if (m > (d.rise ? LC.GRAVEYARD_ZOMBIES.wakeRange : d.boss ? 632 : 420) || done[key] || d.night && !night(self)) return;
-        if (!d.sea && self.blockedAt(pt.x, pt.y)) {
-          if (!d.landmark) return;
-          // A tent pitched in an older save may cover a new landmark's spawn tile.
-          var open = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(function (v) { return !self.blockedAt(pt.x + v[0] * T, pt.y + v[1] * T); });
-          if (!open) return;
-          pt.x += open[0] * T; pt.y += open[1] * T;
-        }
-        if (self.enemies.some(function (e) { return e.wild && e.wild.key === key && epochKey(e.wild.c) === epochKey(c); })) return;
-        candidates.push({ c: c, d: Object.assign({}, d, { key: key }), pt: pt, dist: m });
-      });
-      c.critters.forEach(function (d) {
-        var pt = pixel(w, { x: c.cx * N + d.x, y: c.cy * N + d.y }), id = epochKey(c) + ':' + d.key;
-        if (self.critters.length >= 16 || near(pt) > 445 || self.blockedAt(pt.x, pt.y) || self.critters.some(function (k) { return k.id === id; })) return;
-        var k = self.spawnCritter(d.kind, self.wildZone(pt, 3), pt);
-        k.id = id;
-      });
-    });
-    candidates.sort(function (a, b) { return Number(!!b.d.landmark) - Number(!!a.d.landmark) || Number(!!b.d.boss) - Number(!!a.d.boss) || a.dist - b.dist; });
-    var normalLimit = 12 - X.shadowCap(dist);
-    candidates.forEach(function (v) {
-      if (self.enemies.length >= 12 || self.enemies.filter(function (e) { return !e.wild.shadow; }).length >= normalLimit) return;
-      if (v.d.rise) { self.wildStartRise(v); return; }
-      var e = self.wildSpawn(v.d.kind, v.pt, v.c, v.d);
-      if (e && v.d.boss && (!v.d.landmark || v.dist < 170)) self.wildOmen(e, v.c);
-    });
-  };
-  W.wildOmen = function (e, c) {
-    this.wildVisit(c);
-    var name = e.def.name;
-    e.wild.omen = true;
-    if (e.kind === 'dune_giant') { this.toast('Heavy breathing carries across the dunes.', 'dune_giant_sleep_0'); return; }
-    LC.Audio.sfx('lunge');
-    this.toast('A warning on the wind. ' + name + ' is near.', 'ic_moon');
-  };
-
-  W.wildStartRise = function (v) {
-    var rises = this.wildScene.rises;
-    if (rises.has(v.d.key)) return;
-    v.spr = this.add.image(v.pt.x, v.pt.y, 'grave_soil').setOrigin(0.5, 1).setDepth(v.pt.y);
-    v.t = 0; v.frame = -1;
-    rises.set(v.d.key, v);
-    this.fx.dirt.explode(5, v.pt.x, v.pt.y - 4);
-    LC.Audio.sfx('graveStir');
-  };
-  W.wildRises = function (dt) {
-    var self = this, rises = this.wildScene.rises, Z = LC.GRAVEYARD_ZOMBIES;
-    rises.forEach(function (v, id) {
-      if (!night(self) || Math.hypot(self.player.x - v.spr.x, self.player.y - v.spr.y) > 180) {
-        v.spr.destroy(); rises.delete(id); return;
-      }
-      v.t += dt;
-      if (v.t < Z.stirTime) return;
-      if (v.t >= Z.stirTime + Z.riseTime) {
-        if (self.enemies.length >= 12) return;
-        var e = self.wildSpawn(v.d.kind, v.spr, v.c, v.d);
-        e.light.base = 0.12; e.light.img.setTint(0x9eb7a3);
-        e.atkCd = 0.85;
-        v.spr.destroy(); rises.delete(id); return;
-      }
-      var frame = Math.min(4, Math.floor((v.t - Z.stirTime) / Z.riseTime * 5));
-      if (frame === v.frame) return;
-      if (v.frame < 0) { self.fx.dirt.explode(10, v.spr.x, v.spr.y - 5); LC.Audio.sfx('graveGroan'); }
-      v.frame = frame;
-      v.spr.setTexture(v.d.texture + '_rise_' + frame);
-    });
-  };
-
-  W.wildSirens = function (dt) {
-    var self = this, p = this.player, f = this.wildScene, singer, range = 92;
-    this.enemies.forEach(function (e) {
-      if (!e.wild || !e.g.fixed || e.kind !== 'wild_siren' || e.dead || e.away) return;
-      var d = e.wild, x = e.spr.x, y = e.spr.y, near = Math.hypot(x - p.x, y - p.y);
-      if (e.stoneT > 0 || e.tranceT > 0) { d.songT = 0; d.songCd = 2.5; return; }
-      if (d.songT > 0) {
-        d.songT -= dt;
-        if (d.songT <= 0) {
-          self.shockwave(x, y - 3, range, 0x9be6f3);
-          self.fx.drop.explode(18, x, y - 5);
-          LC.Audio.sfx('sirenDive');
-          if (near < range) self.playerHurt(e.def.dmg, e);
-        } else if (near < 210) singer = e;
-        return;
-      }
-      if (near > range + 16 || (d.songCd -= dt) > 0) return;
-      d.songT = 1.85; d.songCd = 5.1;
-      self.ui.floatText(x, y - 28, 'Sea song', '#baf4ff');
-      self.shockwave(x, y - 3, range, 0xbcebf0);
-      singer = e;
-    });
-    if (singer) {
-      f.choir = choir || (choir = new LC.Singer({ base: 349, bpm: 84, mel: [[0, 0.65, 'o'], [2, 0.6, 'a'], [1, 0.7, 'o'], [0, 0.8, 'u']] }));
-      f.choir.set(0.68, Phaser.Math.Clamp((singer.spr.x - p.x) / 220, -1, 1));
-    }
-    if (f.choir) f.choir.run(!!singer);
-  };
-
-  W.wildShadows = function (dt, dist) {
-    var f = this.wildScene, w = this.S.wild, p = this.player, cap = this.area === X.ID ? X.shadowCap(dist) : 0, self = this;
-    var shadows = this.enemies.filter(function (e) { return e.wild && e.wild.shadow && !e.dead; });
-    shadows.sort(function (a, b) { return Phaser.Math.Distance.Between(p.x, p.y, a.spr.x, a.spr.y) - Phaser.Math.Distance.Between(p.x, p.y, b.spr.x, b.spr.y); });
-    shadows.slice(cap).forEach(function (e) { self.wildRemoveEnemy(e); });
-    shadows = shadows.slice(0, cap);
-    if (cap && shadows.length < cap && this.enemies.length < 12 && (f.shadowReady -= dt) <= 0) {
-      var pt = this.wildShadowPoint();
-      if (pt) {
-        var keys = this.ensureMirrorArt(), v = longitude(this), c = { cx: X.chunkAt(v.x), cy: X.chunkAt(v.y), epoch: X.epoch(this.S) };
-        var weapon = this.S.inv.map(function (slot) { return self.weaponOf(slot); }).filter(Boolean).sort(function (a, b) { return b.dmg - a.dmg; })[0];
-        var e = this.wildSpawn('diri20', pt, c, { key: 'shadow', shadow: true, texture: keys.pk + '_down' });
-        e.def.name = 'Bayang Cermin'; e.def.boss = false;
-        if (weapon) e.def.dmg = Math.max(e.def.dmg, Math.round(weapon.dmg * 0.58));
-        var m = { pk: keys.pk, wk: keys.wk, skills: ['pantul', 'langkah'], orbs: [], hold: 0, hx: pt.x, hy: pt.y,
-          px: pt.x, py: pt.y, pantulCd: 1, slowT: 0, tranceT: 0, stoneT: 0, shield: 0, noteT: 0 };
-        m.g = this.add.graphics().setDepth(1249);
-        m.aura = this.add.image(pt.x, pt.y, 'glow').setScale(0.55, 0.3).setTint(0x462762).setAlpha(0.7);
-        e.twin = { boss: e, mirror: m, marks: [], clears: 0, timer: 2.8, round: { weapon: weapon, specialCooldown: 6, enragedCooldown: 4.5 } };
-        e.restT = 1; e.spr.setAlpha(0);
-        this.tweens.add({ targets: e.spr, alpha: 1, duration: 720 });
-        this.fx.smoke.explode(12, pt.x, pt.y - 9);
-        this.fx.drop.explode(8, pt.x, pt.y - 2);
-        LC.Audio.sfx('bayang20');
-        this.toast('A laugh ripples through the shadows. Bayang Cermin is close.', 'ic_moon');
-        shadows.push(e);
-        w.shadows.most = Math.max(w.shadows.most, shadows.length);
-        f.shadowReady = shadows.length < cap ? 5 : X.shadowWait(dist);
-      } else f.shadowReady = 2;
-    }
-    shadows.forEach(function (e, i) {
-      if (e.dead) return;
-      var mt = e.twin, m = mt.mirror, d = Math.hypot(e.spr.x - p.x, e.spr.y - p.y);
-      m.skills = i === 0 ? Array.from(new Set(['pantul', 'langkah'].concat(LC.BunianTrials.mirrorSkills(self.S)))) : ['pantul', 'langkah'];
-      if (d > 490) { self.wildRemoveEnemy(e); return; }
-      if (d < e.def.chaseSight) self.updateMirrorTwin(mt, dt);
-      else self.mirrorAnimate(mt);
-    });
-    if (!cap) f.shadowReady = 0;
-  };
-  W.wildShadowPoint = function () {
-    var p = this.player, start = Math.random() * Math.PI * 2;
-    for (var i = 0; i < 20; i++) {
-      var a = start + i * 2.39996, r = 105 + i * 4;
-      var x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r;
-      var o = this.S.wild.origin, dist = Math.hypot(o.cx * N + x / T - 0.5, o.cy * N + y / T - 0.8);
-      if (dist >= 800 && !this.blockedAt(x, y)) return { x: x, y: y };
-    }
-    return null;
-  };
-  W.wildBosses = function (dt) {
-    var self = this, p = this.player;
-    this.enemies.forEach(function (e) {
-      if (!e.wild || !e.wild.boss || e.dead || e.away) return;
-      var d = Math.hypot(p.x - e.spr.x, p.y - e.spr.y);
-      if (e.kind === 'pontianak19' && LC.State.count('bunga_sundal')) { e.windT = e.strikeT = 0; e.restT = 0.4; return; }
-      if (e.stoneT > 0 || d > e.def.sight || !['sang_kelembai', 'nagaibu8'].includes(e.kind)) return;
-      e.wild.skill = (e.wild.skill ?? 3) - dt;
-      if (e.wild.skill > 0 || d > (e.kind === 'nagaibu8' ? 150 : 88)) return;
-      e.wild.skill = 5.5;
-      e.restT = 1.2;
-      var x = e.spr.x, y = e.spr.y;
-      self.ui.floatText(x, y - e.spr.height, e.kind === 'nagaibu8' ? 'Tidal strike!' : 'Stone curse!', '#ffd6a3');
-      self.fx.dirt.explode(14, x, y);
-      self.time.delayedCall(730, function () {
-        if (e.dead || !e.spr.active || e.stoneT > 0 || self.leaving || self.ui.isBlocking()) return;
-        var ex = e.spr.x, ey = e.spr.y, r = e.kind === 'nagaibu8' ? 142 : 76;
-        self.shockwave(ex, ey - 5, r, e.kind === 'nagaibu8' ? 0x94deff : 0xffbf82);
-        LC.Audio.sfx('cast');
-        if (Math.hypot(p.x - ex, p.y - ey) < r) self.playerHurt(e.def.dmg, e);
-      });
-    });
-  };
-
-  function pool(tier, biome, focus) {
-    if (focus === 'grove' && tier < 4) return tier <= 1 ? ['seed_jagung', 'seed_nanas'] : tier === 2 ? ['seed_tembikai', 'seed_kangkung'] : ['seed_bunga_pelita'];
-    if (focus === 'grove' && tier === 4) return ['benih_bintang'];
-    if (tier === 0 && biome === 'coast') return ['kayu', 'kelapa', 'kerang'];
-    if (tier === 0 && biome === 'hills') return ['batu', 'batu', 'rotan'];
-    if (tier === 0 && biome === 'padi') return ['seed_padi', 'padi', 'kayu'];
-    return X.goods[tier];
-  }
-  W.wildRoll = function (dist, min, biome, focus, water) {
-    var s = this.S, w = s.wild, lucky = w.blessing && w.blessing.day === s.day && w.blessing.kind === 'luck';
-    var tier = X.rollTier(dist, Math.random(), min, lucky, night(this), w.dry);
-    var kinds = (fish[water] && fish[water][tier] || pool(tier, biome, focus)).filter(function (id) { return LC.ITEMS[id]; });
-    if (!kinds.length) kinds = X.goods[tier];
-    return { tier: tier, id: kinds[Math.floor(Math.random() * kinds.length)], dist: dist };
-  };
-  W.wildAward = function (item, quiet) {
-    var w = this.S.wild;
-    if (!LC.State.add(item.id, 1)) { if (!quiet) this.toast('Your bag is full. Make room for ' + LC.ITEMS[item.id].name + '.', 'ic_moon'); return false; }
-    var best = w.best, data = { id: item.id, tier: item.tier, dist: Math.floor(item.dist) };
-    if (item.tier >= 4) best[item.id] = data;
-    if (!best.top || item.tier > best.top.tier || item.tier === best.top.tier && item.dist > best.top.dist) best.top = data;
-    if (item.dist >= 800) w.dry = item.tier < 2 ? (w.dry || 0) + 1 : 0;
-    if (!quiet) this.toast(LC.ITEMS[item.id].name + ' · ' + X.tiers[item.tier], LC.ITEMS[item.id].icon);
-    return true;
-  };
-  var die = W.enemyDie;
-  W.enemyDie = function (e) {
-    if (!e.wild) return die.apply(this, arguments);
-    if (e.dead) return;
-    var S = this.S, w = S.wild, d = e.wild, dist = distance(this);
-    e.dead = true; e.respawn = Infinity; e.light.base = 0;
-    var tracked = w.bossTarget;
-    var defeatedTarget = tracked && d.boss && e.kind === tracked.kind && d.c.epoch === tracked.epoch && d.key === tracked.defeatKey &&
-      d.c.cx === X.chunkAt(tracked.x) && d.c.cy === X.chunkAt(tracked.y);
-    if (defeatedTarget) w.bossTarget = null;
-    if (this.duneGiant && this.duneGiant.enemy === e) {
-      this.duneGiant.ground.clear(); this.duneGiant.club.setVisible(false);
-    }
-    S.stats.kills = (S.stats.kills || 0) + 1;
-    this.killXp(e);
-    LC.Audio.sfx('poof'); this.fx.smoke.explode(d.boss ? 24 : 10, e.spr.x, e.spr.y - 8);
-    this.tweens.add({ targets: e.spr, alpha: 0, duration: 260, onComplete: function () { if (e.spr.active) e.spr.setVisible(false); } });
-    if (d.shadow) {
-      w.shadows.defeated++;
-      this.wildScene.shadowReady = X.shadowWait(dist);
-      this.wildDrop({ id: 'serpihan_bayang', tier: 2, dist: dist });
-      if (dist >= 800 && Math.random() < Math.min(0.14, 0.018 + (dist - 800) / 31000)) this.wildDrop({ id: 'cermin_purba', tier: 4, dist: dist });
-    } else {
-      markTaken(w, d.c, d.key);
-      if (d.boss) {
-        var b = w.bosses[e.kind] || (w.bosses[e.kind] = { count: 0, farthest: 0 });
-        b.count++; b.farthest = Math.max(b.farthest, Math.floor(dist));
-        this.wildDrop(this.wildRoll(dist, dist >= 1500 ? 3 : 2, d.c.biome));
-        var trophy = X.trophies[e.kind];
-        if (trophy && (dist >= 200 || !X.goods[3].includes(trophy))) this.wildDrop({ id: trophy, tier: X.goods[3].includes(trophy) ? 3 : 2, dist: dist });
-        this.cameras.main.flash(320, 255, 237, 183);
-      } else if (Math.random() < (night(this) ? 0.38 : 0.24)) this.wildDrop(this.wildRoll(dist, 0, d.c.biome));
-    }
-    if (d.landmark || defeatedTarget) LC.State.save();
-  };
-  W.wildDrop = function (item) {
-    if (this.wildAward(item, true)) { this.toast(LC.ITEMS[item.id].name + ' · ' + X.tiers[item.tier], LC.ITEMS[item.id].icon); return; }
-    var w = this.S.wild, extra = w.owed || (w.owed = {}), key = item.id + ':' + item.tier;
-    var hold = extra[key] || (extra[key] = Object.assign({ count: 0 }, item));
-    hold.count++; hold.dist = Math.max(hold.dist, item.dist);
-    this.toast('Bag full. The reward is held for you at camp.', LC.ITEMS[item.id].icon);
-  };
-  var endFishing = W.endFishing;
-  W.endFishing = function (id) {
-    if (!this.wildScene || !id) return endFishing.apply(this, arguments);
-    var kind = this.fishing && this.fishing.kind, item = this.wildRoll(distance(this), 0, null, null, fish[kind] ? kind : 'lake');
-    endFishing.call(this, null);
-    if (this.wildAward(item, false) && LC.ITEMS[item.id].kind === 'fish') {
-      var s = this.S;
-      s.fishLog[item.id] = (s.fishLog[item.id] || 0) + 1;
-      s.stats.fish = (s.stats.fish || 0) + 1;
-      LC.Audio.sfx('catch');
-    }
-  };
-
-  function arrived(world, prop) {
-    var d = prop.d, w = world.S.wild;
-    if (w.found[prop.id]) return;
-    w.found[prop.id] = world.S.day;
-    w.places[d.site] = (w.places[d.site] || 0) + 1;
-    if (world.area === X.ID) world.wildVisit(prop.chunk).site = d.site;
-  }
-  W.wildHarvest = function (prop, min, focus) {
-    var w = this.S.wild, d = prop.d;
-    if (taken(w, prop.chunk)[d.key]) { this.toast('You have already collected what was here.', 'ic_moon'); return false; }
-    var dist = distance(this), loot = this.wildRoll(dist, min, d.biome, focus), cost = d.art === 'jtree' || d.art === 'jtree2' ? 3 : 2;
-    if (!LC.State.canAdd(loot.id)) { this.toast('Make room in your bag first.', 'ic_moon'); return false; }
-    if (!this.useEnergy(cost) || !this.wildAward(loot, false)) return false;
-    markTaken(w, prop.chunk, d.key);
-    this.fx.sparkle.explode(10, prop.x * T + 8, (prop.y + 1) * T - 5);
-    LC.Audio.sfx(d.art === 'jtree' || d.art === 'jtree2' ? 'chop' : 'dig');
-    if (d.kind === 'gather') this.wildClearProp(prop);
-    return true;
-  };
-  W.wildPickFruit = function (prop) {
-    var w = this.S.wild, d = prop.d, fruit = X.fruits[d.fruit], item = LC.ITEMS[fruit.item];
-    if (taken(w, prop.chunk)[d.key]) { this.toast('You already picked this fruit.', item.icon); return; }
-    var roll = this.wildRoll(distance(this), 0, d.biome);
-    var n = Math.min(LC.State.room(fruit.item), fruit.count + Number(roll.tier >= 1));
-    if (!n) { this.toast('Make room in your bag for ' + item.name + '.', item.icon); return; }
-    if (!this.useEnergy(2) || !LC.State.add(fruit.item, n)) return;
-    markTaken(w, prop.chunk, d.key);
-    if (prop.spr && this.textures.exists(fruit.empty)) prop.spr.setTexture(fruit.empty);
-    this.fx.leaf.explode(9, prop.x * T + 8, (prop.y + 1) * T - 11);
-    LC.Audio.sfx('harvest');
-    this.toast('Picked ' + n + ' ' + item.name + '.', item.icon);
-    if (roll.tier >= 2) this.wildDrop(roll);
-  };
-  W.wildSite = function (prop) {
-    var self = this, w = this.S.wild, d = prop.d, spec = X.finds[d.site];
-    if (d.site === 'nest' && !night(this)) { this.toast('The nest is quiet. Come back after dark.', 'ic_moon'); return; }
-    arrived(this, prop);
-    if (X.encounters[d.site]) { this.ui.say([{ text: spec.text }]); return; }
-    switch (d.site) {
-      case 'camp': this.wildCamp(false, prop); break;
-      case 'trader': this.ui.openWildTrader(); break;
-      case 'cave':
-        syncPosition(this);
-        w.cave = { x: prop.chunk.cx * N + d.x, y: prop.chunk.cy * N + d.y, epoch: prop.chunk.epoch, boss: prop.chunk.boss === 'penunggu' };
-        this.goArea(X.CAVE);
-        break;
-      case 'shrine':
-        this.ui.say([{ text: 'A small keramat sits among the stones. Leave a flower or a stick of incense for a day’s blessing.' }], { choices: [
-          { label: 'Offer for luck', fn: function () { self.wildBless('luck', prop); } },
-          { label: 'Offer for energy', fn: function () { self.wildBless('energy', prop); } },
-          { label: 'Offer for swiftness', fn: function () { self.wildBless('speed', prop); } },
-          { label: 'Leave' }
-        ] }); break;
-      case 'nest':
-        var spirit = ({ forest: 'Kancil Senja', mangrove: 'Penunggu Bakau', padi: 'Pelita Sawah' })[d.biome] || 'Penunggu Rimba';
-        w.spirits[spirit] = 1;
-        this.ui.say([{ name: spirit, portrait: 'ghost', text: 'When the trees trade places, remember the ones you came here with. Take this, traveller.' }], {
-          onDone: function () { self.wildHarvest(prop, spec.min); }
-        }); break;
-      case 'candi': this.wildCandi(prop, 0); break;
-      case 'falls':
-        if (!taken(w, prop.chunk)[d.key + ':rest']) {
-          markTaken(w, prop.chunk, d.key + ':rest');
-          this.S.energy = Math.min(this.S.maxEnergy, this.S.energy + 18);
-        }
-        this.wildHarvest(prop, spec.min); break;
-      case 'kampung': this.ui.say([{ text: 'The well rope still hangs beside the empty houses. A note under the lid reads, “Take what will grow again.”' }], {
-        onDone: function () { self.wildHarvest(prop, spec.min, 'grove'); }
-      }); break;
-      default:
-        if (d.site === 'cache' && !LC.State.count('hoe')) { this.toast('Bring your cangkul to dig up the cache.', 'i_hoe'); return; }
-        if (this.wildHarvest(prop, spec.min, d.site) && d.site === 'wreck') {
-          var c = prop.chunk;
-          if (X.hash(w.trip, c.cx, c.cy, c.epoch) % 3 === 0) for (var y = -1; y <= 1; y++) for (var x = -1; x <= 1; x++) {
-            var around = this.areaLayout.chunks.get(X.key(c.cx + x, c.cy + y));
-            if (around) this.wildVisit(around);
-          }
-        }
-    }
-  };
-  W.wildBless = function (kind, prop) {
-    var S = this.S, w = S.wild;
-    if (w.blessing && w.blessing.day === S.day) { this.toast('The shrine has already given a blessing today.', 'ic_sun'); return; }
-    var offer = ['bunga_pelita', 'marigold', 'melati', 'colok'].find(function (id) { return LC.State.count(id); });
-    if (!offer) { this.toast('Bring a flower or colok as an offering.', 'ic_moon'); return; }
-    LC.State.remove(offer, 1); w.blessing = { kind: kind, day: S.day };
-    if (kind === 'energy') S.energy = Math.min(S.maxEnergy, S.energy + 35);
-    LC.Audio.sfx('chime');
-    this.toast(kind === 'luck' ? 'The shrine blesses your finds for the day.' : kind === 'speed' ? 'The shrine lightens your steps for the day.' : 'The shrine restores your energy.', 'ic_sun');
-    if (!taken(w, prop.chunk)[prop.d.key]) this.wildHarvest(prop, 1);
-  };
-  var compSpeed = W.compSpeed;
-  W.compSpeed = function () {
-    var speed = compSpeed ? compSpeed.apply(this, arguments) : 1, b = this.wildScene && this.S.wild.blessing;
-    return speed * (b && b.kind === 'speed' && b.day === this.S.day ? 1.16 : 1);
-  };
-  W.wildCandi = function (prop, n) {
-    var self = this, w = this.S.wild, k = prop.d.key + ':lit', record = taken(w, prop.chunk);
-    if (record[k] || n >= 4) { markTaken(w, prop.chunk, k); this.wildHarvest(prop, 2); return; }
-    var order = ['East', 'South', 'West', 'North'], first = X.hash(w.trip, prop.chunk.cx, prop.chunk.cy, prop.chunk.epoch) % 4;
-    var answer = order[(first + n) % 4];
-    this.ui.say([{ text: n ? 'Lamp ' + n + ' glows. Follow the spiral around the stone.' : 'Four lamps surround the stone. The spiral begins at ' + order[first].toLowerCase() + ' and turns clockwise. Ask Pelita to light them in order.' }], {
-      choices: order.map(function (dir) { return { label: dir, fn: function () {
-        if (dir === answer) { LC.Audio.sfx('chime'); self.wildCandi(prop, n + 1); }
-        else self.toast('The lamps go dark. Read the spiral again.', 'ic_moon');
-      } }; }).concat({ label: 'Leave' })
-    });
-  };
-  W.wildCreateCave = function () {
-    var w = this.S.wild, cave = w.cave, c = { cx: X.chunkAt(cave.x), cy: X.chunkAt(cave.y), epoch: cave.epoch, biome: 'hills' };
-    var self = this;
-    [{ x: 5, y: 20, key: 'cave_exit', kind: 'exit', art: 'laluan_pintu' },
-      { x: 7, y: 5, key: 'cave_cache', kind: 'site', site: 'cache', art: 'peti_harta' },
-      { x: 11, y: 5, key: 'cave_crystal', kind: 'gather', art: 'fg_crystal', biome: 'hills' }].forEach(function (d) { self.wildPutProp(c, d, d.x, d.y); });
-    var candidates = [{ x: 9, y: 7, kind: 'kelawar' }, { x: 22, y: 10, kind: 'kelawar' }];
-    if (cave.boss) candidates.push(X.caveGuardian);
-    candidates.forEach(function (d) {
-      var spawn = Object.assign({ key: 'cave_' + d.x }, d);
-      if (taken(w, c)[spawn.key]) return;
-      var e = self.wildSpawn(d.kind, self.tilePx(d), c, spawn);
-      if (e && d.boss) self.time.delayedCall(700, function () { if (!self.leaving) self.wildOmen(e, c); });
-    });
-  };
-  var action = W.objectAction;
-  W.objectAction = function (o) {
-    var self = this;
-    if (o.type === 'wild_tent') return { label: 'Your khemah', fn: function () { self.wildCamp(true); } };
-    if (o.type !== 'wild_prop') return action.apply(this, arguments);
-    var d = o.d;
-    if (d.kind === 'boat') return { label: 'Sail home with Juragan Wira', fn: function () { self.wildHome(false); } };
-    if (d.kind === 'exit') return { label: 'Climb out of the cave', fn: function () { self.goArea(X.ID); } };
-    if (d.kind === 'lantern') return { label: 'Landing lantern', fn: function () { self.toast('The lantern marks the landing. Juragan Wira waits on the wooden jetty.', 'i_kompas'); } };
-    if (d.kind === 'site') return { label: X.finds[d.site].name, fn: function () { self.wildSite(o); } };
-    if (d.kind === 'hunter') {
-      var hunter = X.hunters[d.hunter];
-      return { label: 'Talk to ' + hunter.name, fn: function () { self.ui.say([{ name: hunter.name, portrait: d.art, text: hunter.text }]); } };
-    }
-    if (d.kind === 'fruit') {
-      var fruit = X.fruits[d.fruit];
-      return { label: taken(this.S.wild, o.chunk)[d.key] ? 'Look at the plant' : 'Pick ' + LC.ITEMS[fruit.item].name,
-        fn: function () { self.wildPickFruit(o); } };
-    }
-    if (d.kind === 'scenery') return undefined;
-    if (d.kind === 'gather') return { label: d.art === 'jtree' || d.art === 'jtree2' ? 'Gather from the wild tree' : 'Gather in the wild',
-      fn: function () { self.wildHarvest(o, 0); } };
-    return { label: 'Look closer', fn: function () { self.toast('The land has grown around this ruin.', 'ic_moon'); } };
-  };
-
-  var pitch = W.pitchTent;
-  var spotOk = LC.chestSpotOk, tool = W.toolAction15;
-  LC.chestSpotOk = function (area, x, y) {
-    var world = X.active(area) && currentWorld();
-    if (!world || world.area !== area) return spotOk.apply(this, arguments);
-    var ch = world.grid[y] && world.grid[y][x];
-    return area === X.ID && ch !== undefined && !world.solid[y][x] && !world.objAt[y][x] && !LC.WATER_TILES[ch] && !['r', 'b', 'j'].includes(ch);
-  };
-  W.toolAction15 = function (slot, item, ch, tile, tx, ty, hint) {
-    if (this.wildScene && item.kind === 'chest') return hint('Pitch a khemah for shelter. Store your goods at home.');
-    return tool.apply(this, arguments);
-  };
-  var toolAction = W.toolAction, doAction = W.doAction;
-  W.toolAction = function (slot, item) {
-    var self = this;
-    if (this.area === X.ID && this.S.riding === 'buaya' && item && item.kind === 'vehicle') {
-      return { label: 'Climb off Anak Putih', ride: true, fn: function () { self.buayaRideOff(); } };
-    }
-    return toolAction.apply(this, arguments);
-  };
-  W.doAction = function () {
-    if (this.area === X.ID && this.S.riding === 'buaya' && this.blockedAt(this.player.x, this.player.y)) {
-      var action = this.getAction();
-      if (action && !action.ride && (action.tile || action.work)) {
-        this.toast('Reach dry ground before getting off Anak Putih.', 'buaya20_face');
-        return;
-      }
-    }
-    return doAction.apply(this, arguments);
-  };
-  W.pitchTent = function (x, y) {
-    if (!this.wildScene) return pitch.apply(this, arguments);
-    var S = this.S, w = S.wild;
-    if (w.tent) { this.toast('Pack your other khemah before pitching another.', 'i_khemah'); return; }
-    // A tent may straddle chunks. Both tiles must fit inside the three-by-three held square.
-    if (!LC.State.remove('khemah', 1)) return;
-    var tx = x + w.origin.cx * N, ty = y + w.origin.cy * N, cx = X.chunkAt(tx), cy = X.chunkAt(ty), held = {};
-    var now = X.epoch(S) + w.offset;
-    for (var j = -1; j <= 1; j++) for (var i = -1; i <= 1; i++) held[X.key(cx + i, cy + j)] = X.chunkEpoch(w, cx + i, cy + j, now);
-    w.tent = { x: tx, y: ty, epoch: held[X.key(cx, cy)], held: held };
-    this.wildRefreshTent(); LC.Audio.sfx('build');
-    this.toast('Your khemah holds the land still. Sleep or save here.', 'i_khemah');
-    LC.State.save();
-  };
-  W.wildRefreshTent = function () {
-    if (this.area !== X.ID) return;
-    var w = this.S.wild, f = this.wildScene, old = f.tent, pos = w.tent;
-    if (old) {
-      old.spr.destroy();
-      for (var d = 0; d < 2; d++) if (this.objAt[old.y] && this.objAt[old.y][old.x + d] === old) {
-        this.objAt[old.y][old.x + d] = null; this.solid[old.y][old.x + d] = false;
-      }
-      f.tent = null;
-    }
-    if (!pos) return;
-    var x = pos.x - w.origin.cx * N, y = pos.y - w.origin.cy * N;
-    if (x < 0 || x + 1 >= this.W || y < 0 || y >= this.H) return;
-    var tent = f.tent = { type: 'wild_tent', x: x, y: y, w: 2, spr: this.add.image((x + 1) * T, (y + 1) * T, 'khemah_tent').setOrigin(0.5, 1).setDepth((y + 1) * T) };
-    for (var i = 0; i < 2; i++) { this.objAt[y][x + i] = tent; this.solid[y][x + i] = true; }
-  };
-  W.wildCamp = function (tent, prop, rested) {
-    var self = this, S = this.S, w = S.wild;
-    var choices = [
-      { label: 'Sleep', fn: function () { self.sleep(false); } },
-      { label: 'Save', fn: function () { self.ui.openSaves('save'); } },
-      { label: 'Home', fn: function () { self.wildHome(false); } }
-    ];
-    if (tent) choices.push({ label: 'Pack khemah', fn: function () {
-      if (!LC.State.add('khemah', 1)) { self.toast('Make room to pack the khemah.', 'i_khemah'); return; }
-      w.tent = null; self.wildRefreshTent(); LC.State.save();
-    } });
-    if (tent && !LC.State.count('kompas') && w.guidance !== S.day) choices.push({ label: 'Ask Pelita to guide you', fn: function () {
-      self.ui.say([{ name: 'Pelita Putih', portrait: 'ghost', text: 'I remember the way, slowly. Rest, and I’ll keep the old light in sight.' }], { onDone: function () { self.wildHome(true); } });
-    } });
-    if (w.owed && Object.keys(w.owed).length) choices.push({ label: 'Collect held rewards', fn: function () {
-      Object.keys(w.owed).forEach(function (id) {
-        var item = w.owed[id];
-        while (item.count > 0 && self.wildAward(item, true)) item.count--;
-        if (!item.count) delete w.owed[id];
-      });
-      self.toast(Object.keys(w.owed).length ? 'Make space to collect your remaining rewards.' : 'You collected your rewards.', 'ic_sun');
-    } });
-    if (!tent && prop && !rested) choices.push({ label: 'Rest by the fire', fn: function () {
-      if (!taken(w, prop.chunk)[prop.d.key]) {
-        markTaken(w, prop.chunk, prop.d.key); S.energy = Math.min(S.maxEnergy, S.energy + 20);
-        self.toast('The fire warms your hands. +20 energy', 'ic_sun');
-      }
-      self.wildCamp(false, prop, true);
-    } });
-    choices.push({ label: 'Leave' });
-    this.ui.say([{ text: tent ? 'Inside your khemah, the land keeps its shape.' : 'The old fire ring gives you a place to catch your breath.' }], { choices: choices });
-  };
-  function toCamp(world) {
-    var w = world.S.wild, t = w.tent;
-    w.pos = t ? { x: t.x, y: t.y + 1 } : { x: 0, y: 0 };
-    w.origin = X.origin(w.pos.x, w.pos.y);
-    // A tent and landing have their own held epochs. Discard stale epochs from the place left behind.
-    w.held = {}; w.cave = null; w.riding = false; w.dir = 'down';
-  }
-  var sleep = W.sleep;
-  W.sleep = function (fainted) {
-    if (!this.wildScene) return sleep.apply(this, arguments);
-    if (this.sleeping || this.leaving) return;
-    var self = this, S = this.S, w = S.wild;
-    syncPosition(this);
-    if (fainted || this.area === X.CAVE) toCamp(this);
-    w.sleeps++; w.riding = false; S.riding = null;
-    this.sleeping = true; this.ui.closeModal(); LC.Audio.sfx('sleep');
-    this.cameras.main.fadeOut(650, 8, 6, 18);
-    this.cameras.main.once('camerafadeoutcomplete', function () {
-      S.area = X.ID;
-      // endDay saves. During this transition, the saved position has already been selected.
-      self.leaving = true;
-      var sum = LC.State.endDay(false);
-      if (fainted) {
-        S.hp = Math.ceil(S.maxHp * 0.55); S.energy = Math.ceil(S.maxEnergy * 0.6);
-        sum.lines.unshift('You ran out of time. Pelita stayed with you at camp.');
-        LC.State.save();
-      }
-      self.scene.restart({ area: X.ID, summary: sum });
-    });
-  };
-  var faint = W.faint;
-  W.faint = function () {
-    if (!this.wildScene) return faint.apply(this, arguments);
-    if (this.leaving || this.sleeping) return;
-    toCamp(this);
-    this.S.hp = Math.ceil(this.S.maxHp * 0.55);
-    this.S.energy = Math.max(this.S.energy, Math.ceil(this.S.maxEnergy * 0.45));
-    this.S.riding = null; this.S.area = X.ID;
-    this.goArea(X.ID);
-    LC.State.save();
-    this.toast('Pelita stayed with you. You wake at your last camp with your bag.', 'ic_moon');
-  };
-  LC.wildDistance = distance;
-  LC.wildCoordinates = longitude;
-  LC.wildCompassWarning = COMPASS;
-})(window.LC);
-
-</script>
-  <script>/* src/scenes/UIWild.js */
-/* Tanah Luas HUD, navigation and journal. Art uses the same procedural pixel textures as the base game. */
-window.LC = window.LC || {};
-(function (LC) {
-  'use strict';
-  var X = LC.Wild, U = LC.UIScene.prototype;
-  var BIOME_COLOR = { coast: 0xcbab71, mangrove: 0x4e9877, padi: 0x91ad66, forest: 0x527d51, hills: 0xa28b90, dunes: 0xbb8053, swamp: 0x677e58 };
-  var MAP_TILE = { o: 0x286487, h: 0x3f91a1, w: 0x388da5, q: 0x367d94, j: 0xaa7851, s: 0xd3b376, p: 0xc99562,
-    r: 0x81ba78, b: 0x78935c, g: 0x5c965d, J: 0x395f49, m: 0x98847e, M: 0x72606c, d: 0xba9164, t: 0x6d7051, z: 0xe5b887 };
-  var DANGER = [0xebd58c, 0xf3bb6c, 0xdc99e9, 0xec9599, 0xff7b78];
-  var DIR = ['east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'north', 'northeast'];
-  function direction(dx, dy) { return DIR[(Math.round(Math.atan2(dy, dx) * 4 / Math.PI) + 8) % 8]; }
-  function sameBoss(a, b) { return !!a && !!b && a.kind === b.kind && a.x === b.x && a.y === b.y && a.epoch === b.epoch; }
-  function hasCompass() { return LC.State.count('kompas') > 0; }
-  function shopRow(ui, id) {
-    var S = ui.S, it = LC.ITEMS[id], price = it.price || Math.round(it.sell * 1.9);
-    var rescue = id === 'kompas' && ui.world.wildScene && !hasCompass() && S.kepeng < price;
-    var room = LC.State.canAdd(id), affordable = rescue || S.kepeng >= price;
-    return { icon: it.icon, label: it.name, sub: rescue ? 'A compass loan for your voyage home.' : it.desc, right: rescue ? 'Borrow' : price + ' k', enabled: room && affordable,
-      why: room ? 'You need ' + price + ' kepeng.' : 'Make room in your bag first.',
-      action: function () {
-        if (rescue && !hasCompass() && LC.State.add('kompas', 1)) {
-          S.wild.borrowed = true;
-          ui.toast('The trader lends you a compass for the voyage home.', it.icon);
-          return;
-        }
-        if (S.kepeng >= price && LC.State.add(id, 1)) {
-          S.kepeng -= price; LC.Audio.sfx('buy');
-          ui.toast('Bought ' + it.name + '.', it.icon);
-        }
-      } };
-  }
-  U.openWildTrader = function (compassOnly) {
-    var self = this, S = this.S;
-    var tabs = [{ label: 'Buy', rows: function () {
-      var stock = ['kompas'];
-      if (!compassOnly) stock = stock.concat(['nasi_lemak', 'jamu_kuat', 'khemah', 'seed_bunga_pelita', 'madu_tualang', 'kristal']);
-      return stock.map(function (id) { return shopRow(self, id); });
-    } }];
-    if (!compassOnly) tabs.push({ label: 'Sell', rows: function () {
-      return Array.from(new Set(S.inv.filter(Boolean).map(function (slot) { return slot.id; }))).filter(function (id) {
-        return LC.ITEMS[id].sell && !(id === 'kompas' && S.wild.borrowed && LC.State.count('kompas') === 1);
-      }).map(function (id) {
-        var it = LC.ITEMS[id], count = LC.State.count(id);
-        function sell() {
-          if (!LC.State.count(id)) return;
-          LC.State.remove(id, 1); S.kepeng += it.sell; S.stats.earned += it.sell;
-          LC.Audio.sfx('coin'); self.toast('Sold ' + it.name + '.', it.icon);
-        }
-        return { icon: it.icon, label: it.name + ' ×' + count, sub: it.desc, right: '+' + it.sell + ' k', action: function () {
-          if (id !== 'kompas' || count > 1) { sell(); return; }
-          self.say([{ text: LC.wildCompassWarning + ' Sell your last Kompas?' }], {
-            choices: [{ label: 'Keep it' }, { label: 'Sell', fn: sell }]
-          });
-        } };
-      });
-    } });
-    this.openMenu({ title: compassOnly ? 'Mak Ani’s compass stall' : 'Travelling trader', coins: true, tabs: tabs });
-  };
-
-  function pathRows(ui) {
-    var W = ui.world;
-    if (W.wildScene) return [{ icon: 'i_kompas', label: 'Home', sub: hasCompass() ? 'Pelita follows the needle home.' : 'A Kompas is needed to find the way home.',
-      enabled: hasCompass(), why: 'Find a Kompas at a travelling trader’s camp.', action: function () { W.wildHome(false); } }];
-    if (!LC.wildUnlocked(ui.S)) return [];
-    return [{ icon: 'i_kompas', label: 'Tanah Luas', sub: LC.Net.active() ? 'Close co-op to enter the solo expedition.' :
-      hasCompass() ? 'Sail to a new world with Juragan Wira.' : 'Juragan Wira will not take you without a compass. Buy a Kompas from Mak Ani.',
-      action: function () { W.enterWild(); } }];
-  }
-  var grid = U.openGrid;
-  U.openGrid = function (cfg) {
-    if (cfg.title !== 'Paused' || !LC.wildUnlocked(this.S)) return grid.apply(this, arguments);
-    var self = this;
-    var tabs = cfg.tabs.map(function (tab) {
-      return Object.assign({}, tab, { rows: function () {
-        var rows = tab.rows();
-        if (!self.world.wildScene) return rows;
-        return rows.filter(function (r) { return r && !/^Invite friends/.test(r.label); });
-      } });
-    });
-    tabs.push({ label: 'Paths', rows: function () { return pathRows(self); } });
-    // The pause grid has no tabs. Use the existing tabbed menu for finished Season 1 saves.
-    return this.openMenu(Object.assign({}, cfg, { tabs: tabs }));
-  };
-  var menu = U.openMenu;
-  U.openMenu = function (cfg) {
-    if (!LC.wildUnlocked(this.S)) return menu.apply(this, arguments);
-    var self = this, tabs = cfg.tabs;
-    if (cfg.title === 'Journal') tabs = tabs.concat({ label: 'Tanah Luas', rows: function () { return self.wildJournal(); } });
-    if (cfg.title === 'Spirit House') tabs = tabs.map(function (tab) {
-      if (tab.label !== 'Paths') return tab;
-      return Object.assign({}, tab, { rows: function () { return pathRows(self).concat(tab.rows()); } });
-    });
-    return menu.call(this, tabs === cfg.tabs ? cfg : Object.assign({}, cfg, { tabs: tabs }));
-  };
-  U.wildJournal = function () {
-    var w = X.progress(this.S);
-    var rows = [{ icon: 'i_kompas', label: 'Farthest from the landing', right: w.farthest + ' m',
-      sub: w.trips + ' ' + (w.trips === 1 ? 'trip' : 'trips') + ' made. Each trip brings a different shore.' }];
-    Object.keys(w.places).forEach(function (k) {
-      if (X.finds[k]) rows.push({ icon: X.finds[k].art, label: X.finds[k].name, right: String(w.places[k]), sub: 'Places discovered' });
-    });
-    Object.keys(w.spirits).forEach(function (sp) { rows.push({ icon: 'wild_nest', label: sp, sub: 'A wild spirit you met after dark.' }); });
-    Object.keys(w.bosses).forEach(function (k) {
-      var b = w.bosses[k], d = LC.ENEMIES[k];
-      rows.push({ icon: (d.texture || k) + '_0', label: d.name, right: '×' + b.count, sub: 'Farthest defeat at ' + b.farthest + ' m.' });
-    });
-    rows.push({ icon: 'i_serpihan_bayang', label: 'Bayang Cermin', right: '×' + w.shadows.defeated,
-      sub: 'Most faced at once: ' + w.shadows.most });
-    Object.keys(w.best).sort(function (a, b) { return a === 'top' ? -1 : b === 'top' ? 1 : 0; }).forEach(function (k) {
-      var record = w.best[k], it = LC.ITEMS[record.id];
-      if (k === 'top' && w.best[record.id]) return;
-      rows.push({ icon: it.icon, label: it.name, right: X.tiers[record.tier], sub: 'Found ' + record.dist + ' m from the landing.' });
-    });
-    return rows;
-  };
-  var goal = U.goalText;
-  U.goalText = function () {
-    if (!this.world.wildScene || this.world.leaving || !this.S.wild) return goal.apply(this, arguments);
-    var w = this.S.wild, p = LC.wildCoordinates(this.world);
-    var ground = this.world.area === X.CAVE ? 'Gua Tanah Luas' : 'Tanah Luas';
-    var count = Object.keys(w.found).length, t = ground + ' · ' + count + (count === 1 ? ' place found.' : ' places found.');
-    if (!hasCompass()) return t + ' Find a trader for a spare Kompas.';
-    if (w.bossTarget && this.world.area === X.ID) {
-      var b = w.bossTarget, dx = b.x - p.x, dy = b.y - p.y, name = LC.ENEMIES[b.kind].name;
-      var away = Math.round(Math.hypot(dx, dy));
-      return 'Tracking ' + name + (away > 2 ? ' · ' + away + ' m ' + direction(dx, dy) + '.' : b.cave ? ' · Enter the cave.' : ' · You are in its territory.');
-    }
-    var d = Math.round(Math.hypot(p.x, p.y));
-    var dir = direction(-p.x, -p.y);
-    return t + (d < 26 && this.world.area === X.ID ? ' Open MAP for nearby encounters.' : ' Landing ' + d + ' m ' + dir + '.');
-  };
-  var update = U.update;
-  U.update = function () {
-    update.apply(this, arguments);
-    if (!this.ready || !this.world) return;
-    var W = this.world, show = !!W.wildScene && !W.leaving && !W.sleeping && !this.modal;
-    if (!show && !this.wildHUD) return;
-    if (!this.wildHUD) {
-      var disc = this.add.image(0, 0, this.circTex('disc', 16)).setTint(0x241b18).setDepth(57);
-      var ring = this.add.image(0, 0, this.circTex('ring', 16, 2)).setTint(0xdfbe78).setDepth(58);
-      var arrow = this.add.image(0, 0, 'wild_needle').setDepth(59).setScale(1.5);
-      this.wildHUD = { disc: disc, ring: ring, arrow: arrow, name: this.txt(0, 0, '', 15, '#fff0c9', { ox: 0.5, stroke: 3 }).setDepth(57),
-        bars: this.add.graphics().setDepth(57), boss: this.txt(0, 0, '', 17, '#fff0c9', { ox: 0.5, stroke: 3 }).setDepth(58),
-        danger: this.txt(0, 0, '', 15, '#fff0c9', { ox: 0.5, stroke: 3 }).setDepth(58) };
-    }
-    var h = this.wildHUD, compass = show && hasCompass();
-    [h.disc, h.ring, h.arrow, h.name].forEach(function (o) { o.setVisible(compass); });
-    h.bars.clear(); h.boss.setVisible(false); h.danger.setVisible(show && W.wildScene.band > 0);
-    if (!show) return;
-    var px = 480 + this.anchorOff('tc').x, py = 65 + this.anchorOff('tc').y;
-    var p = LC.wildCoordinates(W), dist = Math.round(Math.hypot(p.x, p.y));
-    if (compass) {
-      h.disc.setPosition(px, py); h.ring.setPosition(px, py);
-      h.arrow.setPosition(px, py).setRotation(dist ? Math.atan2(-p.y, -p.x) + Math.PI / 2 : 0);
-      h.name.setPosition(px, py + 19).setText('Landing ' + dist + ' m');
-    }
-    var band = W.wildScene.band;
-    if (band) {
-      h.danger.setPosition(px, py + (compass ? 40 : 0)).setText(['', 'Wild', 'Dangerous', 'Deep wild', 'The edge'][band]);
-      h.danger.setColor('#' + DANGER[band].toString(16));
-    }
-    var boss = W.enemies.find(function (e) {
-      return e.wild && e.wild.boss && !e.dead && !e.away &&
-        Math.hypot(e.spr.x - W.player.x, e.spr.y - W.player.y) <= e.def.sight + 10;
-    });
-    if (!boss) return;
-    var y = py + (band ? 67 : 49);
-    h.bars.fillStyle(0x241b18, 0.88).fillRoundedRect(px - 106, y - 7, 212, 39, 6);
-    this.bar(h.bars, px - 96, y + 17, 192, 7, Math.max(0, boss.hp / boss.maxHp), 0xe98390);
-    h.boss.setPosition(px, y - 4).setText(boss.def.name).setVisible(true);
-  };
-  var map = U.openMap;
-  U.openMap = function (area) {
-    if (area || !this.world.wildScene) return map.apply(this, arguments);
-    this.openWildMap();
-  };
-  U.openWildMap = function () {
-    this.closeModal();
-    var self = this, S = this.S, W = this.world, w = S.wild, p = LC.wildCoordinates(W);
-    W.wildRevealView();
-    var compass = hasCompass(), modal, box = this.modalC(103, 0x000000, 0.45), map = this.add.graphics(), Z = 64;
-    var left = 144, right = 600, top = 142, bottom = 515, mx = (left + right) / 2, my = (top + bottom) / 2, drag = null;
-    var center = { x: p.x / X.N, y: p.y / X.N };
-    var back = this.add.graphics();
-    back.fillStyle(0x241e20, 1).fillRoundedRect(118, 70, 724, 505, 12);
-    this.panel(back, 118, 70, 724, 505);
-    var title = this.txt(480, 94, 'Tanah Luas', 25, '#ffe0a1', { ox: 0.5 });
-    var hint = this.txt(480, 535, (W.wildScene.mapShifted ? 'The land has moved. ' : '') + 'Drag to pan. Purple is you. Gold marks the landing.', 15, '#efddbe', { ox: 0.5 });
-    if (!compass) hint.setText('Drag or use arrows to pan. A Kompas reveals camp and landing.');
-    var zone = this.add.zone(mx, my, right - left, bottom - top).setInteractive();
-    zone.on('pointerdown', function (pointer) { drag = { id: pointer.id, x: pointer.x, y: pointer.y, cx: center.x, cy: center.y }; });
-    box.add([back, map, title, hint, zone]);
-    var landmarks = Object.keys(X.encounters).map(function (id) {
-      var d = X.encounters[id];
-      return { name: X.finds[id].name, color: d.color, time: d.time, x: d.cx * X.N + d.x, y: d.cy * X.N + d.y };
-    });
-    var bosses = X.bossMarkers(S, p).map(function (d) {
-      return Object.assign(d, { name: LC.ENEMIES[d.kind].name, color: 0xef837c, time: d.cave ? 'In a cave' : d.night ? 'After 7 PM' : '' });
-    });
-    var markers = landmarks.concat(bosses), selected, tab = 0, page = 0, perPage = 5;
-    var sidebar = this.add.container(0, 0);
-    box.add(sidebar);
-    var tabs = ['Landmarks', 'Wild Bosses'].map(function (label, i) {
-      return button(box, 611 + i * 107, 143, 103, label, function () { showTab(i); });
-    });
-    var trackBar = this.add.container(0, 0);
-    box.add(trackBar);
-    var trackLabel = button(trackBar, 144, 526, 139, 'Track boss', toggleTrack);
-    var mapHint = hint.text;
-    drawSidebar();
-    this.closeX(box, 842, 70, finish);
-    W.wildScene.mapShifted = false;
-    function button(parent, x, y, width, label, press) {
-      var t = self.txt(x + width / 2, y + 7, label, 14, '#efddbe', { ox: 0.5 });
-      var b = self.add.graphics().fillStyle(0x312a2f, 1).fillRoundedRect(x, y, width, 30, 5);
-      var hit = self.add.zone(x + width / 2, y + 15, width, 30).setInteractive({ useHandCursor: true });
-      hit.on('pointerdown', press);
-      parent.add([b, t, hit]);
-      return t;
-    }
-    function drawSidebar() {
-      sidebar.removeAll(true);
-      tabs.forEach(function (t, i) { t.setColor(tab === i ? '#ffe0a1' : '#c9b9b4'); });
-      trackBar.setVisible(!!(tab && selected));
-      trackLabel.setText(sameBoss(selected, w.bossTarget) ? 'Stop tracking' : 'Track boss');
-      hint.setX(tab && selected ? 556 : 480).setText(tab ? 'Tracking keeps the boss location fixed as you travel.' : mapHint);
-      var list = tab ? bosses : landmarks;
-      list.slice(page * perPage, (page + 1) * perPage).forEach(function (d, i) {
-        var y = 185 + i * 57, dx = d.x - p.x, dy = d.y - p.y, distance = Math.round(Math.hypot(dx, dy));
-        var row = self.add.graphics();
-        row.fillStyle(d === selected ? 0x56413a : 0x312a2f, 1).fillRoundedRect(611, y, 210, 51, 5);
-        row.fillStyle(sameBoss(d, w.bossTarget) ? 0xffd166 : d.color, 1).fillCircle(623, y + 13, 4);
-        var label = self.txt(634, y + 5, d.name, 14, '#fff2d0');
-        var sub = self.txt(634, y + 22, distance ? distance + ' m ' + direction(dx, dy) : 'You are here', 13, '#c9b9b4');
-        sidebar.add([row, label, sub]);
-        if (d.time) sidebar.add(self.txt(634, y + 36, d.time, 12, '#efc290'));
-        var hit = self.add.zone(716, y + 25, 210, 51).setInteractive({ useHandCursor: true });
-        hit.on('pointerdown', function () { focus(d); drawSidebar(); render(); });
-        sidebar.add(hit);
-      });
-      if (!list.length) sidebar.add(self.txt(620, 194, 'No bosses in range.', 14, '#c9b9b4'));
-      var pages = Math.ceil(list.length / perPage);
-      if (pages > 1) {
-        if (page > 0) button(sidebar, 611, 482, 61, 'Prev', function () { turnPage(-1); });
-        sidebar.add(self.txt(716, 490, (page + 1) + ' / ' + pages, 14, '#efddbe', { ox: 0.5 }));
-        if (page + 1 < pages) button(sidebar, 760, 482, 61, 'Next', function () { turnPage(1); });
-      }
-    }
-    function focus(d) {
-      selected = d;
-      if (d) { center.x = (d.x + 0.5) / X.N; center.y = (d.y + 0.5) / X.N; }
-      else { center.x = p.x / X.N; center.y = p.y / X.N; }
-    }
-    function showTab(i) {
-      if (tab === i) return;
-      tab = i; page = 0;
-      var active = tab ? bosses.findIndex(function (b) { return sameBoss(b, w.bossTarget); }) : -1;
-      if (active >= 0) page = Math.floor(active / perPage);
-      focus(tab ? bosses[Math.max(0, active)] : null);
-      drawSidebar(); render();
-    }
-    function toggleTrack() {
-      if (!tab || !selected) return;
-      if (sameBoss(selected, w.bossTarget)) w.bossTarget = null;
-      else {
-        var d = selected;
-        w.bossTarget = { kind: d.kind, x: d.x, y: d.y, epoch: d.epoch, cave: d.cave, night: d.night, defeatKey: d.defeatKey };
-      }
-      LC.State.save(); drawSidebar(); render();
-    }
-    function turnPage(amount) {
-      var next = page + amount;
-      if (!tab || next < 0 || next * perPage >= bosses.length) return;
-      page = next;
-      focus(bosses[page * perPage]); drawSidebar(); render();
-    }
-    function spot(x, y) { return { x: mx + (x - center.x) * Z, y: my + (y - center.y) * Z }; }
-    function dot(p, color, r, outline) {
-      var margin = r + 2;
-      if (p.x >= left + margin && p.x <= right - margin && p.y >= top + margin && p.y <= bottom - margin) {
-        map.fillStyle(0x241b18, 1).fillCircle(p.x, p.y, r + 2);
-        map.fillStyle(color, 1).fillCircle(p.x, p.y, r);
-        if (outline) map.lineStyle(2, outline, 1).strokeCircle(p.x, p.y, r + 2);
-        return true;
-      }
-      return false;
-    }
-    function drawChunk(id, m) {
-      var c = id.split(',').map(Number), q = spot(c[0], c[1]);
-      if (q.x >= right || q.y >= bottom || q.x + Z <= left || q.y + Z <= top) return;
-      var chunk = X.chunk(w.trip, c[0], c[1], m.epoch, w.ver || 1), unit = Z / (X.N / 2), biome = BIOME_COLOR[chunk.biome];
-      for (var y = 1; y < X.N; y += 2) {
-        var y0 = Math.max(top, Math.round(q.y + (y - 1) / 2 * unit)), y1 = Math.min(bottom, Math.round(q.y + (y + 1) / 2 * unit));
-        if (y0 >= y1) continue;
-        var row = chunk.grid[y];
-        for (var x = 1; x < X.N;) {
-          var color = MAP_TILE[row[x]] || biome, from = x;
-          do { x += 2; } while (x < X.N && (MAP_TILE[row[x]] || biome) === color);
-          var x0 = Math.max(left, Math.round(q.x + (from - 1) / 2 * unit)), x1 = Math.min(right, Math.round(q.x + (x - 1) / 2 * unit));
-          if (x0 < x1) map.fillStyle(color, 1).fillRect(x0, y0, x1 - x0, y1 - y0);
-        }
-      }
-      chunk.props.forEach(function (d) {
-        if (d.site && w.found[id + ',' + m.epoch + ':' + d.key]) {
-          dot(spot(c[0] + (d.x + 0.5) / X.N, c[1] + (d.y + 0.5) / X.N), 0xf6efe1, 4);
-        }
-      });
-    }
-    function render() {
-      map.clear().fillStyle(0x171820, 1).fillRect(left, top, right - left, bottom - top);
-      Object.keys(w.map).forEach(function (id) { drawChunk(id, w.map[id]); });
-      if (selected && selected.kind) {
-        var cx = X.chunkAt(selected.x), cy = X.chunkAt(selected.y), now = X.epoch(S) + w.offset;
-        for (var yy = cy - 1; yy <= cy + 1; yy++) for (var xx = cx - 1; xx <= cx + 1; xx++) {
-          var id = X.key(xx, yy), e = xx === cx && yy === cy ? selected.epoch : X.chunkEpoch(w, xx, yy, now);
-          if (!w.map[id] || w.map[id].epoch !== e) drawChunk(id, { epoch: e });
-        }
-      }
-      var half = 0.5 / X.N, at = spot(p.x / X.N + half, p.y / X.N + half), rim;
-      markers.forEach(function (d) {
-        dot(spot(d.x / X.N + half, d.y / X.N + half), sameBoss(d, w.bossTarget) ? 0xffd166 : d.color, 6, d === selected ? 0xfff2d0 : 0);
-      });
-      if (compass) {
-        var landing = spot(half, half);
-        if (Math.hypot(at.x - landing.x, at.y - landing.y) <= 11) rim = 0xffd166;
-        else if (!dot(landing, 0xffd166, 7) && at.x > left && at.x < right && at.y > top && at.y < bottom) {
-          var a = Math.atan2(landing.y - at.y, landing.x - at.x);
-          var length = Math.max(0, Math.min((Math.cos(a) > 0 ? right - at.x : at.x - left) / Math.max(0.001, Math.abs(Math.cos(a))),
-            (Math.sin(a) > 0 ? bottom - at.y : at.y - top) / Math.max(0.001, Math.abs(Math.sin(a)))) - 8);
-          var x = at.x + Math.cos(a) * length, y = at.y + Math.sin(a) * length;
-          map.lineStyle(2, 0xffd166, 0.8).lineBetween(at.x, at.y, x, y);
-          dot({ x: x, y: y }, 0xffd166, 4);
-        }
-        if (w.tent) dot(spot(w.tent.x / X.N + half, w.tent.y / X.N + half), 0xf2a96c, 6);
-      }
-      dot(at, 0xcdb8ff, 6, rim);
-    }
-    function move(pointer) {
-      if (!drag || drag.id !== pointer.id || !pointer.isDown) return;
-      center.x = drag.cx - (pointer.x - drag.x) / Z;
-      center.y = drag.cy - (pointer.y - drag.y) / Z;
-      render();
-    }
-    function stop(pointer) { if (drag && drag.id === pointer.id) drag = null; }
-    function finish() {
-      self.input.off('pointermove', move); self.input.off('pointerup', stop); self.input.off('pointerupoutside', stop);
-      box.destroy();
-      if (self.modal === modal) self.modal = null;
-    }
-    function pan(x, y) { center.x += x; center.y += y; render(); }
-    self.input.on('pointermove', move); self.input.on('pointerup', stop); self.input.on('pointerupoutside', stop);
-    modal = this.modal = { type: 'wildMap', close: finish, wheel: function (dy) { pan(0, Math.sign(dy)); },
-      key: function (code) {
-        if (/^(Escape|KeyM|Tab)$/.test(code)) finish();
-        if (code === 'ArrowLeft') pan(-1, 0);
-        if (code === 'ArrowRight') pan(1, 0);
-        if (code === 'ArrowUp') pan(0, -1);
-        if (code === 'ArrowDown') pan(0, 1);
-        if (code === 'PageUp') turnPage(-1);
-        if (code === 'PageDown') turnPage(1);
-      } };
-    render();
-  };
-
-  // Mak Ani keeps her regular farm shop and sells the compass at a small stand on market road.
-  LC.AREAS.kampung.objects.push({ id: 'k_kompas_stall', type: 'wild_compass_stall', x: 31, y: 12, tex: 'gema_merchant',
-    when: LC.wildUnlocked });
-  var object = LC.WorldScene.prototype.objectAction;
-  LC.WorldScene.prototype.objectAction = function (o) {
-    if (o.type !== 'wild_compass_stall') return object.apply(this, arguments);
-    var self = this;
-    return { label: 'Buy a Kompas from Mak Ani', fn: function () { self.ui.openWildTrader(true); } };
-  };
-  var isOpen = LC.State.isOpen;
-  LC.State.isOpen = function (id) { return X.active(id) ? LC.wildUnlocked() : isOpen.apply(this, arguments); };
-
-  // Original, small pixel sprites to match the scale and palette of the base game.
-  var atlas = LC.Art.extraTiles, first = LC.Art.TI.SHORE1 + 1 + atlas.length;
-  LC.Art.TI.WILD_MUD = first;
-  LC.Art.TI.WILD_SAND_PATH = first + 2;
-  [0, 1].forEach(function (variant) {
-    atlas.push({ fn: function (p) {
-      p.rect(0, 0, 16, 16, '#717648');
-      p.speck(0, 0, 16, 16, '#5d6240', 18);
-      p.ell(variant ? 5 : 10, variant ? 7 : 11, 4, 2, '#657353');
-      p.speck(0, 0, 16, 16, '#82905b', 14);
-    } });
-  });
-  atlas.push({ fn: function (p) {
-    p.rect(0, 0, 16, 16, '#e6a974');
-    p.speck(0, 0, 16, 16, '#d89561', 16);
-    p.speck(0, 0, 16, 16, '#efbc86', 13);
-  } });
-  var gen = LC.Art.generate;
+  var generate = LC.Art.generate;
   LC.Art.generate = function (scene) {
-    gen.apply(this, arguments);
-    var make = LC.Art.make;
-    function art(k, w, h, draw) {
-      if (scene.textures.exists(k)) scene.textures.remove(k);
-      make(scene, k, w, h, draw);
-    }
-    var looks = {
-      dara: { skin: '#ba8259', shirt: '#527455', shirt2: '#385d49', bottom: '#4e3d38', bottom2: '#3a2b26', hair: '#342823', hat: 'terendak' },
-      jali: { skin: '#9f6845', shirt: '#577d8b', shirt2: '#365b73', bottom: '#4b4239', hair: '#5b5248', beard: '#514a47', hat: 'headband' },
-      salmah: { skin: '#c3875b', shirt: '#aa6847', shirt2: '#825147', bottom: '#433c55', hair: '#3c2a25', hat: 'tudung', hatColor: '#b082ad' }
-    };
-    Object.keys(looks).forEach(function (id) {
-      var key = 'wild_hunter_' + id;
-      [0, 1].forEach(function (frame) {
-        art(key + '_' + frame, 16, 20, function (p) { LC.Art.drawVillager(p, looks[id], frame === 1); });
-      });
-      if (!scene.anims.exists(key + '_idle')) scene.anims.create({ key: key + '_idle',
-        frames: [{ key: key + '_0', duration: 2500 }, { key: key + '_1', duration: 110 }], repeat: -1 });
-    });
-    art('wild_reeds', 16, 16, function (p) {
-      p.ell(8, 13, 7, 2, '#52654b');
-      for (var i = 0; i < 5; i++) {
-        p.line(7 + i % 3, 13, 2 + i * 3, 4 - i % 2 * 2, i % 2 ? '#6b8d4c' : '#8e9e59');
-        if (i % 2) p.rect(1 + i * 3, 2, 2, 3, '#866046');
-      }
-    });
-    art('wild_bakau', 39, 43, function (p) {
-      p.ell(19, 39, 15, 3, '#4a6350');
-      [[8, 40], [13, 38], [24, 37], [31, 40]].forEach(function (q) { p.line(19, 26, q[0], q[1], '#70543d', 2); });
-      p.rect(17, 20, 5, 16, '#866547');
-      [[11, 18, 10], [26, 17, 10], [19, 10, 10]].forEach(function (q) {
-        p.disc(q[0], q[1], q[2], '#4b6f4c'); p.ell(q[0] - 2, q[1] - 2, q[2] - 2, q[2] - 4, '#608b53');
-      });
-      p.speck(7, 5, 24, 16, '#82a366', 16);
-    });
-    art('wild_cactus', 18, 26, function (p) {
-      p.ell(9, 23, 7, 2, '#986944');
-      p.rect(7, 5, 5, 18, '#4c754c'); p.rect(8, 6, 2, 16, '#7a9357');
-      p.rect(3, 11, 2, 8, '#567851'); p.rect(4, 17, 5, 2, '#567851');
-      p.rect(12, 15, 4, 2, '#567851'); p.rect(14, 10, 2, 6, '#6c8955');
-      p.disc(9, 5, 2, '#de8b75');
-    });
-    make(scene, 'wild_trailpost', 17, 21, function (p) {
-      p.rect(7, 3, 3, 17, '#815636'); p.rect(8, 3, 1, 17, '#bc8d5e');
-      p.poly([[2, 4], [12, 4], [16, 7], [12, 10], [2, 10]], '#bd8750');
-      p.line(3, 5, 12, 5, '#f4ce86'); p.line(5, 8, 11, 8, '#725138');
-    }, '#302629');
-    make(scene, 'wild_tomb', 21, 17, function (p) {
-      p.ell(10, 14, 9, 2, '#514a3a'); p.ell(7, 8, 4, 6, '#777679');
-      p.line(7, 3, 8, 8, '#b4acb0'); p.rect(4, 9, 5, 4, '#676062');
-      p.ell(15, 11, 3, 3, '#938482'); p.line(8, 5, 5, 9, '#51474e');
-      p.line(4, 13, 7, 12, '#7c8961'); p.px(14, 14, '#c99cbe');
-    }, '#382e37');
-    make(scene, 'wild_fossil', 32, 16, function (p) {
-      p.ell(16, 12, 14, 3, '#75644e');
-      p.line(3, 10, 21, 11, '#c7a981', 3);
-      for (var i = 0; i < 5; i++) p.line(5 + i * 3, 7 + i % 2, 8 + i * 3, 12, '#e7c8a3', 2);
-      p.ell(25, 7, 5, 4, '#dcc09c'); p.rect(26, 9, 4, 2, '#bc956f'); p.rect(24, 6, 2, 2, '#584a40');
-    }, '#524139');
-    make(scene, 'wild_watch', 29, 29, function (p) {
-      p.poly([[3, 24], [9, 9], [13, 4], [21, 6], [26, 25], [19, 28], [6, 27]], '#6d6c65');
-      p.poly([[7, 21], [12, 7], [19, 7], [22, 24], [13, 26]], '#918b79');
-      p.line(11, 15, 19, 15, '#5c514e', 2); p.px(13, 14, '#d4be86'); p.px(17, 14, '#d4be86');
-      p.speck(8, 21, 13, 5, '#687957', 14);
-    }, '#353237');
-    var ink = '#30282d';
+    generate.apply(this, arguments);
+    var make = LC.Art.make, ink = '#30282d';
+    function art(k, w, h, draw) { make(scene, k, w, h, draw); }
     [0, 1, 2].forEach(function (frame) {
       var step = [0, 2, -2][frame];
       make(scene, 'wild_raptor_' + frame, 34, 28, function (p) {
@@ -51711,32 +49783,12 @@ window.LC = window.LC || {};
         p.line(22, 16, 27, 19, '#58764f', 2); p.line(28, 12, 31, 11, ink); p.px(27, 8, '#ffcf80'); p.px(28, 8, ink);
         p.line(14, 13, 17, 15, '#395d50', 2); p.line(18, 12, 20, 14, '#395d50');
       }, ink);
-      make(scene, 'wild_horn_' + frame, 60, 37, function (p) {
-        p.poly([[2, 26], [14, 19], [18, 21], [12, 26], [5, 28]], '#6d5862');
-        p.line(19, 26, 17 - step, 32, '#574752', 5); p.line(35, 26, 35 + step, 33, '#574752', 5);
-        p.ell(25, 22, 17, 9, '#81616b'); p.ell(24, 19, 13, 5, '#a57778');
-        p.poly([[30, 19], [29, 12], [32, 6], [36, 7], [40, 4], [44, 9], [48, 12], [47, 23], [37, 27]], '#865362');
-        p.poly([[32, 18], [33, 10], [40, 8], [45, 14], [43, 22], [37, 24]], '#b77571');
-        p.ell(46, 23, 10, 6, '#927179'); p.ell(49, 24, 6, 3, '#b3948e');
-        p.poly([[42, 21], [45, 15], [54, 12], [49, 20]], '#f3d39f');
-        p.poly([[49, 22], [53, 16], [57, 16], [55, 23]], '#ffe2b4');
-        p.px(46, 22, '#ffcf80'); p.px(47, 22, ink); p.line(52, 25, 55, 25, ink);
-        p.line(22, 26, 22 + step, 33, '#8d6a71', 5); p.line(36, 27, 36 - step, 33, '#8d6a71', 5);
-        p.line(20 + step, 34, 25 + step, 34, '#bea296', 2); p.line(34 - step, 34, 39 - step, 34, '#bea296', 2);
-      }, ink);
     });
-    ['wild_raptor', 'wild_horn'].forEach(function (k) {
-      if (!scene.anims.exists(k + '_walk')) scene.anims.create({ key: k + '_walk',
-        frames: [0, 1, 0, 2].map(function (frame) { return { key: k + '_' + frame }; }), frameRate: 7, repeat: -1 });
-    });
+    if (!scene.anims.exists('wild_raptor_walk')) scene.anims.create({ key: 'wild_raptor_walk',
+      frames: [0, 1, 0, 2].map(function (frame) { return { key: 'wild_raptor_' + frame }; }), frameRate: 7, repeat: -1 });
     art('i_kompas', 16, 16, function (p) {
       p.disc(8, 8, 7, '#433047'); p.disc(8, 8, 6, '#e1b566'); p.disc(8, 8, 4.7, '#293f46');
       p.line(6, 11, 10, 5, '#fff2bd'); p.px(9, 6, '#e76a69'); p.px(8, 8, '#fff7da');
-    });
-    art('wild_needle', 15, 19, function (p) {
-      for (var y = 0; y < 8; y++) { var w = Math.floor(y / 1.8); p.rect(7 - w, 1 + y, w * 2 + 1, 1, '#ffe29c'); }
-      for (var z = 0; z < 8; z++) { var d = 4 - Math.floor(z / 1.8); p.rect(7 - d, 10 + z, d * 2 + 1, 1, '#98676c'); }
-      p.disc(7, 9, 2, '#fff2cb');
     });
     var gems = {
       akar_tualang_purba: ['#84472d', '#deb177'], sisik_naga: ['#37757f', '#93edd3'], batu_bulan: ['#635983', '#dad2fa'],
@@ -51766,38 +49818,914 @@ window.LC = window.LC || {};
         if (i === 3) [[4, 6], [9, 5], [11, 9]].forEach(function (q) { p.disc(q[0], q[1], 1.7, '#ffdf83'); });
       });
     });
-    art('wild_spark', 16, 16, function (p) {
-      p.ell(8, 13, 6, 2, '#855e44'); p.line(8, 3, 8, 12, '#ffe5a1'); p.line(4, 8, 12, 8, '#ffe5a1'); p.px(8, 8, '#fff7dc');
-    });
-    art('wild_nest', 23, 22, function (p) {
-      p.ell(11, 17, 10, 5, '#3d5444'); p.ell(11, 16, 8, 4, '#705b44');
-      [[8, 13], [13, 12], [16, 15]].forEach(function (q) { p.ell(q[0], q[1], 2, 4, '#a985c7'); p.px(q[0], q[1] - 2, '#f4dba7'); });
-    });
-    art('wild_camp', 23, 18, function (p) {
-      p.ell(11, 14, 10, 3, '#4c4843'); p.ell(11, 13, 8, 2, '#856f5d');
-      p.ell(11, 10, 4, 5, '#d77749'); p.ell(11, 11, 2, 3, '#ffe18f'); p.px(11, 3, '#faba6b');
-    });
-    art('wild_wreck', 28, 19, function (p) {
-      p.ell(14, 15, 12, 3, '#665143'); p.line(3, 11, 9, 15, '#966741'); p.line(10, 14, 24, 9, '#b5814f');
-      p.rect(12, 3, 2, 10, '#77513d'); p.rect(14, 4, 7, 4, '#a9aa8e'); p.px(6, 15, '#dac08c');
-    });
-    art('wild_falls', 25, 26, function (p) {
-      p.ell(12, 21, 11, 5, '#53767d'); p.ell(12, 20, 9, 3, '#6aa5ac');
-      p.rect(6, 3, 13, 15, '#5d605f'); p.rect(9, 5, 6, 14, '#92c5c6');
-      p.line(10, 7, 10, 18, '#d6e7d3'); p.line(14, 12, 14, 20, '#b1dddd');
-    });
-    art('wild_candi', 30, 33, function (p) {
-      for (var i = 0; i < 5; i++) { var w = 8 + i * 4; p.rect(15 - Math.floor(w / 2), 5 + i * 5, w, 5, i % 2 ? '#6c5854' : '#8e7b67'); }
-      p.rect(4, 29, 22, 3, '#69554c'); p.rect(12, 23, 6, 8, '#352e36');
-      p.px(7, 27, '#f2c680'); p.px(22, 27, '#f2c680');
-    });
   };
-  var news = LC.NEWS, id = 'v3.39-tanah-luas', seen = null;
-  try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (err) { /* storage blocked */ }
+})(window.LC);
+
+</script>
+  <script>/* src/arena.js */
+/* Gelanggang Rimba. The host simulates the duel from both players' inputs. */
+window.LC = window.LC || {};
+(function (LC) {
+  'use strict';
+  var bounds = { left: 44, right: 436, top: 79, bottom: 218 };
+  var pillars = [[144, 111, 18, 21], [318, 111, 18, 21], [144, 170, 18, 21], [318, 170, 18, 21]];
+  var gates = [{ x: 240, y: bounds.top + 8 }, { x: 240, y: bounds.bottom - 8 }];
+  var hp = 100, speed = 91, radius = 6, announcement = 2.5;
+  var loans = {
+    arena_sword: { name: 'Practice Sword', icon: 'i_parang', dmg: 3, reach: 24, cd: 0.45 },
+    arena_bow: { name: 'Practice Bow', icon: 'i_busur_tenggiri', dmg: 2, ranged: true, range: 170, speed: 300, cd: 0.62, shot: 'arrow_ayer' }
+  };
+  var allies = {
+    badang: { name: 'Badang', tex: 'npc_badangK_0', power: 10, cd: 1.4, speed: 47, range: 19, tip: 'Heavy strikes' },
+    lampir: { name: 'Nek Lampir', tex: 'npc_lampir_0', power: 6, cd: 1.65, speed: 46, range: 72, slow: 0.75, tip: 'Pepper slows foes' },
+    bualang: { name: 'Sang Bualang', tex: 'npc_bualang_0', power: 7, cd: 1.25, speed: 69, range: 24, tip: 'Quick wind strikes' },
+    jack: { name: 'Nakhoda Idris', tex: 'npc_jack12_0', power: 8, cd: 1.15, speed: 55, range: 20, tip: 'Quick blade' },
+    kancil: { name: 'Sang Kancil', tex: 'kancil20_0', power: 5, cd: 0.9, speed: 79, range: 17, tip: 'Fast distraction' },
+    sekawan: { name: 'Leman (Empat Sekawan)', tex: 'npc18_leman_0', power: 7, cd: 1.45, speed: 46, range: 67, slow: 0.65, tip: 'Thrown fruit slows foes' }
+  };
+  Object.keys(LC.SPIRITS).forEach(function (id) {
+    var sp = LC.SPIRITS[id];
+    var skill = {
+      naga: { power: 7, range: 82, cd: 1.35, tip: 'Ranged water jet' },
+      bunian: { power: 6, range: 53, slow: 0.6, tip: 'Slowing hex' },
+      kenyalang: { power: 5, speed: 81, cd: 0.8, tip: 'Quick swoops' },
+      nuno: { power: 9, speed: 43, cd: 1.5, tip: 'Heavy stone strikes' },
+      semangat: { power: 6, range: 55, tip: 'Ranged spirit sparks' }
+    }[id];
+    allies[id] = Object.assign({ name: sp.name, tex: 'sp_' + id, power: 6, range: 22, speed: 56, cd: 1.15, tip: 'Spirit strikes' }, skill);
+  });
+  var monsters = {
+    zombie: { name: 'Graveyard Zombie', tex: 'grave_zombie_0_0', anim: 'grave_zombie_0_walk', hp: 33, power: 10, speed: 36, range: 17, wind: 0.44 },
+    siren: { name: 'Sea Ghost', tex: 'siren20_0_0', anim: 'siren20_0_swim', hp: 30, power: 10, speed: 42, range: 46, wind: 0.8 },
+    raptor: { name: 'Pemburu Purba', tex: 'wild_raptor_0', anim: 'wild_raptor_walk', hp: 37, power: 12, speed: 63, range: 20, wind: 0.4 },
+    giant: { name: 'Gergasi Bukit Pasir', tex: 'dune_giant_0', asleep: 'dune_giant_sleep_0', hp: 80, power: 24, speed: 34, range: 49, wind: 1.0 }
+  };
+  var rotation = [['zombie', 'raptor', 'giant'], ['siren', 'zombie', 'raptor']];
+  var clamp = function (n, min, max) { return Math.max(min, Math.min(max, n)); };
+  var distance = function (a, b) { return Math.hypot(a.x - b.x, a.y - b.y); };
+  var own = function (set, id) { return typeof id === 'string' && Object.prototype.hasOwnProperty.call(set, id); };
+
+  function weapon(id) {
+    var item = own(loans, id) ? loans[id] : own(LC.ITEMS, id) ? LC.ITEMS[id] : null;
+    if (!item || !own(loans, id) && item.kind !== 'weapon') return null;
+    var ranged = !!item.ranged, cd = clamp(item.cd || 0.45, 0.33, 0.9);
+    return {
+      id: id, name: item.name, tex: item.icon || 'i_' + id, ranged: ranged, cd: cd,
+      damage: Math.round((ranged ? 19 : 26) * cd) + (item.stagger ? 2 : 0),
+      reach: ranged ? Math.min(196, item.range || 150) : (item.reach || 20) + 6,
+      shot: item.shot || 'arrow_ayer', sound: item.shotSound || (ranged ? 'toss' : 'swing'),
+      speed: item.speed || 300, hits: item.hits || 1, arc: item.arc ?? 0.16,
+      slow: item.slow ? 0.8 : item.stagger ? 0.45 : 0, ability: item.ability || ''
+    };
+  }
+  function loadout(s) {
+    var q = s?.quests || {}, ids = Object.keys(loans), spirits = s?.spirits || {};
+    (Array.isArray(s?.inv) ? s.inv : []).forEach(function (sl) {
+      if (sl && sl.n > 0 && weapon(sl.id) && !ids.includes(sl.id)) ids.push(sl.id);
+    });
+    var selected = Object.keys(LC.SPIRITS).filter(function (id) { return spirits[id]?.friend; });
+    if (Number(q.badang) >= 3) selected.push('badang');
+    if (q.nekLampir && !q.c13NekGone) selected.push('lampir');
+    if (q.bualang) selected.push('bualang');
+    if (LC.C12.step({ quests: q }) >= LC.C12.end) selected.push('jack');
+    if (q.c20kancil) selected.push('kancil');
+    if (LC.C18.step(s || {}) >= LC.C18.end) selected.push('sekawan');
+    return { weapons: ids.map(weapon), companions: selected };
+  }
+  function kit(data) {
+    return {
+      name: LC.Net.cleanName(data?.name) || 'Fighter',
+      weapon: (weapon(data?.weapon) || weapon('arena_sword')).id,
+      ally: own(allies, data?.ally) ? data.ally : ''
+    };
+  }
+  function blocked(x, y, r) {
+    return x < bounds.left + r || x > bounds.right - r || y < bounds.top + r || y > bounds.bottom - r ||
+      pillars.some(function (p) { return x > p[0] - r && x < p[0] + p[2] + r && y > p[1] - r && y < p[1] + p[3] + r; });
+  }
+  function move(e, dx, dy, r) {
+    if (!blocked(e.x + dx, e.y, r)) e.x += dx;
+    if (!blocked(e.x, e.y + dy, r)) e.y += dy;
+  }
+  function clear(a, b) {
+    var d = distance(a, b), steps = Math.ceil(d / 5);
+    for (var i = 1; i < steps; i++) {
+      if (blocked(a.x + (b.x - a.x) * i / steps, a.y + (b.y - a.y) * i / steps, 0)) return false;
+    }
+    return true;
+  }
+  function toward(e, target, max, dt, r) {
+    var d = Math.max(1, distance(e, target)), dx = (target.x - e.x) / d, dy = (target.y - e.y) / d;
+    e.face = Math.atan2(dy, dx);
+    var before = { x: e.x, y: e.y }, step = Math.min(d, max * dt * (e.slow > 0 ? 0.62 : 1));
+    move(e, dx * step, dy * step, r);
+    if (distance(e, before) < step * 0.4) {
+      var side = e.y < (bounds.top + bounds.bottom) / 2 ? -1 : 1;
+      if (Math.abs(dx) > Math.abs(dy)) move(e, 0, step * side, r);
+      else move(e, e.x < 240 ? -step : step, 0, r);
+    }
+    e.moving = distance(e, before) > 0.01;
+  }
+  function create(host, guest) {
+    var m = { phase: 'ready', left: 3, age: 0, winner: null, reason: '', uid: 0,
+      gates: gates.map(function (_, i) { return { left: 11 + i * 10, next: 0, warned: false, mob: null }; }),
+      players: [kit(host), kit(guest)], summons: [null, null], shots: [], events: [] };
+    m.players.forEach(function (p, i) {
+      Object.assign(p, { id: 'p' + i, x: i ? 377 : 103, y: 148, face: i ? Math.PI : 0,
+        hp: hp, cd: 0, slow: 0, moving: false, used: false });
+    });
+    return m;
+  }
+  function event(m, type, data) {
+    m.events.push(Object.assign({ id: ++m.uid, type: type }, data));
+    if (m.events.length > 28) m.events.shift();
+  }
+  function hit(m, target, amount, slow) {
+    target.hp = Math.max(0, target.hp - amount);
+    target.slow = Math.max(target.slow || 0, slow || 0);
+    event(m, 'hit', { target: target.id, x: target.x, y: target.y, amount: amount });
+  }
+  function opponents(m, i) {
+    return [m.players[1 - i], m.summons[1 - i]].concat(m.gates.map(function (g) { return g.mob; }))
+      .filter(function (e) { return e && e.hp > 0; });
+  }
+  function strike(m, p, i) {
+    var w = weapon(p.weapon), fx = Math.cos(p.face), fy = Math.sin(p.face);
+    p.cd = w.cd;
+    event(m, 'attack', { actor: p.id, x: p.x, y: p.y, face: p.face, weapon: p.weapon });
+    if (w.ranged) {
+      m.shots.push({ id: 'bolt' + m.uid, owner: i, weapon: w.id, x: p.x + fx * 7, y: p.y + fy * 7,
+        face: p.face, left: w.reach, hits: w.hits, touched: [] });
+      return;
+    }
+    opponents(m, i).forEach(function (e) {
+      var d = distance(p, e);
+      if (d <= w.reach && (d < 8 || ((e.x - p.x) * fx + (e.y - p.y) * fy) / d >= w.arc) && clear(p, e)) hit(m, e, w.damage, w.slow);
+    });
+  }
+  function fighter(m, p, i, raw, dt) {
+    var a = raw || {}, x = Number.isFinite(a.x) ? clamp(a.x, -1, 1) : 0, y = Number.isFinite(a.y) ? clamp(a.y, -1, 1) : 0;
+    var d = Math.hypot(x, y);
+    p.cd = Math.max(0, p.cd - dt); p.slow = Math.max(0, p.slow - dt);
+    p.moving = d > 0.09;
+    if (p.moving) {
+      p.face = Math.atan2(y, x);
+      var step = speed * dt * (p.slow ? 0.62 : 1) / Math.max(1, d);
+      move(p, x * step, y * step, radius);
+    }
+    if (a.summon === true && p.ally && !p.used) {
+      p.used = true;
+      m.summons[i] = { id: 'a' + i, kind: p.ally, x: p.x, y: p.y, hp: 30, left: 16, cd: 0.45, face: p.face, slow: 0 };
+      event(m, 'summon', { x: p.x, y: p.y, ally: p.ally });
+    }
+  }
+  function nearest(from, list) {
+    return list.reduce(function (best, e) { return !best || distance(from, e) < distance(from, best) ? e : best; }, null);
+  }
+  function companion(m, e, i, dt) {
+    if (!e) return;
+    e.left -= dt;
+    if (e.left <= 0 || e.hp <= 0) { m.summons[i] = null; return; }
+    var info = allies[e.kind], enemy = nearest(e, opponents(m, i));
+    e.cd -= dt; e.slow = Math.max(0, e.slow - dt); e.moving = false;
+    if (!enemy) return;
+    if (distance(e, enemy) > info.range || !clear(e, enemy)) { toward(e, enemy, info.speed, dt, radius); return; }
+    if (e.cd <= 0) {
+      e.cd = info.cd; e.face = Math.atan2(enemy.y - e.y, enemy.x - e.x);
+      event(m, 'assist', { x: e.x, y: e.y, toX: enemy.x, toY: enemy.y });
+      hit(m, enemy, info.power, info.slow);
+    }
+  }
+  function updateGate(m, g, i, dt) {
+    var mob = g.mob;
+    if (!mob) {
+      var kind = rotation[i][g.next];
+      g.left -= dt;
+      if (g.left <= announcement && !g.warned) { g.warned = true; event(m, 'gong', { gate: i, kind: kind }); }
+      if (g.left > 0) return;
+      g.mob = Object.assign({ id: 'm' + (++m.uid), kind: kind, face: i ? -Math.PI / 2 : Math.PI / 2,
+        hp: monsters[kind].hp, age: 0, cd: 0.35, wind: 0, slow: 0, asleep: kind === 'giant' }, gates[i]);
+      g.next = (g.next + 1) % rotation[i].length;
+      event(m, 'spawn', { gate: i, kind: kind });
+      return;
+    }
+    if (mob.hp <= 0) { g.mob = null; g.left = 17; g.warned = false; return; }
+    updateMonster(m, mob, dt);
+  }
+  function updateMonster(m, e, dt) {
+    var spec = monsters[e.kind];
+    e.age += dt; e.cd -= dt; e.slow = Math.max(0, e.slow - dt); e.moving = false;
+    var foes = m.players.concat(m.summons).filter(function (p) { return p && p.hp > 0; });
+    if (e.age < 1.0 || !foes.length) return;
+    if (e.wind > 0) {
+      e.wind -= dt;
+      if (e.wind <= 0) {
+        foes.forEach(function (p) {
+          if (distance(e, p) <= spec.range && clear(e, p)) hit(m, p, spec.power);
+        });
+        event(m, 'monsterHit', { x: e.x, y: e.y, kind: e.kind });
+        e.cd = 0.85;
+      }
+      return;
+    }
+    var victim = nearest(e, foes), d = distance(e, victim);
+    if (e.asleep && d > 39 && e.hp === spec.hp) return;
+    e.asleep = false;
+    if (d > spec.range - 3 || !clear(e, victim)) toward(e, victim, spec.speed, dt, radius);
+    else if (e.cd <= 0) e.wind = spec.wind;
+  }
+  function updateShots(m, dt) {
+    m.shots = m.shots.filter(function (s) {
+      var w = weapon(s.weapon), travel = Math.min(w.speed * dt, s.left), steps = Math.max(1, Math.ceil(travel / 4));
+      for (var i = 0; i < steps; i++) {
+        s.x += Math.cos(s.face) * travel / steps; s.y += Math.sin(s.face) * travel / steps;
+        if (blocked(s.x, s.y, 0)) return false;
+        var target = opponents(m, s.owner).find(function (e) { return !s.touched.includes(e.id) && distance(s, e) <= radius + 3; });
+        if (target) {
+          s.touched.push(target.id); hit(m, target, w.damage, w.slow);
+          if (!--s.hits) return false;
+        }
+      }
+      s.left -= travel;
+      return s.left > 0;
+    });
+  }
+  function finish(m, winner, reason) {
+    if (m.phase === 'done') return;
+    m.phase = 'done'; m.winner = winner; m.reason = reason;
+    m.players.forEach(function (p) { p.moving = false; });
+  }
+  function step(m, inputs, dt) {
+    if (m.phase === 'done') return;
+    if (m.phase === 'ready') {
+      m.left -= dt;
+      if (m.left <= 0) { m.phase = 'fight'; event(m, 'start'); }
+      return;
+    }
+    m.age += dt;
+    m.players.forEach(function (p, i) { fighter(m, p, i, inputs[i], dt); });
+    // Both fighters who pressed attack this step get their swing, including a simultaneous knockout.
+    m.players.forEach(function (p, i) { if (p.cd <= 0 && inputs[i]?.attack === true) strike(m, p, i); });
+    updateShots(m, dt);
+    var alive = m.players.map(function (p) { return p.hp > 0; });
+    if (alive[0] && alive[1]) {
+      m.summons.forEach(function (e, i) { companion(m, e, i, dt); });
+      m.gates.forEach(function (g, i) { updateGate(m, g, i, dt); });
+      alive = m.players.map(function (p) { return p.hp > 0; });
+    }
+    if (!alive[0] || !alive[1]) finish(m, alive[0] === alive[1] ? null : alive[0] ? 0 : 1, 'knockout');
+  }
+
+  LC.Arena = { width: 480, height: 264, bounds: bounds, pillars: pillars, gates: gates,
+    hp: hp, announcement: announcement, allies: allies, monsters: monsters, rotation: rotation,
+    weapon: weapon, loadout: loadout, kit: kit, create: create, step: step, finish: finish };
+})(window.LC);
+
+</script>
+  <script>/* src/arena-room.js */
+/* Private arena invitations use the same PeerJS service as farm co-op. */
+window.LC = window.LC || {};
+(function (LC) {
+  'use strict';
+  var prefix = 'littlecreature-arena-', alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', protocol = 1;
+
+  LC.openArenaRoom = function (role, code, profile, hooks) {
+    var hosting = role === 'host', peer, conn, candidates = new Set(), timer, closed = false;
+    var room = { role: role, started: false, lastHeard: 0, input: null, state: null, onLost: null };
+    function send(channel, message) {
+      try { if (channel?.open) channel.send(message); } catch (error) { /* closing sockets reject sends */ }
+    }
+    room.send = function (message) { if (!closed) send(conn, message); };
+    room.close = function (grace) {
+      if (closed) return;
+      closed = true;
+      clearTimeout(timer);
+      candidates.forEach(function (c) { c.close(); });
+      if (grace) setTimeout(function () { peer?.destroy(); }, grace);
+      else peer?.destroy();
+    };
+    function failure(message) {
+      if (closed) return;
+      room.close();
+      if (room.started) room.onLost?.(message);
+      else hooks.error(message);
+    }
+    function start(host, guest) {
+      clearTimeout(timer);
+      room.lastHeard = Date.now();
+      room.started = true;
+      room.state = LC.Arena.create(host, guest);
+      hooks.start(room);
+    }
+    function listen(channel) {
+      candidates.add(channel);
+      var wait = setTimeout(function () { if (channel !== conn && candidates.has(channel)) channel.close(); }, 7000);
+      function disconnected() {
+        clearTimeout(wait);
+        candidates.delete(channel);
+        if (channel === conn) failure('The duel connection closed.');
+      }
+      channel.on('close', disconnected);
+      channel.on('error', disconnected);
+      channel.on('data', function (data) {
+        if (closed || !data || typeof data !== 'object') return;
+        if (hosting && data.t === 'hello' && channel !== conn) {
+          if (room.started || data.v !== protocol) {
+            send(channel, { t: 'reject', why: room.started ? 'That arena already has two fighters.' : 'Both fighters need the latest game version.' });
+            setTimeout(function () { channel.close(); }, 200);
+            return;
+          }
+          conn = channel;
+          candidates.delete(channel);
+          clearTimeout(wait);
+          var guest = LC.Arena.kit(data.profile);
+          send(conn, { t: 'start', v: protocol, host: profile, guest: guest });
+          start(profile, guest);
+          return;
+        }
+        if (channel !== conn) return;
+        if (!hosting && !room.started) {
+          if (data.t === 'reject') failure(data.why);
+          if (data.t === 'start' && data.v === protocol) {
+            clearTimeout(wait);
+            candidates.delete(channel);
+            start(data.host, data.guest);
+          }
+          return;
+        }
+        if (!room.started) return;
+        if (hosting && data.t === 'input') {
+          room.lastHeard = Date.now();
+          room.input = { x: data.x, y: data.y, attack: data.attack, summon: data.summon };
+        } else if (hosting && data.t === 'forfeit') {
+          LC.Arena.finish(room.state, 0, 'forfeit');
+          room.send({ t: 'state', state: room.state });
+        } else if (!hosting && data.t === 'state' && data.state?.players?.length === 2) {
+          room.lastHeard = Date.now();
+          room.state = data.state;
+        }
+      });
+    }
+    if (!LC.Net.available()) {
+      setTimeout(function () { failure('The multiplayer library could not load.'); }, 0);
+      return room;
+    }
+    if (hosting) {
+      code = Array.from({ length: 5 }, function () { return alphabet[Math.floor(Math.random() * alphabet.length)]; }).join('');
+    }
+    try {
+      peer = hosting ? new Peer(prefix + code, { debug: 0 }) : new Peer({ debug: 0 });
+    } catch (error) {
+      setTimeout(function () { failure('This device could not start multiplayer.'); }, 0);
+      return room;
+    }
+    timer = setTimeout(function () {
+      failure(hosting ? 'The invite server did not respond. Try again.' : 'No duel answered that code. Ask your friend for a fresh code.');
+    }, 18000);
+    peer.on('open', function () {
+      if (closed) return;
+      if (hosting) { clearTimeout(timer); hooks.ready(code); return; }
+      conn = peer.connect(prefix + code, { reliable: true, serialization: 'json' });
+      listen(conn);
+      conn.on('open', function () { room.send({ t: 'hello', v: protocol, profile: profile }); });
+    });
+    peer.on('connection', function (channel) {
+      if (hosting && !closed) listen(channel);
+      else channel.close();
+    });
+    peer.on('error', function (err) {
+      if (room.started) return; // The established data channel can outlive its signaling connection.
+      failure(err.type === 'peer-unavailable' ? 'That duel code was not found.' :
+        err.type === 'unavailable-id' ? 'That code is busy. Host again for another code.' : 'Could not connect to the invite server.');
+    });
+    peer.on('disconnected', function () { if (!room.started) failure('The invite server disconnected. Try again.'); });
+    return room;
+  };
+})(window.LC);
+
+</script>
+  <script>/* src/arena-lobby.js */
+/* Loadout selection and private invitations for Gelanggang Rimba. */
+window.LC = window.LC || {};
+LC.ArenaLobby = (function (LC) {
+  'use strict';
+  var el, world, source, room, busy = false, loadout;
+  function node(key) { return el.querySelector('[data-field="' + key + '"]'); }
+  function build() {
+    el = document.createElement('div');
+    el.id = 'arena-lobby';
+    el.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-label="Gelanggang Rimba">' +
+      '<h2>Gelanggang Rimba</h2><p class="sub">1v1 duel with roaming monsters. Last player standing wins.</p>' +
+      '<div class="kit"><label>Fighter name<input data-field="name" maxlength="12" autocomplete="off"></label>' +
+      '<label data-field="slot-label">Save slot<select data-field="slot"></select></label>' +
+      '<label>Weapon<select data-field="weapon"></select></label>' +
+      '<label>Companion<select data-field="ally"></select></label></div>' +
+      '<div class="cols"><div class="col"><button data-field="host">Host duel</button>' +
+      '<label data-field="invite-label" hidden>Share this code<input data-field="invite" class="code" readonly></label></div>' +
+      '<div class="col"><input class="code" data-field="code" maxlength="5" autocomplete="off" placeholder="CODE" aria-label="Friend’s duel code">' +
+      '<button data-field="join">Join duel</button></div></div>' +
+      '<p class="status" data-field="status" aria-live="polite"></p><button data-field="back" class="alt">Back</button></div>';
+    document.body.appendChild(el);
+    node('host').onclick = function () { connect('host'); };
+    node('join').onclick = function () { connect('guest'); };
+    node('back').onclick = close;
+    node('slot').onchange = fillKit;
+    node('invite').onclick = function () { this.select(); };
+    node('code').oninput = function () { this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+    node('code').onkeydown = function (e) { if (e.key === 'Enter') connect('guest'); };
+    el.addEventListener('keydown', function (e) {
+      e.stopPropagation();
+      if (e.key === 'Escape') close();
+    });
+  }
+  function status(text, error) {
+    var s = node('status');
+    s.textContent = text;
+    s.classList.toggle('err', !!error);
+  }
+  function setBusy(value) {
+    busy = value;
+    ['name', 'slot', 'weapon', 'ally', 'host', 'code', 'join'].forEach(function (id) { node(id).disabled = value; });
+    node('back').textContent = value ? 'Cancel' : 'Back';
+  }
+  function fillKit() {
+    var slot = +node('slot').value;
+    var state = world ? world.S : slot ? LC.State.readSlot(slot) : null;
+    loadout = LC.Arena.loadout(state);
+    var weapons = loadout.weapons.map(function (w) {
+      return new Option(w.name + ' · ' + (w.ability || (w.ranged ? 'Ranged' : 'Melee')), w.id);
+    });
+    var companions = [new Option(loadout.companions.length ? 'Fight solo' : 'No companion unlocked', '')];
+    loadout.companions.forEach(function (id) {
+      var info = LC.Arena.allies[id];
+      companions.push(new Option(info.name + ' · ' + info.tip, id));
+    });
+    node('weapon').replaceChildren(...weapons);
+    node('ally').replaceChildren(...companions);
+    if (state?.companion && loadout.companions.includes(state.companion)) node('ally').value = state.companion;
+  }
+  function open(fromWorld) {
+    if (LC.Net.role) { fromWorld?.toast('Leave the farm co-op session before opening the arena.', 'ic_comp'); return; }
+    if (!el) build();
+    if (el.classList.contains('open')) return;
+    world = fromWorld || null;
+    source = world ? ['World', 'UI'] : ['Title'];
+    if (world) {
+      world.ui.closeModal();
+      LC.State.save();
+    }
+    var slots = [new Option('Practice loadout', 0)];
+    for (var i = 1; i <= LC.SAVE_SLOTS; i++) {
+      var info = LC.State.slotInfo(i);
+      if (info) slots.push(new Option('Slot ' + i + ' · Day ' + info.day, i));
+    }
+    node('slot').replaceChildren(...slots);
+    if (slots.length > 1) node('slot').value = LC.State.lastSlot();
+    node('slot-label').hidden = !!world;
+    node('name').value = LC.Net.savedName();
+    node('code').value = '';
+    node('invite-label').hidden = true;
+    setBusy(false);
+    fillKit();
+    status('Choose one companion to summon during the duel.');
+    source.forEach(function (key) { LC.game.scene.pause(key); });
+    el.classList.add('open');
+    if (!LC.MOBILE) node('name').focus();
+  }
+  function close() {
+    if (!el?.classList.contains('open')) return;
+    if (room) { room.close(); room = null; }
+    el.classList.remove('open');
+    source.forEach(function (key) { LC.game.scene.resume(key); });
+    world = null;
+  }
+  function connect(role) {
+    if (busy) return;
+    var name = LC.Net.cleanName(node('name').value);
+    var code = node('code').value.trim().toUpperCase();
+    if (!name) { status('Enter your fighter name.', true); node('name').focus(); return; }
+    if (role === 'guest' && !/^[A-Z0-9]{5}$/.test(code)) { status('Enter your friend’s five-character code.', true); node('code').focus(); return; }
+    LC.Net.saveName(name);
+    var profile = LC.Arena.kit({ name: name, weapon: node('weapon').value, ally: node('ally').value });
+    setBusy(true);
+    status(role === 'host' ? 'Opening the arena…' : 'Joining the arena…');
+    room = LC.openArenaRoom(role, code, profile, {
+      ready: function (invite) {
+        node('invite-label').hidden = false;
+        node('invite').value = invite;
+        status('Waiting for your opponent.');
+      },
+      error: function (message) {
+        room = null;
+        node('invite-label').hidden = true;
+        setBusy(false);
+        status(message, true);
+      },
+      start: function (active) {
+        el.classList.remove('open');
+        room = null;
+        world = null;
+        LC.game.scene.start('Arena', { room: active, returnTo: source });
+        LC.game.scene.bringToTop('Arena');
+      }
+    });
+  }
+  return { open: open, close: close, get isOpen() { return !!el?.classList.contains('open'); } };
+})(window.LC);
+
+(function (LC) {
+  'use strict';
+  var old = LC.NEWS, id = 'v3.42-arena', seen;
+  try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (error) { /* storage unavailable */ }
   LC.NEWS = { id: id, lines: [
-    { text: 'Tanah Luas opens after the Season 1 epilogue. Buy a Kompas from Mak Ani and sail with Juragan Wira to a land that changes between visits.' },
-    { text: 'Pitch your khemah, follow the needle home, and venture farther for rarer finds. Look out for wild bosses and Bayang Cermin.' }
-  ].concat(seen === id || seen === news.id ? [] : news.lines) };
+    { text: 'Gelanggang Rimba replaces Tanah Luas. Host or join a 1v1 duel from the title screen, or use Nenek’s jetty after the Season 1 epilogue.' },
+    { text: 'Watch the monster gates and choose when to summon your companion. The last fighter standing wins.' }
+  ].concat(seen === id || seen === 'v3.39-tanah-luas' || seen === old.id ? [] : old.lines) };
+})(window.LC);
+
+</script>
+  <script>/* src/scenes/Arena.js */
+/* Arena presentation and controls. Only the host advances the simulation. */
+window.LC = window.LC || {};
+(function (LC) {
+  'use strict';
+  var A = LC.Arena, STEP = 1 / 30, TIMEOUT = 12000;
+  var colors = [0x79e6da, 0xff9276], cloth = [0x38746a, 0x964936];
+
+  LC.ArenaScene = class extends Phaser.Scene {
+    constructor() { super('Arena'); }
+
+    create(data) {
+      this.room = data.room;
+      this.returnTo = data.returnTo;
+      this.hosting = this.room.role === 'host';
+      this.me = this.hosting ? 0 : 1;
+      this.actors = new Map();
+      this.bolts = new Map();
+      this.eventId = 0;
+      this.acc = this.nextSend = this.attackTap = this.summonTap = 0;
+      this.attackFinger = null;
+      this.stick = null;
+      this.exitPrompt = this.leaving = false;
+      this.interrupted = '';
+      this.cameras.main.setBackgroundColor('#201715');
+      this.field = this.add.container();
+      this.paintField();
+      this.pieces = this.add.container();
+      this.marks = this.add.graphics();
+      this.field.add([this.marks, this.pieces]);
+      this.hud = this.add.container();
+      this.buildHud();
+      this.layout();
+      this.scale.on('resize', this.layout, this);
+      this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,SPACE,Q');
+      this.input.keyboard.on('keydown', this.keyboard, this);
+      this.input.on('pointerdown', this.pressStick, this);
+      this.input.on('pointermove', this.dragStick, this);
+      this.input.on('pointerup', this.releaseTouch, this);
+      this.input.on('pointerupoutside', this.releaseTouch, this);
+      this.room.onLost = (why) => { if (this.room.state.phase !== 'done' && !this.leaving) this.interrupted = why; };
+      this.onHide = () => { this.stick = this.attackFinger = null; this.attackTap = this.summonTap = 0; };
+      this.game.events.on('blur', this.onHide);
+      this.events.once('shutdown', () => {
+        this.scale.off('resize', this.layout, this);
+        this.input.keyboard.off('keydown', this.keyboard, this);
+        this.input.off('pointerdown', this.pressStick, this).off('pointermove', this.dragStick, this)
+          .off('pointerup', this.releaseTouch, this).off('pointerupoutside', this.releaseTouch, this);
+        this.game.events.off('blur', this.onHide);
+        this.room.onLost = null;
+        this.room.close(this.leaving ? 250 : 0);
+        LC.Audio.setBattle(false);
+      });
+      LC.Audio.init();
+      this.drawMatch(this.room.state, 1, 0);
+    }
+
+    label(x, y, value, size, color) {
+      return this.add.text(x, y, value, { fontFamily: LC.FONT, fontSize: size + 'px', color: color || '#fcebd0',
+        stroke: '#211817', strokeThickness: 2, align: 'center' }).setOrigin(0.5);
+    }
+
+    paintField() {
+      var g = this.add.graphics(), B = A.bounds;
+      this.field.add(g);
+      g.fillStyle(0x2b1d21).fillRoundedRect(3, 3, 474, 254, 10);
+      g.fillStyle(0x513b3a).fillRoundedRect(9, 9, 462, 242, 9);
+      g.lineStyle(2, 0x936351).strokeRoundedRect(13, 13, 454, 234, 8);
+      g.fillStyle(0x765242).fillRoundedRect(31, 62, 418, 175, 8);
+      g.fillStyle(0xbf8d57).fillRoundedRect(36, 69, 408, 161, 8);
+      g.fillStyle(0xd0a468).fillRoundedRect(40, 76, 400, 148, 6);
+      for (var y = 83; y < 224; y += 5) {
+        for (var x = 44; x < 435; x += 7) {
+          var n = (x * 19 + y * 7) % 31;
+          if (n < 9) g.fillStyle(n < 4 ? 0xb88e58 : 0xe6bb7d, 0.58).fillRect(x + n % 3, y, n % 3 + 1, 1);
+        }
+      }
+      g.lineStyle(1, 0xf2c580, 0.85).strokeRoundedRect(B.left + 2, B.top + 3, B.right - B.left - 4, B.bottom - B.top - 3, 3);
+      g.lineStyle(2, 0xb88c55, 0.9).strokeCircle(240, 148, 30);
+      g.lineStyle(1, 0xe7bf7e).strokeCircle(240, 148, 24);
+      g.fillStyle(0xb58256, 0.65).fillPoints([{ x: 240, y: 133 }, { x: 252, y: 148 }, { x: 240, y: 163 }, { x: 228, y: 148 }], true);
+      [103, 377].forEach(function (x, i) {
+        g.lineStyle(1, cloth[i], 0.6).strokeCircle(x, 148, 15);
+        g.fillStyle(cloth[i], 0.55).fillCircle(x, 148, 3);
+      });
+      for (var row = 0; row < 3; row++) {
+        var seat = 25 + row * 13;
+        g.fillStyle(row % 2 ? 0x67463b : 0x5b3b34).fillRect(27, seat - 4, 426, 6);
+        for (var col = 0; col < 32; col++) {
+          if ((col + row) % 11 === 0 || (col >= 14 && col <= 17 && row >= 1)) continue;
+          var sx = 30 + col * 13.5 + row % 2 * 4, sy = seat - (col % 3) * 1.5;
+          g.fillStyle([0x924d52, 0xb08352, 0x386355, 0x6b5278, 0xb17960][(col * 7 + row) % 5]).fillRect(sx - 2, sy - 1, 5, 5);
+          g.fillStyle([0xc7926a, 0xe3b382, 0x936049][(col + row) % 3]).fillRect(sx - 1, sy - 4, 3, 3);
+        }
+      }
+      for (var bx of [54, 100, 380, 426]) {
+        var i = bx < 240 ? 0 : 1;
+        g.fillStyle(0xdbad73).fillRect(bx - 9, 36, 18, 2);
+        g.fillStyle(cloth[i]).fillPoints([{ x: bx - 6, y: 38 }, { x: bx + 6, y: 38 }, { x: bx + 6, y: 55 },
+          { x: bx, y: 60 }, { x: bx - 6, y: 55 }], true);
+        g.fillStyle(colors[i], 0.9).fillRect(bx - 1, 44, 2, 8);
+      }
+      this.gateBars = A.gates.map((p, i) => {
+        var y = i ? 218 : 53;
+        g.fillStyle(0x4c322c).fillRoundedRect(p.x - 22, y, 44, 30, 5);
+        g.fillStyle(0x261c21).fillRoundedRect(p.x - 15, y + 3, 30, 23, 4);
+        g.fillStyle(0xa17856).fillRect(p.x - 22, y + 5, 6, 24).fillRect(p.x + 16, y + 5, 6, 24);
+        var bars = this.add.graphics();
+        for (var x = -12; x <= 12; x += 6) bars.fillStyle(0x866847).fillRect(x, 0, 2, 20);
+        bars.fillStyle(0xc49359).fillRect(-14, 4, 29, 2).fillRect(-14, 14, 29, 2);
+        this.field.add(bars.setPosition(p.x, y + 5));
+        for (var dx of [-27, 27]) {
+          this.field.add(this.add.image(p.x + dx, y + 10, 'glow').setScale(0.66).setTint(0xffa94e)
+            .setAlpha(0.55).setBlendMode(Phaser.BlendModes.ADD));
+          g.fillStyle(0xf0a351).fillRect(p.x + dx - 1, y + 8, 3, 5);
+        }
+        return bars;
+      });
+      A.pillars.forEach(function (p) {
+        var x = p[0], y = p[1], w = p[2], h = p[3];
+        g.fillStyle(0x6a4d42, 0.3).fillEllipse(x + w / 2 + 3, y + h - 2, w + 14, 13);
+        g.fillStyle(0x654e4c).fillRoundedRect(x, y - 11, w, h + 10, 3);
+        g.fillStyle(0xa78c73).fillRect(x + 2, y - 10, w - 5, h + 6);
+        g.fillStyle(0xd1b08b).fillRect(x - 1, y - 12, w + 2, 4);
+        g.fillStyle(0x765853).fillRect(x, y + h - 6, w, 3);
+      });
+    }
+
+    button(text, width, height, color, press) {
+      var c = this.add.container(), g = this.add.graphics();
+      g.fillStyle(0x2c211d).fillRoundedRect(-width / 2, -height / 2, width, height, 6);
+      g.lineStyle(2, color).strokeRoundedRect(-width / 2, -height / 2, width, height, 6);
+      c.add([g, this.label(0, 1, text, 17)]);
+      c.setSize(width, height).setInteractive({ useHandCursor: true }).on('pointerdown', press);
+      return c;
+    }
+
+    buildHud() {
+      this.title = this.label(0, 0, 'Gelanggang Rimba', 25, '#ffd990');
+      this.health = this.add.graphics();
+      this.names = [this.label(0, 0, '', 18), this.label(0, 0, '', 18)];
+      this.status = this.label(0, 0, '', 21, '#ffe097');
+      this.help = this.label(0, 0, '', 15, '#e5bc91');
+      this.touch = LC.MOBILE || this.sys.game.device.input.touch || localStorage.getItem('littleCreature.touch') === 'on';
+      this.exit = this.button('Leave', 74, 34, 0xae8058, () => this.requestExit());
+      this.attack = this.button('Attack', 104, 45, 0xd99259, (p) => { this.attackFinger = p.id; this.attackTap = this.time.now + 140; });
+      this.summon = this.button('Summon', 108, 45, 0x9cbd7d, () => { this.summonTap = this.time.now + 160; });
+      this.joy = this.add.graphics();
+      this.hud.add([this.title, this.health, ...this.names, this.status, this.help, this.exit, this.joy, this.attack, this.summon]);
+      this.overlay = this.add.container().setVisible(false);
+      this.hud.add(this.overlay);
+      var bg = this.add.graphics();
+      bg.fillStyle(0x191418, 0.96).fillRoundedRect(-202, -65, 404, 145, 9);
+      bg.lineStyle(2, 0xd9a566).strokeRoundedRect(-202, -65, 404, 145, 9);
+      this.result = this.label(0, -39, '', 24, '#ffe2a0');
+      this.resultHint = this.label(0, -7, '', 17);
+      this.cancel = this.button('Stay', 100, 38, 0x9a815f, () => { this.exitPrompt = false; });
+      this.leave = this.button('Return', 116, 38, 0xd9a566, () => this.leaveMatch());
+      this.overlay.add([bg, this.result, this.resultHint, this.cancel.setPosition(-70, 40), this.leave.setPosition(70, 40)]);
+    }
+
+    layout() {
+      var w = this.scale.width, h = this.scale.height, safe = LC.safeArea();
+      var zoom = Math.min(2.6, (w - 38) / A.width, (h - 174) / A.height);
+      this.field.setPosition(Math.round((w - A.width * zoom) / 2), Math.round(83 + (h - 152 - A.height * zoom) / 2)).setScale(zoom);
+      this.title.setPosition(w / 2, 23 + safe.t);
+      this.names[0].setPosition(w / 2 - 164, 52 + safe.t);
+      this.names[1].setPosition(w / 2 + 164, 52 + safe.t);
+      this.status.setPosition(w / 2, h - 49 - safe.b);
+      this.help.setPosition(w / 2, h - 23 - safe.b);
+      this.attack.setPosition(w - 65 - safe.r, h - 53 - safe.b);
+      this.summon.setPosition(w - 182 - safe.r, h - 53 - safe.b);
+      this.exit.setPosition(w - 50 - safe.r, 29 + safe.t);
+      this.overlay.setPosition(w / 2, h / 2);
+      this.joyX = 80 + safe.l; this.joyY = h - 75 - safe.b;
+    }
+
+    keyboard(evt) {
+      if (evt.code === 'Escape' && !evt.repeat) this.requestExit();
+      if (evt.code === 'KeyE' || evt.code === 'Space') this.attackTap = this.time.now + 140;
+      if (evt.code === 'KeyQ') this.summonTap = this.time.now + 160;
+    }
+    pressStick(p) {
+      if (!this.touch || this.exitPrompt || this.overlay.visible || this.stick || p.x > this.scale.width * 0.44 || p.y < this.scale.height * 0.50) return;
+      this.stick = { id: p.id, bx: p.x, by: p.y, x: p.x, y: p.y };
+    }
+    dragStick(p) {
+      if (this.stick?.id === p.id) { this.stick.x = p.x; this.stick.y = p.y; }
+    }
+    releaseTouch(p) {
+      if (this.stick?.id === p.id) this.stick = null;
+      if (this.attackFinger === p.id) this.attackFinger = null;
+    }
+    requestExit() {
+      if (this.room.state.phase === 'done' || this.interrupted) this.leaveMatch();
+      else this.exitPrompt = !this.exitPrompt;
+    }
+    leaveMatch() {
+      if (this.leaving) return;
+      var room = this.room;
+      if (!this.interrupted && room.state.phase !== 'done') {
+        if (this.hosting) {
+          A.finish(room.state, 1, 'forfeit');
+          room.send({ t: 'state', state: room.state });
+        } else room.send({ t: 'forfeit' });
+      }
+      this.leaving = true;
+      this.returnTo.forEach((key) => this.scene.resume(key));
+      this.scene.stop();
+    }
+
+    controls(time) {
+      if (this.exitPrompt) return {};
+      var k = this.keys, s = this.stick;
+      var x = +(k.D.isDown || k.RIGHT.isDown) - +(k.A.isDown || k.LEFT.isDown);
+      var y = +(k.S.isDown || k.DOWN.isDown) - +(k.W.isDown || k.UP.isDown);
+      if (s) {
+        var dx = s.x - s.bx, dy = s.y - s.by, d = Math.max(30, Math.hypot(dx, dy));
+        x = dx / d; y = dy / d;
+      }
+      return { x: x, y: y, attack: k.E.isDown || k.SPACE.isDown || this.attackFinger !== null || time < this.attackTap,
+        summon: k.Q.isDown || time < this.summonTap };
+    }
+    update(time, delta) {
+      var room = this.room, m = room.state, input = this.controls(time);
+      if (m.phase !== 'done' && Date.now() - room.lastHeard > TIMEOUT) {
+        this.interrupted = 'The connection timed out.';
+        room.close();
+      }
+      if (!this.interrupted) {
+        if (this.hosting) {
+          this.acc = Math.min(this.acc + delta / 1000, 0.15);
+          var remote = Date.now() - room.lastHeard < 320 ? room.input : null;
+          while (this.acc >= STEP) { A.step(m, [input, remote], STEP); this.acc -= STEP; }
+        }
+        if (time >= this.nextSend) {
+          this.nextSend = time + 55;
+          if (this.hosting) room.send({ t: 'state', state: m });
+          else room.send(Object.assign({ t: 'input' }, input));
+        }
+      }
+      this.drawMatch(m, Math.min(1, delta / (this.hosting ? 28 : 59)), time);
+    }
+
+    drawMatch(m, lerp, time) {
+      var live = new Set(), g = this.marks.clear();
+      m.gates.forEach((gate, i) => {
+        var at = A.gates[i], mob = gate.mob, warning = !mob && gate.warned;
+        this.gateBars[i].setAlpha(warning || mob && mob.age < 1 ? 0.22 : 1);
+        if (warning) {
+          var opacity = 0.6 + Math.sin(time / 82) * 0.32;
+          g.fillStyle(0xf2a457, opacity * 0.23).fillCircle(at.x, at.y, 17);
+          g.lineStyle(1, 0xffce83, opacity).strokeCircle(at.x, at.y, 17);
+        }
+        if (!mob) return;
+        var d = A.monsters[mob.kind];
+        var tex = mob.asleep ? d.asleep : mob.kind === 'zombie' && mob.age < 1 ? 'grave_zombie_0_rise_' + Math.min(4, Math.floor(mob.age * 5)) :
+          mob.kind === 'giant' ? 'dune_giant_' + (mob.wind > 0 ? 2 : mob.moving ? Math.floor(time / 130) % 3 : 0) : d.tex;
+        this.renderActor(mob, tex, !mob.asleep && mob.moving && d.anim, 0xe8a252, d.hp, lerp, live, mob.kind === 'giant' ? 0.56 : 1);
+        if (mob.wind > 0) {
+          g.fillStyle(0xe76e59, 0.2).fillCircle(mob.x, mob.y, d.range);
+          g.lineStyle(1, 0xf68a5e, 0.92).strokeCircle(mob.x, mob.y, d.range);
+        }
+      });
+      m.players.forEach((p, i) => {
+        var x = Math.cos(p.face), y = Math.sin(p.face), dir = Math.abs(x) > Math.abs(y) ? 'side' : y < 0 ? 'up' : 'down';
+        var sprite = this.renderActor(p, LC.Art.plKey(i) + '_' + dir + '_0', p.moving && LC.Art.walkKey(i) + '_' + dir, colors[i], A.hp, lerp, live);
+        sprite.setFlipX(dir === 'side' && x < 0);
+        var summon = m.summons[i];
+        if (summon) this.renderActor(summon, A.allies[summon.kind].tex, null, colors[i], 30, lerp, live);
+      });
+      this.removeMissing(this.actors, live);
+      var shots = new Set();
+      m.shots.forEach((bolt) => {
+        var w = A.weapon(bolt.weapon), s = this.bolts.get(bolt.id);
+        if (!s) {
+          s = this.add.image(bolt.x, bolt.y - 8, w.shot);
+          this.bolts.set(bolt.id, s); this.pieces.add(s);
+        }
+        shots.add(bolt.id);
+        s.setPosition(bolt.x, bolt.y - 8).setRotation(bolt.face).setDepth(bolt.y + 1);
+      });
+      this.removeMissing(this.bolts, shots);
+      this.pieces.sort('depth');
+      m.events.forEach((event) => { if (event.id > this.eventId) { this.eventId = event.id; this.effect(event); } });
+      this.drawHud(m, time);
+    }
+
+    removeMissing(map, present) {
+      map.forEach(function (s, key) { if (!present.has(key)) { s.destroy(); map.delete(key); } });
+    }
+    renderActor(e, tex, anim, color, max, lerp, live, scale) {
+      var s = this.actors.get(e.id), g = this.marks;
+      if (!s) {
+        s = this.add.sprite(e.x, e.y, this.textures.exists(tex) ? tex : 'ic_comp').setOrigin(0.5, 1);
+        this.actors.set(e.id, s); this.pieces.add(s);
+      }
+      live.add(e.id);
+      var x = Phaser.Math.Linear(s.x, e.x, lerp), y = Phaser.Math.Linear(s.y, e.y, lerp);
+      s.setPosition(x, y).setDepth(y).setAlpha(e.hp > 0 ? 1 : 0.38).setScale(scale || 1).setFlipX(Math.cos(e.face) < 0);
+      if (anim && this.anims.exists(anim)) s.play(anim, true);
+      else {
+        if (s.anims.isPlaying) s.stop();
+        if (this.textures.exists(tex) && s.texture.key !== tex) s.setTexture(tex);
+      }
+      g.fillStyle(0x433126, 0.37).fillEllipse(x, y, 20, 8);
+      g.lineStyle(1, color, 0.9).strokeEllipse(x, y, 19, 7);
+      if (e.hp < max && e.hp > 0) {
+        var h = s.displayHeight + 3;
+        g.fillStyle(0x291c20).fillRect(x - 10, y - h, 20, 2);
+        g.fillStyle(color).fillRect(x - 10, y - h, 20 * e.hp / max, 2);
+      }
+      return s;
+    }
+
+    effect(e) {
+      if (e.type === 'attack') {
+        var w = A.weapon(e.weapon), x = Math.cos(e.face), y = Math.sin(e.face);
+        var arc = this.add.image(e.x + x * (w.ranged ? 4 : 14), e.y - 9 + y * 11,
+          w.ranged ? w.tex : 'slash_right').setRotation(e.face).setDepth(e.y + 4);
+        this.pieces.add(arc);
+        this.tweens.add({ targets: arc, alpha: 0, scale: w.ranged ? 0.7 : 1.35, duration: 180, onComplete: () => arc.destroy() });
+        LC.Audio.sfx(w.sound);
+      } else if (e.type === 'hit') {
+        var sprite = this.actors.get(e.target);
+        if (sprite) {
+          sprite.setTintFill(0xffa17b);
+          this.time.delayedCall(110, () => { if (sprite.active) sprite.clearTint(); });
+        }
+        var t = this.label(e.x, e.y - 19, String(e.amount), 10, '#ffe6a1').setDepth(e.y + 20);
+        this.pieces.add(t);
+        this.tweens.add({ targets: t, y: t.y - 12, alpha: 0, duration: 410, onComplete: () => t.destroy() });
+        LC.Audio.sfx('hurt');
+      } else if (e.type === 'summon' || e.type === 'assist' || e.type === 'monsterHit') {
+        var ring = this.add.graphics().setDepth(e.y + 8);
+        if (e.type === 'assist') ring.lineStyle(2, 0xd1ffa3, 0.83).lineBetween(e.x, e.y - 7, e.toX, e.toY - 7);
+        else ring.lineStyle(2, e.type === 'summon' ? 0xa9f7a6 : 0xff9f67, 0.82).strokeCircle(e.x, e.y, e.kind ? A.monsters[e.kind].range : 20);
+        this.pieces.add(ring);
+        this.tweens.add({ targets: ring, alpha: 0, duration: 330, onComplete: () => ring.destroy() });
+        LC.Audio.sfx(e.type === 'summon' ? 'cast' : e.type === 'monsterHit' ? 'swing' : 'toss');
+      } else if (e.type === 'gong' || e.type === 'start') {
+        var a = LC.Audio;
+        if (a.ctx?.state === 'running') a.gong(116, a.ctx.currentTime, 1.6, 0.23);
+        if (e.type === 'start') a.setBattle(true);
+      } else if (e.type === 'spawn' && e.kind === 'zombie') LC.Audio.sfx('graveGroan');
+    }
+
+    drawHud(m, time) {
+      var g = this.health.clear(), result = m.phase === 'done', self = m.players[this.me], prompt = this.exitPrompt && !result && !this.interrupted;
+      m.players.forEach((p, i) => {
+        var n = this.names[i], y = n.y + 14;
+        n.setText(p.name + (i === this.me ? ' (You)' : '') + '   ' + p.hp + ' HP');
+        g.fillStyle(0x332326).fillRoundedRect(n.x - 111, y, 222, 10, 3);
+        g.fillStyle(colors[i]).fillRoundedRect(n.x - 109, y + 2, 218 * p.hp / A.hp, 6, 2);
+      });
+      var warnings = m.gates.filter((gate) => gate.warned && !gate.mob).map((gate) => A.monsters[A.rotation[m.gates.indexOf(gate)][gate.next]].name);
+      this.status.setText(m.phase === 'ready' ? 'Duel starts in ' + Math.max(1, Math.ceil(m.left)) :
+        warnings.length ? 'Gate opening · ' + warnings.join(' and ') : m.age < 2 ? 'Fight!' : '');
+      var hasAlly = !!self.ally;
+      this.help.setText(this.touch ? 'Drag left to move' : 'WASD / Arrows to move   ·   E / Space to attack' + (hasAlly ? '   ·   Q to summon' : ''));
+      this.summon.setVisible(hasAlly).setAlpha(self.used ? 0.38 : 1);
+      this.summon.input.enabled = hasAlly && !self.used && !this.overlay.visible;
+      this.attack.input.enabled = !this.overlay.visible;
+      this.joy.clear();
+      if (this.touch) {
+        var s = this.stick, bx = s ? s.bx : this.joyX, by = s ? s.by : this.joyY;
+        var corner = this.controls(time);
+        this.joy.fillStyle(0x342422, 0.55).fillCircle(bx, by, 34)
+          .lineStyle(2, 0xc89c6e, 0.7).strokeCircle(bx, by, 34)
+          .fillStyle(0xd3a574, 0.75).fillCircle(bx + (corner.x || 0) * 24, by + (corner.y || 0) * 24, 12);
+      }
+      this.overlay.setVisible(!!(result || prompt || this.interrupted));
+      if (!this.overlay.visible) return;
+      this.cancel.setVisible(prompt);
+      this.leave.x = prompt ? 70 : 0;
+      this.result.setText(prompt ? 'Leave the duel?' : this.interrupted ? 'Duel interrupted' :
+        m.winner === null ? 'Draw' : m.winner === this.me ? 'You win!' : 'You were defeated');
+      this.resultHint.setText(prompt ? 'Leaving gives your opponent the win.' : this.interrupted ||
+        (m.reason === 'forfeit' ? 'Your opponent left the arena.' : m.winner === null ? 'Both fighters fell.' : m.players[m.winner].name + ' is the last one standing.'));
+      if (result || this.interrupted) LC.Audio.setBattle(false);
+    }
+  };
 })(window.LC);
 
 </script>
@@ -53171,7 +52099,7 @@ window.LC = window.LC || {};
   function available() {
     var scenes = LC.game && LC.game.scene;
     if (!scenes || !scenes.isActive('Title') && !scenes.isActive('World')) return false;
-    if (LC.Net.active() || LC.Lobby.isOpen) { status.textContent = 'Leave co-op to use a developer checkpoint.'; return false; }
+    if (LC.Net.active() || LC.Lobby.isOpen || LC.ArenaLobby.isOpen) { status.textContent = 'Leave co-op to use a developer checkpoint.'; return false; }
     if (scenes.isActive('Title') && scenes.getScene('Title').starting) return false;
     var world = scenes.getScene('World');
     return !scenes.isActive('World') || !world.leaving && !world.sleeping;
@@ -53252,100 +52180,6 @@ window.LC = window.LC || {};
   function toggleAutoplay() { if (run) autoplay.stop('Autoplay stopped. You have control.'); else start(); }
   autoButton.addEventListener('click', toggleAutoplay);
   quick.addEventListener('click', toggleAutoplay);
-
-  var wildFields = document.createElement('details');
-  wildFields.innerHTML = '<summary>Tanah Luas</summary>' +
-    '<div class="lc-dev-fields"><label>Trip seed <input type="number" min="0" max="4294967295" id="lc-wild-seed" placeholder="Random"></label>' +
-    '<button type="button" id="lc-wild-jump">Jump to landing</button>' +
-    '<label>World X <input type="number" id="lc-wild-x" value="850"></label>' +
-    '<label>World Y <input type="number" id="lc-wild-y" value="0"></label>' +
-    '<button type="button" id="lc-wild-teleport">Teleport</button><button type="button" id="lc-wild-epoch">Advance epoch</button>' +
-    '<label>Landmark <select id="lc-wild-landmark"></select></label><button type="button" id="lc-wild-visit">Visit landmark</button>' +
-    '<label>Boss <select id="lc-wild-boss"></select></label><button type="button" id="lc-wild-summon">Summon boss</button></div>';
-  panel.insertBefore(wildFields, status);
-  style.textContent += '#lc-dev-tools input{box-sizing:border-box;width:100%;min-height:32px;border:1px solid #807099;border-radius:5px;background:#35284c;color:inherit;padding:4px;font:inherit}';
-  var X = LC.Wild;
-  function field(name) { return wildFields.querySelector('#lc-wild-' + name); }
-  var boss = field('boss'), landmark = field('landmark');
-  Object.keys(X.encounters).forEach(function (id) { landmark.add(new Option(X.finds[id].name, id)); });
-  Object.keys(X.trophies).forEach(function (kind) { boss.add(new Option(LC.ENEMIES[kind].name, kind)); });
-  field('jump').onclick = function () {
-    if (!available()) return;
-    try {
-      if (run) autoplay.stop('Opening Tanah Luas.');
-      if (LC.game.scene.isActive('World')) State.save();
-      stopWorld();
-      var s = story.checkpoint(20);
-      LC.StoryCheckpoints.complete(s, chapters.find(function (ch) { return ch.n === 20; }));
-      Object.assign(s.quests, { c20tamat: s.day - 1, c20epi: true, c20hatch: s.day - LC.C20.anak.grown - 2 });
-      s.flags.introDone = true; s.minutes = 9 * 60;
-      State.add('kompas', 1); State.add('khemah', 1);
-      var seed = field('seed').value;
-      X.start(s, seed === '' ? undefined : Number(seed));
-      s.wild.note = true; s.area = X.ID;
-      State.save();
-      LC.game.scene.stop('Title');
-      LC.Audio.init();
-      LC.game.scene.start('World', { area: X.ID });
-      status.textContent = 'Tanah Luas · seed ' + s.wild.trip;
-      collapseTools();
-    } catch (error) { handleFailure(error); }
-  };
-  function wildWorld() {
-    var w = LC.game.scene.getScene('World');
-    if (!LC.game.scene.isActive('World') || w.area !== X.ID || w.leaving || w.sleeping) {
-      status.textContent = 'Jump to the Tanah Luas landing first.';
-      return null;
-    }
-    return w;
-  }
-  field('epoch').onclick = function () {
-    var w = wildWorld();
-    if (!w) return;
-    w.S.wild.offset++;
-    status.textContent = 'Epoch ' + (X.epoch(w.S) + w.S.wild.offset) + '. Leave the area to see it shift.';
-  };
-  field('teleport').onclick = function () {
-    var w = wildWorld();
-    if (!w) return;
-    var x = Math.trunc(Number(field('x').value)), y = Math.trunc(Number(field('y').value));
-    if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y) || Math.abs(x) > 1e8 || Math.abs(y) > 1e8) return;
-    wildTeleport(w, x, y);
-  };
-  field('visit').onclick = function () {
-    var w = wildWorld(), site = X.encounters[landmark.value];
-    if (!w || !site) return;
-    if (site.time) w.S.minutes = 20 * 60;
-    wildTeleport(w, site.cx * X.N + site.x, site.cy * X.N + site.y);
-  };
-  function wildTeleport(w, x, y) {
-    var o = X.origin(x, y);
-    w.ui.closeModal();
-    w.enemies.slice().forEach(function (e) { w.wildRemoveEnemy(e); });
-    w.wildShift(o.cx, o.cy);
-    var p = w.tilePx({ x: x - o.cx * X.N, y: y - o.cy * X.N });
-    if (w.blockedAt(p.x, p.y)) p = w.tilePx({ x: X.N * 3 + 15, y: y - o.cy * X.N });
-    w.player.setPosition(p.x, p.y);
-    w.cameras.main.centerOn(p.x, p.y);
-    w.wildScene.shadowReady = 0;
-    w.wildScene.check = 0;
-    State.save();
-    status.textContent = 'Teleported to ' + Math.round(w.S.wild.pos.x) + ', ' + Math.round(w.S.wild.pos.y);
-    collapseTools();
-  }
-  field('summon').onclick = function () {
-    var w = wildWorld();
-    if (!w) return;
-    if (LC.wildDistance(w) < 200) { status.textContent = 'Teleport more than 200 m from the landing first.'; return; }
-    var p = LC.wildCoordinates(w), cx = X.chunkAt(p.x), cy = X.chunkAt(p.y), c = w.areaLayout.chunks.get(X.key(cx, cy));
-    var at = w.randomFree(w.wildZone(w.player, 6));
-    if (w.blockedAt(at.x, at.y) || w.enemies.length >= 12) return;
-    var e = w.wildSpawn(boss.value, at, c, { key: 'devBoss', boss: true, sea: boss.value === 'wild_siren' });
-    if (!e) { status.textContent = 'That boss is already nearby.'; return; }
-    w.wildOmen(e, c);
-    status.textContent = boss.options[boss.selectedIndex].text + ' is nearby.';
-    collapseTools();
-  };
 })(window.LC);
 
 </script>
@@ -53414,6 +52248,8 @@ window.LC = window.LC || {};
   // Returns false on the title screen so the app can go to the background.
   LC.onBack = function () {
     var g = LC.game;
+    if (LC.ArenaLobby.isOpen) { LC.ArenaLobby.close(); return true; }
+    if (g && g.scene.isActive('Arena')) { g.scene.getScene('Arena').requestExit(); return true; }
     if (!g || !g.scene.isActive('UI')) return false;
     g.scene.getScene('UI').pressKey('Escape');
     return true;
@@ -53588,7 +52424,7 @@ window.LC = window.LC || {};
       render: { powerPreference: LC.MOBILE ? 'low-power' : 'default' },
       input: { activePointers: 3 },
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-      scene: [LC.BootScene, LC.TitleScene, LC.WorldScene, LC.UIScene]
+      scene: [LC.BootScene, LC.TitleScene, LC.WorldScene, LC.UIScene, LC.ArenaScene]
     });
     LC.game.scale.on('resize', snapCanvas);
     setTimeout(snapCanvas, 500);

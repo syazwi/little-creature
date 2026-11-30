@@ -28,46 +28,50 @@
     #rotate b { font-size: 56px; }
     @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
     /* co-op lobby overlay */
-    #lobby { display: none; position: fixed; inset: 0; z-index: 20; background: rgba(10, 7, 18, 0.72);
+    :is(#lobby,#arena-lobby) { display: none; position: fixed; inset: 0; z-index: 20; background: rgba(10, 7, 18, 0.72);
       align-items: center; justify-content: center; font-family: 'Pixelify Sans', monospace; }
-    #lobby.open { display: flex; }
-    .font-modern #rotate, .font-modern #lobby { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-    #lobby .card { width: min(94vw, 640px); max-height: 94vh; overflow: auto; box-sizing: border-box; padding: 14px 20px;
+    :is(#lobby,#arena-lobby).open { display: flex; }
+    .font-modern #rotate, .font-modern :is(#lobby,#arena-lobby) { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    :is(#lobby,#arena-lobby) .card { width: min(94vw, 640px); max-height: 94vh; overflow: auto; box-sizing: border-box; padding: 14px 20px;
       background: #1e1510; border: 3px solid #d9a94e; border-radius: 10px; color: #fbecc8; box-shadow: 0 10px 40px #000a;
       -webkit-user-select: text; user-select: text; }
-    #lobby h2 { margin: 0; color: #ffd166; font-size: 26px; text-align: center; }
-    #lobby h3 { margin: 0 0 4px; color: #ffd166; font-size: 18px; }
-    #lobby p { margin: 4px 0; color: #cdb8a0; font-size: 14px; line-height: 1.3; }
-    #lobby .sub { text-align: center; }
-    #lobby label { display: block; margin: 8px 0 3px; color: #e8cf86; font-size: 15px; }
-    #lobby input { width: 100%; box-sizing: border-box; font: inherit; font-size: 20px; padding: 6px 10px; border-radius: 6px;
+    :is(#lobby,#arena-lobby) h2 { margin: 0; color: #ffd166; font-size: 26px; text-align: center; }
+    :is(#lobby,#arena-lobby) h3 { margin: 0 0 4px; color: #ffd166; font-size: 18px; }
+    :is(#lobby,#arena-lobby) p { margin: 4px 0; color: #cdb8a0; font-size: 14px; line-height: 1.3; }
+    :is(#lobby,#arena-lobby) .sub { text-align: center; }
+    :is(#lobby,#arena-lobby) label { display: block; margin: 8px 0 3px; color: #e8cf86; font-size: 15px; }
+    :is(#lobby,#arena-lobby) input { width: 100%; box-sizing: border-box; font: inherit; font-size: 20px; padding: 6px 10px; border-radius: 6px;
       border: 2px solid #8a6a3a; background: #2e2219; color: #fffdf2; outline: none; }
-    #lobby input:focus { border-color: #ffd166; }
-    #lobby input.code { text-transform: uppercase; letter-spacing: 6px; text-align: center; }
-    #lobby select { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; padding: 5px 6px; margin-top: 6px; border-radius: 6px;
+    :is(#lobby,#arena-lobby) input:focus { border-color: #ffd166; }
+    :is(#lobby,#arena-lobby) input.code { text-transform: uppercase; letter-spacing: 6px; text-align: center; }
+    :is(#lobby,#arena-lobby) select { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; padding: 5px 6px; margin-top: 6px; border-radius: 6px;
       border: 2px solid #8a6a3a; background: #2e2219; color: #fffdf2; outline: none; }
-    #lobby select:focus { border-color: #ffd166; }
-    #lobby .cols { display: flex; gap: 14px; margin-top: 10px; }
-    #lobby .col { flex: 1; background: #2b1f17; border: 1px solid #6a5034; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; }
-    #lobby .col button { margin-top: auto; }
-    #lobby button { font: inherit; font-size: 19px; padding: 8px 12px; margin-top: 8px; width: 100%; border-radius: 8px; cursor: pointer;
+    :is(#lobby,#arena-lobby) select:focus { border-color: #ffd166; }
+    :is(#lobby,#arena-lobby) .cols { display: flex; gap: 14px; margin-top: 10px; }
+    :is(#lobby,#arena-lobby) .col { flex: 1; background: #2b1f17; border: 1px solid #6a5034; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; }
+    :is(#lobby,#arena-lobby) .col button { margin-top: auto; }
+    :is(#lobby,#arena-lobby) button { font: inherit; font-size: 19px; padding: 8px 12px; margin-top: 8px; width: 100%; border-radius: 8px; cursor: pointer;
       border: 2px solid #d9a94e; background: #5a4024; color: #fffdf2; }
-    #lobby button:hover { background: #6e4e2c; }
-    #lobby button.alt { background: #2e2219; }
-    #lobby button:disabled { opacity: 0.5; cursor: wait; }
-    #lobby .status { min-height: 20px; margin-top: 8px; text-align: center; color: #ffd166; }
-    #lobby .status.err { color: #ff8a7a; }
-    #lobby .tiny { font-size: 12px; color: #8a7a6a; text-align: center; }
+    :is(#lobby,#arena-lobby) button:hover { background: #6e4e2c; }
+    :is(#lobby,#arena-lobby) button.alt { background: #2e2219; }
+    :is(#lobby,#arena-lobby) button:disabled { opacity: 0.5; cursor: wait; }
+    :is(#lobby,#arena-lobby) .status { min-height: 20px; margin-top: 8px; text-align: center; color: #ffd166; }
+    :is(#lobby,#arena-lobby) .status.err { color: #ff8a7a; }
+    :is(#lobby,#arena-lobby) .tiny { font-size: 12px; color: #8a7a6a; text-align: center; }
+    #arena-lobby .kit { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+    #arena-lobby [hidden] { display: none; }
+    #arena-lobby .kit select { margin-top: 3px; }
+    #arena-lobby .cols input[data-field="invite"] { color: #ffd166; border-color: #d9a94e; }
     @media (max-height: 470px) {   /* phones in landscape */
-      #lobby .card { padding: 8px 14px; }
-      #lobby h2 { font-size: 20px; }
-      #lobby .sub, #lobby .tiny, #lobby #lb-hostinfo { display: none; }
-      #lobby label { margin: 4px 0 2px; }
-      #lobby input { font-size: 17px; padding: 4px 8px; }
-      #lobby .cols { margin-top: 6px; }
-      #lobby .col { padding: 6px 8px; }
-      #lobby button { font-size: 16px; padding: 6px 10px; margin-top: 6px; }
-      #lobby .status { margin-top: 4px; min-height: 16px; }
+      :is(#lobby,#arena-lobby) .card { padding: 8px 14px; }
+      :is(#lobby,#arena-lobby) h2 { font-size: 20px; }
+      :is(#lobby,#arena-lobby) .sub, :is(#lobby,#arena-lobby) .tiny, :is(#lobby,#arena-lobby) #lb-hostinfo { display: none; }
+      :is(#lobby,#arena-lobby) label { margin: 4px 0 2px; }
+      :is(#lobby,#arena-lobby) input { font-size: 17px; padding: 4px 8px; }
+      :is(#lobby,#arena-lobby) .cols { margin-top: 6px; }
+      :is(#lobby,#arena-lobby) .col { padding: 6px 8px; }
+      :is(#lobby,#arena-lobby) button { font-size: 16px; padding: 6px 10px; margin-top: 6px; }
+      :is(#lobby,#arena-lobby) .status { margin-top: 4px; min-height: 16px; }
     }
   </style>
 </head>
@@ -264,9 +268,12 @@
   <script src="src/scenes/UIBattlePad.js"></script>
   <script src="src/scenes/WorldPanic.js"></script>
   <script src="src/scenes/WorldTwoShadows.js"></script>
-  <script src="src/wild.js"></script>
-  <script src="src/scenes/WorldWild.js"></script>
-  <script src="src/scenes/UIWild.js"></script>
+  <script src="src/legacy-expedition.js"></script>
+  <script src="src/arena-art.js"></script>
+  <script src="src/arena.js"></script>
+  <script src="src/arena-room.js"></script>
+  <script src="src/arena-lobby.js"></script>
+  <script src="src/scenes/Arena.js"></script>
   <script src="src/main.js"></script>
 </body>
 </html>
