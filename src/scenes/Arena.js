@@ -62,7 +62,7 @@ window.LC = window.LC || {};
         LC.ArenaLobby.reset();
         if (this.room) {
           this.room.onLost = null;
-          this.room.close(this.leaving ? 250 : 0);
+          this.room.close?.(this.leaving ? 250 : 0);
         }
         LC.Audio.setBattle(false);
       });
@@ -216,6 +216,7 @@ window.LC = window.LC || {};
       this.touchArt = this.circLayer(10);
       this.exit = this.touch ? this.roundButton(T.menu, 'II', () => this.requestExit()) : this.button('Leave', 74, 34, 0xae8058, () => this.requestExit());
       this.invite = this.button('', 228, 35, 0xd9a566, () => this.copyInvite());
+      this.ai = this.button('Fight AI', 126, 35, 0xd9a566, () => LC.ArenaLobby.practice());
       var attack = (p) => { this.attackFinger = p.id; this.attackTap = this.time.now + 140; };
       var summon = () => { this.summonTap = this.time.now + 160; };
       this.attack = this.touch ? this.roundButton(T.use, 'USE', attack) : this.button('Attack', 104, 45, 0xd99259, attack);
@@ -234,7 +235,8 @@ window.LC = window.LC || {};
       this.gearArt = this.add.graphics();
       this.gearIcons = [this.add.image(0, 0, 'px'), this.add.image(0, 0, 'px')];
       this.gear.add([this.gearArt, ...this.gearIcons]);
-      this.hud.add([this.title, this.health, ...this.names, this.status, this.help, this.exit, this.invite, this.gear, this.attack, this.summon, this.supply, ...this.skills]);
+      this.hud.add([this.title, this.health, ...this.names, this.status, this.help, this.exit, this.invite, this.ai,
+        this.gear, this.attack, this.summon, this.supply, ...this.skills]);
       this.overlay = this.add.container().setVisible(false);
       this.hud.add(this.overlay);
       var bg = this.add.graphics();
@@ -257,7 +259,8 @@ window.LC = window.LC || {};
       this.names[1 - this.me].setPosition(w - 130 - safe.r, 33 + safe.t);
       this.status.setPosition(center, h - 82 - safe.b);
       this.help.setPosition(center, h - 28 - safe.b);
-      this.invite.setPosition(center, 102 + safe.t);
+      this.invite.setPosition(center - 67, 102 + safe.t);
+      this.ai.setPosition(center, this.invite.y);
       this.gear.setPosition(center, h - 36 - safe.b);
       this.overlay.setPosition(w / 2, h / 2);
       this.exit.setPosition(center, T.menu.y + safe.t);
@@ -338,7 +341,7 @@ window.LC = window.LC || {};
     leaveMatch() {
       if (this.leaving) return;
       var room = this.room;
-      if (room && !this.interrupted && room.state.phase !== 'done') {
+      if (room && !room.solo && !this.interrupted && room.state.phase !== 'done') {
         if (this.hosting) {
           A.finish(room.state, 1, 'forfeit');
           room.send({ t: 'state', state: room.state });
@@ -374,17 +377,20 @@ window.LC = window.LC || {};
         return;
       }
       var m = room.state, input = this.controls(time);
-      if (m.phase !== 'done' && Date.now() - room.lastHeard > TIMEOUT) {
+      if (!room.solo && m.phase !== 'done' && Date.now() - room.lastHeard > TIMEOUT) {
         this.interrupted = 'The connection timed out.';
         room.close();
       }
       if (!this.interrupted) {
-        if (this.hosting && room.input) {
+        if (this.hosting && (room.solo || room.input)) {
           this.acc = Math.min(this.acc + delta / 1000, 0.15);
-          var remote = Date.now() - room.lastHeard < 320 ? room.input : null;
-          while (this.acc >= STEP) { A.step(m, [input, remote], STEP); this.acc -= STEP; }
+          var remote = !room.solo && Date.now() - room.lastHeard < 320 ? room.input : null;
+          while (this.acc >= STEP) {
+            A.step(m, [input, room.solo ? room.opponentInput() : remote], STEP);
+            this.acc -= STEP;
+          }
         }
-        if (time >= this.nextSend) {
+        if (!room.solo && time >= this.nextSend) {
           this.nextSend = time + 55;
           if (this.hosting) room.send({ t: 'state', state: m });
           else room.send(Object.assign({ t: 'input' }, input));
@@ -584,7 +590,8 @@ window.LC = window.LC || {};
         var n = this.names[i], y = n.y + 14;
         n.setVisible(!waiting);
         if (waiting) return;
-        n.setText(p.name + (i === this.me ? ' (You)' : '') + '   ' + p.hp + ' HP');
+        var tag = i === this.me ? ' (You)' : this.room.solo ? ' (AI)' : '';
+        n.setText(p.name + tag + '   ' + p.hp + ' HP');
         this.panel(g, n.x - 118, n.y - 21, 236, 64);
         this.bar(g, n.x - 102, y + 2, 204, 12, p.hp / A.hp, colors[i]);
       });
@@ -596,6 +603,8 @@ window.LC = window.LC || {};
       this.invite.setVisible(hosting && !!this.waitCode);
       this.invite.input.enabled = this.invite.visible;
       if (this.invite.visible) this.invite.caption.setText((time < this.copiedUntil ? 'Copied · ' : 'Invite code · ') + this.waitCode);
+      this.ai.setVisible(hosting).setX(this.title.x + (this.invite.visible ? 120 : 0));
+      this.ai.input.enabled = hosting;
       var hasAlly = !!self.ally;
       var movement = this.touch ? 'Drag left to move' : 'WASD / Arrows to move';
       this.help.setText(hosting ? movement : active && !this.touch ? movement + '   ·   E / Space to attack' + (hasAlly ? '   ·   Q summon' : '') : '');
@@ -632,7 +641,7 @@ window.LC = window.LC || {};
       this.leave.x = prompt ? 70 : 0;
       this.result.setText(prompt ? 'Leave the duel?' : this.interrupted ? 'Duel interrupted' :
         m.winner === null ? 'Draw' : m.winner === this.me ? 'You win!' : 'You were defeated');
-      this.resultHint.setText(prompt ? 'Leaving gives your opponent the win.' : this.interrupted ||
+      this.resultHint.setText(prompt ? (this.room.solo ? 'Return to the previous screen.' : 'Leaving gives your opponent the win.') : this.interrupted ||
         (m.reason === 'forfeit' ? 'Your opponent left the arena.' : m.winner === null ? 'Both fighters fell.' : m.players[m.winner].name + ' is the last one standing.'));
       if (result || this.interrupted) LC.Audio.setBattle(false);
     }

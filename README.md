@@ -369,6 +369,8 @@ Both parts close Season 1. Chapter 21 will open Season 2. See [Story seasons](do
 
 Choose **Gelanggang Rimba** on the title screen or at Nenek's jetty after the Season 1 epilogue. After choosing **Host duel**, you can walk around the arena and share the five-character invite code shown above the ring. Once both fighters are connected, they have **30 seconds** to choose a weapon, a healing item from their bag, one companion, and up to two abilities they unlocked in the story. Both fighters can borrow a practice sword or bow.
 
+Choose **Fight AI** at the arena entrance or while waiting for a friend. The offline duel gives you the same 30 seconds to prepare, and Pendekar fights with the loadout you choose.
+
 Use **WASD** or the arrows to move, **E** or **Space** to attack, **Q** to summon your companion, **X** to heal, and **1** or **2** to cast an equipped ability. On mobile, drag the left side to move, tap **USE** to attack and **EAT** to heal. Summon and equipped abilities sit around **USE**, and your chosen gear is shown in the bottom hotbar. A gong warns when a monster is about to spawn. Monsters can attack either player, and the last player standing wins. Duels are separate from farm health, inventory and story progress.
 
 

@@ -8,15 +8,16 @@ LC.ArenaLobby = (function (LC) {
     el = document.createElement('div');
     el.id = 'arena-lobby';
     el.innerHTML = '<div class="card" data-field="join-card" role="dialog" aria-label="Enter Gelanggang Rimba">' +
-      '<h2>Enter Gelanggang Rimba</h2><p class="sub">Host a private duel or join your friend. Gear selection opens when both fighters arrive.</p>' +
+      '<h2>Enter Gelanggang Rimba</h2><p class="sub">Host or join a private duel, or fight AI offline.</p>' +
       '<div class="kit"><label>Fighter name<input data-field="name" maxlength="12" autocomplete="off"></label>' +
       '<label data-field="slot-label">Save slot<select data-field="slot"></select></label></div>' +
       '<div class="cols"><div class="col"><button data-field="host">Host duel</button></div>' +
       '<div class="col"><input class="code" data-field="code" maxlength="5" autocomplete="off" placeholder="CODE" aria-label="Duel code">' +
       '<button data-field="join">Join duel</button></div></div>' +
-      '<p class="status" data-field="status" aria-live="polite"></p><button data-field="back" class="alt">Leave arena</button></div>' +
+      '<button data-field="ai">Fight AI</button><p class="status" data-field="status" aria-live="polite"></p>' +
+      '<button data-field="back" class="alt">Leave arena</button></div>' +
       '<div class="card" data-field="prep-card" role="dialog" aria-label="Prepare for the duel" hidden>' +
-      '<div class="prep-head"><h2>Prepare for the duel</h2><span data-field="countdown" role="timer"></span></div>' +
+      '<div class="prep-head"><h2 data-field="prep-title">Prepare for the duel</h2><span data-field="countdown" role="timer"></span></div>' +
       '<div class="kit">' +
       '<label>Weapon<select data-field="weapon"></select></label><label>Healing item<select data-field="item"></select></label>' +
       '<label>Companion<select data-field="ally"></select></label><p class="kit-note">Summon and healing items can each be used once.</p>' +
@@ -25,6 +26,7 @@ LC.ArenaLobby = (function (LC) {
     document.body.appendChild(el);
     node('host').onclick = function () { connect('host'); };
     node('join').onclick = function () { connect('guest'); };
+    node('ai').onclick = practice;
     node('back').onclick = node('leave').onclick = function () { arena?.requestExit(); };
     node('code').oninput = function () { this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
     node('code').onkeydown = function (e) { if (e.key === 'Enter') connect('guest'); };
@@ -127,17 +129,38 @@ LC.ArenaLobby = (function (LC) {
       if (node('countdown').textContent !== label) node('countdown').textContent = label;
     }
   }
+  function fighterProfile(name) {
+    var slot = +node('slot').value;
+    var save = world ? world.S : slot ? LC.State.readSlot(slot) : null;
+    var gear = LC.Arena.loadout(save), selected = save?.inv?.[save.sel]?.id;
+    return LC.Arena.profile(Object.assign(gear, { name: name,
+      choice: { weapon: selected, ally: save?.companion, abilities: gear.abilities.slice(0, 2) } }));
+  }
+  function startDuel(room, profile) {
+    pending = null;
+    arena.enterDuel(room);
+    if (el.contains(document.activeElement)) document.activeElement.blur();
+    fillPrep(profile);
+    node('prep-title').textContent = room.solo ? 'Prepare to fight AI' : 'Prepare for the duel';
+    node('join-card').hidden = true;
+    node('prep-card').hidden = false;
+    showPrep(room.state, true);
+  }
+  function practice() {
+    if (!arena || arena.room || arena.leaving) return;
+    var name = LC.Net.cleanName(node('name').value);
+    if (name) LC.Net.saveName(name);
+    var profile = fighterProfile(name);
+    pending?.close();
+    startDuel(LC.Arena.practice(profile), profile);
+  }
   function connect(role) {
-    if (pending) return;
+    if (!arena || arena.room || pending) return;
     var name = LC.Net.cleanName(node('name').value), code = node('code').value.trim().toUpperCase();
     if (!name) { status('Enter your fighter name.', true); node('name').focus(); return; }
     if (role === 'guest' && !/^[A-Z0-9]{5}$/.test(code)) { status('Enter your friend’s five-character code.', true); node('code').focus(); return; }
     LC.Net.saveName(name);
-    var slot = +node('slot').value;
-    var save = world ? world.S : slot ? LC.State.readSlot(slot) : null;
-    var gear = LC.Arena.loadout(save), selected = save?.inv?.[save.sel]?.id;
-    var profile = LC.Arena.profile(Object.assign(gear, { name: name,
-      choice: { weapon: selected, ally: save?.companion, abilities: gear.abilities.slice(0, 2) } }));
+    var profile = fighterProfile(name);
     setBusy(true);
     if (role === 'host') {
       if (el.contains(document.activeElement)) document.activeElement.blur();
@@ -155,25 +178,17 @@ LC.ArenaLobby = (function (LC) {
         setBusy(false);
         status(message, true);
       },
-      start: function (room) {
-        pending = null;
-        arena.enterDuel(room);
-        if (el.contains(document.activeElement)) document.activeElement.blur();
-        fillPrep(profile);
-        node('join-card').hidden = true;
-        node('prep-card').hidden = false;
-        showPrep(room.state, true);
-      }
+      start: function (room) { startDuel(room, profile); }
     });
   }
-  return { open: open, reset: reset, showPrep: showPrep, get isOpen() { return !!el?.classList.contains('open'); } };
+  return { open: open, reset: reset, practice: practice, showPrep: showPrep, get isOpen() { return !!el?.classList.contains('open'); } };
 })(window.LC);
 
 (function (LC) {
   'use strict';
-  var old = LC.NEWS, id = 'v3.42-arena-preparation', seen;
+  var old = LC.NEWS, id = 'v3.42-arena-ai', seen;
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (error) { /* storage unavailable */ }
   LC.NEWS = { id: id, lines: [
-    { text: 'Gelanggang Rimba now takes you straight to the arena. When both fighters arrive, you have 30 seconds to pick your weapon, healing item, companion and story abilities.' }
-  ].concat(seen === id || seen === 'v3.42-arena' || seen === 'v3.39-tanah-luas' || seen === old.id ? [] : old.lines) };
+    { text: 'Choose Fight AI at the Gelanggang Rimba gate or while waiting for a friend. You have 30 seconds to pick your weapon, healing item, companion and story abilities.' }
+  ].concat([id, 'v3.42-arena-preparation', 'v3.42-arena', 'v3.39-tanah-luas', old.id].includes(seen) ? [] : old.lines) };
 })(window.LC);

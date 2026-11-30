@@ -145,10 +145,10 @@ window.LC = window.LC || {};
     if (!blocked(e.x + dx, e.y, r)) e.x += dx;
     if (!blocked(e.x, e.y + dy, r)) e.y += dy;
   }
-  function clear(a, b) {
+  function clear(a, b, padding) {
     var d = distance(a, b), steps = Math.ceil(d / 5);
     for (var i = 1; i < steps; i++) {
-      if (blocked(a.x + (b.x - a.x) * i / steps, a.y + (b.y - a.y) * i / steps, 0)) return false;
+      if (blocked(a.x + (b.x - a.x) * i / steps, a.y + (b.y - a.y) * i / steps, padding || 0)) return false;
     }
     return true;
   }
@@ -381,8 +381,110 @@ window.LC = window.LC || {};
     if (!alive[0] || !alive[1]) finish(m, alive[0] === alive[1] ? null : alive[0] ? 0 : 1, 'knockout');
   }
 
+  var corners = pillars.flatMap(function (p) {
+    var gap = radius + 4, x0 = p[0] - gap, x1 = p[0] + p[2] + gap, y0 = p[1] - gap, y1 = p[1] + p[3] + gap;
+    return [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x0, y: y1 }, { x: x1, y: y1 }];
+  });
+
+  function nextCorner(from, target) {
+    if (clear(from, target, radius)) return target;
+    var points = [from, target].concat(corners);
+    var costs = points.map(function () { return Infinity; }), seen = new Set(), first = [];
+    costs[0] = 0;
+    for (;;) {
+      var closest = -1;
+      costs.forEach(function (cost, i) {
+        if (!seen.has(i) && cost < (closest < 0 ? Infinity : costs[closest])) closest = i;
+      });
+      if (closest < 0) return target;
+      if (closest === 1) return points[first[1]];
+      seen.add(closest);
+      points.forEach(function (point, i) {
+        if (seen.has(i)) return;
+        var cost = costs[closest] + distance(points[closest], point);
+        if (cost < costs[i] && clear(points[closest], point, radius)) {
+          costs[i] = cost;
+          first[i] = closest ? first[closest] : i;
+        }
+      });
+    }
+  }
+
+  function safePoint(x, y) {
+    return { x: clamp(x, bounds.left + radius + 1, bounds.right - radius - 1),
+      y: clamp(y, bounds.top + radius + 1, bounds.bottom - radius - 1) };
+  }
+  function steer(from, point, pace) {
+    var dx = point.x - from.x, dy = point.y - from.y, d = Math.hypot(dx, dy) || 1;
+    return { x: dx * pace / d, y: dy * pace / d };
+  }
+  function incomingShot(m, p) {
+    return m.shots.find(function (s) {
+      if (s.owner === 1) return false;
+      var dx = p.x - s.x, dy = p.y - s.y, fx = Math.cos(s.face), fy = Math.sin(s.face);
+      var along = dx * fx + dy * fy;
+      return along > 0 && along < Math.min(s.left, 68) && Math.abs(dx * fy - dy * fx) < 13 && clear(s, p);
+    });
+  }
+
+  function think(m) {
+    var p = m.players[1], human = m.players[0], w = weapon(p.weapon);
+    var nearby = m.gates.map(function (g) { return g.mob; }).filter(function (mob) { return mob && mob.hp > 0 && !mob.asleep; });
+    var danger = nearby.find(function (mob) { return mob.wind > 0 && distance(p, mob) <= monsters[mob.kind].range + 6 && clear(p, mob); });
+    var target = distance(p, human) <= (w.ranged ? 125 : 60) ? human : nearest(p, nearby.concat(human));
+    var d = distance(p, target), visible = clear(p, target), shot = incomingShot(m, p);
+    var reflecting = p.reflect > 0 || p.abilities.some(function (id, i) { return id === 'pantul' && p.cool[i] <= 0; });
+    var input;
+    if (danger) {
+      var away = steer(danger, p, 40);
+      input = steer(p, nextCorner(p, safePoint(p.x + away.x, p.y + away.y)), 0.94);
+    } else if (shot && !reflecting) {
+      var x = -Math.sin(shot.face) * 23, y = Math.cos(shot.face) * 23;
+      if (blocked(p.x + x, p.y + y, radius)) { x = -x; y = -y; }
+      input = steer(p, safePoint(p.x + x, p.y + y), 0.9);
+    } else if (w.ranged && d < 48 && p.cd > 0.12) {
+      var back = steer(target, p, 25);
+      input = steer(p, safePoint(p.x + back.x, p.y + back.y), 0.72);
+    } else {
+      var approaching = d > (w.ranged ? 115 : w.reach - 5) || !visible;
+      input = steer(p, approaching ? nextCorner(p, target) : target, approaching ? 0.88 : 0.15);
+      input.attack = visible && d < w.reach - (w.ranged ? 12 : 1) && (!w.ranged || !target.reflect);
+    }
+    var ability = p.abilities.findIndex(function (id, i) {
+      var a = abilities[id];
+      if (!a || a.passive || p.cool[i] > 0) return false;
+      if (a.reflect) return !!shot && !p.reflect;
+      if (a.guard) return p.hp < 72 && (!!danger || d < 46);
+      if (a.dash) return !!danger || !w.ranged && visible && d > 60 && d < 105;
+      if (danger || !visible) return false;
+      if (a.shot) return d < projectile(id).reach * 0.78 && !target.reflect;
+      return d < a.range - 6;
+    });
+    if (ability >= 0) input['ability' + (ability + 1)] = true;
+    input.summon = !p.used && m.age >= 1.2 && (d < 76 || !!m.summons[0] || p.hp <= 64);
+    input.item = !p.itemUsed && p.hp <= 66;
+    return input;
+  }
+
+  function practice(player) {
+    player = profile(player);
+    var rival = Object.assign({}, player, { name: 'Pendekar' });
+    var match = create(player, rival), next = 0, input = null;
+    return {
+      role: 'host', solo: true, state: match,
+      prepare: function (choice) {
+        if (prepare(match, 0, choice, player)) prepare(match, 1, match.players[0], rival);
+      },
+      opponentInput: function () {
+        if (match.phase !== 'fight' || match.age < 0.45) return null;
+        if (match.age >= next) { next = match.age + 0.18; input = think(match); }
+        return input;
+      }
+    };
+  }
+
   LC.Arena = { width: 480, height: 264, bounds: bounds, pillars: pillars, gates: gates,
     hp: hp, allies: allies, abilities: abilities, monsters: monsters, rotation: rotation,
     weapon: weapon, supply: supply, projectile: projectile, loadout: loadout, profile: profile,
-    create: create, walk: walk, prepare: prepare, step: step, finish: finish };
+    create: create, walk: walk, prepare: prepare, step: step, finish: finish, practice: practice };
 })(window.LC);

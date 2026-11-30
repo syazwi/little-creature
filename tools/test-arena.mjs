@@ -20,6 +20,9 @@ const pair = [
 function advance(match, sec, inputs = []) {
   for (let i = 0; i < Math.round(sec / frame); i++) A.step(match, inputs, frame);
 }
+function advanceSolo(room, sec) {
+  for (let i = 0; i < Math.round(sec / frame); i++) A.step(room.state, [{}, room.opponentInput()], frame);
+}
 function start(...profiles) {
   const match = A.create(...(profiles.length ? profiles : pair));
   advance(match, 30.1);
@@ -54,6 +57,38 @@ assert.equal(preparation.phase, 'fight');
 assert.equal(preparation.players[0].weapon, 'bow');
 assert.deepEqual([...preparation.players[0].abilities], ['suria', '']);
 assert.equal(A.prepare(preparation, 0, { weapon: 'arena_bow' }, gear), false);
+
+const solo = A.practice({ name: 'Awan' });
+assert.equal(solo.state.left, 30);
+advanceSolo(solo, 29);
+assert.equal(solo.state.phase, 'prepare');
+assert.equal(solo.opponentInput(), null);
+advanceSolo(solo, 1.1);
+assert.equal(solo.state.phase, 'fight');
+Object.assign(solo.state.players[0], { x: 104, y: 122 });
+Object.assign(solo.state.players[1], { x: 365, y: 122 });
+advanceSolo(solo, 7);
+assert.ok(solo.state.players[0].hp < 100, 'The AI navigates around a pillar and hits the player');
+advanceSolo(solo, 7);
+assert.equal(solo.state.phase, 'done');
+assert.equal(solo.state.winner, 1);
+
+const equippedSolo = A.practice(gear);
+equippedSolo.prepare({ weapon: 'bow', ally: 'jack', item: 'nasi', abilities: ['suria', 'pantul'] });
+const rival = equippedSolo.state.players[1];
+assert.equal(rival.weapon, 'bow');
+assert.equal(rival.ally, 'jack');
+assert.equal(rival.item, 'nasi');
+assert.deepEqual([...rival.abilities], ['suria', 'pantul']);
+advanceSolo(equippedSolo, 30.1);
+equippedSolo.prepare({ weapon: 'arena_sword' });
+assert.equal(rival.weapon, 'bow', 'The AI loadout locks when the countdown ends');
+Object.assign(equippedSolo.state.players[0], { x: 177, y: 148 });
+Object.assign(rival, { x: 241, y: 148, hp: 62 });
+advanceSolo(equippedSolo, 2);
+assert.ok(rival.itemUsed);
+assert.ok(equippedSolo.state.summons[1]);
+assert.ok(equippedSolo.state.events.some(e => e.type === 'ability' && e.kind === 'suria'));
 
 const summons = A.create(...pair);
 advance(summons, 29, [{ x: 1, attack: true, summon: true }, { summon: true }]);
@@ -125,4 +160,4 @@ assert.equal(spells.players[1].hp, 16);
 assert.equal(spells.players[0].hp, 73);
 assert.equal(spells.phase, 'fight');
 
-console.log('Arena preparation locks both loadouts. Combat, abilities, healing, summons, respawns and draws passed.');
+console.log('Arena preparation, PvP combat, respawns, and AI movement, loadout, actions and knockout passed.');
