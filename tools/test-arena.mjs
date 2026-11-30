@@ -25,7 +25,8 @@ function advanceSolo(room, sec) {
 }
 function start(...profiles) {
   const match = A.create(...(profiles.length ? profiles : pair));
-  advance(match, 30.1);
+  A.ready(match, 0);
+  A.ready(match, 1);
   return match;
 }
 
@@ -41,29 +42,31 @@ assert.equal(owned.items, undefined, 'Story food stays out of the arena');
 
 const gear = A.profile({ ...owned, name: 'Awan' });
 const preparation = A.create(gear, pair[1]);
-assert.equal(preparation.left, 30);
+assert.equal(preparation.left, undefined);
 assert.ok(A.prepare(preparation, 0, { weapon: 'constructor', ally: 'pelita', abilities: ['restu', 'suria'] }, gear));
 assert.equal(preparation.players[0].weapon, 'arena_sword');
 assert.equal(preparation.players[0].ally, '');
 assert.deepEqual([...preparation.players[0].abilities], ['', 'suria']);
 assert.equal(preparation.players[0].hp, 2 * A.barHP);
-advance(preparation, 29, [{ x: 1, heal: true, attack: true, ability2: true }]);
+advance(preparation, 45, [{ x: 1, heal: true, attack: true, ability2: true }]);
 assert.equal(preparation.phase, 'prepare');
 assert.equal(preparation.players[0].x, 103);
 assert.equal(preparation.shots.length, 0);
 assert.ok(A.prepare(preparation, 0, { weapon: 'bow', ally: 'jack', abilities: ['suria', 'suria'] }, gear));
-advance(preparation, 1.1);
+assert.ok(A.ready(preparation, 0));
+assert.equal(preparation.phase, 'prepare', 'One online fighter cannot start another player’s duel');
+assert.equal(A.prepare(preparation, 0, { weapon: 'arena_bow' }, gear), false);
+assert.ok(A.ready(preparation, 1));
 assert.equal(preparation.phase, 'fight');
 assert.equal(preparation.players[0].weapon, 'bow');
 assert.deepEqual([...preparation.players[0].abilities], ['suria', '']);
 assert.equal(A.prepare(preparation, 0, { weapon: 'arena_bow' }, gear), false);
 
 const solo = A.practice({ name: 'Awan' });
-assert.equal(solo.state.left, 30);
-advanceSolo(solo, 29);
+advanceSolo(solo, 45);
 assert.equal(solo.state.phase, 'prepare');
 assert.equal(solo.opponentInput(), null);
-advanceSolo(solo, 1.1);
+solo.startNow();
 assert.equal(solo.state.phase, 'fight');
 Object.assign(solo.state.players[0], { x: 104, y: 122 });
 Object.assign(solo.state.players[1], { x: 365, y: 122 });
@@ -80,7 +83,7 @@ const rival = equippedSolo.state.players[1];
 assert.equal(rival.weapon, 'bow');
 assert.equal(rival.ally, 'jack');
 assert.deepEqual([...rival.abilities], ['suria', 'pantul']);
-advanceSolo(equippedSolo, 30.1);
+equippedSolo.startNow();
 equippedSolo.prepare({ weapon: 'arena_sword' });
 assert.equal(rival.weapon, 'bow', 'The AI loadout locks when the countdown ends');
 Object.assign(equippedSolo.state.players[0], { x: 177, y: 148 });
@@ -93,7 +96,7 @@ A.finish(equippedSolo.state, 0, 'knockout');
 equippedSolo.tryAgain();
 assert.equal(equippedSolo.state.match, 2);
 assert.equal(equippedSolo.state.phase, 'prepare');
-assert.equal(equippedSolo.state.left, 30);
+assert.deepEqual([...equippedSolo.state.ready], [false, false]);
 assert.ok(equippedSolo.state.players.every(p => p.weapon === 'bow' && p.ally === 'jack' && p.hp === A.hp && !p.healed && !p.used));
 assert.equal(equippedSolo.state.events.length, 0);
 
@@ -117,6 +120,8 @@ const summons = A.create(...pair);
 advance(summons, 29, [{ x: 1, attack: true, summon: true }, { summon: true }]);
 assert.equal(summons.players[0].x, 103);
 assert.ok(summons.summons.every(x => x === null));
+A.ready(summons, 0);
+A.ready(summons, 1);
 advance(summons, 1.2, [{ summon: true }, { summon: true }]);
 assert.ok(summons.summons.every(x => x && x.hp === 30));
 assert.equal(summons.events.filter(e => e.type === 'summon').length, 2);
@@ -167,6 +172,44 @@ Object.assign(shot.players[1], { x: 220, y: 148 });
 advance(shot, 0.75, [{ attack: true }]);
 assert.ok(shot.players[1].hp < A.hp, 'A ranged hit should register on a clear lane');
 
+const autoAim = start();
+Object.assign(autoAim.players[0], { x: 220, y: 148, face: 0 });
+Object.assign(autoAim.players[1], { x: 205, y: 148 });
+advance(autoAim, frame, [{ attack: true }]);
+assert.equal(autoAim.players[0].face, Math.PI, 'Melee automatically turns toward a foe behind the fighter');
+assert.ok(autoAim.players[1].hp < A.hp);
+
+const lock = start({ choice: { weapon: 'arena_bow' } }, pair[1]);
+Object.assign(lock.players[0], { x: 221, y: 148, face: Math.PI });
+Object.assign(lock.players[1], { x: 285, y: 148 });
+const closeMob = { id: 'm-test', kind: 'zombie', x: 197, y: 148, hp: 33, age: 0, cd: 1 };
+lock.gates[0].mob = closeMob;
+assert.equal(A.aimTarget(lock, 0, 'p0'), closeMob, 'Self-targeting falls back to the nearest enemy');
+advance(lock, 0.35, [{ attack: true, target: 'p1' }]);
+assert.ok(lock.players[1].hp < A.hp, 'The bow hits the selected enemy instead of the nearer foe');
+assert.equal(closeMob.hp, 33);
+closeMob.hp = 0;
+assert.equal(A.aimTarget(lock, 0, 'm-test').id, 'p1', 'A defeated target loses the lock');
+
+const drops = start();
+drops.nextHeal = 0;
+advance(drops, frame);
+const { x, y } = drops.healDrop;
+assert.ok(drops.players.every(p => Math.hypot(p.x - x, p.y - y) > 34));
+assert.ok(A.pillars.every(([l, t, w, h]) => x < l || x > l + w || y < t || y > t + h));
+Object.assign(drops.players[0], { x, y, hp: A.hp - 50 });
+advance(drops, 0.2);
+assert.equal(drops.players[0].hp, A.hp - 50, 'A drop cannot be collected until it lands');
+advance(drops, 0.25);
+assert.equal(drops.players[0].hp, A.hp - 50 + A.dropHP);
+assert.equal(drops.healDrop, null);
+assert.equal(drops.players[0].healed, false);
+assert.ok(drops.nextHeal > 0);
+drops.healDrop = { x, y, left: frame / 2 };
+advance(drops, frame);
+assert.equal(drops.healDrop, null);
+assert.equal(drops.players[0].hp, A.hp - 50 + A.dropHP, 'Expired drops give no healing');
+
 const spells = start({ ...gear, choice: { abilities: ['suria'] } },
   { abilities: ['pantul', 'restu'], choice: { abilities: ['pantul', 'restu'] } });
 Object.assign(spells.players[0], { x: 177, y: 148, hp: 75 });
@@ -184,4 +227,4 @@ assert.equal(spells.players[1].hp, 16);
 assert.equal(spells.players[0].hp, 87);
 assert.equal(spells.phase, 'fight');
 
-console.log('Arena prep, two health bars, free heal, actual damage, AI rematch, combat and respawns passed.');
+console.log('Arena ready-up, melee and ranged targeting, heal drops, combat and AI rematches passed.');

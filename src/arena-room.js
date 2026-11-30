@@ -2,7 +2,7 @@
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
-  var prefix = 'littlecreature-arena-', alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', protocol = 3;
+  var prefix = 'littlecreature-arena-', alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', protocol = 4;
 
   LC.openArenaRoom = function (role, code, profile, hooks) {
     var hosting = role === 'host', peer, conn, candidates = new Set(), timer, closed = false;
@@ -15,8 +15,18 @@ window.LC = window.LC || {};
     room.prepare = function (choice) {
       if (closed || room.state?.phase !== 'prepare') return;
       if (hosting) LC.Arena.prepare(room.state, 0, choice, profile);
-      else room.send({ t: 'kit', choice: choice });
+      else room.send({ t: 'kit', match: room.state.match, choice: choice });
     };
+    room.startNow = function (choice) {
+      if (!room.connected || room.state?.phase !== 'prepare') return;
+      if (hosting) readyFighter(0, choice, profile);
+      else room.send({ t: 'ready', match: room.state.match, choice: choice });
+    };
+    function readyFighter(i, choice, available) {
+      if (!LC.Arena.prepare(room.state, i, choice, available)) return;
+      LC.Arena.ready(room.state, i);
+      room.send({ t: 'state', state: room.state });
+    }
     room.tryAgain = function () {
       if (!room.connected || room.state?.reason !== 'knockout') return;
       if (hosting) voteRetry(0, room.state.match);
@@ -93,10 +103,12 @@ window.LC = window.LC || {};
         if (!room.started) return;
         if (hosting && data.t === 'input') {
           room.lastHeard = Date.now();
-          room.input = { x: data.x, y: data.y, attack: data.attack, summon: data.summon,
+          room.input = { x: data.x, y: data.y, target: data.target, attack: data.attack, summon: data.summon,
             heal: data.heal, ability1: data.ability1, ability2: data.ability2 };
-        } else if (hosting && data.t === 'kit') {
+        } else if (hosting && data.t === 'kit' && data.match === room.state.match) {
           LC.Arena.prepare(room.state, 1, data.choice, room.guest);
+        } else if (hosting && data.t === 'ready' && data.match === room.state.match) {
+          readyFighter(1, data.choice, room.guest);
         } else if (hosting && data.t === 'retry') {
           voteRetry(1, data.match);
         } else if (hosting && data.t === 'forfeit') {

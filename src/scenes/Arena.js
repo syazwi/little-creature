@@ -26,6 +26,7 @@ window.LC = window.LC || {};
       this.taps = { heal: 0, ability1: 0, ability2: 0 };
       this.attackFinger = null;
       this.stick = null;
+      this.targetId = null;
       this.exitPrompt = this.leaving = false;
       this.interrupted = '';
       this.cameras.main.setBackgroundColor('#201715');
@@ -43,7 +44,7 @@ window.LC = window.LC || {};
       this.game.events.on('lc-safearea', this.layout, this);
       this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,SPACE,Q');
       this.input.keyboard.on('keydown', this.keyboard, this);
-      this.input.on('pointerdown', this.pressStick, this);
+      this.input.on('pointerdown', this.pressField, this);
       this.input.on('pointermove', this.dragStick, this);
       this.input.on('pointerup', this.releaseTouch, this);
       this.input.on('pointerupoutside', this.releaseTouch, this);
@@ -56,7 +57,7 @@ window.LC = window.LC || {};
         this.scale.off('resize', this.layout, this);
         this.game.events.off('lc-safearea', this.layout, this);
         this.input.keyboard.off('keydown', this.keyboard, this);
-        this.input.off('pointerdown', this.pressStick, this).off('pointermove', this.dragStick, this)
+        this.input.off('pointerdown', this.pressField, this).off('pointermove', this.dragStick, this)
           .off('pointerup', this.releaseTouch, this).off('pointerupoutside', this.releaseTouch, this);
         this.game.events.off('blur', this.onHide);
         LC.ArenaLobby.reset();
@@ -93,6 +94,7 @@ window.LC = window.LC || {};
       this.match = m.match;
       this.eventId = this.acc = this.nextSend = this.cheerUntil = this.resultAt = 0;
       this.exitPrompt = this.cheeredResult = false;
+      this.targetId = null;
       this.onHide();
       this.pieces.list.forEach((piece) => this.tweens.killTweensOf(piece));
       this.pieces.removeAll(true);
@@ -338,10 +340,25 @@ window.LC = window.LC || {};
       if (this.waitCode === code) this.copiedUntil = this.time.now + 1600;
     }
     canMove() { return !this.exitPrompt && (this.waitCode !== null || this.room?.state.phase === 'fight'); }
-    pressStick(p, over) {
-      if (!this.canMove() || !this.touch || this.overlay.visible || this.stick || over?.length ||
-        !T.startsStick(p.x, p.y, this.scale.width)) return;
+    pressField(p, over) {
+      if (!this.canMove() || this.overlay.visible || over?.length) return;
+      if (this.room && this.selectTarget(p)) return;
+      if (!this.touch || this.stick || !T.startsStick(p.x, p.y, this.scale.width)) return;
       this.stick = { id: p.id, bx: p.x, by: p.y, x: p.x, y: p.y };
+    }
+    selectTarget(pointer) {
+      var x = (pointer.x - this.field.x) / this.field.scaleX, y = (pointer.y - this.field.y) / this.field.scaleY;
+      var target = null, closest = Infinity;
+      A.opponents(this.room.state, this.me).forEach((e) => {
+        var sprite = this.actors.get(e.id);
+        if (!sprite || Math.abs(x - sprite.x) > Math.max(11, sprite.displayWidth / 2 + 5) ||
+          y < sprite.y - sprite.displayHeight - 5 || y > sprite.y + 7) return;
+        var d = Math.hypot(x - sprite.x, y - (sprite.y - sprite.displayHeight / 2));
+        if (d < closest) { closest = d; target = e; }
+      });
+      if (!target) return false;
+      this.targetId = this.targetId === target.id ? null : target.id;
+      return true;
     }
     dragStick(p) {
       if (this.stick?.id === p.id) T.drag(this.stick, p.x, p.y);
@@ -378,7 +395,7 @@ window.LC = window.LC || {};
         x = vec.x; y = vec.y;
       }
       if (!this.room) return { x: x, y: y };
-      return { x: x, y: y, attack: k.E.isDown || k.SPACE.isDown || this.attackFinger !== null || time < this.attackTap,
+      return { x: x, y: y, target: this.targetId, attack: k.E.isDown || k.SPACE.isDown || this.attackFinger !== null || time < this.attackTap,
         summon: k.Q.isDown || time < this.summonTap, heal: time < this.taps.heal,
         ability1: time < this.taps.ability1, ability2: time < this.taps.ability2 };
     }
@@ -422,6 +439,7 @@ window.LC = window.LC || {};
 
     drawMatch(m, lerp, time) {
       var live = new Set(), g = this.marks.clear();
+      if (m.phase === 'fight' && m.healDrop) this.drawHealDrop(g, m.healDrop, time);
       m.gates.forEach((gate, i) => {
         var at = A.gates[i], mob = gate.mob, warning = !mob && gate.warned;
         this.gateBars[i].setAlpha(warning || mob && mob.age < 1 ? 0.22 : 1);
@@ -448,6 +466,7 @@ window.LC = window.LC || {};
         if (summon) this.renderActor(summon, A.allies[summon.kind].tex, null, colors[i], 30, lerp, live);
       });
       this.removeMissing(this.actors, live);
+      if (m.phase === 'fight') this.drawTarget(m, g);
       var shots = new Set();
       m.shots.forEach((bolt) => {
         var w = A.projectile(bolt.weapon), s = this.bolts.get(bolt.id);
@@ -468,6 +487,32 @@ window.LC = window.LC || {};
         LC.Audio.sfx('cheer');
       }
       this.drawHud(m, time);
+    }
+
+    drawTarget(m, g) {
+      var enemy = A.aimTarget(m, this.me, this.targetId);
+      if (this.targetId && enemy?.id !== this.targetId) this.targetId = null;
+      var sprite = this.actors.get(enemy?.id);
+      if (!sprite) return;
+      var locked = !!this.targetId;
+      g.lineStyle(locked ? 2 : 1, 0xffdf91, locked ? 1 : 0.58).strokeEllipse(sprite.x, sprite.y, 25, 9);
+      if (locked) {
+        var x = sprite.x, y = sprite.y - sprite.displayHeight - 7;
+        g.fillStyle(0xffdf91).fillTriangle(x - 4, y - 4, x + 4, y - 4, x, y + 1);
+      }
+    }
+
+    drawHealDrop(g, drop, time) {
+      var x = drop.x, y = drop.y, fall = Math.max(0, (drop.left - A.dropLife + A.dropFall) / A.dropFall);
+      var lift = fall * fall * 26, glow = 0.6 + 0.22 * Math.sin(time / 150);
+      if (drop.left < 3 && Math.floor(time / 140) % 2) glow *= 0.4;
+      g.fillStyle(0x254d39, 0.45).fillEllipse(x, y + 2, 20, 8);
+      g.lineStyle(1, 0xb2fac3, glow).strokeEllipse(x, y + 1, 21, 9);
+      y -= 7 + lift;
+      g.fillStyle(0x79e6a6, glow * 0.32).fillCircle(x, y, 11);
+      g.fillStyle(0x264638, 0.97).fillRoundedRect(x - 7, y - 7, 14, 14, 3);
+      g.lineStyle(1, 0x9df7b2, 1).strokeRoundedRect(x - 7, y - 7, 14, 14, 3);
+      g.fillStyle(0xd8ffd8).fillRect(x - 4, y - 1, 8, 2).fillRect(x - 1, y - 4, 2, 8);
     }
 
     removeMissing(map, present) {

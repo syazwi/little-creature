@@ -6,6 +6,7 @@ window.LC = window.LC || {};
   var pillars = [[144, 111, 18, 21], [318, 111, 18, 21], [144, 170, 18, 21], [318, 170, 18, 21]];
   var gates = [{ x: 240, y: bounds.top + 8 }, { x: 240, y: bounds.bottom - 8 }];
   var barHP = 100, hp = 2 * barHP, healHP = 30, speed = 91, radius = 6, announcement = 2.5;
+  var dropHP = 25, dropLife = 14, dropFall = 0.4;
   var loans = {
     arena_sword: { name: 'Practice Sword', icon: 'i_parang', dmg: 3, reach: 24, cd: 0.45 },
     arena_bow: { name: 'Practice Bow', icon: 'i_busur_tenggiri', dmg: 2, ranged: true, range: 170, speed: 300, cd: 0.62, shot: 'arrow_ayer' }
@@ -125,8 +126,17 @@ window.LC = window.LC || {};
     };
   }
   function prepare(m, i, choice, available) {
-    if (m.phase !== 'prepare') return false;
+    if (m.phase !== 'prepare' || m.ready[i]) return false;
     Object.assign(m.players[i], kit(choice, available));
+    return true;
+  }
+  function ready(m, i) {
+    if (m.phase !== 'prepare' || m.ready[i]) return false;
+    m.ready[i] = true;
+    if (m.ready.every(Boolean)) {
+      m.phase = 'fight';
+      event(m, 'start');
+    }
     return true;
   }
   function blocked(x, y, r) {
@@ -157,7 +167,8 @@ window.LC = window.LC || {};
     e.moving = distance(e, before) > 0.01;
   }
   function create(host, guest) {
-    var m = { match: 1, retry: [false, false], phase: 'prepare', left: 30, age: 0, winner: null, reason: '', uid: 0,
+    var m = { match: 1, retry: [false, false], ready: [false, false], phase: 'prepare', age: 0, winner: null, reason: '', uid: 0,
+      healDrop: null, nextHeal: healDelay(),
       gates: gates.map(function (_, i) { return { left: 11 + i * 10, next: 0, warned: false, mob: null }; }),
       players: [profile(host), profile(guest)].map(function (p) { return kit(p.choice, p); }), summons: [null, null], shots: [], events: [] };
     m.players.forEach(function (p, i) {
@@ -193,6 +204,16 @@ window.LC = window.LC || {};
     return [m.players[1 - i], m.summons[1 - i]].concat(m.gates.map(function (g) { return g.mob; }))
       .filter(function (e) { return e && e.hp > 0; });
   }
+  function aimTarget(m, i, locked) {
+    var p = m.players[i], enemies = opponents(m, i);
+    var chosen = enemies.find(function (e) { return e.id === locked; });
+    if (chosen) return chosen;
+    var awake = enemies.filter(function (e) { return !e.asleep; });
+    return nearest(p, awake.filter(function (e) { return clear(p, e); })) || nearest(p, awake);
+  }
+  function faceTarget(p, target) {
+    if (target && distance(p, target) > 0.01) p.face = Math.atan2(target.y - p.y, target.x - p.x);
+  }
   function projectile(kind) { return spells[kind] || weapon(kind); }
   function shoot(m, p, i, kind) {
     var w = projectile(kind);
@@ -212,14 +233,17 @@ window.LC = window.LC || {};
       if (d <= w.reach && (d < 8 || ((e.x - p.x) * fx + (e.y - p.y) * fy) / d >= w.arc) && clear(p, e)) hit(m, e, w.damage, w.slow);
     });
   }
-  function cast(m, p, i, slot) {
+  function cast(m, p, i, slot, target) {
     var id = p.abilities[slot], a = abilities[id];
     if (!a || a.passive || p.cool[slot] > 0) return;
     p.cool[slot] = a.cd;
     event(m, 'ability', { kind: id, x: p.x, y: p.y });
     if (a.reflect) p.reflect = a.reflect;
     if (a.guard) p.guard = a.guard;
-    if (a.shot) shoot(m, p, i, id);
+    if (a.shot) {
+      faceTarget(p, target);
+      shoot(m, p, i, id);
+    }
     if (a.dash) {
       var dx = Math.cos(p.face) * 4, dy = Math.sin(p.face) * 4;
       for (var j = 0; j < a.dash; j += 4) move(p, dx, dy, radius);
@@ -263,10 +287,39 @@ window.LC = window.LC || {};
     }
     if (a.heal === true && !p.healed && p.hp < hp) {
       p.healed = true;
-      var heal = Math.min(healHP, hp - p.hp);
-      p.hp += heal;
-      event(m, 'heal', { x: p.x, y: p.y, amount: heal });
+      healFighter(m, p, healHP);
     }
+  }
+  function healFighter(m, p, amount) {
+    var heal = Math.min(amount, hp - p.hp);
+    p.hp += heal;
+    event(m, 'heal', { x: p.x, y: p.y, amount: heal });
+  }
+  function healDelay() { return 7 + Math.random() * 7; }
+  var dropSpots = [];
+  for (var y = bounds.top + 18; y <= bounds.bottom - 18; y += 19) {
+    for (var x = bounds.left + 20; x <= bounds.right - 20; x += 29) {
+      if (!blocked(x, y, 12) && gates.every(function (g) { return distance(g, { x: x, y: y }) > 26; })) dropSpots.push({ x: x, y: y });
+    }
+  }
+  function updateHealing(m, dt) {
+    var drop = m.healDrop;
+    if (!drop) {
+      m.nextHeal -= dt;
+      if (m.nextHeal > 0) return;
+      var spots = dropSpots.filter(function (spot) {
+        return m.players.every(function (p) { return distance(p, spot) > 34; });
+      });
+      m.healDrop = Object.assign({ left: dropLife }, spots[Math.floor(Math.random() * spots.length)]);
+      return;
+    }
+    drop.left -= dt;
+    if (drop.left > dropLife - dropFall) return;
+    var fighter = nearest(drop, m.players.filter(function (p) { return p.hp > 0 && p.hp < hp && distance(p, drop) <= 13; }));
+    if (drop.left > 0 && !fighter) return;
+    if (drop.left > 0) healFighter(m, fighter, dropHP);
+    m.healDrop = null;
+    m.nextHeal = healDelay();
   }
   function nearest(from, list) {
     return list.reduce(function (best, e) { return !best || distance(from, e) < distance(from, best) ? e : best; }, null);
@@ -354,22 +407,24 @@ window.LC = window.LC || {};
     m.players.forEach(function (p) { p.moving = false; });
   }
   function step(m, inputs, dt) {
-    if (m.phase === 'done') return;
-    if (m.phase === 'prepare') {
-      m.left -= dt;
-      if (m.left <= 0) { m.phase = 'fight'; event(m, 'start'); }
-      return;
-    }
+    if (m.phase !== 'fight') return;
     m.age += dt;
     m.players.forEach(function (p, i) { fighter(m, p, i, inputs[i], dt); });
+    updateHealing(m, dt);
     var canCast = m.players.map(function (p) { return p.stun <= 0 && p.hp > 0; });
+    var targets = m.players.map(function (_, i) { return aimTarget(m, i, inputs[i]?.target); });
     m.players.forEach(function (p, i) {
       if (!canCast[i]) return;
-      if (inputs[i]?.ability1 === true) cast(m, p, i, 0);
-      if (inputs[i]?.ability2 === true) cast(m, p, i, 1);
+      if (!p.moving) faceTarget(p, targets[i]);
+      if (inputs[i]?.ability1 === true) cast(m, p, i, 0, targets[i]);
+      if (inputs[i]?.ability2 === true) cast(m, p, i, 1, targets[i]);
     });
     // Both fighters who pressed attack this step get their swing, including a simultaneous knockout.
-    m.players.forEach(function (p, i) { if (p.cd <= 0 && p.stun <= 0 && inputs[i]?.attack === true) strike(m, p, i); });
+    m.players.forEach(function (p, i) {
+      if (p.cd > 0 || p.stun > 0 || inputs[i]?.attack !== true) return;
+      faceTarget(p, targets[i]);
+      strike(m, p, i);
+    });
     updateShots(m, dt);
     var alive = m.players.map(function (p) { return p.hp > 0; });
     if (alive[0] && alive[1]) {
@@ -431,7 +486,7 @@ window.LC = window.LC || {};
     var nearby = m.gates.map(function (g) { return g.mob; }).filter(function (mob) { return mob && mob.hp > 0 && !mob.asleep; });
     var danger = nearby.find(function (mob) { return mob.wind > 0 && distance(p, mob) <= monsters[mob.kind].range + 6 && clear(p, mob); });
     var target = distance(p, human) <= (w.ranged ? 125 : 60) ? human : nearest(p, nearby.concat(human));
-    var d = distance(p, target), visible = clear(p, target), shot = incomingShot(m, p);
+    var d = distance(p, target), visible = clear(p, target), shot = incomingShot(m, p), drop = m.healDrop;
     var reflecting = p.reflect > 0 || p.abilities.some(function (id, i) { return id === 'pantul' && p.cool[i] <= 0; });
     var input;
     if (danger) {
@@ -441,6 +496,8 @@ window.LC = window.LC || {};
       var x = -Math.sin(shot.face) * 23, y = Math.cos(shot.face) * 23;
       if (blocked(p.x + x, p.y + y, radius)) { x = -x; y = -y; }
       input = steer(p, safePoint(p.x + x, p.y + y), 0.9);
+    } else if (drop && p.hp <= hp - dropHP && distance(p, drop) < (p.hp < 0.6 * hp ? 130 : 65)) {
+      input = steer(p, nextCorner(p, drop), 0.88);
     } else if (w.ranged && d < 48 && p.cd > 0.12) {
       var back = steer(target, p, 25);
       input = steer(p, safePoint(p.x + back.x, p.y + back.y), 0.72);
@@ -449,6 +506,7 @@ window.LC = window.LC || {};
       input = steer(p, approaching ? nextCorner(p, target) : target, approaching ? 0.88 : 0.15);
       input.attack = visible && d < w.reach - (w.ranged ? 12 : 1) && (!w.ranged || !target.reflect);
     }
+    input.target = target.id;
     var ability = p.abilities.findIndex(function (id, i) {
       var a = abilities[id];
       if (!a || a.passive || p.cool[i] > 0) return false;
@@ -474,6 +532,11 @@ window.LC = window.LC || {};
       prepare: function (choice) {
         if (prepare(match, 0, choice, player)) prepare(match, 1, match.players[0], rival);
       },
+      startNow: function (choice) {
+        if (choice) this.prepare(choice);
+        ready(match, 1);
+        ready(match, 0);
+      },
       tryAgain: function () {
         if (match.phase !== 'done') return;
         this.state = match = rematch(match, player, rival);
@@ -488,7 +551,9 @@ window.LC = window.LC || {};
   }
 
   LC.Arena = { width: 480, height: 264, bounds: bounds, pillars: pillars, gates: gates,
-    hp: hp, barHP: barHP, healHP: healHP, allies: allies, abilities: abilities, monsters: monsters, rotation: rotation,
+    hp: hp, barHP: barHP, healHP: healHP, dropHP: dropHP, dropLife: dropLife, dropFall: dropFall,
+    allies: allies, abilities: abilities, monsters: monsters, rotation: rotation,
     weapon: weapon, projectile: projectile, loadout: loadout, profile: profile,
-    create: create, walk: walk, prepare: prepare, step: step, finish: finish, practice: practice, rematch: rematch };
+    create: create, walk: walk, prepare: prepare, ready: ready, step: step, finish: finish, practice: practice, rematch: rematch,
+    opponents: opponents, aimTarget: aimTarget };
 })(window.LC);

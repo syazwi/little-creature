@@ -2,7 +2,7 @@
 window.LC = window.LC || {};
 LC.ArenaLobby = (function (LC) {
   'use strict';
-  var el, world, pending, arena;
+  var el, world, pending, arena, readyMatch;
   function node(key) { return el.querySelector('[data-field="' + key + '"]'); }
   function build() {
     function pick(key, label) {
@@ -21,16 +21,24 @@ LC.ArenaLobby = (function (LC) {
       '<button data-field="ai">Fight AI</button><p class="status" data-field="status" aria-live="polite"></p>' +
       '<button data-field="back" class="alt">Leave arena</button></div>' +
       '<div class="card" data-field="prep-card" role="dialog" aria-label="Prepare for the duel" hidden>' +
-      '<div class="prep-head"><h2 data-field="prep-title">Prepare for the duel</h2><span data-field="countdown" role="timer"></span></div>' +
+      '<h2 data-field="prep-title">Prepare for the duel</h2>' +
       '<div class="kit">' +
       '<label>Weapon<select data-field="weapon"></select></label>' + pick('ally', 'Companion') +
       pick('ability1', 'Ability 1') + pick('ability2', 'Ability 2') +
       '</div><p class="kit-note">Each fighter can summon once and heal ' + LC.Arena.healHP + ' HP once.</p>' +
-      '<button data-field="leave" class="alt">Leave arena</button></div>';
+      '<div class="prep-actions"><button data-field="leave" class="alt">Leave arena</button>' +
+      '<button data-field="start-now">Start Now</button></div><p class="status" data-field="prep-status" aria-live="polite" hidden></p></div>';
     document.body.appendChild(el);
     node('host').onclick = function () { connect('host'); };
     node('join').onclick = function () { connect('guest'); };
     node('ai').onclick = practice;
+    node('start-now').onclick = function () {
+      var room = arena?.room;
+      if (!room || room.state.phase !== 'prepare' || readyMatch === room.state.match) return;
+      readyMatch = room.state.match;
+      room.startNow(choice());
+      showPrep(room.state, true);
+    };
     node('back').onclick = node('leave').onclick = function () { arena?.requestExit(); };
     node('code').oninput = function () { this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
     node('code').onkeydown = function (e) { if (e.key === 'Enter') connect('guest'); };
@@ -103,8 +111,11 @@ LC.ArenaLobby = (function (LC) {
     updateIcons();
   }
   function submit() {
-    arena?.room?.prepare({ weapon: node('weapon').value, ally: node('ally').value,
-      abilities: [node('ability1').value, node('ability2').value] });
+    arena?.room?.prepare(choice());
+  }
+  function choice() {
+    return { weapon: node('weapon').value, ally: node('ally').value,
+      abilities: [node('ability1').value, node('ability2').value] };
   }
   function open(fromWorld) {
     if (LC.Net.role) { fromWorld?.toast('Leave the farm co-op session before opening the arena.', 'ic_comp'); return; }
@@ -149,8 +160,12 @@ LC.ArenaLobby = (function (LC) {
     if (el.classList.contains('open') && !preparing && el.contains(document.activeElement)) document.activeElement.blur();
     el.classList.toggle('open', preparing);
     if (preparing) {
-      var label = Math.ceil(m.left) + ' s';
-      if (node('countdown').textContent !== label) node('countdown').textContent = label;
+      var ready = readyMatch === m.match || m.ready[arena.me];
+      var message = ready ? 'Waiting for your opponent to start.' : m.ready[1 - arena.me] ? 'Your opponent is ready.' : '';
+      ['start-now', 'weapon', 'ally', 'ability1', 'ability2'].forEach(function (key) { node(key).disabled = ready; });
+      var status = node('prep-status');
+      if (status.textContent !== message) status.textContent = message;
+      status.hidden = !message;
     }
   }
   function fighterProfile(name) {
@@ -162,6 +177,7 @@ LC.ArenaLobby = (function (LC) {
   }
   function startDuel(room, profile) {
     pending = null;
+    readyMatch = null;
     arena.enterDuel(room);
     if (el.contains(document.activeElement)) document.activeElement.blur();
     fillPrep(profile);
@@ -211,9 +227,9 @@ LC.ArenaLobby = (function (LC) {
 
 (function (LC) {
   'use strict';
-  var old = LC.NEWS, id = 'v3.42-arena-combat', seen;
+  var old = LC.NEWS, id = 'v3.42-arena-targeting', seen;
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (error) { /* storage unavailable */ }
   LC.NEWS = { id: id, lines: [
-    { text: 'Gelanggang Rimba fighters now have two health bars and one free Heal. Use Try Again after a duel to fight the same opponent again.' }
-  ].concat([id, 'v3.42-arena-ai', 'v3.42-arena-preparation', 'v3.42-arena', 'v3.39-tanah-luas', old.id].includes(seen) ? [] : old.lines) };
+    { text: 'Take your time setting up in Gelanggang Rimba, then press Start Now. Attacks aim at nearby enemies, and green healing drops land around the ring.' }
+  ].concat([id, 'v3.42-arena-combat', 'v3.42-arena-ai', 'v3.42-arena-preparation', 'v3.42-arena', 'v3.39-tanah-luas', old.id].includes(seen) ? [] : old.lines) };
 })(window.LC);
