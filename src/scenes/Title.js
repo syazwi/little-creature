@@ -56,10 +56,10 @@ LC.TitleScene = class extends Phaser.Scene {
     this.add.text(cx, 92 + dy, 'Little Creature', { fontFamily: LC.FONT, fontSize: '76px', fontStyle: '700', color: '#ffd166', stroke: '#2a1d18', strokeThickness: 10 }).setOrigin(0.5);
     this.add.text(cx, 156 + dy, 'a spirit-keeping farm tale from the kampung', { fontFamily: LC.FONT, fontSize: '22px', color: '#fbecc8', stroke: '#2a1d18', strokeThickness: 5 }).setOrigin(0.5);
 
-    this.cx = cx; this.dy = dy; this.optTexts = [];
+    this.cx = cx; this.dy = dy; this.optButtons = [];
     this.heading = this.add.text(cx, 404 + dy, '', { fontFamily: LC.FONT, fontSize: '20px', color: '#e8cf86', stroke: '#2a1d18', strokeThickness: 5 }).setOrigin(0.5);
     var touch = this.sys.game.device.input.touch || LC.PLATFORM === 'android';
-    this.hint = this.add.text(cx, 600 + dy, touch ? 'Tap to choose  ·  drag the left side to walk  ·  USE to interact  ·  II to pause'
+    this.hint = this.add.text(cx, 609 + dy, touch ? 'Tap to choose  ·  drag the left side to walk  ·  USE to interact  ·  II to pause'
       : 'WASD / Arrows to move  ·  E to interact  ·  1-9 hotbar  ·  Tab bag  ·  N music' + (LC.canFullscreen() ? '  ·  F fullscreen' : ''),
       { fontFamily: LC.FONT, fontSize: '16px', color: '#cdb8a0', stroke: '#1a120c', strokeThickness: 4 }).setOrigin(0.5);
     if (data && data.menu === 'slots') this.slotMenu(data.mode, data.sel, data.page); else this.mainMenu(data && data.sel);
@@ -98,15 +98,19 @@ LC.TitleScene = class extends Phaser.Scene {
 
   // a list of options, centred under Pelita. size/gap shrink for the save-slot list.
   setOptions(options, sel, size, gap, y0) {
-    var self = this, cx = this.cx, dy = this.dy;
-    this.optTexts.forEach(function (t) { t.destroy(); });
+    var self = this, w = this.inSlots ? 578 : 340, h = gap - 5;
+    this.optButtons.forEach(function (b) { b.tap.destroy(); });
     this.options = options;
     this.sel = sel >= 0 && sel < options.length ? sel : 0;
-    this.optTexts = options.map(function (o, k) {
-      var t = self.add.text(cx, y0 + dy + k * gap, o.label, { fontFamily: LC.FONT, fontSize: size + 'px', color: '#fbecc8', stroke: '#2a1d18', strokeThickness: 6, align: 'center' }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-      t.on('pointerover', function () { if (self.sel !== k) { self.sel = k; self.renderOpts(); } });
-      t.on('pointerdown', function () { self.sel = k; self.choose(); });
-      return t;
+    this.optButtons = options.map(function (o, k) {
+      var bg = self.add.graphics(), text = self.add.text(0, 0, o.label, {
+        fontFamily: LC.FONT, fontSize: size + 'px', color: '#fbecc8', stroke: '#2a1d18', strokeThickness: 3
+      }).setOrigin(0.5);
+      var tap = self.add.container(self.cx, y0 + self.dy + k * gap, [bg, text]);
+      tap.setSize(w, h).setInteractive({ useHandCursor: true });
+      tap.on('pointerover', function () { if (self.sel !== k) { self.sel = k; self.renderOpts(); } });
+      tap.on('pointerdown', function () { self.sel = k; self.renderOpts(); self.choose(); });
+      return { tap: tap, bg: bg, text: text };
     });
     this.renderOpts();
   }
@@ -119,8 +123,8 @@ LC.TitleScene = class extends Phaser.Scene {
     if (has) opts.push({ label: 'Load Game', fn: function () { self.slotMenu('load'); } });
     opts.push({ label: 'New Game', fn: function () { self.slotMenu('new'); } });
     opts.push({ label: 'Play with Friends', fn: function () { self.openLobby(); } });
-    opts.push({ label: 'Gelanggang Rimba', fn: function () { LC.ArenaLobby.open(); } });
-    this.setOptions(opts, sel || 0, has ? 26 : 30, has ? 37 : 44, has ? 427 : 446);
+    opts.push({ label: 'Gelanggang Rimba', arena: true, fn: function () { LC.ArenaLobby.open(); } });
+    this.setOptions(opts, sel || 0, 25, has ? 42 : 46, has ? 407 : 442);
   }
   // pick a save slot to load, or to start a new farm in (a used slot asks twice before it is overwritten)
   slotMenu(mode, sel, page) {
@@ -143,16 +147,22 @@ LC.TitleScene = class extends Phaser.Scene {
     if (pages > 1) opts.push({ label: 'Next slots (' + (page + 1) + ' / ' + pages + ')', fn: function () { self.slotMenu(mode, 0, (page + 1) % pages); } });
     opts.push({ label: 'Back', fn: function () { LC.Audio.sfx('click'); self.mainMenu(); } });
     this.armed = 0;
-    this.setOptions(opts, sel === undefined ? last % size : sel, 22, 40, 446);
+    this.setOptions(opts, sel === undefined ? last % size : sel, 22, 39, 442);
   }
 
   renderOpts() {
     var self = this;
-    this.optTexts.forEach(function (t, k) {
-      var on = k === self.sel, o = self.options[k], lab = o.label;
-      if (o.slot && self.armed === o.slot) lab = 'Slot ' + o.slot + ': overwrite this farm? Press again';
-      t.setText(on ? '>  ' + lab + '  <' : lab);
-      t.setColor(o.slot && self.armed === o.slot ? '#ff9a7a' : on ? '#ffd166' : o.slot && !o.used && self.slotMode === 'load' ? '#7a6a5a' : '#cdb8a0');
+    this.optButtons.forEach(function (b, k) {
+      var on = k === self.sel, o = self.options[k], armed = o.slot && self.armed === o.slot;
+      var w = b.tap.width, h = b.tap.height, g = b.bg.clear();
+      g.fillStyle(on ? 0x523724 : o.arena ? 0x28382f : 0x2a202a, 0.96).fillRoundedRect(-w / 2, -h / 2, w, h, 6);
+      g.lineStyle(on ? 2 : 1, on ? 0xffd166 : o.arena ? 0x82a887 : 0x896952).strokeRoundedRect(-w / 2, -h / 2, w, h, 6);
+      if (on) {
+        g.fillStyle(0xffd166).fillTriangle(-w / 2 + 13, -5, -w / 2 + 13, 5, -w / 2 + 19, 0);
+        g.fillTriangle(w / 2 - 13, -5, w / 2 - 13, 5, w / 2 - 19, 0);
+      }
+      b.text.setText(armed ? 'Slot ' + o.slot + ': overwrite this farm? Press again' : o.label);
+      b.text.setColor(armed ? '#ffab8f' : on ? '#ffe6a2' : o.slot && !o.used && self.slotMode === 'load' ? '#a28c80' : o.arena ? '#d5edcf' : '#f4ddc4');
     });
   }
 

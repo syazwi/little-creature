@@ -18,6 +18,9 @@ window.LC = window.LC || {};
       this.me = 0;
       this.actors = new Map();
       this.bolts = new Map();
+      this.spectators = [];
+      this.crowdNext = this.cheerUntil = 0;
+      this.cheeredResult = false;
       this.eventId = 0;
       this.acc = this.nextSend = this.attackTap = this.summonTap = 0;
       this.taps = { item: 0, ability1: 0, ability2: 0 };
@@ -111,16 +114,7 @@ window.LC = window.LC || {};
         g.lineStyle(1, cloth[i], 0.6).strokeCircle(x, 148, 15);
         g.fillStyle(cloth[i], 0.55).fillCircle(x, 148, 3);
       });
-      for (var row = 0; row < 3; row++) {
-        var seat = 25 + row * 13;
-        g.fillStyle(row % 2 ? 0x67463b : 0x5b3b34).fillRect(27, seat - 4, 426, 6);
-        for (var col = 0; col < 32; col++) {
-          if ((col + row) % 11 === 0 || (col >= 14 && col <= 17 && row >= 1)) continue;
-          var sx = 30 + col * 13.5 + row % 2 * 4, sy = seat - (col % 3) * 1.5;
-          g.fillStyle([0x924d52, 0xb08352, 0x386355, 0x6b5278, 0xb17960][(col * 7 + row) % 5]).fillRect(sx - 2, sy - 1, 5, 5);
-          g.fillStyle([0xc7926a, 0xe3b382, 0x936049][(col + row) % 3]).fillRect(sx - 1, sy - 4, 3, 3);
-        }
-      }
+      this.fillStands(g);
       for (var bx of [54, 100, 380, 426]) {
         var i = bx < 240 ? 0 : 1;
         g.fillStyle(0xdbad73).fillRect(bx - 9, 36, 18, 2);
@@ -151,6 +145,39 @@ window.LC = window.LC || {};
         g.fillStyle(0xa78c73).fillRect(x + 2, y - 10, w - 5, h + 6);
         g.fillStyle(0xd1b08b).fillRect(x - 1, y - 12, w + 2, 4);
         g.fillStyle(0x765853).fillRect(x, y + h - 6, w, 3);
+      });
+    }
+
+    fillStands(g) {
+      for (var row = 0; row < 3; row++) {
+        var seat = 25 + row * 14;
+        g.fillStyle(row % 2 ? 0x69493f : 0x5c4037).fillRect(26, seat - 5, 428, 7);
+        g.fillStyle(0x815a46).fillRect(26, seat - 1, 428, 1);
+        for (var col = 0; col < 29; col++) {
+          if ((col + row * 3) % 13 === 0 || row >= 1 && col >= 13 && col <= 15) continue;
+          var sx = 31 + col * 14.7 + row % 2 * 4, sy = seat - (col * 5 % 3) * 0.65;
+          if (row === 2 && [54, 100, 380, 426].some(function (flag) { return Math.abs(sx - flag) < 8; })) continue;
+          var look = (col * 3 + row * 5) % LC.Art.arenaSpectators, sheet = 'arena_villager_' + look + '_';
+          var sprite = this.add.image(sx, sy, sheet + '0').setOrigin(0.5, 1).setScale(0.69 + row * 0.085)
+            .setFlipX(col % 4 === 1);
+          g.fillStyle(0x31232a, 0.5).fillEllipse(sx, sy - 1, 9, 3);
+          this.field.add(sprite);
+          this.spectators.push({ sprite: sprite, sheet: sheet, seat: sy, phase: row * 11 + col * 7, pose: 0 });
+        }
+      }
+    }
+
+    updateStands(time) {
+      if (time < this.crowdNext) return;
+      this.crowdNext = time + 95;
+      var cheering = time < this.cheerUntil;
+      this.spectators.forEach(function (fan) {
+        var phase = (Math.floor(time / (cheering ? 150 : 235)) + fan.phase) % (cheering ? 9 : 19);
+        var pose = cheering ? (phase < 3 ? 2 : phase < 5 ? 3 : phase < 8 ? 1 : 0) :
+          (phase === 0 || phase === 2 ? 1 : phase === 8 && fan.phase % 3 === 0 ? 3 : 0);
+        if (pose === fan.pose) return;
+        fan.pose = pose;
+        fan.sprite.setTexture(fan.sheet + pose).setY(fan.seat - (pose === 2 ? 2 : pose === 3 ? 1 : 0));
       });
     }
 
@@ -292,6 +319,7 @@ window.LC = window.LC || {};
         ability1: time < this.taps.ability1, ability2: time < this.taps.ability2 };
     }
     update(time, delta) {
+      this.updateStands(time);
       var room = this.room;
       if (!room) {
         if (this.waitCode !== null) {
@@ -361,6 +389,11 @@ window.LC = window.LC || {};
       this.removeMissing(this.bolts, shots);
       this.pieces.sort('depth');
       m.events.forEach((event) => { if (event.id > this.eventId) { this.eventId = event.id; this.effect(event); } });
+      if (m.phase === 'done' && m.reason === 'knockout' && !this.cheeredResult) {
+        this.cheeredResult = true;
+        this.cheerUntil = this.time.now + 2400;
+        LC.Audio.sfx('cheer');
+      }
       this.drawHud(m, time);
     }
 
@@ -393,6 +426,8 @@ window.LC = window.LC || {};
     }
 
     effect(e) {
+      if (e.type === 'start' || e.type === 'spawn') this.cheerUntil = this.time.now + 1700;
+      else if (e.type === 'hit' || e.type === 'summon' || e.type === 'ability') this.cheerUntil = Math.max(this.cheerUntil, this.time.now + 620);
       if (e.type === 'attack') {
         var w = A.weapon(e.weapon), x = Math.cos(e.face), y = Math.sin(e.face);
         var arc = this.add.image(e.x + x * (w.ranged ? 4 : 14), e.y - 9 + y * 11,
@@ -432,7 +467,7 @@ window.LC = window.LC || {};
       } else if (e.type === 'gong' || e.type === 'start') {
         var a = LC.Audio;
         if (a.ctx?.state === 'running') a.gong(116, a.ctx.currentTime, 1.6, 0.23);
-        if (e.type === 'start') a.setBattle(true);
+        if (e.type === 'start') { a.setBattle(true); a.sfx('cheer'); }
       } else if (e.type === 'spawn' && e.kind === 'zombie') LC.Audio.sfx('graveGroan');
     }
 

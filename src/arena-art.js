@@ -1,12 +1,61 @@
-/* Existing expedition rewards and the raptor keep their pixel art in the arena release. */
+/* Arena spectators, the raptor, and artwork for the old expedition rewards. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
+  var spectators = [
+    { skin: '#c48762', top: '#548c73', trim: '#87bd8b', head: '#332a34', hat: 'songkok' },
+    { skin: '#e7ae79', top: '#a3585d', trim: '#d17d71', head: '#e9b66b', hat: 'shawl' },
+    { skin: '#a96850', top: '#ba824e', trim: '#edbb71', head: '#6f3f6c', hat: 'tanjak' },
+    { skin: '#d49c72', top: '#616f9f', trim: '#9eabd1', head: '#2f242e', hat: 'hair' },
+    { skin: '#aa7459', top: '#985f9b', trim: '#d798b2', head: '#e4d0b1', hat: 'shawl' },
+    { skin: '#e2a877', top: '#648b43', trim: '#a7bc66', head: '#d5a56c', hat: 'straw' },
+    { skin: '#bc805a', top: '#9c584b', trim: '#d88a6b', head: '#488677', hat: 'tanjak' }
+  ];
+  LC.Art.arenaSpectators = spectators.length;
+
+  function spectator(p, look, pose) {
+    var skin = look.skin, top = look.top, edge = look.trim, cap = look.head, cheer = pose >= 2;
+    p.rect(5, 13, 6, 3, '#45343e');
+    p.rect(4, 9, 8, 5, top); p.rect(5, 9, 6, 1, edge);
+    p.rect(7, 8, 2, 3, skin); p.px(8, 12, edge);
+    if (pose === 0) {
+      p.line(4, 10, 3, 13, top, 2); p.line(11, 10, 12, 13, top, 2);
+      p.px(4, 13, skin); p.px(11, 13, skin);
+    } else if (pose === 1) {
+      p.line(4, 10, 5, 12, edge, 2); p.line(11, 10, 10, 12, edge, 2);
+      p.rect(6, 10, 4, 2, skin);
+    } else {
+      p.line(4, 10, 2, 6, top, 2); p.rect(1, 4, 2, 2, skin);
+      p.line(11, 10, 13, pose === 2 ? 6 : 11, top, 2);
+      p.rect(13, pose === 2 ? 4 : 10, 2, 2, skin);
+    }
+    if (look.hat === 'shawl') {
+      p.ell(8, 6, 4, 4, cap); p.poly([[5, 7], [11, 7], [12, 11], [8, 13], [4, 10]], cap);
+    } else p.rect(5, 3, 6, 5, cap);
+    p.rect(5, 5, 6, 4, skin); p.rect(6, 8, 4, 2, skin);
+    p.px(6, 6, '#342331'); p.px(9, 6, '#342331');
+    if (cheer) p.rect(7, 8, 2, 1, '#6b373b');
+    if (look.hat === 'songkok') {
+      p.rect(4, 3, 8, 2, cap); p.line(5, 3, 10, 3, '#5b4650');
+    } else if (look.hat === 'tanjak') {
+      p.poly([[4, 5], [5, 2], [8, 4], [11, 1], [12, 5]], cap); p.line(5, 4, 10, 4, edge);
+    } else if (look.hat === 'straw') {
+      p.rect(3, 4, 10, 1, cap); p.rect(5, 2, 6, 2, '#ecc385');
+    } else if (look.hat === 'hair') {
+      p.line(5, 4, 10, 3, cap, 2);
+    }
+  }
+
   var generate = LC.Art.generate;
   LC.Art.generate = function (scene) {
     generate.apply(this, arguments);
     var make = LC.Art.make, ink = '#30282d';
     function art(k, w, h, draw) { make(scene, k, w, h, draw); }
+    spectators.forEach(function (look, i) {
+      [0, 1, 2, 3].forEach(function (pose) {
+        make(scene, 'arena_villager_' + i + '_' + pose, 16, 17, function (p) { spectator(p, look, pose); }, '#422e37');
+      });
+    });
     [0, 1, 2].forEach(function (frame) {
       var step = [0, 2, -2][frame];
       make(scene, 'wild_raptor_' + frame, 34, 28, function (p) {
