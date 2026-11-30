@@ -5,7 +5,7 @@ window.LC = window.LC || {};
   var bounds = { left: 44, right: 436, top: 79, bottom: 218 };
   var pillars = [[144, 111, 18, 21], [318, 111, 18, 21], [144, 170, 18, 21], [318, 170, 18, 21]];
   var gates = [{ x: 240, y: bounds.top + 8 }, { x: 240, y: bounds.bottom - 8 }];
-  var hp = 100, speed = 91, radius = 6, announcement = 2.5;
+  var barHP = 100, hp = 2 * barHP, healHP = 30, speed = 91, radius = 6, announcement = 2.5;
   var loans = {
     arena_sword: { name: 'Practice Sword', icon: 'i_parang', dmg: 3, reach: 24, cd: 0.45 },
     arena_bow: { name: 'Practice Bow', icon: 'i_busur_tenggiri', dmg: 2, ranged: true, range: 170, speed: 300, cd: 0.62, shot: 'arrow_ayer' }
@@ -75,17 +75,11 @@ window.LC = window.LC || {};
       slow: item.slow ? 0.8 : item.stagger ? 0.45 : 0, ability: item.ability || ''
     };
   }
-  function supply(id) {
-    var it = own(LC.ITEMS, id) && LC.ITEMS[id];
-    if (!it?.food) return null;
-    return { id: id, name: it.name, icon: it.icon || 'i_' + id, heal: clamp(Math.round(it.food.full * 0.6) + 4, 4, 25) };
-  }
   function loadout(s) {
-    var q = s?.quests || {}, ids = Object.keys(loans), items = new Set(), spirits = s?.spirits || {};
+    var q = s?.quests || {}, ids = Object.keys(loans), spirits = s?.spirits || {};
     (Array.isArray(s?.inv) ? s.inv : []).forEach(function (sl) {
       if (!sl || sl.n <= 0) return;
       if (weapon(sl.id) && !ids.includes(sl.id)) ids.push(sl.id);
-      if (supply(sl.id)) items.add(sl.id);
     });
     var selected = Object.keys(LC.SPIRITS).filter(function (id) { return spirits[id]?.friend || id === 'naga' && q.nagaRide; });
     if (Number(q.badang) >= 3) selected.push('badang');
@@ -104,7 +98,7 @@ window.LC = window.LC || {};
       hilai: LC.C19.step({ quests: q }) >= LC.C19.end,
       suria: q.suria, bulatan: q.nekLampir, lada: q.nekLampir, restu: q.tanggang >= 4
     };
-    return { weapons: ids, items: Array.from(items), companions: selected, abilities: Object.keys(skills).filter(function (id) { return skills[id]; }) };
+    return { weapons: ids, companions: selected, abilities: Object.keys(skills).filter(function (id) { return skills[id]; }) };
   }
   function profile(data) {
     function known(list, lookup) {
@@ -113,7 +107,6 @@ window.LC = window.LC || {};
     var out = {
       name: LC.Net.cleanName(data?.name) || 'Fighter',
       weapons: Array.from(new Set(Object.keys(loans).concat(known(data?.weapons, weapon)))),
-      items: known(data?.items, supply),
       companions: known(data?.companions, function (id) { return own(allies, id); }),
       abilities: known(data?.abilities, function (id) { return own(abilities, id); })
     };
@@ -124,7 +117,6 @@ window.LC = window.LC || {};
     return {
       name: available.name,
       weapon: available.weapons.includes(choice?.weapon) ? choice.weapon : 'arena_sword',
-      item: available.items.includes(choice?.item) ? choice.item : '',
       ally: available.companions.includes(choice?.ally) ? choice.ally : '',
       abilities: [0, 1].map(function (i) {
         var id = choice?.abilities?.[i];
@@ -165,14 +157,20 @@ window.LC = window.LC || {};
     e.moving = distance(e, before) > 0.01;
   }
   function create(host, guest) {
-    var m = { phase: 'prepare', left: 30, age: 0, winner: null, reason: '', uid: 0,
+    var m = { match: 1, retry: [false, false], phase: 'prepare', left: 30, age: 0, winner: null, reason: '', uid: 0,
       gates: gates.map(function (_, i) { return { left: 11 + i * 10, next: 0, warned: false, mob: null }; }),
       players: [profile(host), profile(guest)].map(function (p) { return kit(p.choice, p); }), summons: [null, null], shots: [], events: [] };
     m.players.forEach(function (p, i) {
       Object.assign(p, { id: 'p' + i, x: i ? 377 : 103, y: 148, face: i ? Math.PI : 0,
-        hp: hp, cd: 0, slow: 0, stun: 0, guard: 0, reflect: 0, revived: false, cool: [0, 0], moving: false, used: false, itemUsed: false });
+        hp: hp, cd: 0, slow: 0, stun: 0, guard: 0, reflect: 0, revived: false, cool: [0, 0], moving: false, used: false, healed: false });
     });
     return m;
+  }
+  function rematch(previous, host, guest) {
+    var match = create(Object.assign({}, host, { choice: previous.players[0] }),
+      Object.assign({}, guest, { choice: previous.players[1] }));
+    match.match = previous.match + 1;
+    return match;
   }
   function event(m, type, data) {
     m.events.push(Object.assign({ id: ++m.uid, type: type }, data));
@@ -180,7 +178,8 @@ window.LC = window.LC || {};
   }
   function hit(m, target, amount, slow) {
     if (target.guard > 0) amount = Math.ceil(amount / 2);
-    target.hp = Math.max(0, target.hp - amount);
+    var damage = Math.min(target.hp, amount);
+    target.hp -= damage;
     if (!target.hp && target.abilities?.includes('restu') && !target.revived) {
       target.revived = true;
       target.hp = 16;
@@ -188,7 +187,7 @@ window.LC = window.LC || {};
       event(m, 'ability', { kind: 'restu', x: target.x, y: target.y });
     }
     target.slow = Math.max(target.slow || 0, slow || 0);
-    event(m, 'hit', { target: target.id, x: target.x, y: target.y, amount: amount });
+    if (damage > 0) event(m, 'hit', { target: target.id, x: target.x, y: target.y, amount: damage });
   }
   function opponents(m, i) {
     return [m.players[1 - i], m.summons[1 - i]].concat(m.gates.map(function (g) { return g.mob; }))
@@ -262,9 +261,9 @@ window.LC = window.LC || {};
       m.summons[i] = { id: 'a' + i, kind: p.ally, x: p.x, y: p.y, hp: 30, left: 16, cd: 0.45, face: p.face, slow: 0 };
       event(m, 'summon', { x: p.x, y: p.y, ally: p.ally });
     }
-    if (a.item === true && p.item && !p.itemUsed && p.hp < hp) {
-      p.itemUsed = true;
-      var heal = Math.min(supply(p.item).heal, hp - p.hp);
+    if (a.heal === true && !p.healed && p.hp < hp) {
+      p.healed = true;
+      var heal = Math.min(healHP, hp - p.hp);
       p.hp += heal;
       event(m, 'heal', { x: p.x, y: p.y, amount: heal });
     }
@@ -454,15 +453,15 @@ window.LC = window.LC || {};
       var a = abilities[id];
       if (!a || a.passive || p.cool[i] > 0) return false;
       if (a.reflect) return !!shot && !p.reflect;
-      if (a.guard) return p.hp < 72 && (!!danger || d < 46);
+      if (a.guard) return p.hp < 0.72 * hp && (!!danger || d < 46);
       if (a.dash) return !!danger || !w.ranged && visible && d > 60 && d < 105;
       if (danger || !visible) return false;
       if (a.shot) return d < projectile(id).reach * 0.78 && !target.reflect;
       return d < a.range - 6;
     });
     if (ability >= 0) input['ability' + (ability + 1)] = true;
-    input.summon = !p.used && m.age >= 1.2 && (d < 76 || !!m.summons[0] || p.hp <= 64);
-    input.item = !p.itemUsed && p.hp <= 66;
+    input.summon = !p.used && m.age >= 1.2 && (d < 76 || !!m.summons[0] || p.hp <= 0.64 * hp);
+    input.heal = !p.healed && p.hp <= 0.66 * hp;
     return input;
   }
 
@@ -475,6 +474,11 @@ window.LC = window.LC || {};
       prepare: function (choice) {
         if (prepare(match, 0, choice, player)) prepare(match, 1, match.players[0], rival);
       },
+      tryAgain: function () {
+        if (match.phase !== 'done') return;
+        this.state = match = rematch(match, player, rival);
+        next = 0; input = null;
+      },
       opponentInput: function () {
         if (match.phase !== 'fight' || match.age < 0.45) return null;
         if (match.age >= next) { next = match.age + 0.18; input = think(match); }
@@ -484,7 +488,7 @@ window.LC = window.LC || {};
   }
 
   LC.Arena = { width: 480, height: 264, bounds: bounds, pillars: pillars, gates: gates,
-    hp: hp, allies: allies, abilities: abilities, monsters: monsters, rotation: rotation,
-    weapon: weapon, supply: supply, projectile: projectile, loadout: loadout, profile: profile,
-    create: create, walk: walk, prepare: prepare, step: step, finish: finish, practice: practice };
+    hp: hp, barHP: barHP, healHP: healHP, allies: allies, abilities: abilities, monsters: monsters, rotation: rotation,
+    weapon: weapon, projectile: projectile, loadout: loadout, profile: profile,
+    create: create, walk: walk, prepare: prepare, step: step, finish: finish, practice: practice, rematch: rematch };
 })(window.LC);

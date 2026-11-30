@@ -5,6 +5,10 @@ LC.ArenaLobby = (function (LC) {
   var el, world, pending, arena;
   function node(key) { return el.querySelector('[data-field="' + key + '"]'); }
   function build() {
+    function pick(key, label) {
+      return '<label>' + label + '<span class="pick"><canvas width="26" height="26" hidden data-field="' + key + '-icon"></canvas>' +
+        '<select data-field="' + key + '"></select></span></label>';
+    }
     el = document.createElement('div');
     el.id = 'arena-lobby';
     el.innerHTML = '<div class="card" data-field="join-card" role="dialog" aria-label="Enter Gelanggang Rimba">' +
@@ -19,10 +23,10 @@ LC.ArenaLobby = (function (LC) {
       '<div class="card" data-field="prep-card" role="dialog" aria-label="Prepare for the duel" hidden>' +
       '<div class="prep-head"><h2 data-field="prep-title">Prepare for the duel</h2><span data-field="countdown" role="timer"></span></div>' +
       '<div class="kit">' +
-      '<label>Weapon<select data-field="weapon"></select></label><label>Healing item<select data-field="item"></select></label>' +
-      '<label>Companion<select data-field="ally"></select></label><p class="kit-note">Summon and healing items can each be used once.</p>' +
-      '<label>Ability 1<select data-field="ability1"></select></label><label>Ability 2<select data-field="ability2"></select></label>' +
-      '</div><p data-field="skills-hint" class="sub"></p><button data-field="leave" class="alt">Leave arena</button></div>';
+      '<label>Weapon<select data-field="weapon"></select></label>' + pick('ally', 'Companion') +
+      pick('ability1', 'Ability 1') + pick('ability2', 'Ability 2') +
+      '</div><p class="kit-note">Each fighter can summon once and heal ' + LC.Arena.healHP + ' HP once.</p>' +
+      '<button data-field="leave" class="alt">Leave arena</button></div>';
     document.body.appendChild(el);
     node('host').onclick = function () { connect('host'); };
     node('join').onclick = function () { connect('guest'); };
@@ -30,10 +34,11 @@ LC.ArenaLobby = (function (LC) {
     node('back').onclick = node('leave').onclick = function () { arena?.requestExit(); };
     node('code').oninput = function () { this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
     node('code').onkeydown = function (e) { if (e.key === 'Enter') connect('guest'); };
-    ['weapon', 'item', 'ally', 'ability1', 'ability2'].forEach(function (key) {
+    ['weapon', 'ally', 'ability1', 'ability2'].forEach(function (key) {
       node(key).onchange = function () {
         var twin = key === 'ability1' ? 'ability2' : key === 'ability2' ? 'ability1' : '';
         if (twin && this.value && this.value === node(twin).value) node(twin).value = '';
+        updateIcons();
         submit();
       };
     });
@@ -65,10 +70,6 @@ LC.ArenaLobby = (function (LC) {
       var w = A.weapon(id);
       return w.name + ' · ' + (w.ability || (w.ranged ? 'Ranged' : 'Melee'));
     }, '', choice.weapon);
-    options('item', profile.items, function (id) {
-      var it = A.supply(id);
-      return it.name + ' · +' + it.heal + ' HP';
-    }, profile.items.length ? 'None' : 'No healing item in bag', choice.item);
     options('ally', profile.companions, function (id) {
       return A.allies[id].name + ' · ' + A.allies[id].tip;
     }, profile.companions.length ? 'Fight solo' : 'No companion unlocked', choice.ally);
@@ -76,10 +77,33 @@ LC.ArenaLobby = (function (LC) {
     var empty = profile.abilities.length ? 'None' : 'No ability learned';
     options('ability1', profile.abilities, abilityLabel, empty, choice.abilities[0]);
     options('ability2', profile.abilities, abilityLabel, empty, choice.abilities[1]);
-    node('skills-hint').textContent = 'Your loadout locks when the countdown ends.';
+    updateIcons();
+  }
+  function updateIcons() {
+    var A = LC.Arena, textures = arena.textures;
+    ['ally', 'ability1', 'ability2'].forEach(function (key) {
+      var canvas = node(key + '-icon'), choice = node(key).value, ally = key === 'ally';
+      var icon = ally ? A.allies[choice]?.tex : A.abilities[choice]?.icon;
+      canvas.hidden = !icon;
+      if (!icon) return;
+      var frame = textures.getFrame(textures.exists(icon) ? icon : ally ? 'ic_comp' : 'ic_batu');
+      var ctx = canvas.getContext('2d'), size = canvas.width, scale = size / Math.max(frame.cutWidth, frame.cutHeight);
+      var w = Math.round(frame.cutWidth * scale), h = Math.round(frame.cutHeight * scale);
+      ctx.clearRect(0, 0, size, size);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(frame.source.image, frame.cutX, frame.cutY, frame.cutWidth, frame.cutHeight,
+        Math.floor((size - w) / 2), Math.floor((size - h) / 2), w, h);
+    });
+  }
+  function syncKit(choice) {
+    node('weapon').value = choice.weapon;
+    node('ally').value = choice.ally;
+    node('ability1').value = choice.abilities[0];
+    node('ability2').value = choice.abilities[1];
+    updateIcons();
   }
   function submit() {
-    arena?.room?.prepare({ weapon: node('weapon').value, item: node('item').value, ally: node('ally').value,
+    arena?.room?.prepare({ weapon: node('weapon').value, ally: node('ally').value,
       abilities: [node('ability1').value, node('ability2').value] });
   }
   function open(fromWorld) {
@@ -181,14 +205,15 @@ LC.ArenaLobby = (function (LC) {
       start: function (room) { startDuel(room, profile); }
     });
   }
-  return { open: open, reset: reset, practice: practice, showPrep: showPrep, get isOpen() { return !!el?.classList.contains('open'); } };
+  return { open: open, reset: reset, practice: practice, showPrep: showPrep, syncKit: syncKit,
+    get isOpen() { return !!el?.classList.contains('open'); } };
 })(window.LC);
 
 (function (LC) {
   'use strict';
-  var old = LC.NEWS, id = 'v3.42-arena-ai', seen;
+  var old = LC.NEWS, id = 'v3.42-arena-combat', seen;
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (error) { /* storage unavailable */ }
   LC.NEWS = { id: id, lines: [
-    { text: 'Choose Fight AI at the Gelanggang Rimba gate or while waiting for a friend. You have 30 seconds to pick your weapon, healing item, companion and story abilities.' }
-  ].concat([id, 'v3.42-arena-preparation', 'v3.42-arena', 'v3.39-tanah-luas', old.id].includes(seen) ? [] : old.lines) };
+    { text: 'Gelanggang Rimba fighters now have two health bars and one free Heal. Use Try Again after a duel to fight the same opponent again.' }
+  ].concat([id, 'v3.42-arena-ai', 'v3.42-arena-preparation', 'v3.42-arena', 'v3.39-tanah-luas', old.id].includes(seen) ? [] : old.lines) };
 })(window.LC);

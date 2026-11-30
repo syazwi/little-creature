@@ -2,11 +2,12 @@
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
-  var prefix = 'littlecreature-arena-', alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', protocol = 2;
+  var prefix = 'littlecreature-arena-', alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', protocol = 3;
 
   LC.openArenaRoom = function (role, code, profile, hooks) {
     var hosting = role === 'host', peer, conn, candidates = new Set(), timer, closed = false;
-    var room = { role: role, started: false, lastHeard: 0, input: null, state: null, onLost: null };
+    var room = { role: role, started: false, lastHeard: 0, input: null, state: null, onLost: null,
+      get connected() { return !closed && !!conn?.open; } };
     function send(channel, message) {
       try { if (channel?.open) channel.send(message); } catch (error) { /* closing sockets reject sends */ }
     }
@@ -16,6 +17,21 @@ window.LC = window.LC || {};
       if (hosting) LC.Arena.prepare(room.state, 0, choice, profile);
       else room.send({ t: 'kit', choice: choice });
     };
+    room.tryAgain = function () {
+      if (!room.connected || room.state?.reason !== 'knockout') return;
+      if (hosting) voteRetry(0, room.state.match);
+      else room.send({ t: 'retry', match: room.state.match });
+    };
+    function voteRetry(i, match) {
+      var state = room.state;
+      if (state.reason !== 'knockout' || state.match !== match) return;
+      state.retry[i] = true;
+      if (state.retry.every(Boolean)) {
+        room.state = LC.Arena.rematch(state, profile, room.guest);
+        room.input = null;
+      }
+      room.send({ t: 'state', state: room.state });
+    }
     room.close = function (grace) {
       if (closed) return;
       closed = true;
@@ -78,9 +94,11 @@ window.LC = window.LC || {};
         if (hosting && data.t === 'input') {
           room.lastHeard = Date.now();
           room.input = { x: data.x, y: data.y, attack: data.attack, summon: data.summon,
-            item: data.item, ability1: data.ability1, ability2: data.ability2 };
+            heal: data.heal, ability1: data.ability1, ability2: data.ability2 };
         } else if (hosting && data.t === 'kit') {
           LC.Arena.prepare(room.state, 1, data.choice, room.guest);
+        } else if (hosting && data.t === 'retry') {
+          voteRetry(1, data.match);
         } else if (hosting && data.t === 'forfeit') {
           LC.Arena.finish(room.state, 0, 'forfeit');
           room.send({ t: 'state', state: room.state });

@@ -21,9 +21,9 @@ window.LC = window.LC || {};
       this.spectators = [];
       this.crowdNext = this.cheerUntil = 0;
       this.cheeredResult = false;
-      this.eventId = 0;
+      this.eventId = this.resultAt = 0;
       this.acc = this.nextSend = this.attackTap = this.summonTap = 0;
-      this.taps = { item: 0, ability1: 0, ability2: 0 };
+      this.taps = { heal: 0, ability1: 0, ability2: 0 };
       this.attackFinger = null;
       this.stick = null;
       this.exitPrompt = this.leaving = false;
@@ -49,7 +49,7 @@ window.LC = window.LC || {};
       this.input.on('pointerupoutside', this.releaseTouch, this);
       this.onHide = () => {
         this.stick = this.attackFinger = null; this.attackTap = this.summonTap = 0;
-        this.taps.item = this.taps.ability1 = this.taps.ability2 = 0;
+        this.taps.heal = this.taps.ability1 = this.taps.ability2 = 0;
       };
       this.game.events.on('blur', this.onHide);
       this.events.once('shutdown', () => {
@@ -84,10 +84,20 @@ window.LC = window.LC || {};
       this.room = room;
       this.hosting = room.role === 'host';
       this.me = this.hosting ? 0 : 1;
+      this.resetMatch(room.state);
       this.layout();
-      var start = room.state.players[0];
-      this.actors.get(start.id)?.setPosition(start.x, start.y);
       room.onLost = (why) => { if (room.state.phase !== 'done' && !this.leaving) this.interrupted = why; };
+    }
+
+    resetMatch(m) {
+      this.match = m.match;
+      this.eventId = this.acc = this.nextSend = this.cheerUntil = this.resultAt = 0;
+      this.exitPrompt = this.cheeredResult = false;
+      this.onHide();
+      this.pieces.list.forEach((piece) => this.tweens.killTweensOf(piece));
+      this.pieces.removeAll(true);
+      this.actors.clear();
+      this.bolts.clear();
     }
 
     label(x, y, value, size, color) {
@@ -221,7 +231,12 @@ window.LC = window.LC || {};
       var summon = () => { this.summonTap = this.time.now + 160; };
       this.attack = this.touch ? this.roundButton(T.use, 'USE', attack) : this.button('Attack', 104, 45, 0xd99259, attack);
       this.summon = this.touch ? this.roundButton(T.skills[0], '', summon) : this.button('Summon', 108, 45, 0x9cbd7d, summon);
-      this.supply = this.touch ? this.roundButton(T.eat, 'EAT', () => this.tap('item')) : this.button('Heal [X]', 100, 45, 0xa9bf81, () => this.tap('item'));
+      if (!this.touch) {
+        this.summon.icon = this.add.image(-36, 0, 'px');
+        this.summon.caption.setX(12).setFontSize(14);
+        this.summon.add(this.summon.icon);
+      }
+      this.heal = this.touch ? this.roundButton(T.eat, 'HEAL', () => this.tap('heal')) : this.button('Heal [X]', 100, 45, 0xa9bf81, () => this.tap('heal'));
       this.skills = [0, 1].map((i) => {
         var press = () => this.tap('ability' + (i + 1));
         if (this.touch) return this.roundButton(T.skills[i + 1], '', press);
@@ -233,10 +248,10 @@ window.LC = window.LC || {};
       });
       this.gear = this.add.container();
       this.gearArt = this.add.graphics();
-      this.gearIcons = [this.add.image(0, 0, 'px'), this.add.image(0, 0, 'px')];
-      this.gear.add([this.gearArt, ...this.gearIcons]);
+      this.gearIcon = this.add.image(0, 0, 'px');
+      this.gear.add([this.gearArt, this.gearIcon]);
       this.hud.add([this.title, this.health, ...this.names, this.status, this.help, this.exit, this.invite, this.ai,
-        this.gear, this.attack, this.summon, this.supply, ...this.skills]);
+        this.gear, this.attack, this.summon, this.heal, ...this.skills]);
       this.overlay = this.add.container().setVisible(false);
       this.hud.add(this.overlay);
       var bg = this.add.graphics();
@@ -244,8 +259,9 @@ window.LC = window.LC || {};
       this.result = this.label(0, -39, '', 24, '#ffe2a0');
       this.resultHint = this.label(0, -7, '', 17);
       this.cancel = this.button('Stay', 100, 38, 0x9a815f, () => { this.exitPrompt = false; });
+      this.retry = this.button('Try Again', 132, 38, 0x9cbd7d, () => this.room.tryAgain());
       this.leave = this.button('Return', 116, 38, 0xd9a566, () => this.leaveMatch());
-      this.overlay.add([bg, this.result, this.resultHint, this.cancel.setPosition(-70, 40), this.leave.setPosition(70, 40)]);
+      this.overlay.add([bg, this.result, this.resultHint, this.cancel.setPosition(-78, 40), this.retry.setPosition(-78, 40), this.leave.setPosition(78, 40)]);
     }
 
     layout() {
@@ -268,13 +284,13 @@ window.LC = window.LC || {};
       this.joyX = T.stick.x + safe.l; this.joyY = T.stick.y + bottom;
       if (this.touch) {
         this.attack.setPosition(T.use.x + right, T.use.y + bottom);
-        this.supply.setPosition(T.eat.x + right, T.eat.y + bottom);
+        this.heal.setPosition(T.eat.x + right, T.eat.y + bottom);
         this.summon.setPosition(T.skills[0].x + right, T.skills[0].y + bottom);
         this.skills.forEach((b, i) => b.setPosition(T.skills[i + 1].x + right, T.skills[i + 1].y + bottom));
       } else {
         this.attack.setPosition(w - 65 - safe.r, h - 53 - safe.b);
         this.summon.setPosition(w - 182 - safe.r, h - 53 - safe.b);
-        this.supply.setPosition(w - 292 - safe.r, h - 53 - safe.b);
+        this.heal.setPosition(w - 292 - safe.r, h - 53 - safe.b);
         this.skills.forEach((b, i) => b.setPosition(w - (i ? 88 : 252) - safe.r, h - 100 - safe.b));
       }
     }
@@ -296,7 +312,7 @@ window.LC = window.LC || {};
       if (this.room?.state.phase !== 'fight') return;
       if (evt.code === 'KeyE' || evt.code === 'Space') this.attackTap = this.time.now + 140;
       if (evt.code === 'KeyQ') this.summonTap = this.time.now + 160;
-      if (evt.code === 'KeyX') this.tap('item');
+      if (evt.code === 'KeyX') this.tap('heal');
       if (evt.code === 'Digit1' || evt.code === 'Numpad1') this.tap('ability1');
       if (evt.code === 'Digit2' || evt.code === 'Numpad2') this.tap('ability2');
     }
@@ -363,7 +379,7 @@ window.LC = window.LC || {};
       }
       if (!this.room) return { x: x, y: y };
       return { x: x, y: y, attack: k.E.isDown || k.SPACE.isDown || this.attackFinger !== null || time < this.attackTap,
-        summon: k.Q.isDown || time < this.summonTap, item: time < this.taps.item,
+        summon: k.Q.isDown || time < this.summonTap, heal: time < this.taps.heal,
         ability1: time < this.taps.ability1, ability2: time < this.taps.ability2 };
     }
     update(time, delta) {
@@ -376,9 +392,14 @@ window.LC = window.LC || {};
         }
         return;
       }
-      var m = room.state, input = this.controls(time);
-      if (!room.solo && m.phase !== 'done' && Date.now() - room.lastHeard > TIMEOUT) {
-        this.interrupted = 'The connection timed out.';
+      var m = room.state;
+      if (m.match !== this.match) {
+        this.resetMatch(m);
+        LC.ArenaLobby.syncKit(m.players[this.me]);
+      }
+      var input = this.controls(time);
+      if (!room.solo && room.connected && Date.now() - room.lastHeard > TIMEOUT) {
+        if (m.phase !== 'done') this.interrupted = 'The connection timed out.';
         room.close();
       }
       if (!this.interrupted) {
@@ -442,6 +463,7 @@ window.LC = window.LC || {};
       m.events.forEach((event) => { if (event.id > this.eventId) { this.eventId = event.id; this.effect(event); } });
       if (m.phase === 'done' && m.reason === 'knockout' && !this.cheeredResult) {
         this.cheeredResult = true;
+        this.resultAt = time + 500;
         this.cheerUntil = this.time.now + 2400;
         LC.Audio.sfx('cheer');
       }
@@ -459,7 +481,10 @@ window.LC = window.LC || {};
       }
       live.add(e.id);
       var x = Phaser.Math.Linear(s.x, e.x, lerp), y = Phaser.Math.Linear(s.y, e.y, lerp);
-      s.setPosition(x, y).setDepth(y).setAlpha(e.hp > 0 ? 1 : 0.38).setScale(scale || 1).setFlipX(Math.cos(e.face) < 0);
+      var impact = Math.max(0, (s.hitUntil - this.time.now) / 160) || 0, size = scale || 1;
+      if (!impact && s.isTinted) s.clearTint();
+      s.setPosition(x, y).setDepth(y).setAlpha(e.hp > 0 ? 1 : 0.38)
+        .setScale(size * (1 + impact * 0.18), size * (1 - impact * 0.15)).setFlipX(Math.cos(e.face) < 0);
       if (anim && this.anims.exists(anim)) s.play(anim, true);
       else {
         if (s.anims.isPlaying) s.stop();
@@ -487,10 +512,8 @@ window.LC = window.LC || {};
         this.tweens.add({ targets: arc, alpha: 0, scale: w.ranged ? 0.7 : 1.35, duration: 180, onComplete: () => arc.destroy() });
         LC.Audio.sfx(w.sound);
       } else if (e.type === 'heal') {
-        var heal = this.label(e.x, e.y - 19, '+' + e.amount, 11, '#c1f6a3').setDepth(e.y + 20);
-        this.pieces.add(heal);
-        this.tweens.add({ targets: heal, y: heal.y - 13, alpha: 0, duration: 560, onComplete: () => heal.destroy() });
-        LC.Audio.sfx('eat');
+        this.floatNumber(e.x, e.y - 21, '+' + e.amount, '#c1f6a3');
+        LC.Audio.sfx('cast');
       } else if (e.type === 'ability') {
         var a = A.abilities[e.kind], glow = this.add.graphics().setDepth(e.y + 3);
         glow.fillStyle(a.color, 0.16).fillCircle(e.x, e.y, a.range || 17);
@@ -499,14 +522,7 @@ window.LC = window.LC || {};
         this.tweens.add({ targets: glow, alpha: 0, duration: 420, onComplete: () => glow.destroy() });
         LC.Audio.sfx(e.kind === 'restu' ? 'restu' : 'cast');
       } else if (e.type === 'hit') {
-        var sprite = this.actors.get(e.target);
-        if (sprite) {
-          sprite.setTintFill(0xffa17b);
-          this.time.delayedCall(110, () => { if (sprite.active) sprite.clearTint(); });
-        }
-        var t = this.label(e.x, e.y - 19, String(e.amount), 10, '#ffe6a1').setDepth(e.y + 20);
-        this.pieces.add(t);
-        this.tweens.add({ targets: t, y: t.y - 12, alpha: 0, duration: 410, onComplete: () => t.destroy() });
+        this.hitEffect(e);
         LC.Audio.sfx('hurt');
       } else if (e.type === 'summon' || e.type === 'assist' || e.type === 'monsterHit') {
         var ring = this.add.graphics().setDepth(e.y + 8);
@@ -522,25 +538,41 @@ window.LC = window.LC || {};
       } else if (e.type === 'spawn' && e.kind === 'zombie') LC.Audio.sfx('graveGroan');
     }
 
+    hitEffect(e) {
+      var sprite = this.actors.get(e.target), height = sprite?.displayHeight || 20;
+      if (sprite) {
+        sprite.hitUntil = this.time.now + 160;
+        sprite.setTintFill(0xff9a75);
+      }
+      var sparks = this.add.graphics().setPosition(e.x, e.y - height * 0.45).setDepth(500).setRotation(e.id * 0.31);
+      sparks.fillStyle(0xffe7a9, 0.92).fillCircle(0, 0, 3);
+      for (var i = 0; i < 8; i++) {
+        var angle = i * Math.PI / 4, x = Math.cos(angle), y = Math.sin(angle), tip = i % 2 ? 9 : 13;
+        sparks.lineStyle(i % 2 ? 1 : 2, i % 2 ? 0xff8b57 : 0xffd077, 1).lineBetween(x * 5, y * 5, x * tip, y * tip);
+      }
+      this.pieces.add(sparks);
+      this.tweens.add({ targets: sparks, scale: 1.6, alpha: 0, duration: 220, onComplete: () => sparks.destroy() });
+      this.floatNumber(e.x + (e.id % 3 - 1) * 7, e.y - height - 5, '-' + e.amount, '#ffd38e');
+    }
+
+    floatNumber(x, y, text, color) {
+      var number = this.label(x, y, text, 15, color).setStroke('#35211c', 3).setDepth(501);
+      this.pieces.add(number);
+      this.tweens.add({ targets: number, y: y - 19, duration: 660, ease: 'Quad.Out' });
+      this.tweens.add({ targets: number, alpha: 0, delay: 270, duration: 390, onComplete: () => number.destroy() });
+    }
+
     drawGear(p, visible) {
       this.gear.setVisible(visible);
       if (!visible) return;
-      var items = [A.weapon(p.weapon).tex, A.supply(p.item)?.icon].filter(Boolean);
-      var g = this.gearArt.clear(), w = items.length * 54 + 10;
-      g.fillStyle(0x1e1510, 0.85).fillRoundedRect(-w / 2, -31, w, 62, 8);
-      g.lineStyle(2, 0x8a6a3a).strokeRoundedRect(-w / 2, -31, w, 62, 8);
-      this.gearIcons.forEach((icon, i) => {
-        var key = items[i];
-        icon.setVisible(!!key);
-        if (!key) return;
-        var x = (i - (items.length - 1) / 2) * 54;
-        g.fillStyle(i === 0 ? 0x5a4024 : 0x2e2219).fillRoundedRect(x - 24, -24, 48, 48, 6);
-        g.lineStyle(i === 0 ? 3 : 1, i === 0 ? 0xffd166 : 0x6a5034).strokeRoundedRect(x - 24, -24, 48, 48, 6);
-        this.fitIcon(icon, key, 34).setPosition(x, 0).setAlpha(i === 1 && p.itemUsed ? 0.35 : 1);
-      });
+      var g = this.gearArt.clear();
+      g.fillStyle(0x5a4024, 0.9).fillRoundedRect(-24, -24, 48, 48, 6);
+      g.lineStyle(2, 0xffd166).strokeRoundedRect(-24, -24, 48, 48, 6);
+      this.fitIcon(this.gearIcon, A.weapon(p.weapon).tex, 34);
     }
 
-    fitIcon(image, key, size) {
+    fitIcon(image, key, size, fallback = 'ic_comp') {
+      if (!this.textures.exists(key)) key = fallback;
       if (image.texture.key !== key) image.setTexture(key);
       return image.setScale(size / Math.max(image.width, image.height));
     }
@@ -567,7 +599,7 @@ window.LC = window.LC || {};
       }
       this.drawTouchButton(this.exit, 0xffd166, time);
       this.drawTouchButton(this.attack, 0xffd166, time);
-      this.drawTouchButton(this.supply, 0xd9a94e, time, { spent: p.itemUsed });
+      this.drawTouchButton(this.heal, 0x9cbd7d, time, { ready: p.hp < A.hp && !p.healed, spent: p.healed });
       this.drawTouchButton(this.summon, 0x9cbd7d, time, { ready: !p.used, spent: p.used });
       this.skills.forEach((b, i) => {
         var ability = A.abilities[p.abilities[i]];
@@ -593,10 +625,11 @@ window.LC = window.LC || {};
         var tag = i === this.me ? ' (You)' : this.room.solo ? ' (AI)' : '';
         n.setText(p.name + tag + '   ' + p.hp + ' HP');
         this.panel(g, n.x - 118, n.y - 21, 236, 64);
-        this.bar(g, n.x - 102, y + 2, 204, 12, p.hp / A.hp, colors[i]);
+        this.bar(g, n.x - 102, y, 204, 9, Phaser.Math.Clamp((p.hp - A.barHP) / A.barHP, 0, 1), colors[i]);
+        this.bar(g, n.x - 102, y + 13, 204, 9, Math.min(1, p.hp / A.barHP), 0xf2c268);
       });
       var warnings = m.gates.filter((gate) => gate.warned && !gate.mob).map((gate) => A.monsters[A.rotation[m.gates.indexOf(gate)][gate.next]].name);
-      var status = m.phase === 'prepare' ? 'Preparing' :
+      var status = result ? '' : m.phase === 'prepare' ? 'Preparing' :
         warnings.length ? 'Gate opening · ' + warnings.join(' and ') : m.age < 2 ? 'Fight!' : '';
       if (waiting) status = this.waitCode ? 'Waiting for your opponent' : hosting ? 'Opening the arena…' : 'At the arena gate';
       this.status.setText(status);
@@ -610,21 +643,21 @@ window.LC = window.LC || {};
       this.help.setText(hosting ? movement : active && !this.touch ? movement + '   ·   E / Space to attack' + (hasAlly ? '   ·   Q summon' : '') : '');
       this.summon.setVisible(active && hasAlly).setAlpha(self.used ? 0.38 : 1);
       this.summon.input.enabled = active && hasAlly && !self.used;
-      if (this.touch && hasAlly) {
-        this.fitIcon(this.summon.icon, A.allies[self.ally].tex, 34).setVisible(true);
-        this.summon.caption.setText('SUMMON').setY(this.summon.r + 13);
+      if (hasAlly) {
+        this.fitIcon(this.summon.icon, A.allies[self.ally].tex, this.touch ? 34 : 22).setVisible(true);
+        if (this.touch) this.summon.caption.setText('SUMMON').setY(this.summon.r + 13);
       }
       this.attack.setVisible(active);
       this.attack.input.enabled = active;
-      this.supply.setVisible(active && !!self.item).setAlpha(self.itemUsed ? 0.38 : 1);
-      this.supply.input.enabled = active && !!self.item && !self.itemUsed;
+      this.heal.setVisible(active).setAlpha(self.healed ? 0.38 : 1);
+      this.heal.input.enabled = active && !self.healed && self.hp < A.hp;
       this.skills.forEach((button, i) => {
         var ability = A.abilities[self.abilities[i]], cooldown = Math.ceil(self.cool[i]);
         button.setVisible(active && !!ability);
         button.input.enabled = active && !!ability && !ability.passive && !cooldown;
         button.setAlpha(cooldown || ability?.passive && self.revived ? 0.5 : 1);
         if (ability) {
-          this.fitIcon(button.icon, ability.icon, this.touch ? 35 : 16).setVisible(true);
+          this.fitIcon(button.icon, ability.icon, this.touch ? 35 : 16, 'ic_batu').setVisible(true);
           var remaining = cooldown ? String(cooldown) : '';
           button.caption.setText(this.touch ? remaining : ability.name + (cooldown ? ' · ' + remaining + 's' : ability.passive ? ' · Auto' : ' [' + (i + 1) + ']'));
           if (this.touch) {
@@ -635,14 +668,22 @@ window.LC = window.LC || {};
       });
       this.drawGear(self, this.touch && active);
       if (this.touch) this.drawTouch(self, active || hosting, time);
-      this.overlay.setVisible(!!(result || prompt || this.interrupted));
+      this.overlay.setVisible(!!(result && time >= this.resultAt || prompt || this.interrupted));
       if (!this.overlay.visible) return;
+      var retry = result && m.reason === 'knockout' && (this.room.solo || this.room.connected);
+      var voted = retry && m.retry[this.me];
       this.cancel.setVisible(prompt);
-      this.leave.x = prompt ? 70 : 0;
+      this.cancel.input.enabled = prompt;
+      this.retry.setVisible(!!retry).setAlpha(voted ? 0.45 : 1);
+      this.retry.input.enabled = !!retry && !voted;
+      this.leave.x = prompt || retry ? 78 : 0;
       this.result.setText(prompt ? 'Leave the duel?' : this.interrupted ? 'Duel interrupted' :
         m.winner === null ? 'Draw' : m.winner === this.me ? 'You win!' : 'You were defeated');
-      this.resultHint.setText(prompt ? (this.room.solo ? 'Return to the previous screen.' : 'Leaving gives your opponent the win.') : this.interrupted ||
-        (m.reason === 'forfeit' ? 'Your opponent left the arena.' : m.winner === null ? 'Both fighters fell.' : m.players[m.winner].name + ' is the last one standing.'));
+      var retryHint = voted ? 'Waiting for your opponent to accept.' : retry && m.retry[1 - this.me] ? 'Your opponent wants a rematch.' : '';
+      var leaveHint = this.room.solo ? 'Return to the previous screen.' : 'Leaving gives your opponent the win.';
+      var summary = m.reason === 'forfeit' ? 'Your opponent left the arena.' :
+        m.winner === null ? 'Both fighters fell.' : m.players[m.winner].name + ' is the last one standing.';
+      this.resultHint.setText(prompt ? leaveHint : this.interrupted || retryHint || summary);
       if (result || this.interrupted) LC.Audio.setBattle(false);
     }
   };
