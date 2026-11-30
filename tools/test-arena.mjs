@@ -3,39 +3,60 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const LC = {
-  ITEMS: { sampan: { kind: 'tool' }, bow: { name: 'Bow', kind: 'weapon', ranged: true, range: 170, hits: 2 } },
+  ITEMS: { sampan: { kind: 'tool' }, bow: { name: 'Bow', kind: 'weapon', ranged: true, range: 170, hits: 2 },
+    nasi: { name: 'Nasi', kind: 'dish', food: { full: 20 } } },
   SPIRITS: { naga: { name: 'Naga Kecil' } },
   C12: { step: s => s.quests.ch12 || 0, end: 5 },
   C18: { step: s => s.quests.ch18 || 0, end: 8 },
+  C19: { step: s => s.quests.ch19 || 0, end: 8 },
   Net: { cleanName: value => String(value || '').trim() }
 };
 runInNewContext(readFileSync(new URL('../src/arena.js', import.meta.url), 'utf8'), { window: { LC } });
 const A = LC.Arena, frame = 1 / 30;
 const pair = [
-  { name: 'Awan', weapon: 'arena_sword', ally: 'badang' },
-  { name: 'Suria', weapon: 'arena_sword', ally: 'lampir' }
+  { name: 'Awan', companions: ['badang'], choice: { ally: 'badang' } },
+  { name: 'Suria', companions: ['lampir'], choice: { ally: 'lampir' } }
 ];
 function advance(match, sec, inputs = []) {
   for (let i = 0; i < Math.round(sec / frame); i++) A.step(match, inputs, frame);
 }
 function start(...profiles) {
   const match = A.create(...(profiles.length ? profiles : pair));
-  advance(match, 3.1);
+  advance(match, 30.1);
   return match;
 }
 
 const owned = A.loadout({
-  inv: [{ id: 'bow', n: 1 }, { id: 'sampan', n: 1 }],
-  quests: { ch12: 5, nekLampir: 1, c13NekGone: true },
+  inv: [{ id: 'bow', n: 1 }, { id: 'sampan', n: 1 }, { id: 'nasi', n: 1 }],
+  quests: { ch12: 5, c13Learned: true, nekLampir: 1, c13NekGone: true, suria: true, ch10: 8, ch2: 8 },
   spirits: { naga: { friend: true }, pelita: { friend: true } }
 });
-assert.deepEqual([...owned.companions], ['naga', 'jack']);
-assert.deepEqual(Array.from(owned.weapons, w => w.id), ['arena_sword', 'arena_bow', 'bow']);
-assert.equal(A.kit({ weapon: 'sampan', ally: 'pelita' }).ally, '');
-assert.equal(A.kit({ weapon: 'constructor' }).weapon, 'arena_sword');
+assert.deepEqual([...owned.companions], ['naga', 'lampir', 'jack', 'belalang', 'semaun']);
+assert.deepEqual([...owned.weapons], ['arena_sword', 'arena_bow', 'bow']);
+assert.deepEqual([...owned.abilities], ['langkah', 'pantul', 'suria', 'bulatan', 'lada']);
+assert.deepEqual([...owned.items], ['nasi']);
+
+const gear = A.profile({ ...owned, name: 'Awan' });
+const preparation = A.create(gear, pair[1]);
+assert.equal(preparation.left, 30);
+assert.ok(A.prepare(preparation, 0, { weapon: 'constructor', ally: 'pelita', abilities: ['restu', 'suria'], item: 'nasi' }, gear));
+assert.equal(preparation.players[0].weapon, 'arena_sword');
+assert.equal(preparation.players[0].ally, '');
+assert.deepEqual([...preparation.players[0].abilities], ['', 'suria']);
+assert.equal(preparation.players[0].item, 'nasi');
+advance(preparation, 29, [{ x: 1, item: true, attack: true, ability2: true }]);
+assert.equal(preparation.phase, 'prepare');
+assert.equal(preparation.players[0].x, 103);
+assert.equal(preparation.shots.length, 0);
+assert.ok(A.prepare(preparation, 0, { weapon: 'bow', item: 'nasi', ally: 'jack', abilities: ['suria', 'suria'] }, gear));
+advance(preparation, 1.1);
+assert.equal(preparation.phase, 'fight');
+assert.equal(preparation.players[0].weapon, 'bow');
+assert.deepEqual([...preparation.players[0].abilities], ['suria', '']);
+assert.equal(A.prepare(preparation, 0, { weapon: 'arena_bow' }, gear), false);
 
 const summons = A.create(...pair);
-advance(summons, 2, [{ x: 1, attack: true, summon: true }, { summon: true }]);
+advance(summons, 29, [{ x: 1, attack: true, summon: true }, { summon: true }]);
 assert.equal(summons.players[0].x, 103);
 assert.ok(summons.summons.every(x => x === null));
 advance(summons, 1.2, [{ summon: true }, { summon: true }]);
@@ -77,7 +98,7 @@ assert.equal(draw.phase, 'done');
 assert.equal(draw.winner, null);
 assert.ok(draw.players.every(p => p.hp === 0));
 
-const shot = start({ weapon: 'bow' }, pair[1]);
+const shot = start({ weapons: ['bow'], choice: { weapon: 'bow' } }, pair[1]);
 Object.assign(shot.players[0], { x: 118, y: 122 });
 Object.assign(shot.players[1], { x: 180, y: 122 });
 advance(shot, 0.4, [{ attack: true }]);
@@ -87,4 +108,21 @@ Object.assign(shot.players[1], { x: 220, y: 148 });
 advance(shot, 0.75, [{ attack: true }]);
 assert.ok(shot.players[1].hp < 100, 'A ranged hit should register on a clear lane');
 
-console.log('Arena countdown, loadouts, summons, neutral monsters, respawn, draws, and ranged collisions passed.');
+const spells = start({ ...gear, choice: { abilities: ['suria'], item: 'nasi' } },
+  { abilities: ['pantul', 'restu'], choice: { abilities: ['pantul', 'restu'] } });
+Object.assign(spells.players[0], { x: 177, y: 148, hp: 75 });
+Object.assign(spells.players[1], { x: 241, y: 148 });
+advance(spells, 0.6, [{ ability1: true, item: true }, { ability1: true }]);
+assert.equal(spells.players[0].hp, 73, 'The fighter heals once and then takes their reflected spell');
+assert.equal(spells.players[1].hp, 100);
+assert.ok(spells.players[0].itemUsed);
+assert.ok(spells.players[0].cool[0] > 6);
+Object.assign(spells.players[0], { x: 221, cd: 0 });
+Object.assign(spells.players[1], { hp: 4 });
+advance(spells, frame, [{ attack: true, item: true }]);
+assert.ok(spells.players[1].revived);
+assert.equal(spells.players[1].hp, 16);
+assert.equal(spells.players[0].hp, 73);
+assert.equal(spells.phase, 'fight');
+
+console.log('Arena preparation locks both loadouts. Combat, abilities, healing, summons, respawns and draws passed.');

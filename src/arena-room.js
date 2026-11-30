@@ -2,7 +2,7 @@
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
-  var prefix = 'littlecreature-arena-', alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', protocol = 1;
+  var prefix = 'littlecreature-arena-', alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', protocol = 2;
 
   LC.openArenaRoom = function (role, code, profile, hooks) {
     var hosting = role === 'host', peer, conn, candidates = new Set(), timer, closed = false;
@@ -11,6 +11,11 @@ window.LC = window.LC || {};
       try { if (channel?.open) channel.send(message); } catch (error) { /* closing sockets reject sends */ }
     }
     room.send = function (message) { if (!closed) send(conn, message); };
+    room.prepare = function (choice) {
+      if (closed || room.state?.phase !== 'prepare') return;
+      if (hosting) LC.Arena.prepare(room.state, 0, choice, profile);
+      else room.send({ t: 'kit', choice: choice });
+    };
     room.close = function (grace) {
       if (closed) return;
       closed = true;
@@ -29,6 +34,7 @@ window.LC = window.LC || {};
       clearTimeout(timer);
       room.lastHeard = Date.now();
       room.started = true;
+      room.guest = guest;
       room.state = LC.Arena.create(host, guest);
       hooks.start(room);
     }
@@ -53,7 +59,7 @@ window.LC = window.LC || {};
           conn = channel;
           candidates.delete(channel);
           clearTimeout(wait);
-          var guest = LC.Arena.kit(data.profile);
+          var guest = LC.Arena.profile(data.profile);
           send(conn, { t: 'start', v: protocol, host: profile, guest: guest });
           start(profile, guest);
           return;
@@ -71,7 +77,10 @@ window.LC = window.LC || {};
         if (!room.started) return;
         if (hosting && data.t === 'input') {
           room.lastHeard = Date.now();
-          room.input = { x: data.x, y: data.y, attack: data.attack, summon: data.summon };
+          room.input = { x: data.x, y: data.y, attack: data.attack, summon: data.summon,
+            item: data.item, ability1: data.ability1, ability2: data.ability2 };
+        } else if (hosting && data.t === 'kit') {
+          LC.Arena.prepare(room.state, 1, data.choice, room.guest);
         } else if (hosting && data.t === 'forfeit') {
           LC.Arena.finish(room.state, 0, 'forfeit');
           room.send({ t: 'state', state: room.state });

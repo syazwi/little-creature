@@ -367,9 +367,9 @@ Both parts close Season 1. Chapter 21 will open Season 2. See [Story seasons](do
 
 ### Gelanggang Rimba
 
-Choose **Gelanggang Rimba** on the title screen or speak to Juragan Wira at Nenek's jetty after the Season 1 epilogue. Pick a save slot to bring an owned weapon and one unlocked companion. Both fighters can also borrow a practice sword or bow. The host shares a five-character code for their opponent to join.
+Choose **Gelanggang Rimba** on the title screen or at Nenek's jetty after the Season 1 epilogue. You'll arrive at the arena gate. The host shares a five-character code for their opponent to join. Once both fighters are connected, they have **30 seconds** to choose a weapon, a healing item from their bag, one companion, and up to two abilities they unlocked in the story. Both fighters can borrow a practice sword or bow.
 
-Use **WASD** or the arrows to move, **E** or **Space** to attack, and **Q** to summon your companion once. On mobile, drag the left side to move and tap **Attack** or **Summon**. A gong warns when a monster is about to spawn. Monsters can attack either player, and the last player standing wins. Duels are separate from farm health, inventory and story progress.
+Use **WASD** or the arrows to move, **E** or **Space** to attack, **Q** to summon your companion, **X** to heal, and **1** or **2** to cast an equipped ability. On mobile, drag the left side to move and tap the corresponding action buttons. A gong warns when a monster is about to spawn. Monsters can attack either player, and the last player standing wins. Duels are separate from farm health, inventory and story progress.
 
 
 Late on a night after Chapter 19 (after 9 PM), a white light flashes under the river behind the farm, and the water goes black. Nenek tells you why it matters: when her mother was a baby, a **white crocodile** carried her basket out of a great flood. Without her, there would be no Nenek, and no you. Built on the Malay folklore of the buaya putih (shown as a dignified guardian, with no offerings and no worship) and the old folk tales of **Sang Kancil**.

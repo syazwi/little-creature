@@ -9,19 +9,22 @@ window.LC = window.LC || {};
     constructor() { super('Arena'); }
 
     create(data) {
-      this.room = data.room;
+      LC.Art.ensureSuria(this);
+      this.room = null;
+      this.arrival = A.create({ name: 'You' }, {});
       this.returnTo = data.returnTo;
-      this.hosting = this.room.role === 'host';
-      this.me = this.hosting ? 0 : 1;
+      this.me = 0;
       this.actors = new Map();
       this.bolts = new Map();
       this.eventId = 0;
       this.acc = this.nextSend = this.attackTap = this.summonTap = 0;
+      this.taps = { item: 0, ability1: 0, ability2: 0 };
       this.attackFinger = null;
       this.stick = null;
       this.exitPrompt = this.leaving = false;
       this.interrupted = '';
       this.cameras.main.setBackgroundColor('#201715');
+      this.cameras.main.fadeIn(360);
       this.field = this.add.container();
       this.paintField();
       this.pieces = this.add.container();
@@ -37,8 +40,10 @@ window.LC = window.LC || {};
       this.input.on('pointermove', this.dragStick, this);
       this.input.on('pointerup', this.releaseTouch, this);
       this.input.on('pointerupoutside', this.releaseTouch, this);
-      this.room.onLost = (why) => { if (this.room.state.phase !== 'done' && !this.leaving) this.interrupted = why; };
-      this.onHide = () => { this.stick = this.attackFinger = null; this.attackTap = this.summonTap = 0; };
+      this.onHide = () => {
+        this.stick = this.attackFinger = null; this.attackTap = this.summonTap = 0;
+        this.taps.item = this.taps.ability1 = this.taps.ability2 = 0;
+      };
       this.game.events.on('blur', this.onHide);
       this.events.once('shutdown', () => {
         this.scale.off('resize', this.layout, this);
@@ -46,12 +51,22 @@ window.LC = window.LC || {};
         this.input.off('pointerdown', this.pressStick, this).off('pointermove', this.dragStick, this)
           .off('pointerup', this.releaseTouch, this).off('pointerupoutside', this.releaseTouch, this);
         this.game.events.off('blur', this.onHide);
-        this.room.onLost = null;
-        this.room.close(this.leaving ? 250 : 0);
+        LC.ArenaLobby.reset();
+        if (this.room) {
+          this.room.onLost = null;
+          this.room.close(this.leaving ? 250 : 0);
+        }
         LC.Audio.setBattle(false);
       });
       LC.Audio.init();
-      this.drawMatch(this.room.state, 1, 0);
+      this.drawMatch(this.arrival, 1, 0);
+    }
+
+    enterDuel(room) {
+      this.room = room;
+      this.hosting = room.role === 'host';
+      this.me = this.hosting ? 0 : 1;
+      room.onLost = (why) => { if (room.state.phase !== 'done' && !this.leaving) this.interrupted = why; };
     }
 
     label(x, y, value, size, color) {
@@ -130,6 +145,7 @@ window.LC = window.LC || {};
       g.fillStyle(0x2c211d).fillRoundedRect(-width / 2, -height / 2, width, height, 6);
       g.lineStyle(2, color).strokeRoundedRect(-width / 2, -height / 2, width, height, 6);
       c.add([g, this.label(0, 1, text, 17)]);
+      c.caption = c.list[1];
       c.setSize(width, height).setInteractive({ useHandCursor: true }).on('pointerdown', press);
       return c;
     }
@@ -144,8 +160,16 @@ window.LC = window.LC || {};
       this.exit = this.button('Leave', 74, 34, 0xae8058, () => this.requestExit());
       this.attack = this.button('Attack', 104, 45, 0xd99259, (p) => { this.attackFinger = p.id; this.attackTap = this.time.now + 140; });
       this.summon = this.button('Summon', 108, 45, 0x9cbd7d, () => { this.summonTap = this.time.now + 160; });
+      this.supply = this.button('Heal', 100, 45, 0xa9bf81, () => this.tap('item'));
+      this.skills = [0, 1].map((i) => {
+        var button = this.button('', 156, 39, 0x9c97c3, () => this.tap('ability' + (i + 1)));
+        button.icon = this.add.image(-62, 0, 'px').setDisplaySize(16, 16);
+        button.caption.setX(8).setFontSize(14);
+        button.add(button.icon);
+        return button;
+      });
       this.joy = this.add.graphics();
-      this.hud.add([this.title, this.health, ...this.names, this.status, this.help, this.exit, this.joy, this.attack, this.summon]);
+      this.hud.add([this.title, this.health, ...this.names, this.status, this.help, this.exit, this.joy, this.attack, this.summon, this.supply, ...this.skills]);
       this.overlay = this.add.container().setVisible(false);
       this.hud.add(this.overlay);
       var bg = this.add.graphics();
@@ -160,8 +184,8 @@ window.LC = window.LC || {};
 
     layout() {
       var w = this.scale.width, h = this.scale.height, safe = LC.safeArea();
-      var zoom = Math.min(2.6, (w - 38) / A.width, (h - 174) / A.height);
-      this.field.setPosition(Math.round((w - A.width * zoom) / 2), Math.round(83 + (h - 152 - A.height * zoom) / 2)).setScale(zoom);
+      var zoom = Math.min(2.6, (w - 38) / A.width, (h - 207) / A.height);
+      this.field.setPosition(Math.round((w - A.width * zoom) / 2), Math.round(83 + (h - 195 - A.height * zoom) / 2)).setScale(zoom);
       this.title.setPosition(w / 2, 23 + safe.t);
       this.names[0].setPosition(w / 2 - 164, 52 + safe.t);
       this.names[1].setPosition(w / 2 + 164, 52 + safe.t);
@@ -169,6 +193,8 @@ window.LC = window.LC || {};
       this.help.setPosition(w / 2, h - 23 - safe.b);
       this.attack.setPosition(w - 65 - safe.r, h - 53 - safe.b);
       this.summon.setPosition(w - 182 - safe.r, h - 53 - safe.b);
+      this.supply.setPosition(w - 292 - safe.r, h - 53 - safe.b);
+      this.skills.forEach((b, i) => b.setPosition(w - (i ? 88 : 252) - safe.r, h - 100 - safe.b));
       this.exit.setPosition(w - 50 - safe.r, 29 + safe.t);
       this.overlay.setPosition(w / 2, h / 2);
       this.joyX = 80 + safe.l; this.joyY = h - 75 - safe.b;
@@ -178,9 +204,14 @@ window.LC = window.LC || {};
       if (evt.code === 'Escape' && !evt.repeat) this.requestExit();
       if (evt.code === 'KeyE' || evt.code === 'Space') this.attackTap = this.time.now + 140;
       if (evt.code === 'KeyQ') this.summonTap = this.time.now + 160;
+      if (evt.code === 'KeyX') this.tap('item');
+      if (evt.code === 'Digit1' || evt.code === 'Numpad1') this.tap('ability1');
+      if (evt.code === 'Digit2' || evt.code === 'Numpad2') this.tap('ability2');
     }
+    tap(key) { this.taps[key] = this.time.now + 160; }
     pressStick(p) {
-      if (!this.touch || this.exitPrompt || this.overlay.visible || this.stick || p.x > this.scale.width * 0.44 || p.y < this.scale.height * 0.50) return;
+      if (this.room?.state.phase !== 'fight' || !this.touch || this.exitPrompt || this.overlay.visible || this.stick ||
+        p.x > this.scale.width * 0.44 || p.y < this.scale.height * 0.50) return;
       this.stick = { id: p.id, bx: p.x, by: p.y, x: p.x, y: p.y };
     }
     dragStick(p) {
@@ -191,13 +222,13 @@ window.LC = window.LC || {};
       if (this.attackFinger === p.id) this.attackFinger = null;
     }
     requestExit() {
-      if (this.room.state.phase === 'done' || this.interrupted) this.leaveMatch();
+      if (!this.room || this.room.state.phase === 'done' || this.interrupted) this.leaveMatch();
       else this.exitPrompt = !this.exitPrompt;
     }
     leaveMatch() {
       if (this.leaving) return;
       var room = this.room;
-      if (!this.interrupted && room.state.phase !== 'done') {
+      if (room && !this.interrupted && room.state.phase !== 'done') {
         if (this.hosting) {
           A.finish(room.state, 1, 'forfeit');
           room.send({ t: 'state', state: room.state });
@@ -209,7 +240,7 @@ window.LC = window.LC || {};
     }
 
     controls(time) {
-      if (this.exitPrompt) return {};
+      if (this.exitPrompt || this.room?.state.phase !== 'fight') return {};
       var k = this.keys, s = this.stick;
       var x = +(k.D.isDown || k.RIGHT.isDown) - +(k.A.isDown || k.LEFT.isDown);
       var y = +(k.S.isDown || k.DOWN.isDown) - +(k.W.isDown || k.UP.isDown);
@@ -218,16 +249,19 @@ window.LC = window.LC || {};
         x = dx / d; y = dy / d;
       }
       return { x: x, y: y, attack: k.E.isDown || k.SPACE.isDown || this.attackFinger !== null || time < this.attackTap,
-        summon: k.Q.isDown || time < this.summonTap };
+        summon: k.Q.isDown || time < this.summonTap, item: time < this.taps.item,
+        ability1: time < this.taps.ability1, ability2: time < this.taps.ability2 };
     }
     update(time, delta) {
-      var room = this.room, m = room.state, input = this.controls(time);
+      var room = this.room;
+      if (!room) return;
+      var m = room.state, input = this.controls(time);
       if (m.phase !== 'done' && Date.now() - room.lastHeard > TIMEOUT) {
         this.interrupted = 'The connection timed out.';
         room.close();
       }
       if (!this.interrupted) {
-        if (this.hosting) {
+        if (this.hosting && room.input) {
           this.acc = Math.min(this.acc + delta / 1000, 0.15);
           var remote = Date.now() - room.lastHeard < 320 ? room.input : null;
           while (this.acc >= STEP) { A.step(m, [input, remote], STEP); this.acc -= STEP; }
@@ -261,7 +295,7 @@ window.LC = window.LC || {};
           g.lineStyle(1, 0xf68a5e, 0.92).strokeCircle(mob.x, mob.y, d.range);
         }
       });
-      m.players.forEach((p, i) => {
+      (this.room ? m.players : [m.players[0]]).forEach((p, i) => {
         var x = Math.cos(p.face), y = Math.sin(p.face), dir = Math.abs(x) > Math.abs(y) ? 'side' : y < 0 ? 'up' : 'down';
         var sprite = this.renderActor(p, LC.Art.plKey(i) + '_' + dir + '_0', p.moving && LC.Art.walkKey(i) + '_' + dir, colors[i], A.hp, lerp, live);
         sprite.setFlipX(dir === 'side' && x < 0);
@@ -271,7 +305,7 @@ window.LC = window.LC || {};
       this.removeMissing(this.actors, live);
       var shots = new Set();
       m.shots.forEach((bolt) => {
-        var w = A.weapon(bolt.weapon), s = this.bolts.get(bolt.id);
+        var w = A.projectile(bolt.weapon), s = this.bolts.get(bolt.id);
         if (!s) {
           s = this.add.image(bolt.x, bolt.y - 8, w.shot);
           this.bolts.set(bolt.id, s); this.pieces.add(s);
@@ -304,6 +338,7 @@ window.LC = window.LC || {};
       }
       g.fillStyle(0x433126, 0.37).fillEllipse(x, y, 20, 8);
       g.lineStyle(1, color, 0.9).strokeEllipse(x, y, 19, 7);
+      if (e.reflect > 0 || e.guard > 0) g.lineStyle(1, e.reflect > 0 ? 0xc9f8ff : 0xa9df82, 0.87).strokeCircle(x, y - 8, 12);
       if (e.hp < max && e.hp > 0) {
         var h = s.displayHeight + 3;
         g.fillStyle(0x291c20).fillRect(x - 10, y - h, 20, 2);
@@ -320,6 +355,18 @@ window.LC = window.LC || {};
         this.pieces.add(arc);
         this.tweens.add({ targets: arc, alpha: 0, scale: w.ranged ? 0.7 : 1.35, duration: 180, onComplete: () => arc.destroy() });
         LC.Audio.sfx(w.sound);
+      } else if (e.type === 'heal') {
+        var heal = this.label(e.x, e.y - 19, '+' + e.amount, 11, '#c1f6a3').setDepth(e.y + 20);
+        this.pieces.add(heal);
+        this.tweens.add({ targets: heal, y: heal.y - 13, alpha: 0, duration: 560, onComplete: () => heal.destroy() });
+        LC.Audio.sfx('eat');
+      } else if (e.type === 'ability') {
+        var a = A.abilities[e.kind], glow = this.add.graphics().setDepth(e.y + 3);
+        glow.fillStyle(a.color, 0.16).fillCircle(e.x, e.y, a.range || 17);
+        glow.lineStyle(2, a.color, 0.9).strokeCircle(e.x, e.y, a.range || 17);
+        this.pieces.add(glow);
+        this.tweens.add({ targets: glow, alpha: 0, duration: 420, onComplete: () => glow.destroy() });
+        LC.Audio.sfx(e.kind === 'restu' ? 'restu' : 'cast');
       } else if (e.type === 'hit') {
         var sprite = this.actors.get(e.target);
         if (sprite) {
@@ -346,22 +393,41 @@ window.LC = window.LC || {};
 
     drawHud(m, time) {
       var g = this.health.clear(), result = m.phase === 'done', self = m.players[this.me], prompt = this.exitPrompt && !result && !this.interrupted;
+      var active = !!this.room && m.phase === 'fight' && !prompt && !this.interrupted;
+      var waiting = !this.room;
+      LC.ArenaLobby.showPrep(m, !prompt && !this.interrupted);
       m.players.forEach((p, i) => {
         var n = this.names[i], y = n.y + 14;
+        n.setVisible(!waiting);
+        if (waiting) return;
         n.setText(p.name + (i === this.me ? ' (You)' : '') + '   ' + p.hp + ' HP');
         g.fillStyle(0x332326).fillRoundedRect(n.x - 111, y, 222, 10, 3);
         g.fillStyle(colors[i]).fillRoundedRect(n.x - 109, y + 2, 218 * p.hp / A.hp, 6, 2);
       });
       var warnings = m.gates.filter((gate) => gate.warned && !gate.mob).map((gate) => A.monsters[A.rotation[m.gates.indexOf(gate)][gate.next]].name);
-      this.status.setText(m.phase === 'ready' ? 'Duel starts in ' + Math.max(1, Math.ceil(m.left)) :
+      this.status.setText(waiting ? 'At the arena gate' : m.phase === 'prepare' ? 'Preparing' :
         warnings.length ? 'Gate opening · ' + warnings.join(' and ') : m.age < 2 ? 'Fight!' : '');
       var hasAlly = !!self.ally;
-      this.help.setText(this.touch ? 'Drag left to move' : 'WASD / Arrows to move   ·   E / Space to attack' + (hasAlly ? '   ·   Q to summon' : ''));
-      this.summon.setVisible(hasAlly).setAlpha(self.used ? 0.38 : 1);
-      this.summon.input.enabled = hasAlly && !self.used && !this.overlay.visible;
-      this.attack.input.enabled = !this.overlay.visible;
+      this.help.setText(!active ? '' : this.touch ? 'Drag left to move' : 'WASD / Arrows to move   ·   E / Space to attack' + (hasAlly ? '   ·   Q summon' : ''));
+      this.summon.setVisible(active && hasAlly).setAlpha(self.used ? 0.38 : 1);
+      this.summon.input.enabled = active && hasAlly && !self.used;
+      this.attack.setVisible(active);
+      this.attack.input.enabled = active;
+      this.supply.setVisible(active && !!self.item).setAlpha(self.itemUsed ? 0.38 : 1);
+      this.supply.input.enabled = active && !!self.item && !self.itemUsed;
+      this.supply.caption.setText(this.touch ? 'Heal' : 'Heal [X]');
+      this.skills.forEach((button, i) => {
+        var ability = A.abilities[self.abilities[i]], cooldown = Math.ceil(self.cool[i]);
+        button.setVisible(active && !!ability);
+        button.input.enabled = active && !!ability && !ability.passive && !cooldown;
+        button.setAlpha(cooldown || ability?.passive && self.revived ? 0.5 : 1);
+        if (ability) {
+          if (button.icon.texture.key !== ability.icon) button.icon.setTexture(ability.icon).setDisplaySize(16, 16);
+          button.caption.setText(ability.name + (cooldown ? ' · ' + cooldown + 's' : ability.passive ? ' · Auto' : this.touch ? '' : ' [' + (i + 1) + ']'));
+        }
+      });
       this.joy.clear();
-      if (this.touch) {
+      if (this.touch && active) {
         var s = this.stick, bx = s ? s.bx : this.joyX, by = s ? s.by : this.joyY;
         var corner = this.controls(time);
         this.joy.fillStyle(0x342422, 0.55).fillCircle(bx, by, 34)

@@ -79,6 +79,16 @@ window.LC = window.LC || {};
   };
 
   // ---------------------------------------------------------------- pictures, the HUD, keys and the Suria button
+  LC.Art.ensureSuria = function (scene) {
+    if (!scene.textures.exists('ic_suria')) LC.Art.make(scene, 'ic_suria', 12, 12, function (p) {
+      for (var k = 0; k < 8; k++) { var a = k * Math.PI / 4; p.line(6 + Math.cos(a) * 3, 6 + Math.sin(a) * 3, 6 + Math.cos(a) * 5.4, 6 + Math.sin(a) * 5.4, k % 2 ? '#ffb347' : '#ffd166'); }
+      p.disc(6, 6, 3.2, '#ffc04a'); p.disc(5.4, 5.4, 1.8, '#fff2b0'); p.px(5, 5, '#ffffff');
+    }, '#6a3a10');
+    if (!scene.textures.exists('suria_orb')) LC.Art.make(scene, 'suria_orb', 9, 9, function (p) {
+      p.disc(4.5, 4.5, 4.4, '#ffb347'); p.disc(4.5, 4.5, 3.2, '#ffd166'); p.disc(4, 4, 1.8, '#fffbe8');
+      p.px(1, 4, '#fff2b0'); p.px(7, 4, '#fff2b0'); p.px(4, 1, '#fff2b0'); p.px(4, 7, '#fff2b0');
+    });
+  };
   var create = U.create;
   U.create = function () {
     if (!this.textures.exists('ic_level')) LC.Art.make(this, 'ic_level', 12, 12, function (p) {   // a gold star badge
@@ -86,14 +96,7 @@ window.LC = window.LC || {};
       p.poly([[6, 2], [7, 4.8], [9.6, 5.2], [7.6, 6.8], [8.2, 9.4], [6, 8], [3.8, 9.4], [4.4, 6.8], [2.4, 5.2], [5, 4.8]], '#fff2b0');
     }, '#5a3a10');
     this.lvTags = []; this.lastXp = null; this.lastLv = null;   // (a restarted scene: the old texts are gone)
-    if (!this.textures.exists('ic_suria')) LC.Art.make(this, 'ic_suria', 12, 12, function (p) {   // a small sun
-      for (var k = 0; k < 8; k++) { var a = k * Math.PI / 4; p.line(6 + Math.cos(a) * 3, 6 + Math.sin(a) * 3, 6 + Math.cos(a) * 5.4, 6 + Math.sin(a) * 5.4, k % 2 ? '#ffb347' : '#ffd166'); }
-      p.disc(6, 6, 3.2, '#ffc04a'); p.disc(5.4, 5.4, 1.8, '#fff2b0'); p.px(5, 5, '#ffffff');
-    }, '#6a3a10');
-    if (!this.textures.exists('suria_orb')) LC.Art.make(this, 'suria_orb', 9, 9, function (p) {
-      p.disc(4.5, 4.5, 4.4, '#ffb347'); p.disc(4.5, 4.5, 3.2, '#ffd166'); p.disc(4, 4, 1.8, '#fffbe8');
-      p.px(1, 4, '#fff2b0'); p.px(7, 4, '#fff2b0'); p.px(4, 1, '#fff2b0'); p.px(4, 7, '#fff2b0');
-    });
+    LC.Art.ensureSuria(this);
     create.apply(this, arguments);
   };
   var buildHUD = U.buildHUD;

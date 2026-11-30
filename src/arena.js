@@ -16,7 +16,13 @@ window.LC = window.LC || {};
     bualang: { name: 'Sang Bualang', tex: 'npc_bualang_0', power: 7, cd: 1.25, speed: 69, range: 24, tip: 'Quick wind strikes' },
     jack: { name: 'Nakhoda Idris', tex: 'npc_jack12_0', power: 8, cd: 1.15, speed: 55, range: 20, tip: 'Quick blade' },
     kancil: { name: 'Sang Kancil', tex: 'kancil20_0', power: 5, cd: 0.9, speed: 79, range: 17, tip: 'Fast distraction' },
-    sekawan: { name: 'Leman (Empat Sekawan)', tex: 'npc18_leman_0', power: 7, cd: 1.45, speed: 46, range: 67, slow: 0.65, tip: 'Thrown fruit slows foes' }
+    tanggang: { name: 'Si Tanggang', tex: 'npc_tanggang_0', power: 6, cd: 1.1, speed: 66, range: 37, tip: 'Spirit strikes' },
+    belalang: { name: 'Belalang', tex: 'npc_belalang_0', power: 6, cd: 1.3, speed: 58, range: 79, tip: 'Blowpipe darts' },
+    semaun: { name: 'Awang Semaun', tex: 'npc_semaun_0', power: 9, cd: 1.4, speed: 76, range: 22, tip: 'Fast charges' },
+    anak: { name: 'Anak Putih', tex: 'anak20_muda', power: 8, cd: 1.25, speed: 57, range: 22, tip: 'Tail strikes' },
+    kudin: { name: 'Kudin', tex: 'npc18_kudin_0', power: 5, cd: 1.4, speed: 58, range: 39, slow: 0.65, tip: 'Smoke slows foes' },
+    sekawan: { name: 'Leman', tex: 'npc18_leman_0', power: 7, cd: 1.45, speed: 46, range: 67, slow: 0.65, tip: 'Thrown fruit slows foes' },
+    sani: { name: 'Sani', tex: 'npc18_sani_0', power: 6, cd: 1.2, speed: 53, range: 48, slow: 0.55, tip: 'Song slows foes' }
   };
   Object.keys(LC.SPIRITS).forEach(function (id) {
     var sp = LC.SPIRITS[id];
@@ -29,6 +35,22 @@ window.LC = window.LC || {};
     }[id];
     allies[id] = Object.assign({ name: sp.name, tex: 'sp_' + id, power: 6, range: 22, speed: 56, cd: 1.15, tip: 'Spirit strikes' }, skill);
   });
+  var abilities = {
+    batu: { name: 'Sumpahan Batu', icon: 'ic_batu', cd: 10, range: 47, power: 5, stun: 0.9, color: 0xb0d7f2, tip: 'Petrify nearby foes' },
+    langkah: { name: 'Langkah Semaun', icon: 'ic_langkah', cd: 7, dash: 62, color: 0xffd166, tip: 'Leap in the direction you face' },
+    angin: { name: 'Angin Bualang', icon: 'ic_angin', cd: 8, range: 52, power: 5, shove: 26, color: 0xc8edff, tip: 'Push foes back and clear shots' },
+    lagu: { name: 'Lagu Mayang', icon: 'ic_mayang', cd: 10, range: 65, power: 3, stun: 0.75, color: 0x9ae8e0, tip: 'Trance nearby foes' },
+    pantul: { name: 'Mantera Pantul', icon: 'mantera_pantul', cd: 6, reflect: 0.95, color: 0xb6f7e6, tip: 'Reflect incoming shots' },
+    hilai: { name: 'Hilai Maya', icon: 'ic_hilai', cd: 11, range: 61, stun: 0.7, shove: 19, color: 0xe8e0ff, tip: 'Frighten and scatter nearby foes' },
+    suria: { name: 'Mantera Suria', icon: 'ic_suria', cd: 7, shot: 'suria_orb', color: 0xffd166, tip: 'Fire a sun spell ahead' },
+    bulatan: { name: 'Bulatan Hijau', icon: 'ic_nek', cd: 11, guard: 3.2, color: 0xa9df82, tip: 'Reduce incoming damage briefly' },
+    lada: { name: 'Serbuk Lada', icon: 'ic_nek', cd: 8, shot: 'serbuk_lada', color: 0xffa76f, tip: 'Throw pepper that slows on impact' },
+    restu: { name: 'Restu Ibu', icon: 'ic_batu', passive: true, color: 0xffe0a1, tip: 'Survive one knockout automatically' }
+  };
+  var spells = {
+    suria: { damage: 18, speed: 255, reach: 178, shot: 'suria_orb' },
+    lada: { damage: 10, speed: 204, reach: 122, shot: 'serbuk_lada', slow: 1.7 }
+  };
   var monsters = {
     zombie: { name: 'Graveyard Zombie', tex: 'grave_zombie_0_0', anim: 'grave_zombie_0_walk', hp: 33, power: 10, speed: 36, range: 17, wind: 0.44 },
     siren: { name: 'Sea Ghost', tex: 'siren20_0_0', anim: 'siren20_0_swim', hp: 30, power: 10, speed: 42, range: 46, wind: 0.8 },
@@ -53,26 +75,67 @@ window.LC = window.LC || {};
       slow: item.slow ? 0.8 : item.stagger ? 0.45 : 0, ability: item.ability || ''
     };
   }
+  function supply(id) {
+    var it = own(LC.ITEMS, id) && LC.ITEMS[id];
+    if (!it?.food) return null;
+    return { id: id, name: it.name, icon: it.icon || 'i_' + id, heal: clamp(Math.round(it.food.full * 0.6) + 4, 4, 25) };
+  }
   function loadout(s) {
-    var q = s?.quests || {}, ids = Object.keys(loans), spirits = s?.spirits || {};
+    var q = s?.quests || {}, ids = Object.keys(loans), items = new Set(), spirits = s?.spirits || {};
     (Array.isArray(s?.inv) ? s.inv : []).forEach(function (sl) {
-      if (sl && sl.n > 0 && weapon(sl.id) && !ids.includes(sl.id)) ids.push(sl.id);
+      if (!sl || sl.n <= 0) return;
+      if (weapon(sl.id) && !ids.includes(sl.id)) ids.push(sl.id);
+      if (supply(sl.id)) items.add(sl.id);
     });
-    var selected = Object.keys(LC.SPIRITS).filter(function (id) { return spirits[id]?.friend; });
+    var selected = Object.keys(LC.SPIRITS).filter(function (id) { return spirits[id]?.friend || id === 'naga' && q.nagaRide; });
     if (Number(q.badang) >= 3) selected.push('badang');
-    if (q.nekLampir && !q.c13NekGone) selected.push('lampir');
+    if (q.nekLampir) selected.push('lampir');
     if (q.bualang) selected.push('bualang');
     if (LC.C12.step({ quests: q }) >= LC.C12.end) selected.push('jack');
     if (q.c20kancil) selected.push('kancil');
-    if (LC.C18.step(s || {}) >= LC.C18.end) selected.push('sekawan');
-    return { weapons: ids.map(weapon), companions: selected };
-  }
-  function kit(data) {
-    return {
-      name: LC.Net.cleanName(data?.name) || 'Fighter',
-      weapon: (weapon(data?.weapon) || weapon('arena_sword')).id,
-      ally: own(allies, data?.ally) ? data.ally : ''
+    if (LC.C18.step({ quests: q }) >= LC.C18.end) selected.push('kudin', 'sekawan', 'sani');
+    if (q.tanggang >= 3 || s?.escort === 'tanggang') selected.push('tanggang');
+    if (q.c10with || q.c10won || q.ch10 >= 5) selected.push('belalang');
+    if (q.ch2 >= 8) selected.push('semaun');
+    if (q.c20hatch != null) selected.push('anak');
+    var skills = {
+      batu: q.tanggang >= 2 || s?.folk?.tanggang?.pts >= 12,
+      langkah: q.ch2 >= 8, angin: q.bualang, lagu: q.laguMayang, pantul: q.c13Learned,
+      hilai: LC.C19.step({ quests: q }) >= LC.C19.end,
+      suria: q.suria, bulatan: q.nekLampir, lada: q.nekLampir, restu: q.tanggang >= 4
     };
+    return { weapons: ids, items: Array.from(items), companions: selected, abilities: Object.keys(skills).filter(function (id) { return skills[id]; }) };
+  }
+  function profile(data) {
+    function known(list, lookup) {
+      return Array.isArray(list) ? Array.from(new Set(list.slice(0, 100).filter(lookup))) : [];
+    }
+    var out = {
+      name: LC.Net.cleanName(data?.name) || 'Fighter',
+      weapons: Array.from(new Set(Object.keys(loans).concat(known(data?.weapons, weapon)))),
+      items: known(data?.items, supply),
+      companions: known(data?.companions, function (id) { return own(allies, id); }),
+      abilities: known(data?.abilities, function (id) { return own(abilities, id); })
+    };
+    out.choice = kit(data?.choice, out);
+    return out;
+  }
+  function kit(choice, available) {
+    return {
+      name: available.name,
+      weapon: available.weapons.includes(choice?.weapon) ? choice.weapon : 'arena_sword',
+      item: available.items.includes(choice?.item) ? choice.item : '',
+      ally: available.companions.includes(choice?.ally) ? choice.ally : '',
+      abilities: [0, 1].map(function (i) {
+        var id = choice?.abilities?.[i];
+        return available.abilities.includes(id) && (i === 0 || id !== choice.abilities[0]) ? id : '';
+      })
+    };
+  }
+  function prepare(m, i, choice, available) {
+    if (m.phase !== 'prepare') return false;
+    Object.assign(m.players[i], kit(choice, available));
+    return true;
   }
   function blocked(x, y, r) {
     return x < bounds.left + r || x > bounds.right - r || y < bounds.top + r || y > bounds.bottom - r ||
@@ -102,12 +165,12 @@ window.LC = window.LC || {};
     e.moving = distance(e, before) > 0.01;
   }
   function create(host, guest) {
-    var m = { phase: 'ready', left: 3, age: 0, winner: null, reason: '', uid: 0,
+    var m = { phase: 'prepare', left: 30, age: 0, winner: null, reason: '', uid: 0,
       gates: gates.map(function (_, i) { return { left: 11 + i * 10, next: 0, warned: false, mob: null }; }),
-      players: [kit(host), kit(guest)], summons: [null, null], shots: [], events: [] };
+      players: [profile(host), profile(guest)].map(function (p) { return kit(p.choice, p); }), summons: [null, null], shots: [], events: [] };
     m.players.forEach(function (p, i) {
       Object.assign(p, { id: 'p' + i, x: i ? 377 : 103, y: 148, face: i ? Math.PI : 0,
-        hp: hp, cd: 0, slow: 0, moving: false, used: false });
+        hp: hp, cd: 0, slow: 0, stun: 0, guard: 0, reflect: 0, revived: false, cool: [0, 0], moving: false, used: false, itemUsed: false });
     });
     return m;
   }
@@ -116,7 +179,14 @@ window.LC = window.LC || {};
     if (m.events.length > 28) m.events.shift();
   }
   function hit(m, target, amount, slow) {
+    if (target.guard > 0) amount = Math.ceil(amount / 2);
     target.hp = Math.max(0, target.hp - amount);
+    if (!target.hp && target.abilities?.includes('restu') && !target.revived) {
+      target.revived = true;
+      target.hp = 16;
+      target.guard = 1.2;
+      event(m, 'ability', { kind: 'restu', x: target.x, y: target.y });
+    }
     target.slow = Math.max(target.slow || 0, slow || 0);
     event(m, 'hit', { target: target.id, x: target.x, y: target.y, amount: amount });
   }
@@ -124,13 +194,18 @@ window.LC = window.LC || {};
     return [m.players[1 - i], m.summons[1 - i]].concat(m.gates.map(function (g) { return g.mob; }))
       .filter(function (e) { return e && e.hp > 0; });
   }
+  function projectile(kind) { return spells[kind] || weapon(kind); }
+  function shoot(m, p, i, kind) {
+    var w = projectile(kind);
+    m.shots.push({ id: 'bolt' + (++m.uid), owner: i, weapon: kind, x: p.x + Math.cos(p.face) * 7,
+      y: p.y + Math.sin(p.face) * 7, face: p.face, left: w.reach, hits: w.hits || 1, touched: [] });
+  }
   function strike(m, p, i) {
     var w = weapon(p.weapon), fx = Math.cos(p.face), fy = Math.sin(p.face);
     p.cd = w.cd;
     event(m, 'attack', { actor: p.id, x: p.x, y: p.y, face: p.face, weapon: p.weapon });
     if (w.ranged) {
-      m.shots.push({ id: 'bolt' + m.uid, owner: i, weapon: w.id, x: p.x + fx * 7, y: p.y + fy * 7,
-        face: p.face, left: w.reach, hits: w.hits, touched: [] });
+      shoot(m, p, i, w.id);
       return;
     }
     opponents(m, i).forEach(function (e) {
@@ -138,10 +213,40 @@ window.LC = window.LC || {};
       if (d <= w.reach && (d < 8 || ((e.x - p.x) * fx + (e.y - p.y) * fy) / d >= w.arc) && clear(p, e)) hit(m, e, w.damage, w.slow);
     });
   }
+  function cast(m, p, i, slot) {
+    var id = p.abilities[slot], a = abilities[id];
+    if (!a || a.passive || p.cool[slot] > 0) return;
+    p.cool[slot] = a.cd;
+    event(m, 'ability', { kind: id, x: p.x, y: p.y });
+    if (a.reflect) p.reflect = a.reflect;
+    if (a.guard) p.guard = a.guard;
+    if (a.shot) shoot(m, p, i, id);
+    if (a.dash) {
+      var dx = Math.cos(p.face) * 4, dy = Math.sin(p.face) * 4;
+      for (var j = 0; j < a.dash; j += 4) move(p, dx, dy, radius);
+      event(m, 'ability', { kind: id, x: p.x, y: p.y });
+    }
+    if (!a.range) return;
+    if (id === 'angin') m.shots = m.shots.filter(function (s) { return s.owner === i || distance(s, p) > a.range; });
+    opponents(m, i).forEach(function (e) {
+      var d = distance(p, e);
+      if (d > a.range || !clear(p, e)) return;
+      if (a.power) hit(m, e, a.power);
+      if (a.stun) { e.stun = Math.max(e.stun || 0, a.stun); e.wind = 0; }
+      if (a.shove && d > 0) {
+        var dx = (e.x - p.x) / d * 3, dy = (e.y - p.y) / d * 3;
+        for (var j = 0; j < a.shove; j += 3) move(e, dx, dy, radius);
+      }
+    });
+  }
   function fighter(m, p, i, raw, dt) {
     var a = raw || {}, x = Number.isFinite(a.x) ? clamp(a.x, -1, 1) : 0, y = Number.isFinite(a.y) ? clamp(a.y, -1, 1) : 0;
     var d = Math.hypot(x, y);
     p.cd = Math.max(0, p.cd - dt); p.slow = Math.max(0, p.slow - dt);
+    p.stun = Math.max(0, p.stun - dt);
+    p.guard = Math.max(0, p.guard - dt); p.reflect = Math.max(0, p.reflect - dt);
+    p.cool = p.cool.map(function (left) { return Math.max(0, left - dt); });
+    if (p.stun > 0) { p.moving = false; return; }
     p.moving = d > 0.09;
     if (p.moving) {
       p.face = Math.atan2(y, x);
@@ -153,6 +258,12 @@ window.LC = window.LC || {};
       m.summons[i] = { id: 'a' + i, kind: p.ally, x: p.x, y: p.y, hp: 30, left: 16, cd: 0.45, face: p.face, slow: 0 };
       event(m, 'summon', { x: p.x, y: p.y, ally: p.ally });
     }
+    if (a.item === true && p.item && !p.itemUsed && p.hp < hp) {
+      p.itemUsed = true;
+      var heal = Math.min(supply(p.item).heal, hp - p.hp);
+      p.hp += heal;
+      event(m, 'heal', { x: p.x, y: p.y, amount: heal });
+    }
   }
   function nearest(from, list) {
     return list.reduce(function (best, e) { return !best || distance(from, e) < distance(from, best) ? e : best; }, null);
@@ -163,7 +274,8 @@ window.LC = window.LC || {};
     if (e.left <= 0 || e.hp <= 0) { m.summons[i] = null; return; }
     var info = allies[e.kind], enemy = nearest(e, opponents(m, i));
     e.cd -= dt; e.slow = Math.max(0, e.slow - dt); e.moving = false;
-    if (!enemy) return;
+    e.stun = Math.max(0, (e.stun || 0) - dt);
+    if (!enemy || e.stun > 0) return;
     if (distance(e, enemy) > info.range || !clear(e, enemy)) { toward(e, enemy, info.speed, dt, radius); return; }
     if (e.cd <= 0) {
       e.cd = info.cd; e.face = Math.atan2(enemy.y - e.y, enemy.x - e.x);
@@ -190,8 +302,9 @@ window.LC = window.LC || {};
   function updateMonster(m, e, dt) {
     var spec = monsters[e.kind];
     e.age += dt; e.cd -= dt; e.slow = Math.max(0, e.slow - dt); e.moving = false;
+    e.stun = Math.max(0, (e.stun || 0) - dt);
     var foes = m.players.concat(m.summons).filter(function (p) { return p && p.hp > 0; });
-    if (e.age < 1.0 || !foes.length) return;
+    if (e.age < 1.0 || e.stun > 0 || !foes.length) return;
     if (e.wind > 0) {
       e.wind -= dt;
       if (e.wind <= 0) {
@@ -211,12 +324,19 @@ window.LC = window.LC || {};
   }
   function updateShots(m, dt) {
     m.shots = m.shots.filter(function (s) {
-      var w = weapon(s.weapon), travel = Math.min(w.speed * dt, s.left), steps = Math.max(1, Math.ceil(travel / 4));
+      var w = projectile(s.weapon), travel = Math.min(w.speed * dt, s.left), steps = Math.max(1, Math.ceil(travel / 4));
       for (var i = 0; i < steps; i++) {
         s.x += Math.cos(s.face) * travel / steps; s.y += Math.sin(s.face) * travel / steps;
         if (blocked(s.x, s.y, 0)) return false;
         var target = opponents(m, s.owner).find(function (e) { return !s.touched.includes(e.id) && distance(s, e) <= radius + 3; });
         if (target) {
+          if (target.reflect > 0) {
+            target.reflect = 0;
+            s.owner = 1 - s.owner; s.face += Math.PI; s.touched = [];
+            s.left = Math.max(s.left, w.reach * 0.6);
+            event(m, 'ability', { kind: 'pantul', x: target.x, y: target.y });
+            return true;
+          }
           s.touched.push(target.id); hit(m, target, w.damage, w.slow);
           if (!--s.hits) return false;
         }
@@ -232,15 +352,21 @@ window.LC = window.LC || {};
   }
   function step(m, inputs, dt) {
     if (m.phase === 'done') return;
-    if (m.phase === 'ready') {
+    if (m.phase === 'prepare') {
       m.left -= dt;
       if (m.left <= 0) { m.phase = 'fight'; event(m, 'start'); }
       return;
     }
     m.age += dt;
     m.players.forEach(function (p, i) { fighter(m, p, i, inputs[i], dt); });
+    var canCast = m.players.map(function (p) { return p.stun <= 0 && p.hp > 0; });
+    m.players.forEach(function (p, i) {
+      if (!canCast[i]) return;
+      if (inputs[i]?.ability1 === true) cast(m, p, i, 0);
+      if (inputs[i]?.ability2 === true) cast(m, p, i, 1);
+    });
     // Both fighters who pressed attack this step get their swing, including a simultaneous knockout.
-    m.players.forEach(function (p, i) { if (p.cd <= 0 && inputs[i]?.attack === true) strike(m, p, i); });
+    m.players.forEach(function (p, i) { if (p.cd <= 0 && p.stun <= 0 && inputs[i]?.attack === true) strike(m, p, i); });
     updateShots(m, dt);
     var alive = m.players.map(function (p) { return p.hp > 0; });
     if (alive[0] && alive[1]) {
@@ -252,6 +378,6 @@ window.LC = window.LC || {};
   }
 
   LC.Arena = { width: 480, height: 264, bounds: bounds, pillars: pillars, gates: gates,
-    hp: hp, announcement: announcement, allies: allies, monsters: monsters, rotation: rotation,
-    weapon: weapon, loadout: loadout, kit: kit, create: create, step: step, finish: finish };
+    hp: hp, allies: allies, abilities: abilities, monsters: monsters, rotation: rotation,
+    weapon: weapon, supply: supply, projectile: projectile, loadout: loadout, profile: profile, create: create, prepare: prepare, step: step, finish: finish };
 })(window.LC);
