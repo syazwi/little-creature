@@ -11,8 +11,7 @@ LC.ArenaLobby = (function (LC) {
       '<h2>Enter Gelanggang Rimba</h2><p class="sub">Host a private duel or join your friend. Gear selection opens when both fighters arrive.</p>' +
       '<div class="kit"><label>Fighter name<input data-field="name" maxlength="12" autocomplete="off"></label>' +
       '<label data-field="slot-label">Save slot<select data-field="slot"></select></label></div>' +
-      '<div class="cols"><div class="col"><button data-field="host">Host duel</button>' +
-      '<label data-field="invite-label" hidden>Share this code<input data-field="invite" class="code" readonly></label></div>' +
+      '<div class="cols"><div class="col"><button data-field="host">Host duel</button></div>' +
       '<div class="col"><input class="code" data-field="code" maxlength="5" autocomplete="off" placeholder="CODE" aria-label="Duel code">' +
       '<button data-field="join">Join duel</button></div></div>' +
       '<p class="status" data-field="status" aria-live="polite"></p><button data-field="back" class="alt">Leave arena</button></div>' +
@@ -27,7 +26,6 @@ LC.ArenaLobby = (function (LC) {
     node('host').onclick = function () { connect('host'); };
     node('join').onclick = function () { connect('guest'); };
     node('back').onclick = node('leave').onclick = function () { arena?.requestExit(); };
-    node('invite').onclick = function () { this.select(); };
     node('code').oninput = function () { this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
     node('code').onkeydown = function (e) { if (e.key === 'Enter') connect('guest'); };
     ['weapon', 'item', 'ally', 'ability1', 'ability2'].forEach(function (key) {
@@ -106,7 +104,6 @@ LC.ArenaLobby = (function (LC) {
     node('slot-label').hidden = !!world;
     node('name').value = LC.Net.savedName();
     node('code').value = '';
-    node('invite-label').hidden = true;
     node('join-card').hidden = false;
     node('prep-card').hidden = true;
     setBusy(false);
@@ -141,16 +138,19 @@ LC.ArenaLobby = (function (LC) {
     var profile = LC.Arena.profile(Object.assign(gear, { name: name,
       choice: { weapon: selected, ally: save?.companion, abilities: gear.abilities.slice(0, 2) } }));
     setBusy(true);
-    status(role === 'host' ? 'Opening the arena…' : 'Joining the arena…');
+    if (role === 'host') {
+      if (el.contains(document.activeElement)) document.activeElement.blur();
+      el.classList.remove('open');
+      arena.showHostWait('');
+    } else status('Joining the arena…');
     pending = LC.openArenaRoom(role, code, profile, {
       ready: function (invite) {
-        node('invite-label').hidden = false;
-        node('invite').value = invite;
-        status('Waiting for your opponent.');
+        arena.showHostWait(invite);
       },
       error: function (message) {
         pending = null;
-        node('invite-label').hidden = true;
+        arena.showHostWait(null);
+        el.classList.add('open');
         setBusy(false);
         status(message, true);
       },

@@ -239,20 +239,24 @@ window.LC = window.LC || {};
       }
     });
   }
-  function fighter(m, p, i, raw, dt) {
-    var a = raw || {}, x = Number.isFinite(a.x) ? clamp(a.x, -1, 1) : 0, y = Number.isFinite(a.y) ? clamp(a.y, -1, 1) : 0;
+  function walk(p, a, dt) {
+    var x = Number.isFinite(a.x) ? clamp(a.x, -1, 1) : 0, y = Number.isFinite(a.y) ? clamp(a.y, -1, 1) : 0;
     var d = Math.hypot(x, y);
+    p.moving = d > 0.09;
+    if (p.moving) {
+      p.face = Math.atan2(y, x);
+      var stride = speed * dt * (p.slow ? 0.62 : 1) / Math.max(1, d);
+      move(p, x * stride, y * stride, radius);
+    }
+  }
+  function fighter(m, p, i, raw, dt) {
+    var a = raw || {};
     p.cd = Math.max(0, p.cd - dt); p.slow = Math.max(0, p.slow - dt);
     p.stun = Math.max(0, p.stun - dt);
     p.guard = Math.max(0, p.guard - dt); p.reflect = Math.max(0, p.reflect - dt);
     p.cool = p.cool.map(function (left) { return Math.max(0, left - dt); });
     if (p.stun > 0) { p.moving = false; return; }
-    p.moving = d > 0.09;
-    if (p.moving) {
-      p.face = Math.atan2(y, x);
-      var step = speed * dt * (p.slow ? 0.62 : 1) / Math.max(1, d);
-      move(p, x * step, y * step, radius);
-    }
+    walk(p, a, dt);
     if (a.summon === true && p.ally && !p.used) {
       p.used = true;
       m.summons[i] = { id: 'a' + i, kind: p.ally, x: p.x, y: p.y, hp: 30, left: 16, cd: 0.45, face: p.face, slow: 0 };
@@ -379,5 +383,6 @@ window.LC = window.LC || {};
 
   LC.Arena = { width: 480, height: 264, bounds: bounds, pillars: pillars, gates: gates,
     hp: hp, allies: allies, abilities: abilities, monsters: monsters, rotation: rotation,
-    weapon: weapon, supply: supply, projectile: projectile, loadout: loadout, profile: profile, create: create, prepare: prepare, step: step, finish: finish };
+    weapon: weapon, supply: supply, projectile: projectile, loadout: loadout, profile: profile,
+    create: create, walk: walk, prepare: prepare, step: step, finish: finish };
 })(window.LC);

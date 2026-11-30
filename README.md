@@ -367,7 +367,7 @@ Both parts close Season 1. Chapter 21 will open Season 2. See [Story seasons](do
 
 ### Gelanggang Rimba
 
-Choose **Gelanggang Rimba** on the title screen or at Nenek's jetty after the Season 1 epilogue. You'll arrive at the arena gate. The host shares a five-character code for their opponent to join. Once both fighters are connected, they have **30 seconds** to choose a weapon, a healing item from their bag, one companion, and up to two abilities they unlocked in the story. Both fighters can borrow a practice sword or bow.
+Choose **Gelanggang Rimba** on the title screen or at Nenek's jetty after the Season 1 epilogue. After choosing **Host duel**, you can walk around the arena and share the five-character invite code shown above the ring. Once both fighters are connected, they have **30 seconds** to choose a weapon, a healing item from their bag, one companion, and up to two abilities they unlocked in the story. Both fighters can borrow a practice sword or bow.
 
 Use **WASD** or the arrows to move, **E** or **Space** to attack, **Q** to summon your companion, **X** to heal, and **1** or **2** to cast an equipped ability. On mobile, drag the left side to move and tap the corresponding action buttons. A gong warns when a monster is about to spawn. Monsters can attack either player, and the last player standing wins. Duels are separate from farm health, inventory and story progress.
 

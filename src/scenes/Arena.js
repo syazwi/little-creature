@@ -11,6 +11,8 @@ window.LC = window.LC || {};
     create(data) {
       LC.Art.ensureSuria(this);
       this.room = null;
+      this.waitCode = null;
+      this.copiedUntil = 0;
       this.arrival = A.create({ name: 'You' }, {});
       this.returnTo = data.returnTo;
       this.me = 0;
@@ -62,10 +64,22 @@ window.LC = window.LC || {};
       this.drawMatch(this.arrival, 1, 0);
     }
 
+    showHostWait(code) {
+      this.waitCode = code;
+      if (code === null) {
+        this.stick = null;
+        this.arrival.players[0].moving = false;
+      }
+      this.drawMatch(this.arrival, 1, this.time.now);
+    }
+
     enterDuel(room) {
+      this.waitCode = this.stick = null;
       this.room = room;
       this.hosting = room.role === 'host';
       this.me = this.hosting ? 0 : 1;
+      var start = room.state.players[0];
+      this.actors.get(start.id)?.setPosition(start.x, start.y);
       room.onLost = (why) => { if (room.state.phase !== 'done' && !this.leaving) this.interrupted = why; };
     }
 
@@ -158,6 +172,7 @@ window.LC = window.LC || {};
       this.help = this.label(0, 0, '', 15, '#e5bc91');
       this.touch = LC.MOBILE || this.sys.game.device.input.touch || localStorage.getItem('littleCreature.touch') === 'on';
       this.exit = this.button('Leave', 74, 34, 0xae8058, () => this.requestExit());
+      this.invite = this.button('', 228, 35, 0xd9a566, () => this.copyInvite());
       this.attack = this.button('Attack', 104, 45, 0xd99259, (p) => { this.attackFinger = p.id; this.attackTap = this.time.now + 140; });
       this.summon = this.button('Summon', 108, 45, 0x9cbd7d, () => { this.summonTap = this.time.now + 160; });
       this.supply = this.button('Heal', 100, 45, 0xa9bf81, () => this.tap('item'));
@@ -169,7 +184,7 @@ window.LC = window.LC || {};
         return button;
       });
       this.joy = this.add.graphics();
-      this.hud.add([this.title, this.health, ...this.names, this.status, this.help, this.exit, this.joy, this.attack, this.summon, this.supply, ...this.skills]);
+      this.hud.add([this.title, this.health, ...this.names, this.status, this.help, this.exit, this.invite, this.joy, this.attack, this.summon, this.supply, ...this.skills]);
       this.overlay = this.add.container().setVisible(false);
       this.hud.add(this.overlay);
       var bg = this.add.graphics();
@@ -196,12 +211,14 @@ window.LC = window.LC || {};
       this.supply.setPosition(w - 292 - safe.r, h - 53 - safe.b);
       this.skills.forEach((b, i) => b.setPosition(w - (i ? 88 : 252) - safe.r, h - 100 - safe.b));
       this.exit.setPosition(w - 50 - safe.r, 29 + safe.t);
+      this.invite.setPosition(w / 2, 58 + safe.t);
       this.overlay.setPosition(w / 2, h / 2);
       this.joyX = 80 + safe.l; this.joyY = h - 75 - safe.b;
     }
 
     keyboard(evt) {
       if (evt.code === 'Escape' && !evt.repeat) this.requestExit();
+      if (this.room?.state.phase !== 'fight') return;
       if (evt.code === 'KeyE' || evt.code === 'Space') this.attackTap = this.time.now + 140;
       if (evt.code === 'KeyQ') this.summonTap = this.time.now + 160;
       if (evt.code === 'KeyX') this.tap('item');
@@ -209,8 +226,29 @@ window.LC = window.LC || {};
       if (evt.code === 'Digit2' || evt.code === 'Numpad2') this.tap('ability2');
     }
     tap(key) { this.taps[key] = this.time.now + 160; }
+    async copyInvite() {
+      var code = this.waitCode;
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+      } catch (error) {
+        var input = document.createElement('textarea');
+        input.value = code;
+        input.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+        document.body.append(input);
+        input.setAttribute('readonly', '');
+        input.select();
+        var copied;
+        try { copied = document.execCommand?.('copy'); }
+        catch (error) { copied = false; }
+        finally { input.remove(); }
+        if (!copied) return;
+      }
+      if (this.waitCode === code) this.copiedUntil = this.time.now + 1600;
+    }
+    canMove() { return !this.exitPrompt && (this.waitCode !== null || this.room?.state.phase === 'fight'); }
     pressStick(p) {
-      if (this.room?.state.phase !== 'fight' || !this.touch || this.exitPrompt || this.overlay.visible || this.stick ||
+      if (!this.canMove() || !this.touch || this.overlay.visible || this.stick ||
         p.x > this.scale.width * 0.44 || p.y < this.scale.height * 0.50) return;
       this.stick = { id: p.id, bx: p.x, by: p.y, x: p.x, y: p.y };
     }
@@ -240,7 +278,7 @@ window.LC = window.LC || {};
     }
 
     controls(time) {
-      if (this.exitPrompt || this.room?.state.phase !== 'fight') return {};
+      if (!this.canMove()) return {};
       var k = this.keys, s = this.stick;
       var x = +(k.D.isDown || k.RIGHT.isDown) - +(k.A.isDown || k.LEFT.isDown);
       var y = +(k.S.isDown || k.DOWN.isDown) - +(k.W.isDown || k.UP.isDown);
@@ -248,13 +286,20 @@ window.LC = window.LC || {};
         var dx = s.x - s.bx, dy = s.y - s.by, d = Math.max(30, Math.hypot(dx, dy));
         x = dx / d; y = dy / d;
       }
+      if (!this.room) return { x: x, y: y };
       return { x: x, y: y, attack: k.E.isDown || k.SPACE.isDown || this.attackFinger !== null || time < this.attackTap,
         summon: k.Q.isDown || time < this.summonTap, item: time < this.taps.item,
         ability1: time < this.taps.ability1, ability2: time < this.taps.ability2 };
     }
     update(time, delta) {
       var room = this.room;
-      if (!room) return;
+      if (!room) {
+        if (this.waitCode !== null) {
+          A.walk(this.arrival.players[0], this.controls(time), Math.min(0.05, delta / 1000));
+          this.drawMatch(this.arrival, 1, time);
+        }
+        return;
+      }
       var m = room.state, input = this.controls(time);
       if (m.phase !== 'done' && Date.now() - room.lastHeard > TIMEOUT) {
         this.interrupted = 'The connection timed out.';
@@ -395,6 +440,7 @@ window.LC = window.LC || {};
       var g = this.health.clear(), result = m.phase === 'done', self = m.players[this.me], prompt = this.exitPrompt && !result && !this.interrupted;
       var active = !!this.room && m.phase === 'fight' && !prompt && !this.interrupted;
       var waiting = !this.room;
+      var hosting = waiting && this.waitCode !== null;
       LC.ArenaLobby.showPrep(m, !prompt && !this.interrupted);
       m.players.forEach((p, i) => {
         var n = this.names[i], y = n.y + 14;
@@ -405,10 +451,16 @@ window.LC = window.LC || {};
         g.fillStyle(colors[i]).fillRoundedRect(n.x - 109, y + 2, 218 * p.hp / A.hp, 6, 2);
       });
       var warnings = m.gates.filter((gate) => gate.warned && !gate.mob).map((gate) => A.monsters[A.rotation[m.gates.indexOf(gate)][gate.next]].name);
-      this.status.setText(waiting ? 'At the arena gate' : m.phase === 'prepare' ? 'Preparing' :
-        warnings.length ? 'Gate opening · ' + warnings.join(' and ') : m.age < 2 ? 'Fight!' : '');
+      var status = m.phase === 'prepare' ? 'Preparing' :
+        warnings.length ? 'Gate opening · ' + warnings.join(' and ') : m.age < 2 ? 'Fight!' : '';
+      if (waiting) status = this.waitCode ? 'Waiting for your opponent' : hosting ? 'Opening the arena…' : 'At the arena gate';
+      this.status.setText(status);
+      this.invite.setVisible(hosting && !!this.waitCode);
+      this.invite.input.enabled = this.invite.visible;
+      if (this.invite.visible) this.invite.caption.setText((time < this.copiedUntil ? 'Copied · ' : 'Invite code · ') + this.waitCode);
       var hasAlly = !!self.ally;
-      this.help.setText(!active ? '' : this.touch ? 'Drag left to move' : 'WASD / Arrows to move   ·   E / Space to attack' + (hasAlly ? '   ·   Q summon' : ''));
+      var movement = this.touch ? 'Drag left to move' : 'WASD / Arrows to move';
+      this.help.setText(hosting ? movement : !active ? '' : movement + (this.touch ? '' : '   ·   E / Space to attack' + (hasAlly ? '   ·   Q summon' : '')));
       this.summon.setVisible(active && hasAlly).setAlpha(self.used ? 0.38 : 1);
       this.summon.input.enabled = active && hasAlly && !self.used;
       this.attack.setVisible(active);
@@ -427,7 +479,7 @@ window.LC = window.LC || {};
         }
       });
       this.joy.clear();
-      if (this.touch && active) {
+      if (this.touch && (active || hosting)) {
         var s = this.stick, bx = s ? s.bx : this.joyX, by = s ? s.by : this.joyY;
         var corner = this.controls(time);
         this.joy.fillStyle(0x342422, 0.55).fillCircle(bx, by, 34)
