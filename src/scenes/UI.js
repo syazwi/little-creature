@@ -4,6 +4,30 @@ window.LC = window.LC || {};
 (function () {
   'use strict';
   var ACCEPT = { KeyE: 1, Space: 1, Enter: 1 };
+  var TOUCH = LC.TouchHUD = {
+    use: { x: 866, y: 542, r: 50 },
+    eat: { x: 794, y: 610, r: 22 },
+    bag: { x: 924, y: 612, r: 20 },
+    menu: { x: 480, y: 26, r: 18 },
+    stick: { x: 110, y: 520, r: 58, knob: 24, limit: 56 },
+    enabled: function (scene) {
+      var pref = null;
+      try { pref = localStorage.getItem('littleCreature.touch'); } catch (e) { /* ignore */ }
+      return pref ? pref === 'on' : !!(scene.sys.game.device.input.touch || LC.PLATFORM === 'android');
+    },
+    startsStick: function (x, y, width) { return x < width * 0.45 && y > 210; },
+    drag: function (s, x, y) {
+      s.x = x; s.y = y;
+      var dx = x - s.bx, dy = y - s.by, d = Math.hypot(dx, dy), limit = TOUCH.stick.limit;
+      if (d > limit) { s.bx = x - dx / d * limit; s.by = y - dy / d * limit; }
+    },
+    vector: function (s) {
+      var dx = s.x - s.bx, dy = s.y - s.by, d = Math.hypot(dx, dy);
+      if (d < 8) return { x: 0, y: 0 };
+      var max = Math.max(TOUCH.stick.limit, d);
+      return { x: dx / max, y: dy / max };
+    }
+  };
 
   LC.PIE = 36;   // v3.31.1: a cooldown sweeps round in this many steps (see circTex)
   LC.UIScene = class extends Phaser.Scene {
@@ -126,7 +150,7 @@ window.LC = window.LC || {};
         b.t.setPosition(b.x, b.y); b.hit.setPosition(b.x, b.y);
       });
       var bl = this.anchorOff('bl');
-      this.stickHome = { x: 110 + bl.x, y: 520 + bl.y };
+      this.stickHome = { x: TOUCH.stick.x + bl.x, y: TOUCH.stick.y + bl.y };
       this.toastX = 16 + this.safe.l;
       this.modalCs = this.modalCs.filter(function (c) { return c.scene; });
       this.modalCs.forEach(function (c) { self.placeModal(c); });
@@ -338,9 +362,8 @@ window.LC = window.LC || {};
 
     // ================================================================ touch controls (Android / touchscreens)
     buildTouch() {
-      var self = this, pref = null;
-      try { pref = localStorage.getItem('littleCreature.touch'); } catch (e) { /* ignore */ }
-      this.touchOn = pref ? pref === 'on' : !!(this.sys.game.device.input.touch || LC.PLATFORM === 'android');
+      var self = this;
+      this.touchOn = TOUCH.enabled(this);
       this.input.addPointer(2);
       this.stick = { id: -1, bx: 0, by: 0, x: 0, y: 0 };
       this.stickG = this.add.graphics().setDepth(70);
@@ -358,24 +381,22 @@ window.LC = window.LC || {};
         return b;
       }
       // (v3.30: USE sits lower, with your abilities in a ring round it (UIBattlePad.js); EAT and BAG tucked below)
-      this.btnUse = btn(866, 542, 50, 'USE', 'KeyE');
-      this.btnEat = btn(794, 610, 22, 'EAT', 'KeyX');
-      this.btnBag = btn(924, 612, 20, 'BAG', 'Tab');
-      this.btnMenu = btn(480, 26, 18, 'II', 'Escape', true);
+      this.btnUse = btn(TOUCH.use.x, TOUCH.use.y, TOUCH.use.r, 'USE', 'KeyE');
+      this.btnEat = btn(TOUCH.eat.x, TOUCH.eat.y, TOUCH.eat.r, 'EAT', 'KeyX');
+      this.btnBag = btn(TOUCH.bag.x, TOUCH.bag.y, TOUCH.bag.r, 'BAG', 'Tab');
+      this.btnMenu = btn(TOUCH.menu.x, TOUCH.menu.y, TOUCH.menu.r, 'II', 'Escape', true);
       this.btnMap = btn(528, 26, 18, 'MAP', 'KeyM', true);
       this.btnMap.touchOnly = true;
 
       this.input.on('pointerdown', function (p, over) {
         if (!self.touchOn || self.modal || self.world.sleeping || self.stick.id !== -1) return;
         if (over && over.length) return;                 // tapped a button, hotbar slot, etc.
-        if (p.x < self.scale.width * 0.45 && p.y > 210) { var s = self.stick; s.id = p.id; s.bx = s.x = p.x; s.by = s.y = p.y; }
+        if (TOUCH.startsStick(p.x, p.y, self.scale.width)) { var s = self.stick; s.id = p.id; s.bx = s.x = p.x; s.by = s.y = p.y; }
       });
       this.input.on('pointermove', function (p) {
         var s = self.stick;
         if (p.id !== s.id) return;
-        s.x = p.x; s.y = p.y;
-        var dx = s.x - s.bx, dy = s.y - s.by, d = Math.hypot(dx, dy), R = 56;
-        if (d > R) { s.bx = s.x - dx / d * R; s.by = s.y - dy / d * R; }   // floating stick follows the thumb
+        TOUCH.drag(s, p.x, p.y);
       });
       this.input.on('pointerup', function (p) { if (p.id === self.stick.id) self.stick.id = -1; });
     }
@@ -383,10 +404,7 @@ window.LC = window.LC || {};
     touchVec() {
       var s = this.stick;
       if (!this.touchOn || s.id === -1 || this.modal) return null;
-      var dx = s.x - s.bx, dy = s.y - s.by, d = Math.hypot(dx, dy);
-      if (d < 8) return { x: 0, y: 0 };
-      var m = Math.min(1, d / 56);
-      return { x: dx / d * m, y: dy / d * m };
+      return TOUCH.vector(s);
     }
     setTouch(on) {
       this.touchOn = on; this.stick.id = -1;
@@ -400,12 +418,13 @@ window.LC = window.LC || {};
       L.begin();
       if (show) {
         var bx = s.id === -1 ? this.stickHome.x : s.bx, by = s.id === -1 ? this.stickHome.y : s.by;
-        L.disc(bx, by, 58, 0x1e1510, s.id === -1 ? 0.25 : 0.45);
-        L.ring(bx, by, 58, 0xd9a94e, s.id === -1 ? 0.35 : 0.8, 2);
+        var stick = TOUCH.stick;
+        L.disc(bx, by, stick.r, 0x1e1510, s.id === -1 ? 0.25 : 0.45);
+        L.ring(bx, by, stick.r, 0xd9a94e, s.id === -1 ? 0.35 : 0.8, 2);
         var kx = s.id === -1 ? bx : s.x, ky = s.id === -1 ? by : s.y;
         var dx = kx - bx, dy = ky - by, d = Math.hypot(dx, dy);
-        if (d > 56) { kx = bx + dx / d * 56; ky = by + dy / d * 56; }
-        L.disc(kx, ky, 24, 0xf2d06b, s.id === -1 ? 0.3 : 0.85);
+        if (d > stick.limit) { kx = bx + dx / d * stick.limit; ky = by + dy / d * stick.limit; }
+        L.disc(kx, ky, stick.knob, 0xf2d06b, s.id === -1 ? 0.3 : 0.85);
       }
       L.end();
       var bright = this.lastBright, modal = !!this.modal, touch = this.touchOn, self = this;

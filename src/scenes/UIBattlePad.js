@@ -34,8 +34,8 @@ window.LC = window.LC || {};
   };
 
   // ------------------------------------------------------------------ where the buttons go (960 x 640 design, bottom-right)
-  var UX = 866, UY = 542;   // the USE button (UI.js buildTouch)
-  var SLOTS = [];
+  var UX = LC.TouchHUD.use.x, UY = LC.TouchHUD.use.y;
+  var SLOTS = LC.TouchHUD.skills = [];
   function ring(rad, r, angles) {
     angles.forEach(function (a) { var t = a * Math.PI / 180; SLOTS.push({ x: Math.round(UX + Math.cos(t) * rad), y: Math.round(UY + Math.sin(t) * rad), r: r }); });
   }

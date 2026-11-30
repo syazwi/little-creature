@@ -23,6 +23,7 @@ window.LC = window.LC || {};
   var style = document.createElement('style');
   style.textContent = '#lc-dev-dock{position:fixed;z-index:15;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);' +
     'display:flex;align-items:flex-start;gap:6px;max-width:calc(100vw - 22px);pointer-events:none}' +
+    '#lc-dev-dock[hidden]{display:none}' +
     '#lc-dev-dock.compact{left:max(11px,env(safe-area-inset-left));transform:none}' +
     '#lc-dev-tools{width:min(390px,calc(100vw - 22px));max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow:auto;box-sizing:border-box;color:#fff0d5;background:#241c34;pointer-events:auto;' +
     'border:1px solid #b49055;border-radius:9px;padding:9px 12px;font:14px/1.35 system-ui,sans-serif;box-shadow:0 5px 18px #0008}' +
@@ -78,6 +79,12 @@ window.LC = window.LC || {};
     if (activeState !== State.s) { activeState = State.s; chapterSelected = false; }
     jumpButton.disabled = run; autoButton.disabled = false;
     syncControls();
+  };
+  var createArena = LC.ArenaScene.prototype.create;
+  LC.ArenaScene.prototype.create = function () {
+    createArena.apply(this, arguments);
+    dock.hidden = true;
+    this.events.once('shutdown', function () { dock.hidden = false; });
   };
 
   function available() {

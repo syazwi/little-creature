@@ -84,6 +84,7 @@ LC.ArenaLobby = (function (LC) {
     if (LC.Net.role) { fromWorld?.toast('Leave the farm co-op session before opening the arena.', 'ic_comp'); return; }
     if (arena) return;
     if (!el) build();
+    if (LC.canFullscreen()) LC.setFullscreen(true);
     world = fromWorld || null;
     var source = world ? ['World', 'UI'] : ['Title'], manager = LC.game.scene;
     if (world) {
