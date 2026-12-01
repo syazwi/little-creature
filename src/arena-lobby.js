@@ -172,7 +172,7 @@ LC.ArenaLobby = (function (LC) {
     var slot = +node('slot').value;
     var save = world ? world.S : slot ? LC.State.readSlot(slot) : null;
     var gear = LC.Arena.loadout(save), selected = save?.inv?.[save.sel]?.id;
-    return LC.Arena.profile(Object.assign(gear, { name: name,
+    return LC.Arena.profile(Object.assign(gear, { name: name, look: LC.Avatar.saved(),
       choice: { weapon: selected, ally: save?.companion, abilities: gear.abilities.slice(0, 2) } }));
   }
   function startDuel(room, profile) {
@@ -227,9 +227,9 @@ LC.ArenaLobby = (function (LC) {
 
 (function (LC) {
   'use strict';
-  var old = LC.NEWS, id = 'v3.42-arena-targeting', seen;
+  var old = LC.NEWS, id = 'v3.43-character-arena-art', seen;
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (error) { /* storage unavailable */ }
   LC.NEWS = { id: id, lines: [
-    { text: 'Take your time setting up in Gelanggang Rimba, then press Start Now. Attacks aim at nearby enemies, and green healing drops land around the ring.' }
-  ].concat([id, 'v3.42-arena-combat', 'v3.42-arena-ai', 'v3.42-arena-preparation', 'v3.42-arena', 'v3.39-tanah-luas', old.id].includes(seen) ? [] : old.lines) };
+    { text: 'Choose Customize Character from the title screen to change your hairstyle, outfit, and skin tone. Gelanggang Rimba has refreshed monsters and clearer effects for stone, knockback, and spells.' }
+  ].concat([id, 'v3.42-arena-targeting', 'v3.42-arena-combat', 'v3.42-arena-ai', 'v3.42-arena-preparation', 'v3.42-arena', 'v3.39-tanah-luas', old.id].includes(seen) ? [] : old.lines) };
 })(window.LC);

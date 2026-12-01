@@ -107,6 +107,7 @@ window.LC = window.LC || {};
     }
     var out = {
       name: LC.Net.cleanName(data?.name) || 'Fighter',
+      look: LC.Avatar.valid(data?.look),
       weapons: Array.from(new Set(Object.keys(loans).concat(known(data?.weapons, weapon)))),
       companions: known(data?.companions, function (id) { return own(allies, id); }),
       abilities: known(data?.abilities, function (id) { return own(abilities, id); })
@@ -117,6 +118,7 @@ window.LC = window.LC || {};
   function kit(choice, available) {
     return {
       name: available.name,
+      look: available.look,
       weapon: available.weapons.includes(choice?.weapon) ? choice.weapon : 'arena_sword',
       ally: available.companions.includes(choice?.ally) ? choice.ally : '',
       abilities: [0, 1].map(function (i) {
@@ -188,7 +190,10 @@ window.LC = window.LC || {};
     if (m.events.length > 28) m.events.shift();
   }
   function hit(m, target, amount, slow) {
-    if (target.guard > 0) amount = Math.ceil(amount / 2);
+    if (target.guard > 0) {
+      amount = Math.ceil(amount / 2);
+      event(m, 'guard', { x: target.x, y: target.y });
+    }
     var damage = Math.min(target.hp, amount);
     target.hp -= damage;
     if (!target.hp && target.abilities?.includes('restu') && !target.revived) {
@@ -237,7 +242,7 @@ window.LC = window.LC || {};
     var id = p.abilities[slot], a = abilities[id];
     if (!a || a.passive || p.cool[slot] > 0) return;
     p.cool[slot] = a.cd;
-    event(m, 'ability', { kind: id, x: p.x, y: p.y });
+    if (!a.dash) event(m, 'ability', { kind: id, x: p.x, y: p.y });
     if (a.reflect) p.reflect = a.reflect;
     if (a.guard) p.guard = a.guard;
     if (a.shot) {
@@ -245,9 +250,10 @@ window.LC = window.LC || {};
       shoot(m, p, i, id);
     }
     if (a.dash) {
+      var x = p.x, y = p.y;
       var dx = Math.cos(p.face) * 4, dy = Math.sin(p.face) * 4;
       for (var j = 0; j < a.dash; j += 4) move(p, dx, dy, radius);
-      event(m, 'ability', { kind: id, x: p.x, y: p.y });
+      event(m, 'dash', { kind: id, x: x, y: y, toX: p.x, toY: p.y, face: p.face });
     }
     if (!a.range) return;
     if (id === 'angin') m.shots = m.shots.filter(function (s) { return s.owner === i || distance(s, p) > a.range; });
@@ -255,10 +261,18 @@ window.LC = window.LC || {};
       var d = distance(p, e);
       if (d > a.range || !clear(p, e)) return;
       if (a.power) hit(m, e, a.power);
-      if (a.stun) { e.stun = Math.max(e.stun || 0, a.stun); e.wind = 0; }
+      if (a.stun && e.hp > 0) {
+        e.stun = Math.max(e.stun || 0, a.stun); e.wind = 0;
+        if (id === 'batu') {
+          e.stone = a.stun;
+          event(m, 'stone', { target: e.id, x: e.x, y: e.y });
+        }
+      }
       if (a.shove && d > 0) {
+        var x = e.x, y = e.y;
         var dx = (e.x - p.x) / d * 3, dy = (e.y - p.y) / d * 3;
         for (var j = 0; j < a.shove; j += 3) move(e, dx, dy, radius);
+        event(m, 'shove', { kind: id, target: e.id, x: x, y: y, toX: e.x, toY: e.y, face: Math.atan2(dy, dx) });
       }
     });
   }
@@ -276,6 +290,7 @@ window.LC = window.LC || {};
     var a = raw || {};
     p.cd = Math.max(0, p.cd - dt); p.slow = Math.max(0, p.slow - dt);
     p.stun = Math.max(0, p.stun - dt);
+    if (p.stone > 0) p.stone = Math.max(0, p.stone - dt);
     p.guard = Math.max(0, p.guard - dt); p.reflect = Math.max(0, p.reflect - dt);
     p.cool = p.cool.map(function (left) { return Math.max(0, left - dt); });
     if (p.stun > 0) { p.moving = false; return; }
@@ -331,6 +346,7 @@ window.LC = window.LC || {};
     var info = allies[e.kind], enemy = nearest(e, opponents(m, i));
     e.cd -= dt; e.slow = Math.max(0, e.slow - dt); e.moving = false;
     e.stun = Math.max(0, (e.stun || 0) - dt);
+    if (e.stone > 0) e.stone = Math.max(0, e.stone - dt);
     if (!enemy || e.stun > 0) return;
     if (distance(e, enemy) > info.range || !clear(e, enemy)) { toward(e, enemy, info.speed, dt, radius); return; }
     if (e.cd <= 0) {
@@ -346,8 +362,9 @@ window.LC = window.LC || {};
       g.left -= dt;
       if (g.left <= announcement && !g.warned) { g.warned = true; event(m, 'gong', { gate: i, kind: kind }); }
       if (g.left > 0) return;
-      g.mob = Object.assign({ id: 'm' + (++m.uid), kind: kind, face: i ? -Math.PI / 2 : Math.PI / 2,
+      g.mob = Object.assign({ id: 'm' + (++m.uid), kind: kind, variant: (g.wave || i * 4) % 8, face: i ? -Math.PI / 2 : Math.PI / 2,
         hp: monsters[kind].hp, age: 0, cd: 0.35, wind: 0, slow: 0, asleep: kind === 'giant' }, gates[i]);
+      g.wave = g.mob.variant + 1;
       g.next = (g.next + 1) % rotation[i].length;
       event(m, 'spawn', { gate: i, kind: kind });
       return;
@@ -359,15 +376,18 @@ window.LC = window.LC || {};
     var spec = monsters[e.kind];
     e.age += dt; e.cd -= dt; e.slow = Math.max(0, e.slow - dt); e.moving = false;
     e.stun = Math.max(0, (e.stun || 0) - dt);
+    if (e.stone > 0) e.stone = Math.max(0, e.stone - dt);
+    if (e.swing > 0) e.swing = Math.max(0, e.swing - dt);
     var foes = m.players.concat(m.summons).filter(function (p) { return p && p.hp > 0; });
     if (e.age < 1.0 || e.stun > 0 || !foes.length) return;
     if (e.wind > 0) {
       e.wind -= dt;
       if (e.wind <= 0) {
+        e.swing = 0.32;
         foes.forEach(function (p) {
           if (distance(e, p) <= spec.range && clear(e, p)) hit(m, p, spec.power);
         });
-        event(m, 'monsterHit', { x: e.x, y: e.y, kind: e.kind });
+        event(m, 'monsterHit', { x: e.x, y: e.y, kind: e.kind, face: e.face });
         e.cd = 0.85;
       }
       return;
@@ -376,7 +396,7 @@ window.LC = window.LC || {};
     if (e.asleep && d > 39 && e.hp === spec.hp) return;
     e.asleep = false;
     if (d > spec.range - 3 || !clear(e, victim)) toward(e, victim, spec.speed, dt, radius);
-    else if (e.cd <= 0) e.wind = spec.wind;
+    else if (e.cd <= 0) { faceTarget(e, victim); e.wind = spec.wind; }
   }
   function updateShots(m, dt) {
     m.shots = m.shots.filter(function (s) {
@@ -525,7 +545,9 @@ window.LC = window.LC || {};
 
   function practice(player) {
     player = profile(player);
-    var rival = Object.assign({}, player, { name: 'Pendekar' });
+    var parts = LC.Avatar.decode(player.look);
+    var look = [1, 2, 3, 0].find(function (id) { return id !== parts[0] && id !== parts[1]; });
+    var rival = Object.assign({}, player, { name: 'Pendekar', look: look });
     var match = create(player, rival), next = 0, input = null;
     return {
       role: 'host', solo: true, state: match,

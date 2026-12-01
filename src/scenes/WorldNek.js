@@ -291,7 +291,7 @@ window.LC = window.LC || {};
       this.nekPoof(this.player.x, this.player.y);
       this.fx.smoke.explode(18, this.player.x, this.player.y - 8);
       this.cameras.main.flash(300, 140, 230, 150);
-      this.time.delayedCall(250, function () { self.goArea(to, to === 'farm' ? self.homeSpot(LC.Net.isGuest() ? self.pc : 0) : self.tilePx(A.home), 'down'); });
+      this.time.delayedCall(250, function () { self.goArea(to, to === 'farm' ? self.homeSpot(LC.Net.myColor) : self.tilePx(A.home), 'down'); });
       return true;
     },
 

@@ -2,7 +2,7 @@
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
-  var prefix = 'littlecreature-arena-', alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', protocol = 4;
+  var prefix = 'littlecreature-arena-', alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', protocol = 5;
 
   LC.openArenaRoom = function (role, code, profile, hooks) {
     var hosting = role === 'host', peer, conn, candidates = new Set(), timer, closed = false;

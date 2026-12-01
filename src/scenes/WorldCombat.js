@@ -401,7 +401,7 @@ window.LC = window.LC || {};
       LC.Audio.sfx('sad');
       LC.Audio.setBattle(false);
       var msg = lost.length ? 'You dropped ' + lost.join(' and ') + ' in the struggle.' : 'Luckily you did not drop anything.';
-      this.goArea('farm', this.homeSpot(LC.Net.isGuest() ? this.pc : 0), 'down', { knocked: msg + (escort ? ' ' + LC.TANGGANG.lost : ''), carried: buddy });
+      this.goArea('farm', this.homeSpot(LC.Net.myColor), 'down', { knocked: msg + (escort ? ' ' + LC.TANGGANG.lost : ''), carried: buddy });
     }
   });
 })(window.LC);

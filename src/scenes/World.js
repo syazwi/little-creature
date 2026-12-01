@@ -367,9 +367,10 @@ window.LC = window.LC || {};
 
     // ================================================================ player
     createPlayer(spawn, dir) {
-      this.pc = LC.Net.role ? LC.Net.myColor : 0;   // outfit colour (co-op players each get their own)
+      this.pc = LC.Avatar.saved(LC.Net.myColor);
+      LC.Art.ensurePlayer(this, this.pc);
       this.plKey = LC.Art.plKey(this.pc); this.walkKey = LC.Art.walkKey(this.pc);
-      var sp = spawn || (this.area === 'farm' ? this.homeSpot(LC.Net.isGuest() ? this.pc : 0) : this.tilePx(this.A.home));
+      var sp = spawn || (this.area === 'farm' ? this.homeSpot(LC.Net.myColor) : this.tilePx(this.A.home));
       this.player = this.add.sprite(sp.x, sp.y, this.plKey + '_down_0').setOrigin(0.5, 1);
       this.pShadow = this.add.image(this.player.x, this.player.y, 'shadow').setDepth(1);
       this.dir = dir || 'down';
@@ -430,8 +431,8 @@ window.LC = window.LC || {};
     // a co-op friend's picture (WorldMoves.js: their moves too)
     animRemote(s, o, r) {
       var side = o.dir === 'left' || o.dir === 'right', key = side ? 'side' : (o.dir || 'down');
-      if (o.mv) s.play(LC.Art.walkKey(o.color) + '_' + key, true);
-      else { s.stop(); s.setTexture(LC.Art.plKey(o.color) + '_' + key + '_0'); }
+      if (o.mv) s.play(LC.Art.walkKey(r.look) + '_' + key, true);
+      else { s.stop(); s.setTexture(LC.Art.plKey(r.look) + '_' + key + '_0'); }
       s.setFlipX(o.dir === 'left');
     }
     // a bicycle under the rider. Used for you and for co-op friends.
@@ -587,9 +588,11 @@ window.LC = window.LC || {};
       Object.keys(others).forEach(function (id) {
         var o = others[id], r = self.remote[id];
         if ((o.ar || 'farm') !== self.area) { if (r) self.dropRemote(id); return; }   // they are somewhere else
+        var look = LC.Avatar.valid(o.look, LC.Avatar.valid(o.color));
+        if (r?.look !== look) LC.Art.ensurePlayer(self, look);
         if (!r) {
           r = self.remote[id] = {
-            spr: self.add.sprite(o.x, o.y, LC.Art.plKey(o.color) + '_down_0').setOrigin(0.5, 1),
+            spr: self.add.sprite(o.x, o.y, LC.Art.plKey(look) + '_down_0').setOrigin(0.5, 1),
             sh: self.add.image(o.x, o.y, 'shadow').setDepth(1)
           };
           self.fx.sparkle.explode(8, o.x, o.y - 8);
@@ -597,12 +600,13 @@ window.LC = window.LC || {};
         var s = r.spr, k = Math.min(1, dt * 12);
         if (Math.hypot(o.x - s.x, o.y - s.y) > 80) { s.x = o.x; s.y = o.y; }
         else { s.x += (o.x - s.x) * k; s.y += (o.y - s.y) * k; }
+        r.look = look;
         self.animRemote(s, o, r);
         s.setDepth(s.y);
         r.sh.setPosition(Math.round(s.x), Math.round(s.y - 1));
         r.name = o.name; r.color = o.color;
         if (o.rd && !r.veh) r.veh = self.add.image(s.x, s.y, 'bike_side_0').setOrigin(0.5, 1).setVisible(false);
-        if (r.veh) self.drawRider(s, o.rd, o.dir || 'down', o.mv, r.veh, o.color);
+        if (r.veh) self.drawRider(s, o.rd, o.dir || 'down', o.mv, r.veh, look);
         self.updateRemoteCompanion(id, r, o, dt);
       });
       Object.keys(this.remote).forEach(function (id) { if (!others[id]) self.dropRemote(id); });
@@ -1502,7 +1506,7 @@ window.LC = window.LC || {};
       this.refreshAllTiles();
       this.refreshOfferings();
       this.refreshPlots(); this.refreshSeason(); this.refreshAnimals(); this.refreshChests();
-      var sp = this.homeSpot(this.pc); this.player.setPosition(sp.x, sp.y); this.dir = 'down';
+      var sp = this.homeSpot(LC.Net.myColor); this.player.setPosition(sp.x, sp.y); this.dir = 'down';
       this.ui.showSummary(sum, function () {
         self.cameras.main.fadeIn(800);
         self.sleeping = false;

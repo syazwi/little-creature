@@ -223,8 +223,62 @@ window.LC = window.LC || {};
   ];
   Art.OUTFIT_COLORS = OUTFITS.map(function (o) { return o[0]; });
   Art.OUTFITS = OUTFITS;   // (v3.32: the silat and batu angkat poses, art-silat.js)
+  var HAIR_STYLES = ['Short', 'Long', 'Bowl cut', 'Spiky'];
+  var OUTFIT_NAMES = ['Clay red', 'River teal', 'Harvest gold', 'Dusk violet'];
+  var SKIN_TONES = [null, ['#eab787', '#c88d61'], ['#bc825b', '#926042'], ['#885538', '#623e2c']];
+  var AVATAR_KEY = 'littleCreature.avatar', wardrobeSize = OUTFIT_NAMES.length * SKIN_TONES.length;
+  var Avatar = LC.Avatar = {
+    labels: [HAIR_STYLES, OUTFIT_NAMES, ['Original', 'Light', 'Tan', 'Deep']],
+    valid: function (id, fallback) {
+      return Number.isInteger(id) && id >= 0 && id < OUTFITS.length + HAIR_STYLES.length * wardrobeSize ? id : fallback || 0;
+    },
+    decode: function (id) {
+      id = Avatar.valid(id);
+      if (id < OUTFITS.length) return [id, id, 0];
+      id -= OUTFITS.length;
+      return [Math.floor(id / wardrobeSize), Math.floor(id % wardrobeSize / SKIN_TONES.length), id % SKIN_TONES.length];
+    },
+    encode: function (parts) {
+      if (parts[0] === parts[1] && !parts[2]) return parts[0];
+      return OUTFITS.length + parts[0] * wardrobeSize + parts[1] * SKIN_TONES.length + parts[2];
+    },
+    saved: function (fallback) {
+      try { var raw = localStorage.getItem(AVATAR_KEY); if (raw !== null) return Avatar.valid(Number(raw), fallback); } catch (error) { /* storage unavailable */ }
+      return fallback || 0;
+    },
+    save: function (id) {
+      try { localStorage.setItem(AVATAR_KEY, String(Avatar.valid(id))); } catch (error) { /* storage unavailable */ }
+    }
+  };
+  Art.outfitFor = function (id) {
+    var parts = Avatar.decode(id), outfit = OUTFITS[parts[1]], skin = SKIN_TONES[parts[2]];
+    return skin ? outfit.slice(0, 4).concat(skin) : outfit;
+  };
+  Art.ensurePlayer = function (scene, id, preview) {
+    var pk = Art.plKey(id), wk = Art.walkKey(id);
+    if (preview ? scene.textures.exists(pk + '_down_0') : scene.anims.exists(wk + '_down')) return;
+    (preview ? ['down'] : ['down', 'up', 'side']).forEach(function (dir) {
+      for (var f = 0; f < (preview ? 1 : 3); f++) {
+        var key = pk + '_' + dir + '_' + f;
+        if (scene.textures.exists(key)) continue;
+        if (Art.drawPlayerFolk) make(scene, key, Art.PLAYER_W, Art.PLAYER_H, function (p) { Art.drawPlayerFolk(p, dir, f, id); });
+        else make(scene, key, 16, 16, function (p) { drawPlayer(p, dir, f, id); });
+      }
+    });
+    if (preview) return;
+    if (Art.generatePlayerMoves) {
+      Art.generatePlayerMoves(scene, id);
+      Art.createPlayerMoves(scene.anims, id);
+    }
+    ['down', 'up', 'side'].forEach(function (dir) {
+      var packed = dir === 'side' && scene.textures.exists(pk + '_m_walk_0');
+      var frames = packed ? Array.from({ length: 8 }, function (_, i) { return pk + '_m_walk_' + i; }) :
+        [1, 0, 2, 0].map(function (i) { return pk + '_' + dir + '_' + i; });
+      scene.anims.create({ key: wk + '_' + dir, frames: frames.map(function (key) { return { key: key }; }), frameRate: packed ? 12 : 8, repeat: -1 });
+    });
+  };
   function drawPlayer(p, dir, f, c) {
-    var O = OUTFITS[c || 0];
+    var O = Art.outfitFor(c);
     var HAT = '#ecd28a', HAT2 = '#cdb062', HAT3 = '#a88a44', HATL = '#f7e6b0';
     var SK = O[4], SK2 = O[5], EYE = '#2a1a10', HAIR = '#2b1d16';
     var SH = O[0], SH2 = O[1], SA = O[2], SA2 = O[3], SAL = '#c99a3a', FT = '#5a3820';
@@ -682,15 +736,7 @@ window.LC = window.LC || {};
   // ================================================================== GENERATE
   Art.generate = function (scene, sunnyside) {
     buildTiles(scene, sunnyside);
-    for (var pc = 0; pc < OUTFITS.length; pc++) {
-      ['down', 'up', 'side'].forEach(function (d) {
-        for (var f = 0; f < 3; f++) {
-          if (Art.drawPlayerFolk) make(scene, Art.plKey(pc) + '_' + d + '_' + f, Art.PLAYER_W, Art.PLAYER_H, function (p) { Art.drawPlayerFolk(p, d, f, pc, OUTFITS); });
-          else make(scene, Art.plKey(pc) + '_' + d + '_' + f, 16, 16, function (p) { drawPlayer(p, d, f, pc); });
-        }
-      });
-      if (Art.generatePlayerMoves) Art.generatePlayerMoves(scene, pc, OUTFITS);   // v3.26: the Sunnyside farmer's own animations (art-folk.js)
-    }
+    for (var pc = 0; pc < OUTFITS.length; pc++) Art.ensurePlayer(scene, pc);
     for (var st = 0; st < 5; st++) GHOST_EXPR.forEach(function (ex) { make(scene, 'ghost_' + st + '_' + ex, 20, 22, function (p) { drawGhost(p, st, ex); }); });
     make(scene, 'npc_ani_0', 16, 20, function (p) { drawAni(p, false); });
     make(scene, 'npc_ani_1', 16, 20, function (p) { drawAni(p, true); });

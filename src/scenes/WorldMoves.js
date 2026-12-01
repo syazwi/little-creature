@@ -112,7 +112,7 @@ window.LC = window.LC || {};
   // co-op friends walk and stand like you
   var animRemote = W.animRemote;
   W.animRemote = function (s, o, r) {
-    var pk = LC.Art.plKey(o.color || 0);
+    var pk = LC.Art.plKey(r.look);
     if (!this.anims.exists(pk + '_m_idle')) return animRemote.apply(this, arguments);
     if (o.dir === 'left' || o.dir === 'right') r.face = o.dir;
     s.play(pk + '_m_' + (o.mv ? 'walk' : 'idle'), true);

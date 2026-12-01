@@ -12,6 +12,25 @@ window.LC = window.LC || {};
     { skin: '#bc805a', top: '#9c584b', trim: '#d88a6b', head: '#488677', hat: 'tanjak' }
   ];
   LC.Art.arenaSpectators = spectators.length;
+  LC.Art.arenaStatue = function (scene, frame) {
+    var key = 'arena_statue_' + frame.texture.key + '_' + frame.name;
+    if (scene.textures.exists(key)) return key;
+    var w = frame.cutWidth, h = frame.cutHeight;
+    LC.Art.make(scene, key, w, h, function (p, ctx) {
+      ctx.drawImage(frame.source.image, frame.cutX, frame.cutY, w, h, 0, 0, w, h);
+      var image = ctx.getImageData(0, 0, w, h), pixels = image.data;
+      for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+        var i = (y * w + x) * 4;
+        if (!pixels[i + 3]) continue;
+        var light = pixels[i] * 0.22 + pixels[i + 1] * 0.67 + pixels[i + 2] * 0.11;
+        var stone = 30 + Math.round(light / 32) * 23 + ((x * 7 + y * 3) % 13 < 2 ? 18 : 0);
+        if (y > h * 0.28 && y < h * 0.8 && x === Math.round(w * 0.46 + Math.abs(y - h * 0.54) * 0.42)) stone *= 0.62;
+        pixels[i] = stone; pixels[i + 1] = stone + 11; pixels[i + 2] = stone + 19;
+      }
+      ctx.putImageData(image, 0, 0);
+    });
+    return key;
+  };
 
   function spectator(p, look, pose) {
     var skin = look.skin, top = look.top, edge = look.trim, cap = look.head, cheer = pose >= 2;
@@ -56,18 +75,30 @@ window.LC = window.LC || {};
         make(scene, 'arena_villager_' + i + '_' + pose, 16, 17, function (p) { spectator(p, look, pose); }, '#422e37');
       });
     });
-    [0, 1, 2].forEach(function (frame) {
-      var step = [0, 2, -2][frame];
-      make(scene, 'wild_raptor_' + frame, 34, 28, function (p) {
-        p.line(15, 17, 8, 14 - step, '#4c634a', 4); p.line(8, 14 - step, 2, 17 - step, '#587754', 2);
-        p.line(17, 19, 15 - step, 24, '#4d6055', 3); p.line(15 - step, 24, 19 - step, 25, '#716d5d', 2);
-        p.ell(16, 16, 8, 5, '#628653');
-        p.poly([[19, 17], [19, 11], [23, 5], [28, 5], [32, 9], [31, 14], [25, 14], [23, 19]], '#7b995a');
-        p.poly([[17, 15], [20, 5], [23, 2], [26, 4], [22, 8], [21, 13]], '#a65951');
-        p.line(20, 20, 20 + step, 24, '#668357', 3); p.line(20 + step, 24, 24 + step, 25, '#b08a65', 2);
-        p.line(22, 16, 27, 19, '#58764f', 2); p.line(28, 12, 31, 11, ink); p.px(27, 8, '#ffcf80'); p.px(28, 8, ink);
-        p.line(14, 13, 17, 15, '#395d50', 2); p.line(18, 12, 20, 14, '#395d50');
-      }, ink);
+    [0, 1, 2, 3].forEach(function (frame) {
+      var stride = [0, 4, -4, 2][frame], bite = frame === 3, h = bite ? 1 : 0;
+      make(scene, 'wild_raptor_' + frame, 42, 34, function (p) {
+        var dark = '#263e3d', body = '#4e7958', belly = '#a1a86b', light = '#80a674';
+        p.poly([[20, 20], [13, 15], [8, 11 + h], [1, 13 + h], [6, 15 + h], [13, 22], [19, 25]], dark);
+        p.line(2, 13 + h, 11, 16, '#668f6a'); p.line(11, 16, 17, 20, '#537e64', 2);
+        p.line(20, 23, 16 - stride, 28, '#354c41', 4); p.line(16 - stride, 28, 19 - stride, 30, '#435448', 3);
+        p.line(19 - stride, 30, 22 - stride, 30, '#b4a17d');
+        p.ell(20, 21, 10, 6, body); p.ell(23, 23, 7.5, 4, belly);
+        p.poly([[20, 22], [22, 13 - h], [27, 7], [33, 7], [37, 10 - h], [40, 13 - h], [38, 17], [32, 17], [29, 23]], body);
+        p.poly([[25, 16], [27, 11], [31, 9], [35, 9], [38, 12], [34, 14], [29, 15], [28, 20]], light);
+        p.poly([[20, 15], [21, 8], [24, 5], [25, 2], [28, 5], [32, 4], [34, 7], [27, 8], [24, 13]], '#ae634b');
+        p.line(24, 7, 30, 6, '#e19552'); p.px(26, 4, '#eebc70');
+        p.poly([[31, 15], [39, 14], [40, 16 + h * 2], [36, 18 + h * 2], [31, 18]], '#567154');
+        p.line(33, 15, 39, 14 + h, '#292839');
+        if (bite) { p.line(33, 16, 39, 16, '#443039'); p.px(35, 15, '#fff0c7'); p.px(38, 15, '#fff0c7'); p.px(37, 18, '#dacaa3'); }
+        p.rect(30, 10, 3, 2, '#2b3e42'); p.px(31, 10, '#ffc866'); p.px(33, 12, '#b9c982'); p.px(38, 12 - h, '#263b38');
+        p.line(24, 23, 25 + stride, 27, body, 4); p.line(25 + stride, 27, 23 + stride, 31, '#769574', 3);
+        p.line(23 + stride, 31, 28 + stride, 31, '#d1ba89', 2); p.px(29 + stride, 30, '#f0dcad');
+        p.line(28, 19, 31, 22, '#385a4c', 2); p.line(31, 22, 34, 21, '#d6c58d');
+        [[13, 16], [16, 18], [20, 18], [23, 15]].forEach(function (q) {
+          p.line(q[0], q[1], q[0] + 2, q[1] + 3, dark); p.px(q[0] + 1, q[1], light);
+        });
+      }, '#233239');
     });
     if (!scene.anims.exists('wild_raptor_walk')) scene.anims.create({ key: 'wild_raptor_walk',
       frames: [0, 1, 0, 2].map(function (frame) { return { key: 'wild_raptor_' + frame }; }), frameRate: 7, repeat: -1 });

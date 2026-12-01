@@ -13,7 +13,8 @@ window.LC = window.LC || {};
       this.room = null;
       this.waitCode = null;
       this.copiedUntil = 0;
-      this.arrival = A.create({ name: 'You' }, {});
+      this.arrival = A.create({ name: 'You', look: LC.Avatar.saved() }, {});
+      LC.Art.ensurePlayer(this, this.arrival.players[0].look);
       this.returnTo = data.returnTo;
       this.me = 0;
       this.actors = new Map();
@@ -85,6 +86,7 @@ window.LC = window.LC || {};
       this.room = room;
       this.hosting = room.role === 'host';
       this.me = this.hosting ? 0 : 1;
+      room.state.players.forEach((p) => LC.Art.ensurePlayer(this, p.look));
       this.resetMatch(room.state);
       this.layout();
       room.onLost = (why) => { if (room.state.phase !== 'done' && !this.leaving) this.interrupted = why; };
@@ -449,18 +451,11 @@ window.LC = window.LC || {};
           g.lineStyle(1, 0xffce83, opacity).strokeCircle(at.x, at.y, 17);
         }
         if (!mob) return;
-        var d = A.monsters[mob.kind];
-        var tex = mob.asleep ? d.asleep : mob.kind === 'zombie' && mob.age < 1 ? 'grave_zombie_0_rise_' + Math.min(4, Math.floor(mob.age * 5)) :
-          mob.kind === 'giant' ? 'dune_giant_' + (mob.wind > 0 ? 2 : mob.moving ? Math.floor(time / 130) % 3 : 0) : d.tex;
-        this.renderActor(mob, tex, !mob.asleep && mob.moving && d.anim, 0xe8a252, d.hp, lerp, live, mob.kind === 'giant' ? 0.56 : 1);
-        if (mob.wind > 0) {
-          g.fillStyle(0xe76e59, 0.2).fillCircle(mob.x, mob.y, d.range);
-          g.lineStyle(1, 0xf68a5e, 0.92).strokeCircle(mob.x, mob.y, d.range);
-        }
+        this.drawMonster(mob, g, live, lerp, time);
       });
       (this.room ? m.players : [m.players[0]]).forEach((p, i) => {
         var x = Math.cos(p.face), y = Math.sin(p.face), dir = Math.abs(x) > Math.abs(y) ? 'side' : y < 0 ? 'up' : 'down';
-        var sprite = this.renderActor(p, LC.Art.plKey(i) + '_' + dir + '_0', p.moving && LC.Art.walkKey(i) + '_' + dir, colors[i], A.hp, lerp, live);
+        var sprite = this.renderActor(p, LC.Art.plKey(p.look) + '_' + dir + '_0', p.moving && LC.Art.walkKey(p.look) + '_' + dir, colors[i], A.hp, lerp, live);
         sprite.setFlipX(dir === 'side' && x < 0);
         var summon = m.summons[i];
         if (summon) this.renderActor(summon, A.allies[summon.kind].tex, null, colors[i], 30, lerp, live);
@@ -487,6 +482,56 @@ window.LC = window.LC || {};
         LC.Audio.sfx('cheer');
       }
       this.drawHud(m, time);
+    }
+
+    drawMonster(mob, g, live, lerp, time) {
+      var spec = A.monsters[mob.kind], variant = mob.variant || 0, swing = mob.swing > 0;
+      var tex = spec.tex, anim = mob.moving && spec.anim, scale = 1, color = 0xefd6a4;
+      if (mob.kind === 'zombie') {
+        var key = 'grave_zombie_' + variant;
+        var rising = mob.age < 1;
+        tex = key + (rising ? '_rise_' + Math.min(4, Math.floor(mob.age * 5)) : swing ? '_2' : '_0');
+        anim = !rising && !swing && mob.moving && key + '_walk';
+        color = 0xc4d591; scale = 1.12;
+        if (rising) g.fillStyle(0x614430, 0.48).fillEllipse(mob.x, mob.y, 29 - mob.age * 9, 10);
+      } else if (mob.kind === 'siren') {
+        var key = 'siren20_' + variant % 3;
+        tex = key + (swing ? '_2' : '_0'); anim = !swing && key + '_swim';
+        color = 0xa3f1ed; scale = 0.82;
+        var wave = (time / 740) % 1;
+        g.fillStyle(0x509aab, 0.22).fillEllipse(mob.x, mob.y, 31, 13);
+        g.lineStyle(1, color, 0.22 + 0.45 * (1 - wave)).strokeEllipse(mob.x, mob.y, 25 + wave * 19, 9 + wave * 7);
+        g.fillStyle(color, 0.86).fillCircle(mob.x - 11 - wave * 4, mob.y - 4 - wave * 13, 1.25);
+      } else if (mob.kind === 'raptor') {
+        if (swing || mob.wind > 0) { tex = 'wild_raptor_3'; anim = false; }
+        color = 0xe8ad71;
+      } else {
+        tex = mob.asleep ? 'dune_giant_sleep_' + Math.floor(time / 670) % 2 :
+          'dune_giant_' + (swing || mob.wind > 0 ? 2 : mob.moving ? Math.floor(time / 145) % 2 : 0);
+        color = 0xe2bb85; scale = 0.61;
+      }
+      var sprite = this.renderActor(mob, tex, anim, color, spec.hp, lerp, live, scale);
+      if (mob.kind === 'giant') this.drawGiantClub(mob, sprite, live);
+      if (mob.wind > 0) {
+        var charge = 1 - mob.wind / spec.wind;
+        g.fillStyle(color, 0.11 + 0.21 * charge).fillCircle(mob.x, mob.y, spec.range);
+        g.lineStyle(1 + charge * 2, color, 0.9).strokeCircle(mob.x, mob.y, spec.range);
+      }
+    }
+
+    drawGiantClub(mob, sprite, live) {
+      var key = mob.id + '_club', club = this.actors.get(key);
+      if (!club) {
+        club = this.add.image(sprite.x, sprite.y, 'dune_tree_club').setOrigin(0.22, 0.5).setScale(0.54);
+        this.actors.set(key, club); this.pieces.add(club);
+      }
+      live.add(key);
+      var curled = mob.asleep, flipped = sprite.flipX, hand = flipped ? -1 : 1;
+      var angle = curled ? 0.12 : mob.swing > 0 ? 1.35 - 6.1 * mob.swing : mob.wind > 0 ? -1.05 : 0.26;
+      var frame = this.textures.getFrame('dune_tree_club');
+      club.setTexture(mob.stone > 0 ? LC.Art.arenaStatue(this, frame) : frame.texture.key);
+      club.setPosition(sprite.x + hand * (curled ? 4 : 11), sprite.y - (curled ? 8 : 22))
+        .setRotation(flipped ? Math.PI - angle : angle).setDepth(sprite.depth + 1).setAlpha(sprite.alpha);
     }
 
     drawTarget(m, g) {
@@ -527,23 +572,89 @@ window.LC = window.LC || {};
       live.add(e.id);
       var x = Phaser.Math.Linear(s.x, e.x, lerp), y = Phaser.Math.Linear(s.y, e.y, lerp);
       var impact = Math.max(0, (s.hitUntil - this.time.now) / 160) || 0, size = scale || 1;
-      if (!impact && s.isTinted) s.clearTint();
+      if ((!impact || e.stone > 0) && s.isTinted) s.clearTint();
+      var shove = Math.max(0, (s.shoveUntil - this.time.now) / 230) || 0;
       s.setPosition(x, y).setDepth(y).setAlpha(e.hp > 0 ? 1 : 0.38)
-        .setScale(size * (1 + impact * 0.18), size * (1 - impact * 0.15)).setFlipX(Math.cos(e.face) < 0);
-      if (anim && this.anims.exists(anim)) s.play(anim, true);
-      else {
+        .setScale(size * (1 + impact * 0.18), size * (1 - impact * 0.15)).setRotation(shove * (s.shoveTilt || 0)).setFlipX(Math.cos(e.face) < 0);
+      if (e.stone > 0) {
         if (s.anims.isPlaying) s.stop();
-        if (this.textures.exists(tex) && s.texture.key !== tex) s.setTexture(tex);
+        if (!s.statue) {
+          s.statue = LC.Art.arenaStatue(this, s.frame);
+          s.setTexture(s.statue);
+        }
+      } else {
+        if (s.statue) { s.statue = null; this.scatter(x, y - 7, 0xa9b9c5, 4); }
+        if (anim && this.anims.exists(anim)) s.play(anim, true);
+        else {
+          if (s.anims.isPlaying) s.stop();
+          if (this.textures.exists(tex) && s.texture.key !== tex) s.setTexture(tex);
+        }
       }
-      g.fillStyle(0x433126, 0.37).fillEllipse(x, y, 20, 8);
+      g.fillStyle(0x433126, 0.37).fillEllipse(x, y, Math.max(20, s.displayWidth * 0.58), 8);
       g.lineStyle(1, color, 0.9).strokeEllipse(x, y, 19, 7);
       if (e.reflect > 0 || e.guard > 0) g.lineStyle(1, e.reflect > 0 ? 0xc9f8ff : 0xa9df82, 0.87).strokeCircle(x, y - 8, 12);
+      if (e.stone > 0) g.lineStyle(2, 0xa9c8dd, 0.9).strokeEllipse(x, y, 24, 9);
+      else if (e.stun > 0) {
+        var phase = this.time.now / 150;
+        for (var i = 0; i < 3; i++) {
+          var angle = phase + i * Math.PI * 2 / 3;
+          g.fillStyle(0xffe3a0, 0.8).fillRect(x + Math.cos(angle) * 9 - 1, y - s.displayHeight - 7 + Math.sin(angle) * 3, 3, 3);
+        }
+      }
+      if (e.slow > 0) g.lineStyle(1, 0xffa468, 0.9).strokeEllipse(x, y + 2, 15, 5);
       if (e.hp < max && e.hp > 0) {
         var h = s.displayHeight + 3;
         g.fillStyle(0x291c20).fillRect(x - 10, y - h, 20, 2);
         g.fillStyle(color).fillRect(x - 10, y - h, 20 * e.hp / max, 2);
       }
       return s;
+    }
+
+    scatter(x, y, color, count) {
+      var shards = this.add.graphics().setPosition(x, y).setDepth(498);
+      for (var i = 0; i < count; i++) {
+        var angle = i * 2.4, reach = 5 + i % 4 * 3, px = Math.cos(angle) * reach, py = Math.sin(angle) * reach * 0.7;
+        shards.fillStyle(color, 0.72 + i % 2 * 0.21).fillRect(px, py, 2 + i % 3, 2 + i % 2);
+      }
+      this.pieces.add(shards);
+      this.tweens.add({ targets: shards, scale: 2.05, alpha: 0, duration: 340, onComplete: () => shards.destroy() });
+    }
+
+    motionEffect(e) {
+      var dash = e.type === 'dash', color = A.abilities[e.kind].color;
+      var g = this.add.graphics().setDepth(497), sideX = -Math.sin(e.face), sideY = Math.cos(e.face);
+      for (var i = -2; i <= 2; i++) {
+        var x = sideX * i * 3, y = sideY * i * 3, lead = (i % 2 ? 8 : 4);
+        g.lineStyle(i === 0 ? 2 : 1, color, i === 0 ? 0.95 : 0.55)
+          .lineBetween(e.x + x - Math.cos(e.face) * lead, e.y + y - Math.sin(e.face) * lead - 6, e.toX + x, e.toY + y - 6);
+      }
+      this.pieces.add(g);
+      this.tweens.add({ targets: g, alpha: 0, duration: 270, ease: 'Quad.Out', onComplete: () => g.destroy() });
+      this.scatter(e.toX, e.toY - 3, dash ? color : 0xdac19c, 7);
+      if (!dash) {
+        var sprite = this.actors.get(e.target);
+        if (sprite) { sprite.shoveUntil = this.time.now + 230; sprite.shoveTilt = Math.cos(e.face) * 0.34; }
+      }
+      LC.Audio.sfx(dash ? 'dash' : 'swing');
+    }
+
+    monsterAttackEffect(e) {
+      var spec = A.monsters[e.kind], dir = e.face, g = this.add.graphics().setDepth(e.y + 9);
+      var x = e.x, y = e.y - 6, spectral = e.kind === 'siren';
+      var color = spectral ? 0xaefff2 : e.kind === 'giant' ? 0xf9d191 : 0xffa778;
+      if (spectral) {
+        [0.4, 0.63, 0.88].forEach(function (size) { g.lineStyle(1.4, color, 0.84).strokeEllipse(x, y, 2 * spec.range * size, spec.range * size); });
+      } else {
+        var turns = e.kind === 'giant' ? 2.3 : 0.92;
+        for (var i = 0; i < 3; i++) {
+          g.lineStyle(1 + (i === 1 ? 1 : 0), color, 0.93 - i * 0.18).beginPath()
+            .arc(x, y, spec.range - i * 4, dir - turns * 0.7 + i * 0.12, dir + turns * 0.42 + i * 0.12).strokePath();
+        }
+      }
+      this.pieces.add(g);
+      this.tweens.add({ targets: g, alpha: 0, duration: 360, onComplete: () => g.destroy() });
+      this.scatter(x + Math.cos(dir) * spec.range * 0.55, y + Math.sin(dir) * spec.range * 0.55, color, 6);
+      LC.Audio.sfx(spectral ? 'cast' : 'swing');
     }
 
     effect(e) {
@@ -558,34 +669,49 @@ window.LC = window.LC || {};
         LC.Audio.sfx(w.sound);
       } else if (e.type === 'heal') {
         this.floatNumber(e.x, e.y - 21, '+' + e.amount, '#c1f6a3');
+        this.scatter(e.x, e.y - 12, 0xc3f5a0, 7);
         LC.Audio.sfx('cast');
+      } else if (e.type === 'stone') {
+        this.scatter(e.x, e.y - 8, 0xaac6d8, 9);
+        LC.Audio.sfx('stone');
+      } else if (e.type === 'shove' || e.type === 'dash') {
+        this.motionEffect(e);
+      } else if (e.type === 'guard') {
+        this.scatter(e.x, e.y - 8, 0xc2f3a5, 6);
       } else if (e.type === 'ability') {
         var a = A.abilities[e.kind], glow = this.add.graphics().setDepth(e.y + 3);
         glow.fillStyle(a.color, 0.16).fillCircle(e.x, e.y, a.range || 17);
         glow.lineStyle(2, a.color, 0.9).strokeCircle(e.x, e.y, a.range || 17);
         this.pieces.add(glow);
         this.tweens.add({ targets: glow, alpha: 0, duration: 420, onComplete: () => glow.destroy() });
-        LC.Audio.sfx(e.kind === 'restu' ? 'restu' : 'cast');
+        if (e.kind === 'pantul' || e.kind === 'restu') this.scatter(e.x, e.y - 12, a.color, 12);
+        LC.Audio.sfx(e.kind === 'restu' ? 'restu' : e.kind === 'batu' ? 'stone' : 'cast');
       } else if (e.type === 'hit') {
         this.hitEffect(e);
         LC.Audio.sfx('hurt');
-      } else if (e.type === 'summon' || e.type === 'assist' || e.type === 'monsterHit') {
+      } else if (e.type === 'monsterHit') {
+        this.monsterAttackEffect(e);
+      } else if (e.type === 'summon' || e.type === 'assist') {
         var ring = this.add.graphics().setDepth(e.y + 8);
         if (e.type === 'assist') ring.lineStyle(2, 0xd1ffa3, 0.83).lineBetween(e.x, e.y - 7, e.toX, e.toY - 7);
-        else ring.lineStyle(2, e.type === 'summon' ? 0xa9f7a6 : 0xff9f67, 0.82).strokeCircle(e.x, e.y, e.kind ? A.monsters[e.kind].range : 20);
+        else ring.lineStyle(2, 0xa9f7a6, 0.82).strokeCircle(e.x, e.y, 20);
         this.pieces.add(ring);
         this.tweens.add({ targets: ring, alpha: 0, duration: 330, onComplete: () => ring.destroy() });
-        LC.Audio.sfx(e.type === 'summon' ? 'cast' : e.type === 'monsterHit' ? 'swing' : 'toss');
+        LC.Audio.sfx(e.type === 'summon' ? 'cast' : 'toss');
       } else if (e.type === 'gong' || e.type === 'start') {
         var a = LC.Audio;
         if (a.ctx?.state === 'running') a.gong(116, a.ctx.currentTime, 1.6, 0.23);
         if (e.type === 'start') { a.setBattle(true); a.sfx('cheer'); }
-      } else if (e.type === 'spawn' && e.kind === 'zombie') LC.Audio.sfx('graveGroan');
+      } else if (e.type === 'spawn') {
+        var gate = A.gates[e.gate];
+        this.scatter(gate.x, gate.y, e.kind === 'siren' ? 0xadf2eb : 0xd3a174, 11);
+        if (e.kind === 'zombie') LC.Audio.sfx('graveGroan');
+      }
     }
 
     hitEffect(e) {
       var sprite = this.actors.get(e.target), height = sprite?.displayHeight || 20;
-      if (sprite) {
+      if (sprite && !sprite.statue) {
         sprite.hitUntil = this.time.now + 160;
         sprite.setTintFill(0xff9a75);
       }

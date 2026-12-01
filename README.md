@@ -367,6 +367,8 @@ Both parts close Season 1. Chapter 21 will open Season 2. See [Story seasons](do
 
 ### Gelanggang Rimba
 
+**Customize Character** on the title screen changes your hairstyle, outfit, and skin tone. Save your look to use it across Story saves, co-op farms, and Gelanggang Rimba on this device.
+
 Choose **Gelanggang Rimba** on the title screen or at Nenek's jetty after the Season 1 epilogue. After choosing **Host duel**, you can walk around the arena and share the five-character invite code shown above the ring. Once connected, both fighters can take their time choosing a weapon, one companion, and up to two story abilities. The duel begins when both press **Start Now**. Both fighters can borrow a practice sword or bow.
 
 Choose **Fight AI** at the arena entrance or while waiting for a friend. Press **Start Now** when ready. Pendekar fights with the loadout you choose.

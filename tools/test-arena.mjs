@@ -11,7 +11,9 @@ const LC = {
   C19: { step: s => s.quests.ch19 || 0, end: 8 },
   Net: { cleanName: value => String(value || '').trim() }
 };
-runInNewContext(readFileSync(new URL('../src/arena.js', import.meta.url), 'utf8'), { window: { LC } });
+for (const file of ['art.js', 'arena.js']) {
+  runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC } });
+}
 const A = LC.Arena, frame = 1 / 30;
 const pair = [
   { name: 'Awan', companions: ['badang'], choice: { ally: 'badang' } },
@@ -40,7 +42,10 @@ assert.deepEqual([...owned.weapons], ['arena_sword', 'arena_bow', 'bow']);
 assert.deepEqual([...owned.abilities], ['langkah', 'pantul', 'suria', 'bulatan', 'lada']);
 assert.equal(owned.items, undefined, 'Story food stays out of the arena');
 
-const gear = A.profile({ ...owned, name: 'Awan' });
+const look = LC.Avatar.encode([2, 0, 3]);
+assert.deepEqual([...LC.Avatar.decode(look)], [2, 0, 3]);
+assert.equal(A.profile({ look: 999 }).look, 0);
+const gear = A.profile({ ...owned, name: 'Awan', look });
 const preparation = A.create(gear, pair[1]);
 assert.equal(preparation.left, undefined);
 assert.ok(A.prepare(preparation, 0, { weapon: 'constructor', ally: 'pelita', abilities: ['restu', 'suria'] }, gear));
@@ -95,6 +100,9 @@ assert.ok(equippedSolo.state.events.some(e => e.type === 'ability' && e.kind ===
 A.finish(equippedSolo.state, 0, 'knockout');
 equippedSolo.tryAgain();
 assert.equal(equippedSolo.state.match, 2);
+assert.equal(equippedSolo.state.players[0].look, look);
+assert.notEqual(LC.Avatar.decode(equippedSolo.state.players[1].look)[0], 2);
+assert.notEqual(LC.Avatar.decode(equippedSolo.state.players[1].look)[1], 0);
 assert.equal(equippedSolo.state.phase, 'prepare');
 assert.deepEqual([...equippedSolo.state.ready], [false, false]);
 assert.ok(equippedSolo.state.players.every(p => p.weapon === 'bow' && p.ally === 'jack' && p.hp === A.hp && !p.healed && !p.used));
@@ -227,4 +235,19 @@ assert.equal(spells.players[1].hp, 16);
 assert.equal(spells.players[0].hp, 87);
 assert.equal(spells.phase, 'fight');
 
-console.log('Arena ready-up, melee and ranged targeting, heal drops, combat and AI rematches passed.');
+const status = start({ abilities: ['batu', 'angin'], choice: { abilities: ['batu', 'angin'] } }, pair[1]);
+Object.assign(status.players[0], { x: 215, y: 148 });
+Object.assign(status.players[1], { x: 238, y: 148 });
+advance(status, frame, [{ ability1: true }]);
+assert.equal(status.players[1].stone, A.abilities.batu.stun);
+assert.equal(status.events.find(e => e.type === 'stone').target, 'p1');
+advance(status, 0.4, [{}, { x: 1 }]);
+assert.equal(status.players[1].x, 238, 'Petrified actors stay in place');
+advance(status, 0.6);
+assert.equal(status.players[1].stone, 0);
+advance(status, frame, [{ ability2: true }]);
+const shove = status.events.find(e => e.type === 'shove');
+assert.equal(shove.x, 238);
+assert.ok(shove.toX > shove.x && shove.toX === status.players[1].x);
+
+console.log('Arena ready-up, combat, avatar persistence, status events and AI rematches passed.');

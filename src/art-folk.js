@@ -329,8 +329,9 @@ window.LC = window.LC || {};
   Art.PLAYER_W = 18; Art.PLAYER_H = 20;
   // where your eyes are, for the Bunian mirror's red-eyed copy of you
   Art.PLAYER_EYES = { down: [[7, 11], [7, 12], [10, 11], [10, 12]], side: [[9, 11], [9, 12], [12, 11], [12, 12]], up: [] };
+  function playerStyle(c) { return PLAYER_STYLE[LC.Avatar.decode(c)[0]]; }
   function outfitLook(O6, c) {
-    var st = PLAYER_STYLE[c % 4];
+    var st = playerStyle(c);
     return { skin: O6[4], shirt: O6[0], shirt2: O6[1], bottom: O6[2], bottom2: O6[3], straps: O6[3], style: st, hairPal: PLAYER_PAL[st] };
   }
   // ------------------------------------------------------------------ you, moving (v3.26): the pack's own animations
@@ -385,13 +386,13 @@ window.LC = window.LC || {};
   }
   function drawMove(p, ctx, x0, y0, a, i, c, O6) {
     var img = ctx.createImageData(p.w, p.h);
-    paintMove(img, p.w, p.h, x0, y0, a, i, PLAYER_STYLE[c % 4], bodyPal(O6, packPal()), packPal(), true);
+    paintMove(img, p.w, p.h, x0, y0, a, i, playerStyle(c), bodyPal(O6, packPal()), packPal(), true);
     ctx.putImageData(img, 0, 0);
   }
   Art.MOVES = {};   // per move: frames, rate, and per frame where the rod's tip and the held item are (from your feet)
-  Art.generatePlayerMoves = function (scene, c, outfits) {
+  Art.generatePlayerMoves = function (scene, c) {
     var M = LC.FOLK_MOVES; if (!M) return;
-    var O6 = outfits[c || 0], pk = Art.plKey(c), style = PLAYER_STYLE[c % 4], ppal = packPal(), bpal = bodyPal(O6, ppal);
+    var O6 = Art.outfitFor(c), pk = Art.plKey(c), style = playerStyle(c), ppal = packPal(), bpal = bodyPal(O6, ppal);
     Object.keys(M.anims).forEach(function (name) {
       var a = M.anims[name], b = moveBox(a), info = Art.MOVES[name] = { n: a.n, rate: MOVE_RATE[name] || 12, loop: !!MOVE_LOOP[name], tip: [], hold: [] };
       for (var i = 0; i < a.n; i++) (function (i) {
@@ -411,22 +412,20 @@ window.LC = window.LC || {};
       })(i);
     });
   };
-  Art.createPlayerMoves = function (anims) {
+  Art.createPlayerMoves = function (anims, c) {
     var M = LC.FOLK_MOVES; if (!M) return;
-    for (var c = 0; c < 4; c++) {
-      var pk = Art.plKey(c);
-      Object.keys(M.anims).forEach(function (name) {
-        var key = pk + '_m_' + name, info = Art.MOVES[name], fr = [];
-        if (!info || anims.exists(key)) return;
-        for (var i = 0; i < info.n; i++) fr.push({ key: key + '_' + i });
-        anims.create({ key: key, frames: fr, frameRate: info.rate, repeat: info.loop ? -1 : 0 });
-      });
-      if (!anims.exists(pk + '_m_hold')) anims.create({ key: pk + '_m_hold', frames: [{ key: pk + '_m_carry_0' }], frameRate: 1, repeat: -1 });   // standing still with it
-    }
+    var pk = Art.plKey(c);
+    Object.keys(M.anims).forEach(function (name) {
+      var key = pk + '_m_' + name, info = Art.MOVES[name], fr = [];
+      if (!info || anims.exists(key)) return;
+      for (var i = 0; i < info.n; i++) fr.push({ key: key + '_' + i });
+      anims.create({ key: key, frames: fr, frameRate: info.rate, repeat: info.loop ? -1 : 0 });
+    });
+    if (!anims.exists(pk + '_m_hold')) anims.create({ key: pk + '_m_hold', frames: [{ key: pk + '_m_carry_0' }], frameRate: 1, repeat: -1 });
   };
   // dir: down / up / side; f: 0 standing, 1 and 2 walking. Side on, the frames come from the pack (standing, two strides).
-  Art.drawPlayerFolk = function (p, dir, f, c, outfits) {
-    var O6 = outfits[c || 0], M = LC.FOLK_MOVES;
+  Art.drawPlayerFolk = function (p, dir, f, c) {
+    var O6 = Art.outfitFor(c), M = LC.FOLK_MOVES;
     if (dir === 'side' && M) {
       var a = f === 0 ? M.anims.idle : M.anims.walk;
       drawMove(p, p.ctx, 48 - p.w / 2, 39 - p.h, a, f === 0 ? 0 : f === 1 ? 3 : 7, c || 0, O6);
@@ -440,7 +439,7 @@ window.LC = window.LC || {};
   Art.folkHead = function (c, O6, o) {
     var M = LC.FOLK_MOVES; if (!M) return null;
     o = o || {};
-    var w = 12, h = 11, style = o.style || PLAYER_STYLE[(c || 0) % 4], ppal = packPal(), a = M.anims.idle;
+    var w = 12, h = 11, style = o.style || playerStyle(c), ppal = packPal(), a = M.anims.idle;
     var all = { data: new Uint8ClampedArray(w * h * 4) }, hair = { data: new Uint8ClampedArray(w * h * 4) };
     paintMove(all, w, h, 43, 23, a, 0, style, bodyPal(O6, ppal), ppal, false);
     paintMove(hair, w, h, 43, 23, a, 0, style, {}, ppal, false);

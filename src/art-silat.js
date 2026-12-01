@@ -165,7 +165,7 @@ window.LC = window.LC || {};
 
   // make the poses (once per outfit): silat_<pl>_<pose>, silat_kesuma_<pose>, lift_<pl>_<0..2>
   LC.silatArt = function (scene, pc) {
-    var pk = Art.plKey(pc || 0), O6 = Art.OUTFITS[pc || 0];
+    var pk = Art.plKey(pc || 0), O6 = Art.outfitFor(pc);
     if (!scene.textures.exists('batu_angkat_s')) Art.make(scene, 'batu_angkat_s', 16, 11, drawStone);
     if (scene.textures.exists('silat_' + pk + '_ready')) return;
     var me = { head: Art.folkHead(pc || 0, O6), pal: Art.folkBodyPal(O6) };
