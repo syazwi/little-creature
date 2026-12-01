@@ -488,6 +488,78 @@ window.LC = window.LC || {};
       case 'sneeze': A.tone(t, 'sine', 380, 520, 0.16, 0.05); A.noise(t + 0.16, 0.18, 0.22, 'highpass', 2200); break;   // ah... CHOO!
       case 'blink': A.noise(t, 0.3, 0.16, 'bandpass', 700, 300); A.tone(t, 'sine', 900, 300, 0.22, 0.05); break;
       case 'herbs': A.noise(t, 0.4, 0.1, 'bandpass', 3200, 1200); [0, 3, 7].forEach(function (d, k) { A.bell(A.freq(d + 2), t + k * 0.08, 0.9, 0.08); }); break;
+      // Gelanggang Rimba: short cues separated by register so the fight remains readable over the music.
+      case 'arenaGong': A.gong(116, t, 1.6, 0.23); break;
+      case 'arenaStoneCast':
+        A.tone(t, 'sine', 57, 118, 0.28, 0.23);
+        A.noise(t, 0.25, 0.13, 'bandpass', 280, 910);
+        break;
+      case 'arenaStoneSet':
+        A.tone(t, 'triangle', 225, 68, 0.14, 0.24);
+        A.noise(t + 0.018, 0.19, 0.23, 'bandpass', 1550, 370);
+        break;
+      case 'arenaStoneBreak':
+        [0, 0.05, 0.12].forEach(function (offset, n) {
+          A.noise(t + offset, 0.09, 0.18 - n * 0.035, 'bandpass', 3100 - n * 780, 950);
+          A.tone(t + offset, 'triangle', 820 - n * 160, 240, 0.045, 0.07);
+        });
+        break;
+      case 'arenaKnockback':
+        A.noise(t, 0.24, 0.24, 'bandpass', 1800, 420);
+        A.tone(t + 0.05, 'sine', 165, 64, 0.17, 0.22);
+        A.noise(t + 0.11, 0.13, 0.09, 'highpass', 1600, 800);
+        break;
+      case 'arenaShieldHit':
+        A.tone(t, 'triangle', 330, 185, 0.1, 0.23);
+        A.bell(530, t + 0.03, 0.28, 0.08);
+        break;
+      case 'arenaReflect':
+        A.bell(890, t, 0.36, 0.12);
+        A.bell(1370, t + 0.045, 0.32, 0.1);
+        A.tone(t + 0.02, 'sine', 640, 1310, 0.15, 0.08);
+        break;
+      case 'arenaTrance':
+        [410, 349, 262].forEach(function (f, n) { A.tone(t + n * 0.1, 'triangle', f * 1.05, f, 0.24, 0.075); });
+        break;
+      case 'arenaSuria':
+        A.noise(t, 0.28, 0.14, 'bandpass', 540, 2500);
+        A.tone(t, 'triangle', 392, 784, 0.25, 0.13);
+        A.bell(784, t + 0.13, 0.37, 0.075);
+        break;
+      case 'arenaHeal':
+        [523, 659, 880].forEach(function (f, n) { A.bell(f, t + n * 0.065, 0.47, 0.105); });
+        break;
+      case 'arenaDrop':
+        A.noise(t, 0.06, 0.09, 'lowpass', 1150);
+        A.bell(770, t + 0.03, 0.3, 0.09);
+        break;
+      case 'arenaZombieSwipe':
+        A.tone(t, 'sawtooth', 112, 72, 0.17, 0.075);
+        A.noise(t, 0.22, 0.17, 'bandpass', 1400, 390);
+        break;
+      case 'arenaRaptorCall':
+        A.noise(t, 0.33, 0.19, 'bandpass', 650, 2250);
+        A.tone(t, 'triangle', 104, 77, 0.35, 0.16);
+        A.tone(t + 0.07, 'sawtooth', 211, 133, 0.24, 0.07);
+        break;
+      case 'arenaRaptorBite':
+        A.noise(t, 0.075, 0.26, 'bandpass', 2750, 1100);
+        A.noise(t + 0.04, 0.09, 0.15, 'lowpass', 750, 300);
+        A.tone(t + 0.015, 'triangle', 340, 120, 0.07, 0.19);
+        break;
+      case 'arenaSirenCall':
+        [392, 440, 349].forEach(function (f, n) {
+          var at = t + n * 0.16;
+          A.tone(at, 'sine', f * 0.97, f * 1.01, 0.31, 0.11);
+          A.tone(at + 0.02, 'sine', f * 2.01, f * 2, 0.24, 0.039);
+        });
+        A.noise(t, 0.62, 0.085, 'bandpass', 1200, 800);
+        break;
+      case 'arenaSirenPulse':
+        A.noise(t, 0.32, 0.2, 'bandpass', 820, 1700);
+        A.tone(t, 'sine', 480, 216, 0.31, 0.15);
+        A.bell(660, t + 0.05, 0.48, 0.085);
+        break;
     }
   };
 })(window.LC);

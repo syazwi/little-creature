@@ -328,8 +328,10 @@ window.LC = window.LC || {};
       m.healDrop = Object.assign({ left: dropLife }, spots[Math.floor(Math.random() * spots.length)]);
       return;
     }
+    var landing = drop.left > dropLife - dropFall;
     drop.left -= dt;
     if (drop.left > dropLife - dropFall) return;
+    if (landing) event(m, 'healDrop', { x: drop.x, y: drop.y });
     var fighter = nearest(drop, m.players.filter(function (p) { return p.hp > 0 && p.hp < hp && distance(p, drop) <= 13; }));
     if (drop.left > 0 && !fighter) return;
     if (drop.left > 0) healFighter(m, fighter, dropHP);
@@ -394,9 +396,14 @@ window.LC = window.LC || {};
     }
     var victim = nearest(e, foes), d = distance(e, victim);
     if (e.asleep && d > 39 && e.hp === spec.hp) return;
+    if (e.asleep) event(m, 'monsterWake', { kind: e.kind, x: e.x, y: e.y });
     e.asleep = false;
     if (d > spec.range - 3 || !clear(e, victim)) toward(e, victim, spec.speed, dt, radius);
-    else if (e.cd <= 0) { faceTarget(e, victim); e.wind = spec.wind; }
+    else if (e.cd <= 0) {
+      faceTarget(e, victim);
+      e.wind = spec.wind;
+      event(m, 'monsterWind', { kind: e.kind, x: e.x, y: e.y });
+    }
   }
   function updateShots(m, dt) {
     m.shots = m.shots.filter(function (s) {
@@ -410,7 +417,7 @@ window.LC = window.LC || {};
             target.reflect = 0;
             s.owner = 1 - s.owner; s.face += Math.PI; s.touched = [];
             s.left = Math.max(s.left, w.reach * 0.6);
-            event(m, 'ability', { kind: 'pantul', x: target.x, y: target.y });
+            event(m, 'ability', { kind: 'pantul', reflected: true, x: target.x, y: target.y });
             return true;
           }
           s.touched.push(target.id); hit(m, target, w.damage, w.slow);

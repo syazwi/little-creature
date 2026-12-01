@@ -4,6 +4,14 @@ window.LC = window.LC || {};
   'use strict';
   var A = LC.Arena, T = LC.TouchHUD, STEP = 1 / 30, TIMEOUT = 12000;
   var colors = [0x79e6da, 0xff9276], cloth = [0x38746a, 0x964936];
+  var spellSounds = { batu: 'arenaStoneCast', angin: 'wind', lagu: 'arenaTrance', pantul: 'bell',
+    hilai: 'giggle', suria: 'arenaSuria', bulatan: 'herbs', lada: 'toss', restu: 'restu' };
+  var monsterSounds = {
+    zombie: { spawn: 'graveGroan', monsterHit: 'arenaZombieSwipe' },
+    siren: { spawn: 'sirenDive', monsterWind: 'arenaSirenCall', monsterHit: 'arenaSirenPulse' },
+    raptor: { spawn: 'arenaRaptorCall', monsterWind: 'arenaRaptorCall', monsterHit: 'arenaRaptorBite' },
+    giant: { spawn: 'duneSnore', monsterWake: 'duneWake', monsterWind: 'duneSwing', monsterHit: 'duneThud' }
+  };
 
   LC.ArenaScene = class extends Phaser.Scene {
     constructor() { super('Arena'); }
@@ -20,6 +28,7 @@ window.LC = window.LC || {};
       this.actors = new Map();
       this.bolts = new Map();
       this.spectators = [];
+      this.cueTimes = new Map();
       this.crowdNext = this.cheerUntil = 0;
       this.cheeredResult = false;
       this.eventId = this.resultAt = 0;
@@ -95,6 +104,7 @@ window.LC = window.LC || {};
     resetMatch(m) {
       this.match = m.match;
       this.eventId = this.acc = this.nextSend = this.cheerUntil = this.resultAt = 0;
+      this.cueTimes.clear();
       this.exitPrompt = this.cheeredResult = false;
       this.targetId = null;
       this.onHide();
@@ -583,7 +593,11 @@ window.LC = window.LC || {};
           s.setTexture(s.statue);
         }
       } else {
-        if (s.statue) { s.statue = null; this.scatter(x, y - 7, 0xa9b9c5, 4); }
+        if (s.statue) {
+          s.statue = null;
+          this.scatter(x, y - 7, 0xa9b9c5, 4);
+          this.playCue('arenaStoneBreak');
+        }
         if (anim && this.anims.exists(anim)) s.play(anim, true);
         else {
           if (s.anims.isPlaying) s.stop();
@@ -608,6 +622,14 @@ window.LC = window.LC || {};
         g.fillStyle(color).fillRect(x - 10, y - h, 20 * e.hp / max, 2);
       }
       return s;
+    }
+
+    playCue(name) {
+      // One cue can cover several simultaneous targets of the same cast.
+      var now = this.time.now;
+      if (!name || now - (this.cueTimes.get(name) ?? -Infinity) < 85) return;
+      this.cueTimes.set(name, now);
+      LC.Audio.sfx(name);
     }
 
     scatter(x, y, color, count) {
@@ -635,7 +657,7 @@ window.LC = window.LC || {};
         var sprite = this.actors.get(e.target);
         if (sprite) { sprite.shoveUntil = this.time.now + 230; sprite.shoveTilt = Math.cos(e.face) * 0.34; }
       }
-      LC.Audio.sfx(dash ? 'dash' : 'swing');
+      this.playCue(dash ? 'dash' : 'arenaKnockback');
     }
 
     monsterAttackEffect(e) {
@@ -654,7 +676,7 @@ window.LC = window.LC || {};
       this.pieces.add(g);
       this.tweens.add({ targets: g, alpha: 0, duration: 360, onComplete: () => g.destroy() });
       this.scatter(x + Math.cos(dir) * spec.range * 0.55, y + Math.sin(dir) * spec.range * 0.55, color, 6);
-      LC.Audio.sfx(spectral ? 'cast' : 'swing');
+      this.playCue(monsterSounds[e.kind].monsterHit);
     }
 
     effect(e) {
@@ -670,14 +692,17 @@ window.LC = window.LC || {};
       } else if (e.type === 'heal') {
         this.floatNumber(e.x, e.y - 21, '+' + e.amount, '#c1f6a3');
         this.scatter(e.x, e.y - 12, 0xc3f5a0, 7);
-        LC.Audio.sfx('cast');
+        this.playCue('arenaHeal');
+      } else if (e.type === 'healDrop') {
+        this.playCue('arenaDrop');
       } else if (e.type === 'stone') {
         this.scatter(e.x, e.y - 8, 0xaac6d8, 9);
-        LC.Audio.sfx('stone');
+        this.playCue('arenaStoneSet');
       } else if (e.type === 'shove' || e.type === 'dash') {
         this.motionEffect(e);
       } else if (e.type === 'guard') {
         this.scatter(e.x, e.y - 8, 0xc2f3a5, 6);
+        this.playCue('arenaShieldHit');
       } else if (e.type === 'ability') {
         var a = A.abilities[e.kind], glow = this.add.graphics().setDepth(e.y + 3);
         glow.fillStyle(a.color, 0.16).fillCircle(e.x, e.y, a.range || 17);
@@ -685,12 +710,14 @@ window.LC = window.LC || {};
         this.pieces.add(glow);
         this.tweens.add({ targets: glow, alpha: 0, duration: 420, onComplete: () => glow.destroy() });
         if (e.kind === 'pantul' || e.kind === 'restu') this.scatter(e.x, e.y - 12, a.color, 12);
-        LC.Audio.sfx(e.kind === 'restu' ? 'restu' : e.kind === 'batu' ? 'stone' : 'cast');
+        this.playCue(e.reflected ? 'arenaReflect' : spellSounds[e.kind]);
       } else if (e.type === 'hit') {
         this.hitEffect(e);
         LC.Audio.sfx('hurt');
       } else if (e.type === 'monsterHit') {
         this.monsterAttackEffect(e);
+      } else if (e.type === 'monsterWind' || e.type === 'monsterWake') {
+        this.playCue(monsterSounds[e.kind][e.type]);
       } else if (e.type === 'summon' || e.type === 'assist') {
         var ring = this.add.graphics().setDepth(e.y + 8);
         if (e.type === 'assist') ring.lineStyle(2, 0xd1ffa3, 0.83).lineBetween(e.x, e.y - 7, e.toX, e.toY - 7);
@@ -699,13 +726,12 @@ window.LC = window.LC || {};
         this.tweens.add({ targets: ring, alpha: 0, duration: 330, onComplete: () => ring.destroy() });
         LC.Audio.sfx(e.type === 'summon' ? 'cast' : 'toss');
       } else if (e.type === 'gong' || e.type === 'start') {
-        var a = LC.Audio;
-        if (a.ctx?.state === 'running') a.gong(116, a.ctx.currentTime, 1.6, 0.23);
-        if (e.type === 'start') { a.setBattle(true); a.sfx('cheer'); }
+        this.playCue('arenaGong');
+        if (e.type === 'start') { LC.Audio.setBattle(true); LC.Audio.sfx('cheer'); }
       } else if (e.type === 'spawn') {
         var gate = A.gates[e.gate];
         this.scatter(gate.x, gate.y, e.kind === 'siren' ? 0xadf2eb : 0xd3a174, 11);
-        if (e.kind === 'zombie') LC.Audio.sfx('graveGroan');
+        this.playCue(monsterSounds[e.kind].spawn);
       }
     }
 

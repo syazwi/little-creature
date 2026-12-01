@@ -227,9 +227,11 @@ LC.ArenaLobby = (function (LC) {
 
 (function (LC) {
   'use strict';
-  var old = LC.NEWS, id = 'v3.43-character-arena-art', seen;
+  var old = LC.NEWS, id = 'v3.43-arena-sound', seen;
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (error) { /* storage unavailable */ }
   LC.NEWS = { id: id, lines: [
+    { text: 'Gelanggang Rimba has new sounds for petrification, knockback, healing, spells, and monster attacks.' }
+  ].concat(seen === 'v3.43-character-arena-art' || seen === id ? [] : [
     { text: 'Choose Customize Character from the title screen to change your hairstyle, outfit, and skin tone. Gelanggang Rimba has refreshed monsters and clearer effects for stone, knockback, and spells.' }
-  ].concat([id, 'v3.42-arena-targeting', 'v3.42-arena-combat', 'v3.42-arena-ai', 'v3.42-arena-preparation', 'v3.42-arena', 'v3.39-tanah-luas', old.id].includes(seen) ? [] : old.lines) };
+  ]).concat([id, 'v3.43-character-arena-art', 'v3.42-arena-targeting', 'v3.42-arena-combat', 'v3.42-arena-ai', 'v3.42-arena-preparation', 'v3.42-arena', 'v3.39-tanah-luas', old.id].includes(seen) ? [] : old.lines) };
 })(window.LC);
