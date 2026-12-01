@@ -1,11 +1,11 @@
-/* UI, part 15 (v2.5): Sang Bualang and Angin Bualang (see bualang.js). Two buttons above Nek Lampir's and Langkah
+/* UI, part 15 (v2.5): Sang Bualang and Angin Bualang (see bualang.js). Two buttons above Nek Lampai's and Langkah
  * Semaun's (B: fly the wau; U: the gust), the arrow at the edge of the screen while he rides the wind to you, his Talk
  * row and Journal lines, and the pause menu's switch for Pelita's daylight. Mixed into LC.UIScene. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var B = LC.BUALANG;
-  var WX = 56, GX = 116, BY = 514;   // the second row of skill buttons, above Nek Lampir (56) and Langkah Semaun (116)
+  var WX = 56, GX = 116, BY = 514;   // the second row of skill buttons, above Nek Lampai (56) and Langkah Semaun (116)
 
   Object.assign(LC.UIScene.prototype, {
     buildBualang: function () {

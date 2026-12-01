@@ -1,5 +1,5 @@
 /* Little Creature — Chapter 6: Puteri Gunung Ledang (v2.4). It begins after Chapter 5, on the same save.
- * Nenek comes home at last. That night Mak Lampir (this game's own version of the witch; see bayang.js), still a bat,
+ * Nenek comes home at last. That night Mak Lampai (this game's own version of the witch; see bayang.js), still a bat,
  * spends her last spell on revenge: Nenek falls into a sleep she cannot wake from. Seventy years ago, a little girl
  * from Borneo chased a lost light up Gunung Ledang while the witch was hunting it; the princess of the mountain sent
  * the witch away, Hang Tuah carried the girl down, and the light went home with her: Pelita.
@@ -7,7 +7,7 @@
  *  3 Hang Tuah, guardian of the mountain (legend says he never died): a friendly silat test, three touches
  *  4 Puteri Gunung Ledang's demands again, but paid by love: a jar of happy tears (the Penghulu, Pak Mat, Pak Lah,
  *    Tukang Leong), a bridge of gold and silver over her stream (Leong, and the whole kampung), 3 young areca nuts
- *  5 the Bunga Ledang: Mak Lampir attacks, Hang Tuah fights beside you; the princess takes her magic away for good
+ *  5 the Bunga Ledang: Mak Lampai attacks, Hang Tuah fights beside you; the princess takes her magic away for good
  *  6 home with the flower   7 Nenek wakes, and stays on the farm for good.
  * Optional: a friendly spar with Hang Jebat, who in this telling made peace with Tuah instead of dying.
  * No gore (the princess's cruellest old demand is never named), no religion; the Sultan is only a proud king. */
@@ -28,7 +28,7 @@ window.LC = window.LC || {};
 
   // ================================================================ enemies: the witch again, and two friendly duels
   Object.assign(LC.ENEMIES, {
-    lampir6: { name: 'Mak Lampir', hp: 80, speed: 26, dmg: 11, sight: 220, w: 8, boss: true, drop: [] },
+    lampir6: { name: 'Mak Lampai', hp: 80, speed: 26, dmg: 11, sight: 220, w: 8, boss: true, drop: [] },
     pendekar_hangtuah: { name: 'Hang Tuah', hp: 999, speed: 30, dmg: 4, sight: 160, w: 6, drop: [] },   // (a duel counts touches, not health)
     pendekar_jebat: { name: 'Hang Jebat', hp: 999, speed: 34, dmg: 4, sight: 160, w: 6, drop: [] }
   });
@@ -127,7 +127,7 @@ window.LC = window.LC || {};
       hideIf: function (S) { return c6(S) < 7; }
     },
     lampir: {
-      name: 'Nek Lampir', role: 'An ordinary old woman who grows herbs', area: 'ledang', post: { x: 5, y: 30 },
+      name: 'Nek Lampai', role: 'An ordinary old woman who grows herbs', area: 'ledang', post: { x: 5, y: 30 },
       look: look('#5a5a4a', 'none', { skin: '#a88a6a', hair: '#ecebe4', bottom: '#3e3a30', bottom2: '#2e2a22' }),
       intro: ['What do you want? ...No, I am not going to curse you. I cannot even curse a mosquito now. The princess saw to that.',
         'I grow herbs. They are surprisingly difficult. If you want some, you will pay, like everybody else. ...Hmph. Thank you for asking nicely.'],
@@ -161,7 +161,7 @@ window.LC = window.LC || {};
       { text: 'Nenek\'s cloth bundle has fallen open on the pangkin. Inside is an old diary, its cover soft with age. It falls open at a page marked with a dried flower.' },
       { name: 'Nenek\'s diary', text: '"Gunung Ledang. Today I chased a little lost light up the mountain, into the mist. An ugly old witch was hunting it too. A princess made of moonlight sent her away, and a warrior with grey hair carried me down on his back. The light came home with me. I will call it Pelita."' },
       { name: 'Nenek\'s diary', text: '"The princess said: if ever the witch comes back, come to the mountain. A flower grows in her garden that can wake anyone from any spell."' },
-      { text: '✦ Nenek is under Mak Lampir\'s curse. Sail to Gunung Ledang on the Majapahit jong, and find the princess of the mountain. ✦' }
+      { text: '✦ Nenek is under Mak Lampai\'s curse. Sail to Gunung Ledang on the Majapahit jong, and find the princess of the mountain. ✦' }
     ],
     asleep: 'Nenek is fast asleep under a batik cloth. Pelita has curled up by her pillow and will not leave her.',
     sail: [{ text: 'Juragan Wira turns the jong west, across the sea to the long green coast of the peninsula. Above the jungle rises a great blue mountain, its top wrapped in mist: Gunung Ledang.' }],
@@ -177,7 +177,7 @@ window.LC = window.LC || {};
     ],
     jebatWin: [{ who: 'jebat', text: 'Ha! You fight like Tuah: far too polite. Here, take a little of my strength, and all of my respect. (+5 strength, +1500 kepeng)' }],
     ask: [
-      { who: 'puteri_ledang', text: 'I know. The mist told me. Mak Lampir has hated your Nenek since the night that little girl took the light the witch was hunting. A light that never goes out could keep a witch young forever. Pelita chose a child instead.' },
+      { who: 'puteri_ledang', text: 'I know. The mist told me. Mak Lampai has hated your Nenek since the night that little girl took the light the witch was hunting. A light that never goes out could keep a witch young forever. Pelita chose a child instead.' },
       { who: 'puteri_ledang', text: 'The Bunga Ledang grows in my garden across the stream. One petal wakes anyone from any spell. But my bridge washed away long ago, and the flower only opens for someone who comes with gifts.' },
       { who: 'puteri_ledang', text: 'Once, a Sultan asked for my hand, and I asked him for impossible things: a bridge of gold and silver, a jar of tears, the juice of young areca nuts... He could not buy them. Let us see if love can.' },
       { who: 'puteri_ledang', text: 'Bring me a jar of tears, but happy ones, from the people who love your Nenek. Build me a bridge of gold and silver across my stream. And bring me three young areca nuts from the palms on this mountain.' },
@@ -196,17 +196,17 @@ window.LC = window.LC || {};
     fight: [
       { text: 'As you reach for the Bunga Ledang, the garden goes cold. Bats pour out of the pines, and a familiar cackle rings across the mountain.' },
       { who: 'maklampir', text: 'Heh-heh-heh! Did you think I would let you wake her? I have waited seventy years for this mountain to lose its little light!' },
-      { text: 'Mak Lampir rises out of the mist, her stick blazing violet. She has scraped together some magic from somewhere.' },
+      { text: 'Mak Lampai rises out of the mist, her stick blazing violet. She has scraped together some magic from somewhere.' },
       { who: 'hangtuah', text: '(running up the path) Not on my mountain, witch! Friend, together!' },
       { text: 'When a violet circle appears under your feet, step out of it! And when she drinks the light, keep your nerve.' }
     ],
     beaten: [
-      { text: 'Mak Lampir staggers. Hang Tuah knocks the stick from her hand, and Pelita\'s full-moon light washes over her.' },
+      { text: 'Mak Lampai staggers. Hang Tuah knocks the stick from her hand, and Pelita\'s full-moon light washes over her.' },
       { text: 'The mist parts. The princess walks across the bridge, and the witch shrinks back from her.' },
-      { who: 'puteri_ledang', text: 'Enough, Lampir. Seventy years of hunting little lights, of feeding on anger and taking what you could not earn. Give it back.' },
-      { text: 'The princess holds out her hand. Thread by thread, the black magic unwinds from Mak Lampir like old cotton from a spindle, and drifts away into the mist.' },
+      { who: 'puteri_ledang', text: 'Enough, Lampai. Seventy years of hunting little lights, of feeding on anger and taking what you could not earn. Give it back.' },
+      { text: 'The princess holds out her hand. Thread by thread, the black magic unwinds from Mak Lampai like old cotton from a spindle, and drifts away into the mist.' },
       { who: 'maklampir', text: '...My magic. My beautiful magic. (Without it, she is only a small, tired old woman with wild white hair.) What am I now?' },
-      { who: 'puteri_ledang', text: 'Only Lampir. An old woman who can still learn to grow herbs, and to say sorry. Stay on the lower slopes, if you like. The mountain is patient.' },
+      { who: 'puteri_ledang', text: 'Only Lampai. An old woman who can still learn to grow herbs, and to say sorry. Stay on the lower slopes, if you like. The mountain is patient.' },
       { text: 'The princess picks a single Bunga Ledang and places it in your hands. It glows like a little sunrise.' },
       { who: 'puteri_ledang', text: 'Go home, child of the little light. Your Nenek has slept long enough.' }
     ],

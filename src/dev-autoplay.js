@@ -304,7 +304,7 @@ window.LC = window.LC || {};
     var w = pilot.world, m = w.mantera, q = w.S.quests, C = LC.C13;
     if (w.area === 'farm') { pilot.object('mantera_letter', 'Walking to Idris’s enchanted letter'); return; }
     if (w.area !== 'mantera' && w.area !== 'manteraVault') { pilot.travel('farm'); return; }
-    if (step === 1 && !q.c13Lesson) { pilot.object('mantera_desk', 'Walking to Nek Lampir’s lesson'); return; }
+    if (step === 1 && !q.c13Lesson) { pilot.object('mantera_desk', 'Walking to Nek Lampai’s lesson'); return; }
     if (step === 1) {
       pilot.stand(C.rune.x, C.rune.y + 3, 'Practicing Mantera Pantul (' + (q.c13Reflected || 0) + ' / 3)');
       pilot.block(m); return;
@@ -472,7 +472,7 @@ window.LC = window.LC || {};
         if (mamaiTravel(pilot, 'senah')) pilot.object('sn_amin2', 'Ask Amin to help in the kitchen');
       } else if (mamaiTravel(pilot, 'farm')) {
         if (!helpers.bara) pilot.object('f_sibara15', 'Ask Si Bara to tend the fire');
-        else pilot.state.action = 'Wait for Nek Lampir at the dapur';
+        else pilot.state.action = 'Wait for Nek Lampai at the dapur';
       }
       return;
     }
@@ -497,7 +497,7 @@ window.LC = window.LC || {};
     if (step === 8 || step === 9) {
       if (!mamaiTravel(pilot, 'farm')) return;
       if (step === 9) pilot.supply(C.jamu);
-      pilot.object('f_lampir16', step === 8 ? 'Show Nek Lampir the jar' : 'Brew Jamu Bangun');
+      pilot.object('f_lampir16', step === 8 ? 'Show Nek Lampai the jar' : 'Brew Jamu Bangun');
       return;
     }
     if (step === 10 && mamaiTravel(pilot, 'kampung')) wakeMamaiSleepers(pilot);
@@ -508,7 +508,7 @@ window.LC = window.LC || {};
     if (m.cine) { pilot.state.action = 'Watch the thieves at Bukit Kapur'; return; }
     if (m.enterPending || m.exitPending || m.freePending || m.stuckPending || m.merchantPending || m.bossPending) return;
     if (step === 0) {
-      if (w.mamai && w.mamai.spirit && w.mamai.spirit.active) { pilot.state.action = 'Watch Nek Lampir return to her lantern'; return; }
+      if (w.mamai && w.mamai.spirit && w.mamai.spirit.active) { pilot.state.action = 'Watch Nek Lampai return to her lantern'; return; }
       if (pilot.travel('farm') && w.S.day <= q.c17wait) pilot.sleep();
       return;
     }

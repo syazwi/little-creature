@@ -1,6 +1,6 @@
 /* Little Creature — procedural pixel art for Chapter 6 (v2.4): Nenek asleep on the pangkin, young areca palms, the
  * waterfall of Gunung Ledang, the princess's pavilion, the Bunga Ledang, the silat duellists (Hang Tuah, Hang Jebat),
- * Mak Lampir's return, and icons (Nenek's diary, a young areca nut, the Bunga Ledang, the princess's shawl). */
+ * Mak Lampai's return, and icons (Nenek's diary, a young areca nut, the Bunga Ledang, the princess's shawl). */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';

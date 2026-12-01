@@ -30,11 +30,11 @@ window.LC = window.LC || {};
       next: 'When Chapter 4 is complete, be at Nenek\'s farm after dark the next day: Chapter 5 begins.' },
     { n: 5, key: 'ch5', end: 5, name: 'Bayang Hitam', steps: ['Rest at the farm', 'Shadows on the farm', 'Guard lamps, and the jong to Java', 'Empu Lintang\'s lamp', 'Pulau Kelam'],
       next: 'When Chapter 5 is complete, be at Nenek\'s farm in the daytime the next day: Chapter 6 begins.' },
-    { n: 6, key: 'ch6', end: 7, name: 'Puteri Gunung Ledang', steps: ['Rest at the farm', 'Nenek is home', 'Sail to Gunung Ledang', 'The guardian\'s silat test', 'The princess\'s three gifts', 'The bridge, the flower and Mak Lampir', 'Wake Nenek'],
+    { n: 6, key: 'ch6', end: 7, name: 'Puteri Gunung Ledang', steps: ['Rest at the farm', 'Nenek is home', 'Sail to Gunung Ledang', 'The guardian\'s silat test', 'The princess\'s three gifts', 'The bridge, the flower and Mak Lampai', 'Wake Nenek'],
       next: 'When Chapter 6 is complete, be at Nenek\'s farm between 7 AM and 5 PM the next day: Chapter 7 begins.' },
     { n: 7, key: 'ch7', end: 10, name: 'Puteri Santubong', steps: ['Rest at the farm', 'See Puteri Gunung Ledang', 'Sail to Santubong', 'Mak Dayang', 'The two princesses', 'The storm', 'Putera Serapi', 'Sang Bualang on Pulau Satang', 'A wau for Bualang', 'The princesses meet again'],
       next: 'When Chapter 7 is complete, be at Nenek\'s farm between 7 AM and 5 PM the next day: Chapter 8 begins.' },
-    { n: 8, key: 'ch8', end: 9, name: 'Air Pasang', steps: ['Rest at the farm', 'Ask Tok Duyung', 'Ask both rulers', 'The Selat Gelora', 'Nek Lampir\'s cure', 'The two dragons', 'Queen against King', 'Peace under the arch', 'Clean up the jars'],
+    { n: 8, key: 'ch8', end: 9, name: 'Air Pasang', steps: ['Rest at the farm', 'Ask Tok Duyung', 'Ask both rulers', 'The Selat Gelora', 'Nek Lampai\'s cure', 'The two dragons', 'Queen against King', 'Peace under the arch', 'Clean up the jars'],
       next: 'When Chapter 8 is complete, be at Nenek\'s farm after 8 PM the next night: Chapter 9 begins.' },
     { n: 9, key: 'ch9', end: 7, name: 'Ulek Mayang', steps: ['Wait for the night', 'The empty boat', 'Find the song', 'The mayang and the rice', 'Ulek Mayang', 'Gua Puteri Tujuh', 'Take the spirit home'],
       next: 'When Chapter 9 is complete, be at Nenek\'s farm between 6 AM and 8 PM the next day: Chapter 10 begins.' },
@@ -47,7 +47,7 @@ window.LC = window.LC || {};
       steps: ['Lina’s lantern at the jetty', 'The family bell and the chase', 'Board the treasure ship', 'The Kraken rises', 'Bring the fishing crews home'],
       next: 'Read the enchanted letter near the farmhouse to start Chapter 13. You can still sail freely from the jetty.' },
     { n: 13, key: 'ch13', end: LC.C13.end, name: 'Nakhoda Idris and the School of Sorcery',
-      steps: ['An enchanted letter for Idris', 'Nek Lampir’s lesson', 'The cracked ward', 'Suraya’s reflection', 'Lead the students out', 'Break the Collector’s seal', 'Return Batu Ikrar'],
+      steps: ['An enchanted letter for Idris', 'Nek Lampai’s lesson', 'The cracked ward', 'Suraya’s reflection', 'Lead the students out', 'Break the Collector’s seal', 'Return Batu Ikrar'],
       next: 'Keep Mantera Pantul as you travel. Visit Nenek’s jetty after 7 PM to see Idris and Suraya.' }
   ];
 
@@ -105,10 +105,10 @@ window.LC = window.LC || {};
       var C8 = LC.C8;
       if (st === 2) return [c(Q.c8ratu, 'Ask Kanjeng Ratu Kidul (the green arch, south of Kampung Karang)'), c(Q.c8pos, 'Ask Poseidon (the deep trench, west)')];
       if (st === 3) return [c(n(Q.c8sh) >= C8.shards, 'Pieces of the black jar in the Selat Gelora: ' + n(Q.c8sh) + ' / ' + C8.shards)];
-      if (st === 4) return [c(Q.c8confess, 'Show the pieces to Nek Lampir (Gunung Ledang)')].concat(needItems(C8.cure)).concat([c(false, 'Nek Lampir brews the Air Penawar')]);
+      if (st === 4) return [c(Q.c8confess, 'Show the pieces to Nek Lampai (Gunung Ledang)')].concat(needItems(C8.cure)).concat([c(false, 'Nek Lampai brews the Air Penawar')]);
       if (st === 5) return [c(Q.c8calmN, 'Calm the Naga Mother'), c(Q.c8calmK, 'Calm Ketos')];
       if (st === 6) return [c(!!Q.c8duel, 'Stop the rulers\' duel (in the deep, beyond the current)'), c(Q.c8duel === 'pos' || Q.c8duel === 'done', 'Calm Kanjeng Ratu Kidul'), c(Q.c8duel === 'done', 'Calm Poseidon')];
-      if (st === 8) return [c(n(Q.c8jar) >= C8.jars, 'Black jars found: ' + n(Q.c8jar) + ' / ' + C8.jars + ' (Kampung Karang 2, the Selat Gelora 2, the Queen\'s palace 1, Atlantis 1)'), c((Q.c8sealed || 0) >= C8.jars, 'Sealed in Nek Lampir\'s pot by the farm jetty: ' + (Q.c8sealed || 0) + ' / ' + C8.jars)];
+      if (st === 8) return [c(n(Q.c8jar) >= C8.jars, 'Black jars found: ' + n(Q.c8jar) + ' / ' + C8.jars + ' (Kampung Karang 2, the Selat Gelora 2, the Queen\'s palace 1, Atlantis 1)'), c((Q.c8sealed || 0) >= C8.jars, 'Sealed in Nek Lampai\'s pot by the farm jetty: ' + (Q.c8sealed || 0) + ' / ' + C8.jars)];
       return null;
     },
     9: function (st, Q) {
@@ -143,7 +143,7 @@ window.LC = window.LC || {};
       return null;
     },
     13: function (st, Q) {
-      if (st === 1) return [c(Q.c13Lesson, 'Talk to Nek Lampir at her old desk'), c(false, 'Reflect practice bolts (' + (Q.c13Reflected || 0) + ' / 3)')];
+      if (st === 1) return [c(Q.c13Lesson, 'Talk to Nek Lampai at her old desk'), c(false, 'Reflect practice bolts (' + (Q.c13Reflected || 0) + ' / 3)')];
       if (st === 3) return [c(Q.c13Golems, 'Defeat the stone soldiers'), c(false, 'Defeat the reflection with gold sparks')];
       return null;
     }

@@ -9,7 +9,7 @@
  *   O  Chapter 4: jump to its next step or wave (finishes Chapters 2 and 3 first)
  *   P  Chapter 5: jump to its next step (finishes Chapters 2, 3 and 4 first)
  *   Y  Chapter 6: jump to its next step (finishes Chapters 2 to 5 first)
- *   Z  Nek Lampir the helper: switch between "unlocked (press C)" and "10 hearts, ready to make peace with Nenek" (finishes Chapter 6 first)
+ *   Z  Nek Lampai the helper: switch between "unlocked (press C)" and "10 hearts, ready to make peace with Nenek" (finishes Chapter 6 first)
  *   0  Chapter 7: jump to its next step (finishes Chapters 2 to 6 first); at the end, Sang Bualang (B) and Angin Bualang (U)
  *   =  Chapter 8: jump to its next step (finishes Chapters 2 to 7 first); at the end, riding Naga Kecil (the Seruling Naga)
  *   `  Chapter 9: jump to its next step (finishes Chapters 2 to 8 first); at the end, Lagu Mayang (L)
@@ -135,14 +135,14 @@ window.LC = window.LC || {};
         this.toast('Chapter 6, step ' + Q6.ch6 + ': ' + (LC.ch6Goal() || 'complete').replace(/^Chapter 6: /, '') + ' (Re-enter the place to see it. The jong at the farm jetty sails to Gunung Ledang.)', 'ic_glow');
         return;
       }
-      case 'KeyZ': {   // v2.4.1: Nek Lampir the helper (finishes Chapter 6 first)
+      case 'KeyZ': {   // v2.4.1: Nek Lampai the helper (finishes Chapter 6 first)
         var QZ = S.quests;
         if ((QZ.ch6 || 0) < 7) { QZ.ch2 = 8; QZ.ch3 = 13; QZ.kaStage = 3; QZ.asmara = 1; QZ.jinn = 1; QZ.ch3day = S.day - 4; QZ.ch4 = 4; QZ.c4wave = 5; QZ.ch4day = S.day - 3; QZ.ch5 = 5; QZ.ch5day = S.day - 2; QZ.ch6 = 7; QZ.c6day = S.day - 1; if (!State.count('keris_majapahit')) State.add('keris_majapahit', 1); }
         State.folk('lampir').pts = 40;
         if (QZ.nekLampir) delete QZ.nekLampir; else QZ.nekLampir = 1;
         LC.nekCallAt = LC.nekCircleAt = LC.nekRescueAt = LC.nekTpAt = 0;
         State.recalc();
-        this.toast(QZ.nekLampir ? 'Nek Lampir is your helper: press C to call her (when you are alone, and not under the sea).' : 'Nek Lampir reset: 10 hearts, ready to make peace with Nenek (talk to her on Gunung Ledang, by the landing).', 'ic_nek');
+        this.toast(QZ.nekLampir ? 'Nek Lampai is your helper: press C to call her (when you are alone, and not under the sea).' : 'Nek Lampai reset: 10 hearts, ready to make peace with Nenek (talk to her on Gunung Ledang, by the landing).', 'ic_nek');
         return;
       }
       case 'Digit0': {   // v2.5: jump to the next step of Chapter 7 (finishes Chapter 6 first)
@@ -266,6 +266,6 @@ window.LC = window.LC || {};
   LC.UIScene.prototype.create = function () {
     create.apply(this, arguments);
     var self = this;
-    this.time.delayedCall(1500, function () { self.toast('TEST BUILD: everything unlocked (separate save). Keys: ] next day, [ next season, \\ next Pesta, H heal, T replay the Tanggang story, - replay the Badang story, K next Chapter 2 step, ; next Chapter 3 step, O next Chapter 4 step, P next Chapter 5 step, Y next Chapter 6 step, Z Nek Lampir the helper, 0 next Chapter 7 step, = next Chapter 8 step, ` next Chapter 9 step, \' next Chapter 10 step, / next Chapter 11 step.', 'ic_glow'); });
+    this.time.delayedCall(1500, function () { self.toast('TEST BUILD: everything unlocked (separate save). Keys: ] next day, [ next season, \\ next Pesta, H heal, T replay the Tanggang story, - replay the Badang story, K next Chapter 2 step, ; next Chapter 3 step, O next Chapter 4 step, P next Chapter 5 step, Y next Chapter 6 step, Z Nek Lampai the helper, 0 next Chapter 7 step, = next Chapter 8 step, ` next Chapter 9 step, \' next Chapter 10 step, / next Chapter 11 step.', 'ic_glow'); });
   };
 })(window.LC);

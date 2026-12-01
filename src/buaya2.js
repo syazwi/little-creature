@@ -290,7 +290,7 @@ window.LC = window.LC || {};
       ['semaun20', 'Kampong Ayer heard the bell! Did you think we would let you do this alone? The whole fleet came!'],
       ['badang20', '(Badang wades out of the mangroves with a boulder on each shoulder.) The jong was too slow. I walked. Mostly through the sea.'],
       ['', 'Overhead, something huge and silver slides across the sky. Bakunawa, the moon serpent, pulls the clouds off the moon, and the lake turns to silver.'],
-      ['', 'One by one, the others come, or send what they can: Nakhoda Idris\'s ship lights its lanterns at the river mouth; Kudin, Leman and Sani shout a spell from a sampan (it fizzles, then works); Mak Kiah sends sundal malam flowers, and the shadows shrink from their scent; and an old voice cackles from nowhere, "Pepper, child! Throw it in its eyes!": Nek Lampir\'s spirit.'],
+      ['', 'One by one, the others come, or send what they can: Nakhoda Idris\'s ship lights its lanterns at the river mouth; Kudin, Leman and Sani shout a spell from a sampan (it fizzles, then works); Mak Kiah sends sundal malam flowers, and the shadows shrink from their scent; and an old voice cackles from nowhere, "Pepper, child! Throw it in its eyes!": Nek Lampai\'s spirit.'],
       ['nenek20', 'Now, cucu. Go and get our little light back.']
     ],
     fightHow: 'The shadows are coming onto the bank! Fight them with your friends (hold a weapon and press USE).',
@@ -442,7 +442,7 @@ window.LC = window.LC || {};
     ['npc20_tijah_0', 'Kak Tijah', 'Mak Cik Buaya sent a message on the wind. She says hello.'],
     ['npc20_anak_0', 'Awang Kecil', 'I am going to be a crocodile when I grow up.'],
     ['wira_0', 'Juragan Wira', 'Forty years at sea, and that was the best voyage of them all.'],
-    ['npc_lampir_0', 'Nek Lampir\'s spirit', 'Hmph. Well done. Do not tell anyone I said so.', true]
+    ['npc_lampir_0', 'Nek Lampai\'s spirit', 'Hmph. Well done. Do not tell anyone I said so.', true]
   ];
   C.feastSpots = [[7, 20], [9, 20], [12, 20], [13, 20], [17, 20], [18, 20], [22, 20], [26, 20], [31, 20], [32, 20], [36, 20], [38, 20],
     [6, 22], [8, 22], [11, 22], [14, 22], [16, 22], [19, 22], [23, 22], [26, 22], [30, 22], [34, 22], [37, 22], [40, 22]];

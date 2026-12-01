@@ -364,7 +364,7 @@ window.LC = window.LC || {};
           if (!mic.heard) say('The rock heard no sound at all. Is the microphone muted, or busy in another app?', '#ffb347');
           else if (!r.beats || r.voiced < 0.3) say('The rock heard nothing. Say it louder, close to the ' + (LC.MOBILE ? 'phone' : 'microphone') + '!', '#ffb347');
           else if (r.voiced < 0.8 || span < 0.9) say('Too short! Say the whole mantera, all five words.', '#ffb347');
-          else say('Say every word clearly: Niat... enson... matakaji... semar... ngiseng!', '#ffb347');
+          else say('Say every word clearly: Niat... ensun... matakaki... semut... ngiring!', '#ffb347');
         }
         // away from the game (another app, the home screen): the microphone goes off, and comes back on return
         m.onVis = function () {

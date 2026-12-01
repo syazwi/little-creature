@@ -59,7 +59,7 @@ window.LC = window.LC || {};
   function lampir(ui) {
     var N = LC.NEK;
     return {
-      name: 'Nek Lampir', role: 'Herbalist and witch', sprite: 'npc_lampir_0', color: 0xb3e67a,
+      name: 'Nek Lampai', role: 'Herbalist and witch', sprite: 'npc_lampir_0', color: 0xb3e67a,
       stats: [['Pepper damage', N.pepper.dmg + ' / ' + N.pepper.bossDmg + ' vs bosses'], ['Pepper cooldown', seconds(N.pepper.cd)],
         ['Circle cooldown', seconds(N.circle.cd)], ['Rescue trigger', 'Below ' + percent(N.rescue.at) + ' HP']],
       skills: [['Serbuk Lada', 'Throws pepper powder at enemies, staggering them.'],

@@ -76,7 +76,7 @@ window.LC = window.LC || {};
           var kb = this.kaThing('kebo5', { x: 19, y: 5 }, 'laksamana_0', { type: 'kebo5' });
           kb.spr.setTint(0x5a4a7a);
           this.tweens.add({ targets: kb.spr, x: kb.hx + 1, duration: 120, yoyo: true, repeat: -1 });
-          if (!q.c5witch) {   // Mak Lampir watches from the crag while her shadow fights
+          if (!q.c5witch) {   // Mak Lampai watches from the crag while her shadow fights
             var lp = this.kaThing('lampir5', { x: 21, y: 5 }, 'maklampir_0', { type: 'lampir5' }, 'maklampir_walk');
             this.tweens.add({ targets: lp.spr, y: lp.hy - 2, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
           }
@@ -92,7 +92,7 @@ window.LC = window.LC || {};
         c.tick = 1;
         if (this.area === 'farm' && LC.ch5Step() === 0 && (q.ch4 || 0) >= 4 && S.day > (q.ch4day || 0) && isNight(S)) this.c5Dark();
       }
-      // Si Kelam (and then Mak Lampir) cannot be hurt until all four stone torches burn
+      // Si Kelam (and then Mak Lampai) cannot be hurt until all four stone torches burn
       if (this.area !== 'kelam' || !this.enemies) return;
       var b = this.enemies.filter(function (e) { return (e.kind === 'sikelam' || e.kind === 'maklampir') && !e.dead && !e.away; })[0];
       if (!b) return;
@@ -121,7 +121,7 @@ window.LC = window.LC || {};
         case 'obor5': return { label: (q.c5obor || {})[o.i] ? 'A stone torch' : 'Light the stone torch', fn: function () { self.lightObor(o.i); } };
         case 'damar': return { label: 'The old damar tree', fn: function () { self.tapDamar(); } };
         case 'raja5': return { label: 'Talk to the King of Majapahit', fn: function () { self.talkKing5(); } };
-        case 'lampir5': return { label: 'Mak Lampir', fn: function () { self.ui.say(self.ch2Lines([{ who: 'maklampir', text: 'Heh-heh-heh! Come closer, little farmer. Bring the little light where Kelam can reach it!' }])); } };
+        case 'lampir5': return { label: 'Mak Lampai', fn: function () { self.ui.say(self.ch2Lines([{ who: 'maklampir', text: 'Heh-heh-heh! Come closer, little farmer. Bring the little light where Kelam can reach it!' }])); } };
         case 'kebo5': return { label: 'Kebo Taruna', fn: function () { self.ui.say(self.ch2Lines([{ who: 'laksamana', text: '...the torches... light the torches, and it cannot hide...' }])); } };
       }
       return undefined;
@@ -199,7 +199,7 @@ window.LC = window.LC || {};
       n = this.litCount();
       if (n < LC.C5.obor.length) { this.toast('The stone torch blazes up! (' + n + ' / ' + LC.C5.obor.length + ')', 'ic_glow'); return; }
       LC.Audio.sfx('restu'); this.cameras.main.flash(400, 255, 230, 170);
-      if (q.c5witch) { this.c5.snuffT = LC.C5.witch.snuff; this.toast('All four torches burn! Strike Mak Lampir now, before her magic snuffs one out!', 'ic_glow'); return; }
+      if (q.c5witch) { this.c5.snuffT = LC.C5.witch.snuff; this.toast('All four torches burn! Strike Mak Lampai now, before her magic snuffs one out!', 'ic_glow'); return; }
       this.enemies.forEach(function (e) { if (e.kind === 'sikelam' && !e.dead) e.spr.setScale(0.85); });
       this.ui.say(LC.CH5TEXT.lit);
     },
@@ -209,7 +209,7 @@ window.LC = window.LC || {};
       this.c5.flames[i] = { spr: spr, L: this.addLight(x, y - 6, 0xffc060, 2.6, true), x: x, y: y };
       if (fresh) { LC.Audio.sfx('chime'); this.fx.sparkle.explode(14, x, y - 8); }
     },
-    // ---------------------------------------------------------------- Mak Lampir
+    // ---------------------------------------------------------------- Mak Lampai
     snuffObor: function (i) {
       var f = this.c5.flames[i], q = Q();
       if (q.c5obor) delete q.c5obor[i];
@@ -242,7 +242,7 @@ window.LC = window.LC || {};
       this.time.delayedCall(350, function () {
         if (self.leaving || !self.c5.flames[i]) return;
         self.snuffObor(i);
-        self.toast('Mak Lampir\'s black magic snuffs out a torch! Light it again with the Pelita Purnama.', 'ic_moon');
+        self.toast('Mak Lampai\'s black magic snuffs out a torch! Light it again with the Pelita Purnama.', 'ic_moon');
       });
     },
     // Si Kelam falls, and the witch comes down from the crag herself
@@ -251,7 +251,7 @@ window.LC = window.LC || {};
       e.dead = true; e.respawn = 1e9; e.stoneT = 0; e.light.base = 0;
       if (s.anims.isPaused) s.anims.resume();
       if (q.ch5 !== 4 || q.c5witch) return;
-      q.c5witch = 1;   // (saved: if you faint now, Mak Lampir is waiting when you come back)
+      q.c5witch = 1;   // (saved: if you faint now, Mak Lampai is waiting when you come back)
       LC.Audio.sfx('poof'); LC.Audio.sfx('wind');
       this.fx.smoke.explode(24, s.x, s.y - 24); this.fx.sparkle.explode(30, s.x, s.y - 24);
       this.cameras.main.flash(500, 200, 180, 255);

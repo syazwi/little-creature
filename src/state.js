@@ -194,6 +194,9 @@ window.LC = window.LC || {};
           if (ch && ch.items) ch.items = ch.items.filter(function (sl) { if (sl && sl.id === 'kereta') { cars += sl.n; return false; } return true; });
         });
         if (cars) { data.kepeng = (data.kepeng || 0) + 1200 * cars; data.flags.carBack = cars; }
+        // v3.45.1: the witch was renamed (Mak Lampai, Nek Lampai). Name tags learned under her old name follow.
+        var heard = data.quests && data.quests.heard;
+        if (heard) Object.keys(heard).forEach(function (k) { if (typeof heard[k] === 'string') heard[k] = heard[k].replace(/\bLampir\b/g, 'Lampai'); });
         // v2.5.1: Chapter 6's princess used Chapter 2's villager id ('puteri') and replaced Tuan Puteri. She has her own
         // id now, and keeps the friendship made under the old one (moved if Tuan Puteri was never met, copied if she was).
         var fk = data.folk || {}, q0 = data.quests || {};

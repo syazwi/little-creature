@@ -1,6 +1,6 @@
 /* Pixel art for Chapter 16, Kampung Mamai? (v3.16): the majlis mats and food trays, the kitchen pots (empty, nasi
- * minyak, ayam masak merah, seri muka), the jar of Serbuk Lena, Nek Lampir's lantern, and the Jamu Bangun and Senduk
- * Lampir icons. Nek Lampir's spirit and the sleepwalkers reuse the existing villager pictures, tinted at runtime. */
+ * minyak, ayam masak merah, seri muka), the jar of Serbuk Lena, Nek Lampai's lantern, and the Jamu Bangun and Senduk
+ * Lampai icons. Nek Lampai's spirit and the sleepwalkers reuse the existing villager pictures, tinted at runtime. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
@@ -40,7 +40,7 @@ window.LC = window.LC || {};
       p.rect(3, 7, 6, 5, '#f0e0b0'); p.line(4, 8, 7, 8, '#6a3a5a'); p.line(4, 10, 7, 10, '#6a3a5a');
       p.px(3, 13, '#f0d040'); p.px(5, 13, '#f0d040');   // the last yellow grains
     });
-    // ---- Nek Lampir's lantern (12 x 18)
+    // ---- Nek Lampai's lantern (12 x 18)
     make('tanglung16', 12, 18, function (p) {
       p.rect(5, 0, 2, 3, '#3a2a1a'); p.rect(2, 3, 8, 2, '#5a3a22');
       p.rect(2, 5, 8, 9, '#3a2a1a'); p.rect(3, 6, 6, 7, '#bfe0ff'); p.rect(4, 7, 4, 5, '#e8f6ff'); p.px(5, 8, '#ffffff');

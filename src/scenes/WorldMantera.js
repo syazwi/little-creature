@@ -38,17 +38,17 @@ window.LC = window.LC || {};
       case 'mantera_home': return { label: 'Return to Nenek’s farm', fn: function () {
         self.goArea('farm', self.tilePx({ x: 4, y: 9 }), 'right');
       } };
-      case 'mantera_desk': return { label: s === 1 ? 'Study with Nek Lampir' : s >= 5 ? 'Read Nek Lampir’s slate' : 'Read the lesson notes', fn: function () {
+      case 'mantera_desk': return { label: s === 1 ? 'Study with Nek Lampai' : s >= 5 ? 'Read Nek Lampai’s slate' : 'Read the lesson notes', fn: function () {
         if (s === 1) { self.startManteraLesson(); return; }
-        self.manteraLines([['', s >= 5 ? 'In Nek Lampir’s handwriting: “Keep a light by the door. The last one home might need it.”' : 'Nek Lampir carved a tiny frog into the corner of her desk.']]);
+        self.manteraLines([['', s >= 5 ? 'In Nek Lampai’s handwriting: “Keep a light by the door. The last one home might need it.”' : 'Nek Lampai carved a tiny frog into the corner of her desk.']]);
       } };
       case 'mantera_practice': return { label: 'Inspect the practice rune', fn: function () {
-        self.toast(q.c13Learned ? 'Mantera Pantul stays with you wherever you travel.' : 'Speak to Nek Lampir at the desk south of the rune.', 'mantera_pantul');
+        self.toast(q.c13Learned ? 'Mantera Pantul stays with you wherever you travel.' : 'Speak to Nek Lampai at the desk south of the rune.', 'mantera_pantul');
       } };
       case 'mantera_suraya': return { label: s === 6 ? 'Return Batu Ikrar' : 'Speak to Suraya', fn: function () {
         if (s === 2) { self.startManteraDuel(); return; }
         if (s === 6) { self.finishMantera(); return; }
-        self.manteraLines([['suraya13', s < 2 ? 'Nek Lampir is waiting for you at her old desk, across the courtyard.' : 'The ward is holding. We are opening the school again tomorrow.']]);
+        self.manteraLines([['suraya13', s < 2 ? 'Nek Lampai is waiting for you at her old desk, across the courtyard.' : 'The ward is holding. We are opening the school again tomorrow.']]);
       } };
       case 'mantera_evac': return { label: 'Lead the students out', fn: function () { self.startManteraEvacuation(); } };
       case 'mantera_door': return { label: s >= 5 ? 'Enter the sealed vault' : 'Inspect the vault gate', fn: function () {

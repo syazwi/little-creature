@@ -3,9 +3,9 @@
  * palaces, and the Selat Gelora at war: soldiers of both sides clashing all over the battlefield, ink drifting from the
  * big broken jar, stray volleys of spears (a red line warns you first), and two dragons fighting beyond a wall of
  * current. Then the boss (the Naga Mother's waves and whirlpools, Ketos's water jet and tail slam, both at once; Nek
- * Lampir's cure calms each one, and the other gets furious), then the Queen and Poseidon's own duel (you watch them
+ * Lampai's cure calms each one, and the other gets furious), then the Queen and Poseidon's own duel (you watch them
  * fight one against one, then calm the Queen, then Poseidon, and at last tell them the truth), the peace under the
- * arch, and the clean-up with Nek Lampir
+ * arch, and the clean-up with Nek Lampai
  * at her pot by the farm jetty. Personal to each player. Mixed into LC.WorldScene. */
 window.LC = window.LC || {};
 (function (LC) {
@@ -69,12 +69,12 @@ window.LC = window.LC || {};
         case 'arus8': return { label: 'The wall of current', fn: function () { self.toast(X.current, 'ic_moon'); } };
         case 'balang8': return { label: 'The big broken jar', fn: function () {
           if (st === 3) self.toast('A huge black jar, cracked open, pouring ink into the sea. Something is scratched on it, but the ink hides it. Broken pieces lie scattered around it.', 'i_serpihan_balang');
-          else if (st >= 4) self.toast('Mak Lampir\'s mark, on a jar as big as a cow. It still leaks, slowly.', 'i_serpihan_balang');
+          else if (st >= 4) self.toast('Mak Lampai\'s mark, on a jar as big as a cow. It still leaks, slowly.', 'i_serpihan_balang');
           else self.toast('A huge black jar, cracked open, pouring ink into the sea.', 'i_serpihan_balang');
         } };
         case 'serpih8': return { label: 'Pick up the black shard', fn: function () { self.pickShard8(o); } };
         case 'jar8': return { label: 'Pick up the black jar', fn: function () { self.pickJar8(o); } };
-        case 'nek8': return { label: LC.State.count('balang_hitam') ? 'Give Nek Lampir the black jars' : 'Talk to Nek Lampir', fn: function () { self.giveJars8(); } };
+        case 'nek8': return { label: LC.State.count('balang_hitam') ? 'Give Nek Lampai the black jars' : 'Talk to Nek Lampai', fn: function () { self.giveJars8(); } };
       }
       return undefined;
     },
@@ -454,7 +454,7 @@ window.LC = window.LC || {};
         if (d <= B.r && self.invuln <= 0) { self.playerHurt(B.dmg, K); self.shove(dx / d, dy / d, B.push); }
       } });
     },
-    // worn out: splash Nek Lampir's cure on it, and the anger pours out like ink
+    // worn out: splash Nek Lampai's cure on it, and the anger pours out like ink
     calmDragon: function (e) {
       var self = this, q = Q(), s = e.spr, isN = e.kind === 'nagaibu8', p = this.player;
       e.dead = true; e.respawn = 1e9; e.stoneT = 0; e.windT = 0; e.strikeT = 0; e.light.base = 0;
@@ -683,7 +683,7 @@ window.LC = window.LC || {};
     },
 
     // ================================================================ peace under the arch
-    c8Fetch: function () {   // the Naga Mother goes to fetch Nek Lampir, and the finale begins
+    c8Fetch: function () {   // the Naga Mother goes to fetch Nek Lampai, and the finale begins
       var self = this, n = this.npcs.nagaibu;
       this.toast(X.fetch, 'ic_glow');
       if (n) { this.fx.bubble.explode(20, n.spr.x, n.spr.y - 16); this.tweens.add({ targets: [n.spr].concat(n.glow ? [n.glow] : []), y: '-=60', alpha: 0, duration: 900 }); }
@@ -718,7 +718,7 @@ window.LC = window.LC || {};
       var pos = put('npc_poseidon_0', 'npc_poseidon_idle', 33, 4.8, true, 0xbfe8ff);
       var ibu = put('npc_nagaibu_0', 'npc_nagaibu_idle', 23.5, 7.8, false, 0x7affc8);
       var kec = put('sp_naga', null, 25.6, 9.4);
-      // Nek Lampir comes down in a bubble
+      // Nek Lampai comes down in a bubble
       var nek = this.add.sprite(27.5 * T, 2 * T, 'npc_lampir_0').setOrigin(0.5, 1).setDepth(9004);
       if (this.anims.exists('npc_lampir_idle')) nek.play('npc_lampir_idle');
       var bub = this.add.image(nek.x, nek.y - 10, 'glow').setBlendMode(ADD()).setDepth(9005).setTint(0xbfe8ff).setScale(1.3).setAlpha(0.7);
@@ -772,10 +772,10 @@ window.LC = window.LC || {};
       var jar = this.objImgs && this.objImgs.ge_balang, o = this.objects.filter(function (x) { return x.id === 'ge_balang'; })[0];
       if (jar && o) { LC.Audio.sfx('crumble'); this.fx.pebble.explode(14, jar.x, jar.y - 12); this.removeObj8(o); }
       LC.Audio.sfx('stage');
-      this.toast(Q().c8fluteOwed ? 'Your bag was full: the Naga Mother is keeping the Seruling Naga for you. Talk to her to take it.' : 'Hold the Seruling Naga and press USE (or R) to ride Naga Kecil. Now find Nek Lampir\'s 6 black jars!', 'i_seruling_naga');
+      this.toast(Q().c8fluteOwed ? 'Your bag was full: the Naga Mother is keeping the Seruling Naga for you. Talk to her to take it.' : 'Hold the Seruling Naga and press USE (or R) to ride Naga Kecil. Now find Nek Lampai\'s 6 black jars!', 'i_seruling_naga');
     },
 
-    // ================================================================ the clean-up, with Nek Lampir
+    // ================================================================ the clean-up, with Nek Lampai
     pickJar8: function (o) {
       var q = Q(), got = q.c8jar || (q.c8jar = {});
       if (got[o.i] || LC.ch8Step() !== 8) return;
@@ -786,7 +786,7 @@ window.LC = window.LC || {};
       this.removeObj8(o);
       LC.Audio.sfx('harvest');
       var n = Object.keys(got).length;
-      this.toast(X.jar + ' (' + n + ' / ' + C8.jars + '). ' + (n >= C8.jars ? 'That is all of them! Take them to Nek Lampir\'s pot by the farm jetty.' : 'Take them to Nek Lampir\'s pot by the farm jetty.'), 'i_balang_hitam');
+      this.toast(X.jar + ' (' + n + ' / ' + C8.jars + '). ' + (n >= C8.jars ? 'That is all of them! Take them to Nek Lampai\'s pot by the farm jetty.' : 'Take them to Nek Lampai\'s pot by the farm jetty.'), 'i_balang_hitam');
     },
     nekPot: function (on) {
       var self = this, c = this.c8, N = C8.nek;
@@ -825,7 +825,7 @@ window.LC = window.LC || {};
         this.tweens.add({ targets: k.pot, scaleX: 1.15, scaleY: 0.9, duration: 120, yoyo: true, repeat: 1 });
         this.tweens.add({ targets: k.nek, y: k.nek.y - 3, duration: 140, yoyo: true });
       }
-      if (q.c8sealed < C8.jars) { this.toast('FSSSH! Nek Lampir drops ' + (n > 1 ? 'the jars' : 'the jar') + ' into her pot. A puff of green smoke, and sealed for good. (' + q.c8sealed + ' / ' + C8.jars + ')', 'i_balang_hitam'); return; }
+      if (q.c8sealed < C8.jars) { this.toast('FSSSH! Nek Lampai drops ' + (n > 1 ? 'the jars' : 'the jar') + ' into her pot. A puff of green smoke, and sealed for good. (' + q.c8sealed + ' / ' + C8.jars + ')', 'i_balang_hitam'); return; }
       this.c8Done();
     },
     c8Done: function () {

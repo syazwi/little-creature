@@ -34,7 +34,7 @@ window.LC = window.LC || {};
     p.line(8, 18, 16, 18, '#3a2a58'); p.speck(3, 4, 18, 18, M, 12);
   }
 
-  // Mak Lampir (v2.3.1): this game's own drawing of the witch. Hunched, wild white hair to her knees, glowing eyes,
+  // Mak Lampai (v2.3.1): this game's own drawing of the witch. Hunched, wild white hair to her knees, glowing eyes,
   // a ragged dark kebaya, bare feet, and a crooked stick with a violet glow in its knot.
   function drawLampir(p, f) {   // 20x28
     var s = f ? 1 : 0, H = '#ecebe4', H2 = '#c8c6bc', SK = '#a88a6a', SK2 = '#86684c', C = '#2a2a24', C2 = '#3e3a30';

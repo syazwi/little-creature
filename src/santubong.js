@@ -319,7 +319,7 @@ window.LC = window.LC || {};
     ],
     ledangAsk: [
       { who: 'ledang', text: 'Leave my mountain? I have not left it since before Melaka had a name.' },
-      { who: 'ledang', text: '...But they are my friends, and they need someone who knows what it is to refuse a love that is demanded. Very well. Tuah, look after the garden. Lampir, do not touch my flowers.' },
+      { who: 'ledang', text: '...But they are my friends, and they need someone who knows what it is to refuse a love that is demanded. Very well. Tuah, look after the garden. Lampai, do not touch my flowers.' },
       { who: 'lampir', text: 'Hmph. I would not DREAM of it. (She is already looking at the flowers.)' },
       { text: '✦ Puteri Gunung Ledang is aboard the jong. Sail to Santubong. ✦' }
     ],

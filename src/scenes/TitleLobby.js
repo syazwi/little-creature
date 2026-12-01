@@ -616,6 +616,7 @@ window.LC = window.LC || {};
   var old = LC.NEWS, id = 'v3.45-home-screen', seen;
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   LC.NEWS = { id: id, lines: [
-    { text: 'A new home screen: Nenek\'s farm floats over the river at dusk, your farms are listed on the right, and the big button picks Story, Gelanggang Rimba or Play with Friends.' }
+    { text: 'A new home screen: Nenek\'s farm floats over the river at dusk, your farms are listed on the right, and the big button picks Story, Gelanggang Rimba or Play with Friends.' },
+    { text: 'The witch of Pulau Kelam has a new name: Mak Lampai (Nek Lampai, once you make peace). The thieves\' mantera at Bukit Kapur is now "Niat ensun matakaki semut ngiring!"' }
   ].concat(!old || seen === id || seen === old.id ? [] : old.lines) };
 })(window.LC);

@@ -1,6 +1,6 @@
-/* World, part 13 (v2.4): Chapter 6, Puteri Gunung Ledang. Nenek's homecoming and Mak Lampir's sleeping curse, the
+/* World, part 13 (v2.4): Chapter 6, Puteri Gunung Ledang. Nenek's homecoming and Mak Lampai's sleeping curse, the
  * voyage to Gunung Ledang, the friendly silat duels with Hang Tuah and Hang Jebat (three touches; nobody gets hurt),
- * the areca palms and the bridge of gold and silver, the last fight with Mak Lampir (curse circles, stolen light,
+ * the areca palms and the bridge of gold and silver, the last fight with Mak Lampai (curse circles, stolen light,
  * Hang Tuah at your side), and waking Nenek. Personal to each player. Mixed into LC.WorldScene. */
 window.LC = window.LC || {};
 (function (LC) {
@@ -84,7 +84,7 @@ window.LC = window.LC || {};
       }
       if (this.area !== 'ledang') return;
       if (c.duel) this.updateDuel();
-      // the last fight: Mak Lampir's spells, and Hang Tuah at your side
+      // the last fight: Mak Lampai's spells, and Hang Tuah at your side
       var w = (this.enemies || []).filter(function (e) { return e.kind === 'lampir6' && !e.dead && !e.away; })[0];
       if (!w) return;
       w.light.base = 0.3; w.light.img.setTint(0x8a6aff);
@@ -214,7 +214,7 @@ window.LC = window.LC || {};
       if (c.dark) return;
       c.dark = this.add.rectangle(0, 0, this.W * T, this.H * T, 0x0a0614).setOrigin(0).setDepth(9450).setAlpha(0);
       LC.Audio.sfx('wind');
-      this.toast('Mak Lampir drinks the light! Keep your nerve: it comes back.', 'ic_moon');
+      this.toast('Mak Lampai drinks the light! Keep your nerve: it comes back.', 'ic_moon');
       this.tweens.add({ targets: c.dark, alpha: 0.6, duration: 500, hold: 2600, yoyo: true, onComplete: function () { if (c.dark) { c.dark.destroy(); c.dark = null; } } });
     },
     lampirDown6: function (e) {

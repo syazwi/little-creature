@@ -200,7 +200,7 @@ window.LC = window.LC || {};
     p.outline(OUT);
   }
 
-  // ---------------------------------------------------------------- v3.0.1: the stray cat that adopted Nek Lampir (16 x 12, sitting)
+  // ---------------------------------------------------------------- v3.0.1: the stray cat that adopted Nek Lampai (16 x 12, sitting)
   function drawKucing(p) {
     var O = '#e0883a', O2 = '#b8642a', W = '#f6e6cc';
     p.ell(8, 11, 6, 1.2, 'rgba(30,20,10,0.25)');

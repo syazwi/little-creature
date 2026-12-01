@@ -1,7 +1,7 @@
 /* Little Creature — procedural pixel art for Chapter 8 (v2.6): the soldiers of the Southern Sea and of Atlantis, the ink
  * creatures, the Naga Mother and Ketos (furious and calm, with faces for the dialogue), Naga Kecil grown big enough to
  * ride (side, front and back), the Selat Gelora (the arch of two seas, the war pavilion, banners, the barricade, the
- * wall of current, the big broken jar, the peace stone), the black current gate, the jars, Nek Lampir's pot, spears,
+ * wall of current, the big broken jar, the peace stone), the black current gate, the jars, Nek Lampai's pot, spears,
  * a wave, a whirlpool, a water jet, the flood water, and item icons. */
 window.LC = window.LC || {};
 (function (LC) {
@@ -181,7 +181,7 @@ window.LC = window.LC || {};
     [[8, 14], [24, 12], [40, 15]].forEach(function (c) { p.disc(c[0], c[1], 4, '#c8a040'); p.disc(c[0], c[1], 2.6, '#e0b850'); p.px(c[0], c[1], '#8a6a2a'); });
   }
   function drawSerpih(p) { p.poly([[2, 9], [6, 2], [12, 4], [14, 10], [8, 11]], '#2a2230'); p.poly([[4, 8], [7, 4], [11, 5], [12, 9]], '#3a3242'); p.px(8, 6, '#b88ae8'); p.px(9, 7, '#8a5ab8'); p.ell(8, 11, 6, 1, 'rgba(30,16,40,0.8)'); }
-  function drawBalangHitam(p) {   // 14x16: a small black jar with Mak Lampir's mark
+  function drawBalangHitam(p) {   // 14x16: a small black jar with Mak Lampai's mark
     p.ell(7, 10, 6, 5.5, '#2a2230'); p.ell(6, 9, 4.5, 4, '#3a3242'); p.rect(5, 2, 4, 4, '#2a2230'); p.rect(4, 1, 6, 2, '#8a6a3a'); p.rect(5, 0, 4, 1, '#6a4a2a');
     p.px(7, 9, '#b88ae8'); p.px(8, 10, '#8a5ab8'); p.px(6, 10, '#8a5ab8'); p.px(4, 7, '#6a6a7a'); p.ell(7, 15, 5, 1, '#1e1028');
   }
@@ -190,7 +190,7 @@ window.LC = window.LC || {};
     for (var a = 0; a < 6.28; a += 0.9) p.line(16 + Math.cos(a) * 4, 18 + Math.sin(a) * 2.6, 16 + Math.cos(a + 0.7) * 12, 18 + Math.sin(a + 0.7) * 7.6, '#8a6ab8');
     p.px(6, 12, '#b88ae8'); p.px(26, 22, '#b88ae8'); p.px(16, 9, '#d8c8ff');
   }
-  function drawPeriuk(p) {   // 22x20: Nek Lampir's big pot on three stones, bubbling green
+  function drawPeriuk(p) {   // 22x20: Nek Lampai's big pot on three stones, bubbling green
     [[4, 17], [11, 18], [18, 17]].forEach(function (s) { p.ell(s[0], s[1], 3, 2, '#7a7a82'); });
     p.ell(11, 11, 9, 7, '#2a2a30'); p.ell(11, 10, 8, 6, '#3a3a42'); p.ell(11, 6, 8, 2.4, '#1a1a1e'); p.ell(11, 6, 7, 1.8, '#5ac85a');
     p.disc(8, 5, 1.2, '#9aff9a'); p.disc(14, 6, 1, '#9aff9a'); p.px(11, 4, '#ffffff'); p.rect(2, 7, 2, 2, '#2a2a30'); p.rect(18, 7, 2, 2, '#2a2a30');

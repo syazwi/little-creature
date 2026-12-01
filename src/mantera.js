@@ -32,7 +32,7 @@ window.LC = window.LC || {};
     },
     objects: [prop('mantera_home', 'mantera_home', { x: 7, y: 24 }, 'mantera_gate'),
       prop('mantera_school', 'bldg', { x: 23, y: 5 }, 'mantera_school', { text: 'Sekolah Mantera. Its doors open to every child in the village.' }),
-      prop('mantera_class', 'bldg', { x: 12, y: 8 }, 'mantera_school', { text: 'Nek Lampir studied in this classroom.' }),
+      prop('mantera_class', 'bldg', { x: 12, y: 8 }, 'mantera_school', { text: 'Nek Lampai studied in this classroom.' }),
       prop('mantera_inn', 'bldg', { x: 7, y: 8 }, 'mantera_hut', { text: 'Two students are practicing how to levitate their brooms.' }),
       prop('mantera_library', 'bldg', { x: 29, y: 7 }, 'mantera_hut', { text: 'The village library. Spare slates float past the windows.' }),
       prop('mantera_desk', 'mantera_desk', C.desk, 'mantera_desk'),
@@ -59,7 +59,7 @@ window.LC = window.LC || {};
   LC.ENEMIES.collector13 = { name: 'The Collector', hp: 96, speed: 0, dmg: 14, w: 11, sight: 250, boss: true, drop: [] };
   LC.SPEAKERS.suraya13 = { name: 'Supreme Sorcerer Suraya', portrait: 'npc_suraya13_0' };
   LC.SPEAKERS.collector13 = { name: 'The Collector', portrait: 'collector13_0' };
-  LC.SPEAKERS.nek13 = { name: 'Nek Lampir', portrait: 'npc_lampir_0' };
+  LC.SPEAKERS.nek13 = { name: 'Nek Lampai', portrait: 'npc_lampir_0' };
 
   var hasNek = LC.hasNek, peaceReady = LC.nekPeaceReady, hideLampir = LC.VILLAGERS.lampir.hideIf;
   function lostNek() { var S = LC.State.s; return !!(S && S.quests && S.quests.c13NekGone); }
@@ -75,7 +75,7 @@ window.LC = window.LC || {};
     ],
     greeting: [
       ['', 'A woman at the gate is humming the tune Nenek used to sing while she combed your hair. She leaves the last note hanging. You know how it ends.'],
-      ['suraya13', 'You came. Nek Lampir is at the old desk. Learn how to return a spell. We will need that before the bell rings.']
+      ['suraya13', 'You came. Nek Lampai is at the old desk. Learn how to return a spell. We will need that before the bell rings.']
     ],
     lesson: [
       ['nek13', 'I sat right here. Once I turned my homework into a frog. It still got better marks than I did.'],
@@ -100,7 +100,7 @@ window.LC = window.LC || {};
     sacrifice: [
       ['nek13', 'Idris? If you ever tell them about me, make me taller.'],
       ['jack12', 'I will tell them you were the tallest person here.'],
-      ['', 'The last student makes it through. Nek Lampir holds the breach until the ward seals. She dies as the last of her light fades.'],
+      ['', 'The last student makes it through. Nek Lampai holds the breach until the ward seals. She dies as the last of her light fades.'],
       ['suraya13', 'She held it long enough for every student. Come to the vault. I can contain his rift while you turn his magic back on him.']
     ],
     mother: [
@@ -124,7 +124,7 @@ window.LC = window.LC || {};
       ['', 'You set Batu Ikrar in its place. Light runs from roof to roof, and the school bell rings. Suraya puts one foot through the gate. Then the other.'],
       ['idris12', 'I could do with a hand fixing the lamp at the jetty this evening. If you would like to come.'],
       ['suraya13', 'I think I can find my way there. I remember the smell of the river before supper.'],
-      ['', 'A lantern burns at Nek Lampir’s desk. Her old frog sits on the slate as the children come back to class.'],
+      ['', 'A lantern burns at Nek Lampai’s desk. Her old frog sits on the slate as the children come back to class.'],
       ['suraya13', 'Mantera Pantul is yours to keep. Every time you cast it, remember who taught you.'],
       ['', 'Visit Nenek’s jetty after 7 PM when you’re ready.']
     ],

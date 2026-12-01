@@ -5,8 +5,8 @@
  *  - In a fight he follows you and spins into enemies (Puting Beliung): a little damage, and they are flung back dizzy.
  *    Press B again while he is fighting to send him spinning at once. With nothing to fight, he blows away home.
  *  - U (or the gust button): Angin Bualang, your own power. Every enemy around you is blown back and left dizzy; it also
- *    blows away darkness (Mak Lampir's stolen light), fog and the boss's whirlwinds.
- *  - Nek Lampir will not work beside him ("That windbag?"), true to her "only you" rule.
+ *    blows away darkness (Mak Lampai's stolen light), fog and the boss's whirlwinds.
+ *  - Nek Lampai will not work beside him ("That windbag?"), true to her "only you" rule.
  *  - Pelita's daylight: after Chapter 7, once Pelita is at the top level, the night is as bright as day wherever
  *    Pelita is with you (switch it off in the pause menu). The haunted mine stays a mine; Pelita just shines brighter.
  * Simulated on your own device, like the enemies. Cooldowns use the real clock, so they survive travelling. */
@@ -31,7 +31,7 @@ window.LC = window.LC || {};
 
   LC.NEKTEXT.refuse.bualang = 'That windbag? Hmph. Call me when he has blown away.';
   LC.NEK.farAreas.santubong = 1;
-  var places = LC.nekPlaces;   // Nek Lampir's teleport reaches Santubong too
+  var places = LC.nekPlaces;   // Nek Lampai's teleport reaches Santubong too
   LC.nekPlaces = function (here) {
     var out = places(here), S = LC.State.s;
     if (here !== 'santubong' && S.visited.santubong && out.indexOf('santubong') < 0) out.push('santubong');

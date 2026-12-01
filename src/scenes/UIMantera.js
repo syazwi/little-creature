@@ -10,7 +10,7 @@ window.LC = window.LC || {};
     var world = LC.game.scene.getScene('World'), q = S.quests, campus = world.area === 'mantera', vault = world.area === 'manteraVault';
     var goals = [
       'Read the enchanted letter addressed to Idris near Nenek’s farmhouse.',
-      !campus ? 'Use the enchanted letter to travel to Kampung Mantera.' : q.c13Lesson ? 'Stand between the desk and rune. Cast Pantul just before each bolt hits.' : 'Study with Nek Lampir at her desk by the western classroom.',
+      !campus ? 'Use the enchanted letter to travel to Kampung Mantera.' : q.c13Lesson ? 'Stand between the desk and rune. Cast Pantul just before each bolt hits.' : 'Study with Nek Lampai at her desk by the western classroom.',
       campus ? 'Speak to Suraya in the stone courtyard east of the classroom.' : 'Return to the school to speak to Suraya.',
       !campus ? 'Return to Kampung Mantera to defend the school.' : q.c13Golems ? 'Find the reflection with gold sparks at its feet. Dodge the marked circles.' : 'Defeat the stone soldiers in the courtyard.',
       campus ? 'Go to the classroom at the north end of the courtyard and lead the students out.' : 'Return to the school courtyard to help the students.',

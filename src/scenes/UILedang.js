@@ -25,7 +25,7 @@ window.LC = window.LC || {};
         if (!Q.c6asked) return 'Chapter 6: meet Puteri Gunung Ledang by her pavilion, at the top of the path beside the stream.';
         if (giftsReady()) return 'Chapter 6: bring the three gifts to Puteri Gunung Ledang.';
         return 'Chapter 6: for the princess: ' + giftList() + '.';
-      case 5: return Q.c6fight ? 'Chapter 6: Mak Lampir! Defeat her with Hang Tuah (step out of the violet circles).' : 'Chapter 6: cross the bridge and pick the Bunga Ledang in the princess\'s garden.';
+      case 5: return Q.c6fight ? 'Chapter 6: Mak Lampai! Defeat her with Hang Tuah (step out of the violet circles).' : 'Chapter 6: cross the bridge and pick the Bunga Ledang in the princess\'s garden.';
       case 6: return LC.State.count('bunga_ledang') ? 'Chapter 6: hurry home and wake Nenek with the Bunga Ledang.' : 'Chapter 6: the princess is keeping your Bunga Ledang. Collect it on Gunung Ledang.';
     }
     return null;
@@ -75,7 +75,7 @@ window.LC = window.LC || {};
       var Q = q(), st = Q.ch6 || 0, rows = [];
       rows.push({ icon: 'i_bunga_ledang', label: 'Chapter 6: Puteri Gunung Ledang' + (st >= 7 ? '  (complete)' : ''), right: st >= 7 ? 'Done' : '', sub: LC.ch6Goal() || 'Nenek is home for good, and the witch has no magic left.' });
       [[1, 'Nenek comes home', 'A reunion on the farm.'], [2, 'The witch\'s last spell', 'Nenek\'s sleep, and her diary.'], [3, 'Hang Tuah', 'The guardian of Gunung Ledang, and his test.'],
-       [4, 'The princess', 'Happy tears, a bridge of gold and silver, young areca nuts.'], [5, 'The Bunga Ledang', 'Mak Lampir, one last time.'], [6, 'Home', 'Wake Nenek.']].forEach(function (s) {
+       [4, 'The princess', 'Happy tears, a bridge of gold and silver, young areca nuts.'], [5, 'The Bunga Ledang', 'Mak Lampai, one last time.'], [6, 'Home', 'Wake Nenek.']].forEach(function (s) {
         if (st < s[0]) return;
         var doneS = st > s[0];
         rows.push({ icon: doneS ? 'ic_bond' : 'ic_moon', label: (doneS ? '✓ ' : '') + s[1], right: doneS ? 'Done' : 'Now', sub: s[2] });

@@ -13,7 +13,7 @@ window.LC = window.LC || {};
   };
   var allies = {
     badang: { name: 'Badang', tex: 'npc_badangK_0', power: 10, cd: 1.4, speed: 47, range: 19, tip: 'Heavy strikes' },
-    lampir: { name: 'Nek Lampir', tex: 'npc_lampir_0', power: 6, cd: 1.65, speed: 46, range: 72, slow: 0.75, tip: 'Pepper slows foes' },
+    lampir: { name: 'Nek Lampai', tex: 'npc_lampir_0', power: 6, cd: 1.65, speed: 46, range: 72, slow: 0.75, tip: 'Pepper slows foes' },
     bualang: { name: 'Sang Bualang', tex: 'npc_bualang_0', power: 7, cd: 1.25, speed: 69, range: 24, tip: 'Quick wind strikes' },
     jack: { name: 'Nakhoda Idris', tex: 'npc_jack12_0', power: 8, cd: 1.15, speed: 55, range: 20, tip: 'Quick blade' },
     kancil: { name: 'Sang Kancil', tex: 'kancil20_0', power: 5, cd: 0.9, speed: 79, range: 17, tip: 'Fast distraction' },

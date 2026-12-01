@@ -53,7 +53,7 @@ window.LC = window.LC || {};
       var self = this, W = this.world, Q = q(), S = this.S, st = Q.ch11 || 0, rows = [];
       function sayLines(arr, opts) { self.say(W.ch2Lines(arr), opts); }
       if (vid === 'nenek' && st >= 1) rows.push({ icon: 'i_mutiara_kembar', label: 'The serpent and the moon', right: 'Talk', sub: 'Tell Nenek about the Bakunawa.', action: function () { sayLines([{ who: 'nenek', text: pick(X.nenek) }]); return 'close'; } });
-      if (vid === 'lampir' && st >= 7) rows.push({ icon: 'i_mutiara_kembar', label: 'A serpent that eats moons', right: 'Talk', sub: 'Tell Nek Lampir about the Bakunawa.', action: function () { sayLines([{ who: 'lampir', text: X.lampir }]); return 'close'; } });
+      if (vid === 'lampir' && st >= 7) rows.push({ icon: 'i_mutiara_kembar', label: 'A serpent that eats moons', right: 'Talk', sub: 'Tell Nek Lampai about the Bakunawa.', action: function () { sayLines([{ who: 'lampir', text: X.lampir }]); return 'close'; } });
       if (vid === 'sultan_sulu') {
         if (st === 2) rows.push({ icon: 'ic_moon', label: 'The Bakunawa', right: 'Talk', sub: 'The Sultan wants to tell you what the sea took from him.', action: function () { Q.ch11 = 3; LC.Audio.sfx('drum'); sayLines(X.sultan); return 'close'; } });
         if (st === 6) rows.push({ icon: 'i_mutiara_kembar', label: 'The Mutiara Kembar', right: cnt('mutiara_kembar') ? 'Give' : '', enabled: !!cnt('mutiara_kembar'), why: 'The twin pearls are still at the bottom of the sea... or in the Bakunawa.',

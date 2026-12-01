@@ -16,8 +16,8 @@ window.LC = window.LC || {};
     end: 9, key: 4, word: 'DODOL', tries: 3,
     ready: function (S) { return !!(S && S.quests && LC.C16 && LC.C16.step(S) >= LC.C16.end); },
     step: function (S) { return (S && S.quests && S.quests.ch17) || 0; },
-    mantera: 'Niat enson matakaji semar ngiseng',
-    words: ['Niat', 'enson', 'matakaji', 'semar', 'ngiseng'],
+    mantera: 'Niat ensun matakaki semut ngiring',
+    words: ['Niat', 'ensun', 'matakaki', 'semut', 'ngiring'],
     decoys: ['Bijan', 'jagung'],
     gang: ['garong', 'kopak', 'senget', 'kecik'],
     // the twelve jars in front of the gelanggang (the "forty"), three with a thief inside
@@ -207,7 +207,7 @@ window.LC = window.LC || {};
       ['alibaba17', 'Smoke, yes. Who would marry a man who smells of smoke?'],
       ['sibara15', 'I would!'],
       ['alibaba17', '...Thank you, little fire. Listen. Something happened at Bukit Kapur, and I have told nobody.'],
-      ['alibaba17', 'I was chopping wood when four men in masks came up the trail, carrying sacks. I hid up a tree. The biggest one shouted at the cliff: "Niat enson matakaji semar ngiseng!"'],
+      ['alibaba17', 'I was chopping wood when four men in masks came up the trail, carrying sacks. I hid up a tree. The biggest one shouted at the cliff: "Niat ensun matakaki semut ngiring!"'],
       ['alibaba17', 'And the rock... OPENED. In went the sacks. Sacks of gula! A brass dulang! I nearly fell out of my tree.'],
       ['alibaba17', 'Bukit Kapur is past Hutan Rimba, at the end of the eastern trail. I will meet you there. Quietly. Very, very quietly.']
     ],
@@ -231,7 +231,7 @@ window.LC = window.LC || {};
       ['kopak17', 'We are four, Panglima.'],
       ['garong17', 'Four... and the forty is on its way. Now stand back!']
     ],
-    chant: 'NIAT ENSON MATAKAJI SEMAR NGISENG!',
+    chant: 'NIAT ENSUN MATAKAKI SEMUT NGIRING!',
     gang2: [['', 'GRRRIND! The rock rolls aside. The four thieves carry their sacks into the dark.']],
     gang3: [
       ['', 'A little later they come out empty-handed, and the rock rumbles shut behind them by itself.'],

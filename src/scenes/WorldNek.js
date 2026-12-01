@@ -1,4 +1,4 @@
-/* World, part 14 (v2.4.1): Nek Lampir, your grumpy helper (see neklampir.js). Calling her (C), her refusals when you
+/* World, part 14 (v2.4.1): Nek Lampai, your grumpy helper (see neklampir.js). Calling her (C), her refusals when you
  * are not alone, following you and blinking away from enemies, Serbuk Lada (pepper powder), Bulatan Hijau (the green
  * circle of herbs: half the hurt inside it), pulling you out of danger, the paid teleport, and the afternoon she makes
  * peace with Nenek. Simulated on your own device, like the enemies. Mixed into LC.WorldScene. */
@@ -65,12 +65,12 @@ window.LC = window.LC || {};
       if (n && n.leaving) return;
       if (n) { if (this.nekFighting()) this.nekCastCircle(); else this.ui.openNekService(true); return; }
       var why = this.nekRival(), wait = LC.nekLeft.call();
-      if (why) { this.toast('Nek Lampir: "' + X.refuse[why] + '"', 'ic_nek'); LC.Audio.sfx('error'); return; }
-      if (wait > 0) { this.toast('Nek Lampir is still catching her breath... (' + Math.ceil(wait) + 's)', 'ic_nek'); LC.Audio.sfx('error'); return; }
+      if (why) { this.toast('Nek Lampai: "' + X.refuse[why] + '"', 'ic_nek'); LC.Audio.sfx('error'); return; }
+      if (wait > 0) { this.toast('Nek Lampai is still catching her breath... (' + Math.ceil(wait) + 's)', 'ic_nek'); LC.Audio.sfx('error'); return; }
       this.nekArrive();
       var self = this;
       if (this.nekFighting()) {
-        this.toast('Nek Lampir: "' + pick(X.come) + (Math.random() < 0.3 ? ' ' + X.pelita : '') + '"', 'ic_nek');
+        this.toast('Nek Lampai: "' + pick(X.come) + (Math.random() < 0.3 ? ' ' + X.pelita : '') + '"', 'ic_nek');
         this.nek.cd = 0.8;
       } else this.time.delayedCall(450, function () { if (self.nek && !self.nek.leaving && !self.leaving) self.ui.openNekService(false); });
     },
@@ -102,7 +102,7 @@ window.LC = window.LC || {};
       var self = this, n = this.nek;
       if (!n || n.leaving) return;
       n.leaving = true;
-      if (line) this.toast('Nek Lampir: "' + line + '"', 'ic_nek');
+      if (line) this.toast('Nek Lampai: "' + line + '"', 'ic_nek');
       LC.nekCallAt = Date.now() + (cd === undefined ? N.callCd : cd) * 1000;
       this.nekPoof(n.spr.x, n.spr.y);
       this.tweens.add({ targets: n.spr, alpha: 0, scaleY: 0.3, duration: 260, onComplete: function () {
@@ -125,7 +125,7 @@ window.LC = window.LC || {};
       if (blocked) return;
       if ((n.chk -= dt) <= 0) {   // somebody else turned up: she leaves in a huff
         n.chk = 0.5;
-        if (this.nekRival()) { this.nekLeave(null); this.toast('Nek Lampir: "' + X.huff + '" (She only helps when you are alone.)', 'ic_nek'); return; }
+        if (this.nekRival()) { this.nekLeave(null); this.toast('Nek Lampai: "' + X.huff + '" (She only helps when you are alone.)', 'ic_nek'); return; }
       }
       var fight = this.nekFighting();
       if (fight) { n.idleT = 0; n.fought = true; }
@@ -216,7 +216,7 @@ window.LC = window.LC || {};
     },
     nekCastCircle: function () {
       var n = this.nek, p = this.player, left = LC.nekLeft.circle();
-      if (left > 0) { this.toast('Nek Lampir is still grinding fresh herbs for the circle... (' + Math.ceil(left) + 's)', 'ic_bulatan'); LC.Audio.sfx('error'); return; }
+      if (left > 0) { this.toast('Nek Lampai is still grinding fresh herbs for the circle... (' + Math.ceil(left) + 's)', 'ic_bulatan'); LC.Audio.sfx('error'); return; }
       LC.nekCircleAt = Date.now() + N.circle.cd * 1000;
       this.nekCircleEnd();
       var c = this.nekCircle = { x: p.x, y: p.y - 4, t: N.circle.dur, a: 0 };
@@ -227,7 +227,7 @@ window.LC = window.LC || {};
       this.fx.leaf.explode(10, c.x, c.y);
       this.shockwave(c.x, c.y, N.circle.r, 0x7aff6a);
       if (n) { n.spr.setFlipX(c.x < n.x); this.tweens.add({ targets: n.spr, scaleY: 1.12, duration: 120, yoyo: true }); this.ui.floatText(n.x, n.y - 26, 'Bulatan Hijau!', '#b8ffa8'); }
-      this.toast('Nek Lampir: "' + X.circle + '" (Inside the green circle, every blow hurts you half as much, for ' + N.circle.dur + ' seconds.)', 'ic_bulatan');
+      this.toast('Nek Lampai: "' + X.circle + '" (Inside the green circle, every blow hurts you half as much, for ' + N.circle.dur + ' seconds.)', 'ic_bulatan');
     },
     updateNekCircle: function (time, dt) {
       var c = this.nekCircle;
@@ -286,7 +286,7 @@ window.LC = window.LC || {};
       if (!A || LC.nekLeft.tp() > 0 || S.kepeng < price || this.leaving) return false;
       S.kepeng -= price;
       LC.nekTpAt = Date.now() + N.tp.cd * 1000;
-      this.toast('Nek Lampir: "' + X.tpGo + '" (-' + price + ' kepeng)', 'ic_nek');
+      this.toast('Nek Lampai: "' + X.tpGo + '" (-' + price + ' kepeng)', 'ic_nek');
       if (this.nek) this.nekLeave(null);
       this.nekPoof(this.player.x, this.player.y);
       this.fx.smoke.explode(18, this.player.x, this.player.y - 8);

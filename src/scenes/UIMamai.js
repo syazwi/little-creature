@@ -19,8 +19,8 @@ window.LC = window.LC || {};
       S.minutes < C.majlis ? 'The majlis begins at the gelanggang in Kampung Tepian after 6 PM.' : 'The guests are here! Talk to Tok Penghulu at the gelanggang to begin the majlis.',
       'What a lovely majlis. Go home and rest.',
       'The kampung is sleepwalking! Find out why (' + clue + ' / 3 clues): ask Amin at the gelanggang, look around your dapur, and ask Si Bara.',
-      'Show Nek Lampir (at your dapur) what you found.',
-      'Bring Nek Lampir Madu Tualang and 2 Herba (Hutan Rimba) and a Pandan, and brew Jamu Bangun on Si Bara\'s fire.',
+      'Show Nek Lampai (at your dapur) what you found.',
+      'Bring Nek Lampai Madu Tualang and 2 Herba (Hutan Rimba) and a Pandan, and brew Jamu Bangun on Si Bara\'s fire.',
       'Give Jamu Bangun to the sleepwalkers in Kampung Tepian (' + woke + ' / ' + C.sleepers.length + '). Pelita\'s light holds them still.'
     ][s];
     void area;
@@ -30,8 +30,8 @@ window.LC = window.LC || {};
   LC.CHAPTER_LIST.forEach(function (ch) { if (ch.n === 15) ch.next = 'Chapter 16 begins the day after: Kampung Tepian wants to give thanks.'; });
   LC.CHAPTER_LIST.push({ n: 16, key: 'ch16', end: C.end, name: 'Kampung Mamai?',
     steps: ['Rest at the farm', 'Tok Penghulu\'s request', 'Invite the kampung', 'Hands for the kitchen', 'Cook the feast', 'Majlis doa kesyukuran',
-      'Rest after the majlis', 'The sleepwalking kampung', 'Nek Lampir\'s jar', 'Brew Jamu Bangun', 'Wake everyone'],
-    next: 'Visit Nek Lampir\'s lantern on quiet nights. More chapters are on the way.' });
+      'Rest after the majlis', 'The sleepwalking kampung', 'Nek Lampai\'s jar', 'Brew Jamu Bangun', 'Wake everyone'],
+    next: 'Visit Nek Lampai\'s lantern on quiet nights. More chapters are on the way.' });
 
   var prev = LC.NEWS, prior = null;
   try { prior = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }

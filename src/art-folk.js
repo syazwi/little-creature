@@ -106,7 +106,7 @@ window.LC = window.LC || {};
               '...22333322...', '..2223333222..', '..2222332222..', '.122222222221.', '.122222222221.', '.122222222221.',
               '.122222222221.', '.112222222211.', '.111222222111.', '..1111111111..']
     },
-    witch: {   // Mak Lampir: wild, white, everywhere
+    witch: {   // Mak Lampai: wild, white, everywhere
       front: ['..2..2...2.2..', '.22.222.2222..', '.222333322222.', '2223333332222.', '22222222222222', '22222222222222', '222.2222.2.222',
               '22.........222', '2..........22.', '22.........22.', '.2..........2.', '22..........22', '2............2'],
       back:  ['..2..2...2.2..', '.22.222.2222..', '.222333322222.', '2223333332222.', '22222222222222', '22222222222222', '22222222222222',
@@ -509,7 +509,7 @@ window.LC = window.LC || {};
       line(p, g, g.b1 - 1, g.lT, g.b1 + 2, g.lT + 3, '#5a3a1e'); box(p, g, g.b1 - 1, g.lT - 1, 2, 1, '#e9c46a');
       [[6, 17], [9, 18], [11, 17]].forEach(function (c) { dot(p, g, c[0], c[1], '#e9c46a'); });
     } }, WALK);
-  // Mak Lampir: wild white hair, a ragged black kebaya, green glowing eyes, a crooked stick with a violet stone
+  // Mak Lampai: wild white hair, a ragged black kebaya, green glowing eyes, a crooked stick with a violet stone
   var LAMPIR = { build: 'tall', skin: '#a88a6a', hair: '#ecebe4', style: 'witch', shirt: '#2a2a24', shirt2: '#1e1e1a', robe: true, bottom: '#2a2a24', bottom2: '#1e1e1a', eye: '#b8ff9a', noBlush: true, brows: '#3a2a1a',
     extra: function (p, g) {
       box(p, g, 6, 13 + g.hb, 4, 1, '#4a2a20'); dot(p, g, 7, 13 + g.hb, '#f0e8d0');   // a grin with one tooth

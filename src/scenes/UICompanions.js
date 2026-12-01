@@ -2,7 +2,7 @@
  * - Pause menu > Companions lists travelling and available companions. Their profiles explain their skills and
  *   let you bring, call or dismiss a companion when that action is available.
  * - Every companion helps: each folk spirit gives a bonus while it travels with you (LC.SPIRITS[sid].perk), Si Tanggang
- *   quickens your step; Badang, Nek Lampir and Sang Bualang fight for you.
+ *   quickens your step; Badang, Nek Lampai and Sang Bualang fight for you.
  * - My stats: health, energy, strength, attack, speed, kepeng, Pelita, the bag, the gembor, abilities, blessings, records.
  * Mixed into LC.WorldScene and LC.UIScene. */
 window.LC = window.LC || {};
@@ -85,7 +85,7 @@ window.LC = window.LC || {};
         sub: 'While it travels with you: ' + sp.perk + '. Its blessing works either way: ' + sp.blessing + '.', action: function () { W.setCompanion(sid); } });
       if (LC.badangBuddy()) rows.push({ companionId: 'badang', companionStatus: 'With you today', icon: 'ic_badang', label: 'Badang  (with you today)', right: 'Send home',
         sub: 'He fights anything that threatens you, all day.', action: function () { W.sendBuddyHome(); } });
-      if (W.nek && !W.nek.leaving) rows.push({ companionId: 'lampir', companionStatus: 'With you', icon: 'ic_nek', label: 'Nek Lampir  (with you)', right: 'Send home',
+      if (W.nek && !W.nek.leaving) rows.push({ companionId: 'lampir', companionStatus: 'With you', icon: 'ic_nek', label: 'Nek Lampai  (with you)', right: 'Send home',
         sub: 'She throws pepper at anything that attacks you, and pulls you out of danger when you are badly hurt. In a fight, ' + (tap ? 'tap her face' : 'press C') + ' for her green circle (half the hurt inside it).',
         action: function () { W.nekLeave(pick(LC.NEKTEXT.leave)); } });
       if (W.bual && !W.bual.leaving) rows.push({ companionId: 'bualang', companionStatus: 'With you', icon: 'ic_wau', label: 'Sang Bualang  (with you)', right: 'Send home',
@@ -107,7 +107,7 @@ window.LC = window.LC || {};
       if (LC.hasBadang() && !LC.badangBuddy()) rows.push({ companionId: 'badang', companionStatus: S.buddyDay === S.day ? 'Available tomorrow' : 'At home',
         icon: 'ic_badang', label: 'Badang', sub: S.buddyDay === S.day ? 'He already went out with you today. Tomorrow!' : 'Ask him along in ' + LC.AREAS[LC.villagerArea('badang')].name + ' (once a day): he fights anything that threatens you, all day.' });
       if (LC.hasNek() && !(W.nek && !W.nek.leaving)) rows.push({ companionId: 'lampir', companionStatus: LC.nekLeft.call() ? 'Resting' : 'Can be called',
-        icon: 'ic_nek', label: 'Nek Lampir', right: 'Call',
+        icon: 'ic_nek', label: 'Nek Lampai', right: 'Call',
         sub: (tap ? 'Tap her face beside the hotbar' : 'Press C') + ' to call her (only when you are alone). Pepper in a fight, her green circle, and a paid teleport.', action: function () { self.closeModal(); W.nekKey(); } });
       if (LC.hasBualang() && !(W.bual && !W.bual.leaving)) rows.push({ companionId: 'bualang', companionStatus: LC.bualangLeft.due() ? 'On his way' : LC.bualangLeft.rest() ? 'Resting' : 'Can be called',
         icon: 'ic_wau', label: 'Sang Bualang', right: 'Call',
@@ -141,7 +141,7 @@ window.LC = window.LC || {};
       if (LC.hasStone()) ab.push('Sumpahan Batu (V)');
       if (LC.hasRestu()) ab.push('Restu Ibu');
       if (LC.hasLangkah && LC.hasLangkah()) ab.push('Langkah Semaun (Shift)');
-      if (LC.hasNek()) ab.push('Nek Lampir (C)');
+      if (LC.hasNek()) ab.push('Nek Lampai (C)');
       if (LC.hasBualang()) ab.push('Sang Bualang (B), Angin Bualang (U)');
       if (LC.hasLagu && LC.hasLagu()) ab.push('Lagu Mayang (L)');
       rows.push({ icon: 'ic_batu', label: 'Abilities', right: String(ab.length), sub: ab.length ? ab.join(' · ') + '. Journal > You explains each one.' : 'None yet. The stories of the land will teach you some.' });

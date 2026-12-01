@@ -53,9 +53,9 @@ window.LC = window.LC || {};
         if (!p.foes(/^(nagaibu8|ketos8|ratu8|poseidon8)$/)) p.near(22, step === 5 ? 9 : 11, 'Approach the dragons and rulers');
       }); return;
     }
-    if (step === 7) { p.npc('nagaibu', /^Fetch Nek Lampir/); return; }
+    if (step === 7) { p.npc('nagaibu', /^Fetch Nek Lampai/); return; }
     var i = C.jarSpots.findIndex(function (spot, index) { return !(q.c8jar || {})[index]; });
-    if (i < 0 || LC.State.count('balang_hitam') >= C.jars) here(p, 'farm', function () { p.prop('nek8', 'Bring the jars to Nek Lampir'); });
+    if (i < 0 || LC.State.count('balang_hitam') >= C.jars) here(p, 'farm', function () { p.prop('nek8', 'Bring the jars to Nek Lampai'); });
     else here(p, C.jarSpots[i][0], function () { p.prop(function (o) { return o.type === 'jar8' && o.i === i; }, 'Collect the black jar'); });
   };
 

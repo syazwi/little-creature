@@ -56,7 +56,7 @@ window.LC = window.LC || {};
         var P = C.pots[o.pot], done = !!flags(this, 'c16cook')[o.pot];
         return { label: done ? P.name + ' (ready)' : 'Cook the ' + P.name + ' (' + this.mamaiNeed(P.need) + ')', fn: function () { if (!done) self.mamaiCook(o.pot); else self.toast(P.name + ' is ready, and smells wonderful.', 'periuk16_' + o.pot); } };
       }
-      case 'mamai_lampir': return { label: s === 8 ? 'Show Nek Lampir the jar' : s === 9 ? 'Brew Jamu Bangun (' + this.mamaiNeed(C.jamu) + ')' : 'Talk to Nek Lampir', fn: function () {
+      case 'mamai_lampir': return { label: s === 8 ? 'Show Nek Lampai the jar' : s === 9 ? 'Brew Jamu Bangun (' + this.mamaiNeed(C.jamu) + ')' : 'Talk to Nek Lampai', fn: function () {
         if (s === 8) { story(self, 9); self.mamaiLines(X.confess); return; }
         if (s === 9) { self.mamaiBrew(); return; }
         self.mamaiLines([['lampirspirit16', X.lampir[s] || X.lampir[7]]]);
@@ -68,7 +68,7 @@ window.LC = window.LC || {};
         if (s === 7 && !flags(self, 'c16clue').amin) self.mamaiClue('amin'); else self.mamaiLines(X.aminAfter);
       } };
       case 'mamai_imam': return { label: 'Talk to Tok Imam', fn: function () { self.mamaiLines(X.imam); } };
-      case 'mamai_lantern': return { label: 'Nek Lampir\'s lantern', fn: function () { self.mamaiLines(X.lantern); } };
+      case 'mamai_lantern': return { label: 'Nek Lampai\'s lantern', fn: function () { self.mamaiLines(X.lantern); } };
       default: return objectAction.apply(this, arguments);
     }
   };
@@ -102,13 +102,13 @@ window.LC = window.LC || {};
     if (LC.laguAt !== at) this.mamaiAround(LC.C9 && LC.C9.lagu ? LC.C9.lagu.r : 110, false, function (s, self) { s.hold = 6; self.ui.floatText(s.spr.x, s.spr.y - 24, 'Zzz...', '#bfeee0'); });
     return r;
   };
-  // the Senduk Lampir: home cooking warms you half as much again
+  // the Senduk Lampai: home cooking warms you half as much again
   var eat = W.eat;
   W.eat = function () {
     var S = this.S, sl = LC.State.selItem(), it = sl && LC.ITEMS[sl.id], before = S.energy, r = eat.apply(this, arguments);
     if (it && it.kind === 'dish' && S.energy > before && C.step(S) >= C.end) {
       var extra = Math.min(S.maxEnergy - S.energy, Math.round((S.energy - before) * 0.5));
-      if (extra > 0) { S.energy += extra; this.ui.floatText(this.player.x, this.player.y - 30, '+' + extra + ' (Senduk Lampir)', '#ffe8a0'); }
+      if (extra > 0) { S.energy += extra; this.ui.floatText(this.player.x, this.player.y - 30, '+' + extra + ' (Senduk Lampai)', '#ffe8a0'); }
     }
     return r;
   };
@@ -307,7 +307,7 @@ window.LC = window.LC || {};
         if (q.c16wait === undefined) { q.c16wait = S.day; LC.State.save(); }
         else if (S.day > q.c16wait) { story(this, 1); this.toast(X.start, 'npc_penghulu_0'); }
       }
-      // Nek Lampir's spirit: pale, blue and bobbing
+      // Nek Lampai's spirit: pale, blue and bobbing
       var lam = this.objImgs && this.objImgs.f_lampir16;
       if (lam && lam.active && m.styled !== lam) { m.styled = lam; if (m.lamGlow) m.lamGlow.destroy(); m.lamGlow = this.mamaiSpirit(lam); }
       if (m.lamGlow && (!lam || !lam.active)) { m.lamGlow.destroy(); m.lamGlow = null; m.styled = null; }
@@ -339,7 +339,7 @@ window.LC = window.LC || {};
       S.kepeng += 1000;
       LC.mamaiRecipe(S);
       LC.State.save();
-      if (!got) this.toast('Your bag is full. Nek Lampir\'s blessing is with you anyway; make room and her senduk will be at Nenek\'s porch.', 'i_senduk_lampir');
+      if (!got) this.toast('Your bag is full. Nek Lampai\'s blessing is with you anyway; make room and her senduk will be at Nenek\'s porch.', 'i_senduk_lampir');
       var sp = this.mamai.spirit = this.add.image(p.x + 22, p.y - 2, 'npc_lampir_0').setOrigin(0.5, 1).setDepth(p.y);
       var glow = this.mamaiSpirit(sp);
       sp.setAlpha(0); glow.setAlpha(0);

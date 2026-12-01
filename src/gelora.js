@@ -2,20 +2,20 @@
  * The river at Nenek's farm rises day by day, salty and threaded with black ink. Under the sea, Kanjeng Ratu Kidul and
  * Poseidon are at war: their soldiers fight in the Selat Gelora, where the two seas meet, and the Naga Mother (woken from
  * under her pillar in Kampung Karang) fights Poseidon's sea serpent Ketos. Each ruler blames the other for poisoning the
- * sea, and neither will go first. The truth: Nek Lampir, cleaning out her old hut after Chapter 6, threw Mak Lampir's old
+ * sea, and neither will go first. The truth: Nek Lampai, cleaning out her old hut after Chapter 6, threw Mak Lampai's old
  * jars of bottled anger into the stream on Gunung Ledang, and the stream runs to the sea. The magic only makes anger
- * bigger; the pride was the rulers' own. Nobody is a villain here, and nobody is punished: Nek Lampir says sorry and
+ * bigger; the pride was the rulers' own. Nobody is a villain here, and nobody is punished: Nek Lampai says sorry and
  * helps clean up. Both rulers stay dignified (proud, then sorry); no religion, no worship, no gore (beaten soldiers swim
  * away, the dragons are calmed with a cure).
  *  0 (a day after Chapter 7) the flood begins at the farm   1 Kampung Karang: Tok Duyung explains the war
- *  2 ask both rulers (they blame each other)   3 the Selat Gelora: find three pieces of a black jar (Mak Lampir's mark)
- *  4 Gunung Ledang: Nek Lampir confesses, and brews Air Penawar (3 rumpai laut, a pearl)
+ *  2 ask both rulers (they blame each other)   3 the Selat Gelora: find three pieces of a black jar (Mak Lampai's mark)
+ *  4 Gunung Ledang: Nek Lampai confesses, and brews Air Penawar (3 rumpai laut, a pearl)
  *  5 the two dragons, at once (calm one, then the other, which gets furious)
  *  6 the rulers come to the strait themselves and fight each other, one against one (you watch); then you step in and
  *    calm them: first Kanjeng Ratu Kidul, then Poseidon (a duel that wears out their anger; nobody is hurt), and at
  *    last you can tell them what really happened (quests.c8duel: 'kidul', 'pos', 'done')
- *  7 the Naga Mother fetches Nek Lampir: peace under the arch; Naga Kecil grows and can carry you (the reward)
- *  8 clean up with Nek Lampir: six black jars from the sea to her pot at the farm jetty   9 complete
+ *  7 the Naga Mother fetches Nek Lampai: peace under the arch; Naga Kecil grows and can carry you (the reward)
+ *  8 clean up with Nek Lampai: six black jars from the sea to her pot at the farm jetty   9 complete
  * Rewards: riding Naga Kecil (the Seruling Naga: under the sea, and anywhere a basikal goes; your swings send a water jet
  * too), river silt that waters the field for 7 nights, two dragon friends, 19,000 kepeng in all. */
 window.LC = window.LC || {};
@@ -24,8 +24,8 @@ window.LC = window.LC || {};
   function addItems(map) { Object.keys(map).forEach(function (id) { var it = map[id]; it.id = id; it.icon = it.icon || 'i_' + id; LC.ITEMS[id] = it; }); }
   addItems({
     serpihan_balang: { name: 'Serpihan Balang', kind: 'treasure', desc: 'Three pieces of a black clay jar, sticky with ink. Pieced together, they show a mark: a crescent moon with a claw through it.' },
-    air_penawar: { name: 'Air Penawar', kind: 'treasure', desc: 'Nek Lampir\'s cure, in a little green bottle. It smells of herbs, the sea and an old woman being sorry. One splash takes the anger out of a dragon.' },
-    balang_hitam: { name: 'Balang Hitam', kind: 'treasure', desc: 'One of Mak Lampir\'s old jars, fished out of the sea. Nek Lampir will seal it in her pot so it can never leak again.' },
+    air_penawar: { name: 'Air Penawar', kind: 'treasure', desc: 'Nek Lampai\'s cure, in a little green bottle. It smells of herbs, the sea and an old woman being sorry. One splash takes the anger out of a dragon.' },
+    balang_hitam: { name: 'Balang Hitam', kind: 'treasure', desc: 'One of Mak Lampai\'s old jars, fished out of the sea. Nek Lampai will seal it in her pot so it can never leak again.' },
     seruling_naga: { name: 'Seruling Naga', kind: 'vehicle', ride: 'naga', speed: 2.1, desc: 'A little flute of pearl and coral, from the Naga Mother. Hold it and press USE (or R) and Naga Kecil comes to carry you: under the sea, and anywhere a basikal can go. Swing a weapon while you ride and it sends a jet of water too.' }
   });
   ['serpihan_balang', 'air_penawar', 'balang_hitam', 'seruling_naga'].forEach(function (id) { LC.FIXED_ITEMS[id] = 1; });
@@ -48,10 +48,10 @@ window.LC = window.LC || {};
   LC.C8 = {
     floodMax: 5, floodBank: 28,                           // the flood climbs one row a day from the river bank (row 28), 5 rows at most
     shards: 3,
-    cure: { rumpai_laut: 3, mutiara: 1 }, cureN: 2,       // Nek Lampir's Air Penawar: one bottle for each dragon
+    cure: { rumpai_laut: 3, mutiara: 1 }, cureN: 2,       // Nek Lampai's Air Penawar: one bottle for each dragon
     jars: 6,
     reward1: 5000, reward2: 10000, reward3: 4000, silt: 7,
-    nek: { x: 23, y: 26 },                                 // where Nek Lampir sets her pot down, by the farm jetty
+    nek: { x: 23, y: 26 },                                 // where Nek Lampai sets her pot down, by the farm jetty
     volley: { cd: 6.5, warn: 1.1, dmg: 6, w: 9, speed: 430 },   // stray spears across the battlefield
     arena: { x0: 20, y0: 3, x1: 35, y1: 10 },
     boss: {
@@ -129,7 +129,7 @@ window.LC = window.LC || {};
   LC.MAP_LINKS = LC.MAP_LINKS.concat([['laut', 'gelora', 1]]);
   // the way in: a black current that opens at the east of Kampung Karang
   LC.AREAS.laut.objects.push({ id: 'l_arus', type: 'arusgate8', to: 'gelora', x: 39, y: 15, w: 2, h: 1, tex: 'gerbang_arus', keep: true, when: function (S) { return c8(S) >= 1; } });
-  // Mak Lampir's old jars, for the clean-up (step 8)
+  // Mak Lampai's old jars, for the clean-up (step 8)
   LC.C8.jarSpots = [['laut', 12, 26], ['laut', 38, 20], ['gelora', 12, 31], ['gelora', 43, 31], ['kidul', 30, 10], ['atlantis', 40, 8]];
   LC.C8.jarSpots.forEach(function (j, i) {
     LC.AREAS[j[0]].objects.push({ id: 'jar8_' + i, type: 'jar8', i: i, x: j[1], y: j[2], tex: 'balang_hitam', when: function (S) { return c8(S) === 8 && !(q(S).c8jar || {})[i]; } });
@@ -222,24 +222,24 @@ window.LC = window.LC || {};
     ],
     shards: [
       { text: 'You fit the three pieces together. They make the neck of a black clay jar, and on it, scratched deep into the clay, a mark: a crescent moon with a claw through it.' },
-      { who: 'pelita', expr: 'angry', text: '(Pelita flares up, bright and angry. It knows that mark. It was on Mak Lampir\'s jars on Pulau Kelam, and on her things on Gunung Ledang.)' },
+      { who: 'pelita', expr: 'angry', text: '(Pelita flares up, bright and angry. It knows that mark. It was on Mak Lampai\'s jars on Pulau Kelam, and on her things on Gunung Ledang.)' },
       { text: 'More jars lie half-buried round the big broken one in the middle. All of them leak black ink. All of them carry the same mark.' },
-      { text: 'Mak Lampir\'s old magic. But Mak Lampir is gone. There is only Nek Lampir now, growing herbs on Gunung Ledang... isn\'t there?' },
-      { text: 'New task: sail to Gunung Ledang on the jong, and show the pieces of the jar to Nek Lampir.' }
+      { text: 'Mak Lampai\'s old magic. But Mak Lampai is gone. There is only Nek Lampai now, growing herbs on Gunung Ledang... isn\'t there?' },
+      { text: 'New task: sail to Gunung Ledang on the jong, and show the pieces of the jar to Nek Lampai.' }
     ],
     confess: [
       { who: 'lampir', text: 'What now? I am busy. These chillies will not shout at themselves.' },
-      { text: 'You hold out the three pieces of black jar. Nek Lampir looks at them. Then she looks at them for a very long time.' },
+      { text: 'You hold out the three pieces of black jar. Nek Lampai looks at them. Then she looks at them for a very long time.' },
       { who: 'lampir', text: '...Ah.' },
       { who: 'lampir', text: 'After the princess took my magic, I cleaned out my old hut. Seventy years of jars. Curses, sulks, bottled tempers. I did not want them near my herbs. I did not want them near ME.' },
-      { who: 'lampir', text: 'So I carried them down to the stream and threw them in, one by one. Splash. Splash. It felt wonderful. Like throwing away the old Lampir.' },
+      { who: 'lampir', text: 'So I carried them down to the stream and threw them in, one by one. Splash. Splash. It felt wonderful. Like throwing away the old Lampai.' },
       { who: 'lampir', text: '...The stream goes down to the sea. Of course it does. Every stream goes down to the sea. I did not THINK.' },
       { who: 'lampir', text: 'That magic feeds on anger, child. A little temper, a little pride, and it makes them a hundred times bigger. Two proud rulers of the sea? It must have been a feast.' },
       { who: 'lampir', text: 'Hmph. Well. I made this mess, and I will help fix it. I can still brew a penawar, a cure. No magic in it. Just herbs, and the sea, and being sorry.' },
       { who: 'lampir', text: 'Bring me 3 rumpai laut and a pearl. I have the herbs. And do not look at me like that. I KNOW.' }
     ],
     brewed: [
-      { text: 'Nek Lampir stirs the seaweed and the pearl into her pot with a bundle of herbs, muttering. The pot bubbles green, then gold, then clear as morning water.' },
+      { text: 'Nek Lampai stirs the seaweed and the pearl into her pot with a bundle of herbs, muttering. The pot bubbles green, then gold, then clear as morning water.' },
       { who: 'lampir', text: 'Air Penawar. Two bottles: one for each of those dragons. Wear them out, then splash them, and the anger will pour out of them like ink out of a squid.' },
       { who: 'lampir', text: 'And when those two rulers stop shouting... send for me. I will say sorry. To their faces. Properly. Hmph.' },
       { text: 'New task: go back to the Selat Gelora, and through the current to the two dragons.' }
@@ -249,7 +249,7 @@ window.LC = window.LC || {};
     bossStart: [
       { who: 'nagaibuW', text: 'GRRRAAAH! Another of Poseidon\'s creatures! I will drag you down to the bottom of the sea!' },
       { who: 'ketosW', text: 'SKRAAAH! The Queen sends a CHILD? I will swallow you whole!' },
-      { who: 'pelita', expr: 'angry', text: '(Pelita blazes up. Wear them down, and Nek Lampir\'s cure will do the rest!)' }
+      { who: 'pelita', expr: 'angry', text: '(Pelita blazes up. Wear them down, and Nek Lampai\'s cure will do the rest!)' }
     ],
     calmN: 'The Naga Mother shudders as the black ink pours out of her... and sinks down, calm. Ketos is furious now!',
     calmK: 'Ketos coughs out a cloud of black ink... and goes still, blinking. The Naga Mother is furious now!',
@@ -278,16 +278,16 @@ window.LC = window.LC || {};
     truth: [
       { who: 'poseidon', text: 'Hhhh... hhhh. All right. ALL RIGHT. I yield! My arms are like seaweed.' },
       { text: 'The two rulers of the sea sit down on the sand, a long way apart, breathing hard. Neither of them will look at the other.' },
-      { text: 'Now they listen. You hold up the pieces of the black jar, and tell them everything: Mak Lampir\'s old jars, the stream on Gunung Ledang, the old woman who threw them away to start a new life, and the black water that makes every anger bigger.' },
+      { text: 'Now they listen. You hold up the pieces of the black jar, and tell them everything: Mak Lampai\'s old jars, the stream on Gunung Ledang, the old woman who threw them away to start a new life, and the black water that makes every anger bigger.' },
       { who: 'ratukidul', text: '...So it was not Poseidon. It was an old woman cleaning her house. And the anger in my sea was my own, made bigger.' },
       { who: 'poseidon', text: 'A witch\'s old jars. Thrown in a stream. By MISTAKE. And I declared WAR.' },
       { who: 'poseidon', text: '(quietly, to you) ...I called her a "puffed-up jellyfish". In front of the dolphins.' },
       { who: 'ratukidul', text: 'I will meet him under the arch, and talk. But I will not go FIRST. A queen arrives at a dignified moment.' },
       { who: 'poseidon', text: 'And a king arrives at exactly the right moment. Which is not first.' },
       { who: 'pelita', expr: 'happy', text: '(Pelita lets out a very small, very patient sigh.)' },
-      { text: 'New task: ask the Naga Mother (in the deep, west of the arch) to fetch Nek Lampir, so she can say sorry herself.' }
+      { text: 'New task: ask the Naga Mother (in the deep, west of the arch) to fetch Nek Lampai, so she can say sorry herself.' }
     ],
-    fetch: '"Nek Lampir? On the mountain, with the herbs? I will bring her. Gently. In a bubble." The Naga Mother rises into the deep with a flick of her tail.',
+    fetch: '"Nek Lampai? On the mountain, with the herbs? I will bring her. Gently. In a bubble." The Naga Mother rises into the deep with a flick of her tail.',
     finale: [
       { text: 'The Naga Mother comes down out of the deep with an enormous bubble held gently in her coils. Inside it, clutching her walking stick, sits a very grumpy old woman.' },
       { who: 'lampir', text: 'I am UNDER THE SEA. In a BUBBLE. At my age. Hmph!' },
@@ -309,20 +309,20 @@ window.LC = window.LC || {};
       { who: 'nagakecil', text: '(Naga Kecil wriggles happily, and nudges your hand with its nose. It wants you to climb on!)' },
       { who: 'nagaibu', text: 'Take this pearl flute. Play it, and my little one will come to carry you: under the sea, and on land wherever the path is wide enough.' },
       { text: '✦ Naga Kecil can carry you! Hold the Seruling Naga and press USE (or R): under the sea, and anywhere you could ride a basikal. Swing a weapon while you ride, and it sends a jet of water flying too. ✦' },
-      { text: 'New task: help Nek Lampir clean up. Find her 6 black jars (two in Kampung Karang, two here in the Selat Gelora, one in the Queen\'s palace, one in Atlantis) and bring them to her pot by the farm jetty.' }
+      { text: 'New task: help Nek Lampai clean up. Find her 6 black jars (two in Kampung Karang, two here in the Selat Gelora, one in the Queen\'s palace, one in Atlantis) and bring them to her pot by the farm jetty.' }
     ],
-    jar: 'One of Mak Lampir\'s black jars',
+    jar: 'One of Mak Lampai\'s black jars',
     nekWait: ['Hmph. Well? The jars will not walk here by themselves.', 'Six jars. I counted them going IN, and I will count them coming OUT.', 'Do not just stand there. The sea is big and my knees are old.', 'Two in Kampung Karang, two in that strait, one at the Queen\'s, one in Atlantis. Go!'],
     done: [
       { who: 'lampir', text: 'Six. That is the last one. FSSSH. There.' },
       { text: 'The river runs clear and quiet past the jetty, back where it belongs. The flood has left fine dark silt over the bank and along the edge of the field.' },
       { who: 'nenek', text: 'River silt! My grandmother said the old floods left the best soil in the world. Your crops will drink well this week, cucu.' },
       { who: 'lampir', text: 'Hmph. Do not thank me. It was my mess. ...You can thank me a little.' },
-      { who: 'nenek', text: 'Thank you, Lampir. Stay for tea?' },
+      { who: 'nenek', text: 'Thank you, Lampai. Stay for tea?' },
       { who: 'lampir', text: '...One cup.' },
       { text: '✦ Chapter 8 complete: Air Pasang ✦  The river silt waters your field every night for 7 days. The Selat Gelora is at peace, and its two dragons are your friends.' }
     ],
     nenekFlood: ['The water is at the fence posts, cucu. Go quickly, but go carefully.', 'I have moved the hens up to the house. They are not pleased.', 'Seventy years, and never a flood like this. The sea is angry about something.', 'Take something to eat. You cannot save the world on an empty stomach.'],
-    nenekAfter: ['Lampir comes for tea on Sundays now. She complains about my tea. She drinks three cups.', 'A naga, carrying my grandchild about! When I was your age we had a bicycle with one pedal.', 'The river is the clearest I have seen it since I was a girl.', 'The Queen of the Southern Sea sent me a pearl and a very polite letter. I have framed the letter.']
+    nenekAfter: ['Lampai comes for tea on Sundays now. She complains about my tea. She drinks three cups.', 'A naga, carrying my grandchild about! When I was your age we had a bicycle with one pedal.', 'The river is the clearest I have seen it since I was a girl.', 'The Queen of the Southern Sea sent me a pearl and a very polite letter. I have framed the letter.']
   };
 })(window.LC);

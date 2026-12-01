@@ -88,7 +88,7 @@ window.LC = window.LC || {};
     // the ship from Negeri Antah Berantah, and the little sampan tied up under it
     { id: 'tj_kapal', type: 'bldg', x: 18, y: 33, w: 7, h: 3, tex: 'kapal10', keep: true, when: function (S) { var s = c10(S); return s === 6 || s === 7; }, text: 'The ship from Negeri Antah Berantah: tall, with black and red sails and a carved hornbill at the bow. Sailors in striped sarongs are polishing everything.' },
     { id: 'tj_sampan', type: 'sampan10', x: 25, y: 34, w: 2, h: 1, tex: 'sampan10', keep: true, when: function (S) { var s = c10(S); return s === 6 || s === 7; } },
-    // v3.0.1: Nek Lampir, come for a reading (once the town calls Pak Belalang a great nujum; also after the chapter)
+    // v3.0.1: Nek Lampai, come for a reading (once the town calls Pak Belalang a great nujum; also after the chapter)
     { id: 'tj_nek', type: 'nek10', x: 14, y: 11, tex: 'npc_lampir_0', keep: true, when: function (S) { return c10(S) >= 5 && !q(S).c10nek && (q(S).ch6 || 0) >= 7; } }
   ];
   [[4, 26], [15, 27], [36, 26], [48, 27], [20, 22], [44, 23], [52, 16], [38, 16]].forEach(function (t, i) { TJ_OBJ.push({ id: 'tj_palm' + i, type: 'bldg', x: t[0], y: t[1], tex: 'palm', text: 'A coconut palm, leaning towards the sea. The children of Tanjung Bunga weave grasshoppers from its leaves.' }); });
@@ -143,7 +143,7 @@ window.LC = window.LC || {};
     ketua10: { name: 'Si Kerengga', hp: 46, speed: 30, dmg: 10, sight: 170, w: 8, charge: true, drop: [] }
   });
 
-  // v3.0.1: the stray cat that followed Nek Lampir home from Tanjung Bunga, by her herbs on Gunung Ledang
+  // v3.0.1: the stray cat that followed Nek Lampai home from Tanjung Bunga, by her herbs on Gunung Ledang
   LC.AREAS.ledang.objects.push({ id: 'ld_kucing10', type: 'kucing10', x: 7, y: 31, tex: 'kucing10', when: function (S) { return !!q(S).c10nek; } });
 
   // on the farm: the glowing grasshoppers, and the woven one at the end of the jetty
@@ -353,7 +353,7 @@ window.LC = window.LC || {};
     nenekLost: ['Pelita will come home, cucu. Spirits always know the way home. Sometimes they just take the long way round.', 'I keep turning round to talk to it. Then I remember. Aduh.', 'A child who can see spirits... I knew a girl like that once, in Santubong. She grew up to be your Nenek.', 'Bring Pelita home, cucu. And bring that boy some kuih from me. Anyone Pelita loves that much must be a good child.'],
     nenekAfter: ['Pelita has been glued to your shoulder all day. I think it missed you more than it will admit.', 'A fortune teller who tells the truth! Now THAT is a wonder.', 'The Sultan made the lazy one keeper of the royal orchards? Hah! That Sultan is wiser than he looks.', 'Belalang sent a letter. He has learned to write! It says: PELITA IS MY SECOND BEST FRIEND. Underlined three times.'],
     shoot: ['Phoo!', 'Thwip!', 'Pfft!'],
-    // v3.0.1: Nek Lampir's fortune (the user asked for a little humour: she wants Pak Belalang to read her future)
+    // v3.0.1: Nek Lampai's fortune (the user asked for a little humour: she wants Pak Belalang to read her future)
     nek: {
       hint: 'Somebody under Pak Belalang\'s coconut tree is shouting for "a READING, nujum, and be quick about it". That voice sounds familiar...',
       helperGo: 'Hmph. A nujum? I will go and sit in front of him myself. (She stomps off towards the coconut tree.)',
@@ -378,7 +378,7 @@ window.LC = window.LC || {};
             { label: 'Whisper: she has a soft spot for cats', res: [
               { who: 'pak_belalang', text: '(eyes closed, swaying) I see... a cat. Many cats. So, so many cats.' },
               { who: 'lampir', text: 'I HATE cats.' },
-              { text: 'Somewhere behind the hut, a cat says "meow". Nek Lampir glares at the hut until it stops.' }] },
+              { text: 'Somewhere behind the hut, a cat says "meow". Nek Lampai glares at the hut until it stops.' }] },
             { label: 'Whisper: yes, but very slowly', good: true, res: [
               { who: 'pak_belalang', text: 'Yes! ...Slowly. Very, very slowly. A little bit... every... hundred... years.' },
               { who: 'lampir', text: 'A hundred years. Hmph. I have waited longer for worse things.' }] }
@@ -401,7 +401,7 @@ window.LC = window.LC || {};
               { who: 'pak_belalang', text: '(in a panic) Love! Yes! A... a... CROCODILE! A big one! In a river! Very handsome. For a crocodile.' }] }
           ],
           after: [
-            { text: 'The crowd holds its breath. Nek Lampir is silent for a long, long moment.' },
+            { text: 'The crowd holds its breath. Nek Lampai is silent for a long, long moment.' },
             { who: 'lampir', text: '...A crocodile.' },
             { who: 'lampir', text: '...Is he rich?' }
           ] }
@@ -414,13 +414,13 @@ window.LC = window.LC || {};
       ],
       good: 'Hmph. A good nujum. Better than I expected. (She almost smiles.) And you, child: here, for the whispering. Do not think I did not see.',
       bad: 'Hmph. A terrible nujum. But an entertaining one. (She almost smiles.) And you, child: here, for the whispering. Do not think I did not see.',
-      leave: 'Nek Lampir stomps off towards the jetty with her basket. A skinny ginger cat trots after her. She shoos it. It follows her anyway.',
+      leave: 'Nek Lampai stomps off towards the jetty with her basket. A skinny ginger cat trots after her. She shoos it. It follows her anyway.',
       callback: [
         { who: 'lampir', text: '(from the back of the crowd) WAIT. So my fortune was FAKE?!' },
         { who: 'pak_belalang', text: '...Mostly fake. The crocodile part might be true! Who knows? Nobody knows! That is the beauty of crocodiles.' },
         { who: 'lampir', text: '...Hmph. I am keeping the crocodile.' }
       ],
-      cat: ['A skinny ginger cat, curled up beside Nek Lampir\'s herbs. It followed her all the way home from Tanjung Bunga. She calls it "Kucing". (It means "cat".)', 'The cat is asleep in Nek Lampir\'s basket of pepper leaves. It sneezes in its sleep.', 'Nek Lampir says the cat is NOT hers. The cat has its own bowl, its own cushion, and a little blanket she knitted.'],
+      cat: ['A skinny ginger cat, curled up beside Nek Lampai\'s herbs. It followed her all the way home from Tanjung Bunga. She calls it "Kucing". (It means "cat".)', 'The cat is asleep in Nek Lampai\'s basket of pepper leaves. It sneezes in its sleep.', 'Nek Lampai says the cat is NOT hers. The cat has its own bowl, its own cushion, and a little blanket she knitted.'],
       talk: ['Do NOT mention the crocodile.', 'The cat is not mine. It just lives here. And eats here. And sleeps on my feet. That is all.', 'Three hundred years until Hang Tuah says sorry. I have marked it on my calendar.', 'That jamu I gave the fake nujum? Mostly harmless. Mostly.', 'If you ever meet a tall, handsome crocodile... tell him I am busy. But not TOO busy.']
     }
   };

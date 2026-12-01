@@ -1,4 +1,4 @@
-/* Little Creature — v2.4.1: Nek Lampir, your grumpy helper. After Chapter 6 the witch has no black magic left: she
+/* Little Creature — v2.4.1: Nek Lampai, your grumpy helper. After Chapter 6 the witch has no black magic left: she
  * grows herbs on the lower slopes of Gunung Ledang. Become her best friend (10 hearts) and she makes peace with Nenek;
  * after that you can call her (C) from anywhere. She works with YOU and nobody else:
  *  - she will not come while another helper is with you (Badang, Hang Tuah, the brothers, Si Tanggang), while a co-op
@@ -42,7 +42,7 @@ window.LC = window.LC || {};
     return out;
   };
 
-  LC.SPEAKERS = Object.assign(LC.SPEAKERS || {}, { lampir: { name: 'Nek Lampir', portrait: 'npc_lampir_0' } });
+  LC.SPEAKERS = Object.assign(LC.SPEAKERS || {}, { lampir: { name: 'Nek Lampai', portrait: 'npc_lampir_0' } });
 
   LC.NEKTEXT = {
     come: ['Hmph. What now? ...Oh. THAT. Stand back.', 'You again? Fine, fine. Do not get in my way.', 'My herbs are wilting while I do this, you know.', 'Heh-heh... I mean, hmph. Let us get this over with.'],
@@ -64,7 +64,7 @@ window.LC = window.LC || {};
     throws: ['Shoo! Shoo!', 'Pepper in your eyes!', 'Hmph!', 'Heh-heh!'],
     circle: 'Stand in the circle, silly farmer!',
     rescue: 'Hold on, you silly farmer!',
-    rescued: 'Nek Lampir grabbed you by the collar and teleported you away from danger! (She needs ' + LC.NEK.rescue.cd + ' seconds to rest before she can do it again.)',
+    rescued: 'Nek Lampai grabbed you by the collar and teleported you away from danger! (She needs ' + LC.NEK.rescue.cd + ' seconds to rest before she can do it again.)',
     tpGo: 'Hold on to your hat. Teleporting at my age is hard on the knees.',
     tpTired: 'Teleporting AGAIN? Let an old woman catch her breath.',
     peaceAsk: [
@@ -72,8 +72,8 @@ window.LC = window.LC || {};
       { who: 'lampir', text: 'Hmph. Fine. FINE. But we are not walking all that way. Hold on to my sleeve, and do not let go.' }
     ],
     peace: [
-      { text: 'A puff of smoke, a smell of crushed herbs... and you are standing on the farm, beside Nenek\'s pangkin, with Nek Lampir clutching her stick.' },
-      { who: 'nenek', text: 'Well, well. Lampir. Seventy years, and you still have the worst hair on the whole peninsula.' },
+      { text: 'A puff of smoke, a smell of crushed herbs... and you are standing on the farm, beside Nenek\'s pangkin, with Nek Lampai clutching her stick.' },
+      { who: 'nenek', text: 'Well, well. Lampai. Seventy years, and you still have the worst hair on the whole peninsula.' },
       { who: 'lampir', text: 'And you still bite, I suppose. I have come to... to... (she glares at you) The farmer made me come.' },
       { text: 'Nenek waits. Pelita waits. Even the chickens seem to wait.' },
       { who: 'lampir', text: '...I am sorry. For the light, and the curse, and the seventy years. There. I said it. Do not make me say it again.' },
@@ -82,7 +82,7 @@ window.LC = window.LC || {};
       { text: 'The two old women sit on the pangkin and argue about herbs until the shadows grow long. It sounds a lot like friendship.' },
       { who: 'lampir', text: 'You. Farmer. You were patient with a grumpy old woman, so here is a grumpy old woman\'s help. When you need me, call. Only YOU, mind. No warriors, no strongmen, no crowds.' },
       { who: 'lampir', text: 'Pepper for anything that bites you. A green circle of herbs to stand in. And if things go badly, I will pull you out by your collar. ...And keep that little lamp out of my eyes.' },
-      { text: '✦ New helper: Nek Lampir! Press C (or tap her button beside your hotbar) to call her. She only helps when you are alone: she throws pepper, casts a green circle of herbs (press C again), and pulls you out of danger. With no fight around, she teleports you anywhere you have been, for a fee. ✦' }
+      { text: '✦ New helper: Nek Lampai! Press C (or tap her button beside your hotbar) to call her. She only helps when you are alone: she throws pepper, casts a green circle of herbs (press C again), and pulls you out of danger. With no fight around, she teleports you anywhere you have been, for a fee. ✦' }
     ]
   };
 })(window.LC);

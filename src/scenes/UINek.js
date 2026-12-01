@@ -1,11 +1,11 @@
-/* UI, part 13 (v2.4.1): Nek Lampir, your grumpy helper (see neklampir.js). Her button beside the hotbar (C: call her;
+/* UI, part 13 (v2.4.1): Nek Lampai, your grumpy helper (see neklampir.js). Her button beside the hotbar (C: call her;
  * with her beside you in a fight, the green circle), what she offers when there is nothing to fight (the paid
  * teleport), her rows in the Talk menu (making peace with Nenek) and her line in your Journal. Mixed into LC.UIScene. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var N = LC.NEK, X = LC.NEKTEXT, POR = 'npc_lampir_0';
-  function nekLine(text) { return { name: 'Nek Lampir', portrait: POR, text: text }; }
+  function nekLine(text) { return { name: 'Nek Lampai', portrait: POR, text: text }; }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
   Object.assign(LC.UIScene.prototype, {
@@ -48,14 +48,14 @@ window.LC = window.LC || {};
       var lines = [nekLine(again ? 'Well? What now?' : pick(X.calm) + (Math.random() < 0.3 ? ' ' + X.pelita : ''))];
       this.say(lines, { choices: [   // (short labels: the choices sit side by side)
         { label: 'Teleport me', fn: function () { self.time.delayedCall(120, function () { self.openNekPlaces(); }); } },
-        { label: 'Stay a while', fn: function () { self.toast('Nek Lampir: "Hmph. Fine. But I am not carrying anything."', 'ic_nek'); } },
+        { label: 'Stay a while', fn: function () { self.toast('Nek Lampai: "Hmph. Fine. But I am not carrying anything."', 'ic_nek'); } },
         { label: again ? 'Go home' : 'Never mind', fn: function () { if (W.nek) W.nekLeave(again ? pick(X.leave) : X.never); } }
       ] });
     },
     openNekPlaces: function () {
       var self = this, S = this.S, W = this.world;
       this.openMenu({
-        title: 'Nek Lampir\'s teleport', coins: true,
+        title: 'Nek Lampai\'s teleport', coins: true,
         footer: function () {
           var l = LC.nekLeft.tp();
           return (l > 0 ? 'She is catching her breath: ready again in ' + Math.ceil(l) + ' seconds. ' : '') + 'Only to places you have been. ' + N.tp.price + ' kepeng; across the sea ' + N.tp.far + '. She rests ' + N.tp.cd + ' seconds after each one.';
@@ -65,7 +65,7 @@ window.LC = window.LC || {};
           return LC.nekPlaces(W.area).map(function (a) {
             var A = LC.AREAS[a], price = LC.nekPrice(a), ok = S.kepeng >= price;
             return { icon: 'ic_map', label: A.name, sub: A.sub ? A.sub.charAt(0).toUpperCase() + A.sub.slice(1) + '.' : '', right: price + ' k',
-              enabled: ok && l <= 0, why: l > 0 ? 'Nek Lampir: "' + X.tpTired + '" (' + Math.ceil(l) + 's)' : 'Not enough kepeng.',
+              enabled: ok && l <= 0, why: l > 0 ? 'Nek Lampai: "' + X.tpTired + '" (' + Math.ceil(l) + 's)' : 'Not enough kepeng.',
               action: function () { if (W.nekTeleport(a)) return 'close'; } };
           });
         } }]
@@ -76,11 +76,11 @@ window.LC = window.LC || {};
     nekRows: function () {
       var self = this, S = this.S, W = this.world, Q = S.quests, rows = [], h = LC.State.hearts('lampir');
       if (LC.nekPeaceReady()) rows.push({ icon: 'ic_nek', label: 'Make peace with Nenek', right: 'Ask', sub: 'She is your best friend now (grumbling all the way). Maybe it is time she visited Nenek...', action: function () {
-        if (S.minutes >= 20 * 60 || S.minutes < 6 * 60) { self.toast('Nek Lampir: "At this hour? Nenek is asleep, and so should I be. Come back in the morning."', 'ic_nek'); return; }
+        if (S.minutes >= 20 * 60 || S.minutes < 6 * 60) { self.toast('Nek Lampai: "At this hour? Nenek is asleep, and so should I be. Come back in the morning."', 'ic_nek'); return; }
         self.say(W.ch2Lines(X.peaceAsk), { onDone: function () { W.nekPeaceGo(); } });
         return 'close';
       } });
-      else if (!LC.hasNek()) rows.push({ icon: 'ic_nek', label: 'A grumpy old woman', sub: 'Nek Lampir trusts nobody. Become her best friend (' + N.hearts + ' ♥, you have ' + h + ') and she might do something brave.' });
+      else if (!LC.hasNek()) rows.push({ icon: 'ic_nek', label: 'A grumpy old woman', sub: 'Nek Lampai trusts nobody. Become her best friend (' + N.hearts + ' ♥, you have ' + h + ') and she might do something brave.' });
       if (LC.hasNek()) {
         rows.push({ icon: 'ic_map', label: 'Teleport me somewhere', right: 'Ask', sub: 'Anywhere you have been: ' + N.tp.price + ' kepeng (across the sea ' + N.tp.far + ').', action: function () { self.openNekPlaces(); } });
         rows.push({ icon: 'ic_bulatan', label: 'Her help', sub: 'Press C (or tap her button) anywhere to call her. Only when you are alone: no other helpers, no friends nearby, not under the sea.' });
@@ -91,7 +91,7 @@ window.LC = window.LC || {};
       var l = LC.nekLeft, parts = [];
       if (l.rescue() > 0) parts.push('pulling you out: ' + Math.ceil(l.rescue()) + 's');
       if (l.tp() > 0) parts.push('teleport: ' + Math.ceil(l.tp()) + 's');
-      return { icon: 'ic_nek', label: 'Nek Lampir, your grumpy helper (C)', sub: 'Only when you are alone. In a fight she throws pepper; press C again for her green circle (half the hurt inside it). She pulls you out of danger when you are badly hurt. No fight: a paid teleport.' + (parts.length ? ' Resting: ' + parts.join(', ') + '.' : '') };
+      return { icon: 'ic_nek', label: 'Nek Lampai, your grumpy helper (C)', sub: 'Only when you are alone. In a fight she throws pepper; press C again for her green circle (half the hurt inside it). She pulls you out of danger when you are badly hurt. No fight: a paid teleport.' + (parts.length ? ' Resting: ' + parts.join(', ') + '.' : '') };
     }
   });
 

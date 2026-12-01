@@ -90,7 +90,7 @@ window.LC = window.LC || {};
         }
       }
       if (a === 'merbau') { var fire = this.objImgs && this.objImgs.mb_unggun; if (fire) this.tweens.add({ targets: fire, scaleY: 1.12, scaleX: 0.94, duration: 260, yoyo: true, repeat: -1 }); }
-      // v3.0.1: Nek Lampir, waiting impatiently for her reading; and later, her cat on Gunung Ledang
+      // v3.0.1: Nek Lampai, waiting impatiently for her reading; and later, her cat on Gunung Ledang
       var nek = a === 'tanjung' && this.objImgs && this.objImgs.tj_nek;
       if (nek) {
         nek.setFlipX(true);
@@ -120,13 +120,13 @@ window.LC = window.LC || {};
           if (!f[o.i]) { f[o.i] = 1; LC.Audio.sfx('chime'); }
           self.toast(X.clue[o.i], 'ic_moon');
         } };
-        case 'nek10': return { label: 'Nek Lampir wants her fortune told', fn: function () { self.nekFortune10(); } };
-        case 'kucing10': return { label: 'Nek Lampir\'s cat', fn: function () { LC.Audio.sfx('pet'); self.toast(pick(X.nek.cat), 'npc_lampir_0'); } };
+        case 'nek10': return { label: 'Nek Lampai wants her fortune told', fn: function () { self.nekFortune10(); } };
+        case 'kucing10': return { label: 'Nek Lampai\'s cat', fn: function () { LC.Audio.sfx('pet'); self.toast(pick(X.nek.cat), 'npc_lampir_0'); } };
       }
       return undefined;
     },
 
-    // ================================================================ v3.0.1: Nek Lampir's fortune
+    // ================================================================ v3.0.1: Nek Lampai's fortune
     // You whisper to Pak Belalang (with buttons) and he says it out loud. Every answer goes somewhere funny.
     nekFortune10: function () {
       var self = this, q = Q(), N = X.nek, score = 0, done = false;
@@ -436,7 +436,7 @@ window.LC = window.LC || {};
       this.doShared('kind', { n: 25 }, function () {});
       c.holdGhost = true; this.cutscene = true;
       var settle = -1, fin = X.finale.slice();
-      if (q.c10nek) {   // v3.0.1: Nek Lampir heard everything
+      if (q.c10nek) {   // v3.0.1: Nek Lampai heard everything
         var at = -1;
         fin.forEach(function (l, i) { if (/worth more than any riddle/.test(l.text)) at = i; });
         if (at >= 0) Array.prototype.splice.apply(fin, [at + 1, 0].concat(X.nek.callback));

@@ -32,7 +32,7 @@ window.LC = window.LC || {};
     var self = this, q = Q();
     this.ui.say(!q.c9arrive ? X.sail : X.sailBack, { onDone: function () { LC.Audio.sfx('splash'); self.goArea('kabus', self.tilePx(LC.AREAS.kabus.home), 'up'); } });
   };
-  var nekRival = proto.nekRival;   // Nek Lampir will not come anywhere near that song
+  var nekRival = proto.nekRival;   // Nek Lampai will not come anywhere near that song
   proto.nekRival = function () { return this.c9 && this.c9.horror ? 'ulek9' : nekRival.call(this); };
   LC.NEKTEXT.refuse.ulek9 = 'Hmph. Not THERE. I know that song, child, and I am not going anywhere near it. Call me somewhere sensible.';
   // the dark holds these places: night, whatever the clock says, and only a small light around you

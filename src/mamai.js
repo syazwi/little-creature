@@ -1,12 +1,12 @@
 /* Chapter 16: Kampung Mamai? (v3.16). The owner's story, improved together: after the fire, the kampung holds a majlis
- * doa kesyukuran and asks you to host it. You invite everyone, find hands for the kitchen, and Nek Lampir's spirit
+ * doa kesyukuran and asks you to host it. You invite everyone, find hands for the kitchen, and Nek Lampai's spirit
  * (her lantern from Chapter 13) volunteers to make amends. The doa itself is peaceful and untouched. The next morning,
  * everyone who ate the ayam masak merah sleepwalks ("zombies!"): they can't be hurt, only cured. The clues lead to
- * Nek Lampir: a ghost cannot smell, and she sprinkled her old Serbuk Lena (sleeping powder) thinking it was kunyit.
+ * Nek Lampai: a ghost cannot smell, and she sprinkled her old Serbuk Lena (sleeping powder) thinking it was kunyit.
  * She knows the cure, Jamu Bangun, brewed on Si Bara's fire. Wake everyone; the kampung forgives her.
  * Steps (S.quests.ch16): 0 rest after Chapter 15 · 1 Tok Penghulu's request · 2 invite six people · 3 hire Amin and
- * Si Bara (then Nek Lampir arrives) · 4 cook three pots · 5 the majlis (after 6 PM) · 6 rest · 7 the sleepwalkers and
- * three clues · 8 Nek Lampir's confession · 9 brew Jamu Bangun · 10 wake seven people · 11 done.
+ * Si Bara (then Nek Lampai arrives) · 4 cook three pots · 5 the majlis (after 6 PM) · 6 rest · 7 the sleepwalkers and
+ * three clues · 8 Nek Lampai's confession · 9 brew Jamu Bangun · 10 wake seven people · 11 done.
  * (v3.17.3: Tok Penghulu ate the ayam too, so he is the seventh sleepwalker: everyone at the majlis who ate it.) */
 window.LC = window.LC || {};
 (function (LC) {
@@ -71,11 +71,11 @@ window.LC = window.LC || {};
     return v;
   };
 
-  // ---------------------------------------------------------------- items, the recipe, Nek Lampir's senduk
+  // ---------------------------------------------------------------- items, the recipe, Nek Lampai's senduk
   function addItems(m) { Object.keys(m).forEach(function (id) { var it = m[id]; it.id = id; it.icon = it.icon || 'i_' + id; LC.ITEMS[id] = it; }); }
   addItems({
-    jamu_bangun: { name: 'Jamu Bangun', kind: 'dish', sell: 90, energy: 70, food: { full: 14, joy: 6 }, desc: 'Nek Lampir\'s wake-up tonic: wild honey, herbs and pandan, brewed hot on Si Bara\'s fire. One sip and your eyes open wide.' },
-    senduk_lampir: { name: 'Senduk Lampir', kind: 'treasure', desc: 'Nek Lampir\'s old wooden ladle. With it in your bag, home-cooked dishes give you half as much energy again.' }
+    jamu_bangun: { name: 'Jamu Bangun', kind: 'dish', sell: 90, energy: 70, food: { full: 14, joy: 6 }, desc: 'Nek Lampai\'s wake-up tonic: wild honey, herbs and pandan, brewed hot on Si Bara\'s fire. One sip and your eyes open wide.' },
+    senduk_lampir: { name: 'Senduk Lampai', kind: 'treasure', desc: 'Nek Lampai\'s old wooden ladle. With it in your bag, home-cooked dishes give you half as much energy again.' }
   });
   LC.FIXED_ITEMS.senduk_lampir = 1;
   var RECIPE = { out: 'jamu_bangun', inp: { madu_tualang: 1, herba: 1, pandan: 1 } };
@@ -85,7 +85,7 @@ window.LC = window.LC || {};
     if (!want && i >= 0) LC.RECIPES.splice(i, 1);
   };
 
-  LC.SPEAKERS.lampirspirit16 = { name: 'Nek Lampir (spirit)', portrait: 'npc_lampir_0' };
+  LC.SPEAKERS.lampirspirit16 = { name: 'Nek Lampai (spirit)', portrait: 'npc_lampir_0' };
   LC.SPEAKERS.leong16 = { name: 'Tukang Leong', portrait: 'npc_leong_0' };
   LC.SPEAKERS.mat16 = { name: 'Pak Mat', portrait: 'npc_mat_0' };
   LC.SPEAKERS.zul16 = { name: 'Abang Zul', portrait: 'npc_zul_0' };
@@ -115,12 +115,12 @@ window.LC = window.LC || {};
       ['lampirspirit16', 'Don\'t scream. I\'m only a little bit dead.'],
       ['lampirspirit16', 'Suraya let me out of my old lantern for a few nights. I caused this kampung so much trouble once... Let me help make it right. Give me the ladle.'],
       ['pelita15', '(Pelita spins around the lantern, glowing with joy.)'],
-      ['', 'Nek Lampir joins your kitchen. Cook the feast: three pots beside the dapur.']
+      ['', 'Nek Lampai joins your kitchen. Cook the feast: three pots beside the dapur.']
     ],
     pot: {
       nasi: [['amin14', 'Ghee, cinnamon, star anise... The rice is turning golden! Nasi minyak, done!']],
       ayam: [['lampirspirit16', 'I brought the chicken from the pasar. You bring the cili. Masak merah needs fire, and fire we have.'],
-        ['', '(Nek Lampir reaches for a little jar on the shelf and sprinkles in a yellow powder.)'],
+        ['', '(Nek Lampai reaches for a little jar on the shelf and sprinkles in a yellow powder.)'],
         ['lampirspirit16', 'A pinch of kunyit, for colour. Pretty, isn\'t it?']],
       seri: [['', 'You lay Kak Senah\'s seri muka on the trays in neat green-and-white rows.']]
     },
@@ -133,7 +133,7 @@ window.LC = window.LC || {};
       ['jusoh14', 'Second helping of the ayam! Look how yellow and pretty the sauce is!'],
       ['penghulu15', 'Jusoh, leave some for your elders. ...Hm! Pass the ayam down here, please. And again. A penghulu must taste everything.'],
       ['amin14', 'No ayam for me. The cili makes my ears hot.'],
-      ['', 'Nek Lampir watches everyone eat. For the first time in years, she smiles.'],
+      ['', 'Nek Lampai watches everyone eat. For the first time in years, she smiles.'],
       ['', 'The majlis ends with full bellies and warm goodbyes. Go home and rest.']
     ],
     morning: 'Dawn... A strange mumbling drifts over from Kampung Tepian: "nasiii... nasiii..."',
@@ -151,7 +151,7 @@ window.LC = window.LC || {};
       jar: [['', 'Behind the dapur: an empty little jar. The label, in spidery old handwriting, says: "SERBUK LENA. For sleepless nights. NOT FOR FOOD!!"']],
       bara: [['sibara15', 'During the cooking I saw a floating old lady sprinkle yellow powder into the red pot. She said it was for colour.']]
     },
-    clued: 'Every clue points to the kitchen... and to Nek Lampir.',
+    clued: 'Every clue points to the kitchen... and to Nek Lampai.',
     imam: [['imam14', 'Let us not blame anyone before we know what happened. Find out gently, and help them first.']],
     aminAfter: [['amin14', 'Mak Long is walking in circles round the well. Please hurry!']],
     jarAfter: [['', 'The empty jar of Serbuk Lena. Somebody should really label their jars better.']],
@@ -189,11 +189,11 @@ window.LC = window.LC || {};
       ['penghulu15', 'And you did help. You cooked for the whole kampung. Next time, just label your jars.'],
       ['imam14', 'We gave thanks that everyone was safe, and everyone is safe still. Let us forgive, as we hope to be forgiven.'],
       ['senah14', 'From today, she is the kampung\'s Honorary Grandmother! HAHAHAHA!'],
-      ['', 'And for the first time anyone can remember, Nek Lampir laughs.'],
+      ['', 'And for the first time anyone can remember, Nek Lampai laughs.'],
       ['lampirspirit16', 'Take my senduk. Home cooking will warm you even more now. And keep my lantern on Nenek\'s porch... I\'ll visit on quiet nights.'],
-      ['', '✦ Chapter 16 complete! ✦ The Senduk Lampir (home-cooked dishes give half as much energy again), the Jamu Bangun recipe, 1000 kepeng, and Nek Lampir\'s lantern on the farm porch.'],
+      ['', '✦ Chapter 16 complete! ✦ The Senduk Lampai (home-cooked dishes give half as much energy again), the Jamu Bangun recipe, 1000 kepeng, and Nek Lampai\'s lantern on the farm porch.'],
       ['pelita15', '(Pelita and the lantern glow together.)']
     ],
-    lantern: [['', 'Nek Lampir\'s lantern. On quiet nights it glows a little brighter, and the dapur smells faintly of kunyit. The real kind.']]
+    lantern: [['', 'Nek Lampai\'s lantern. On quiet nights it glows a little brighter, and the dapur smells faintly of kunyit. The real kind.']]
   };
 })(window.LC);

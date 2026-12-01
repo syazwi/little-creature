@@ -1,6 +1,6 @@
 /* World, part 16 (v2.5): Sang Bualang the wind helper (B), Angin Bualang (U), and Pelita's daylight (see bualang.js).
  * Calling him (he rides the wind, so he takes a while), his swoop in, following you, Puting Beliung (he spins into an
- * enemy and flings it back dizzy), going home, catching up after you travel; your own gust; Nek Lampir's refusal to
+ * enemy and flings it back dizzy), going home, catching up after you travel; your own gust; Nek Lampai's refusal to
  * work beside him; and the night as bright as day. Mixed into LC.WorldScene. */
 window.LC = window.LC || {};
 (function (LC) {
@@ -15,7 +15,7 @@ window.LC = window.LC || {};
   proto.createKampong = function () { createKampong.apply(this, arguments); this.createBualang(); };
   var updateBadang = proto.updateBadang;
   proto.updateBadang = function (time, dt, blocked) { updateBadang.apply(this, arguments); this.updateBualang(time, dt, blocked); };
-  var nekRival = proto.nekRival;   // Nek Lampir works with you alone: the wind counts as company
+  var nekRival = proto.nekRival;   // Nek Lampai works with you alone: the wind counts as company
   proto.nekRival = function () { return this.bual && !this.bual.leaving ? 'bualang' : nekRival.call(this); };
   // Pelita's daylight: at night, wherever Pelita is with you, everything is lit as if it were noon
   var updateLighting = proto.updateLighting;
@@ -91,7 +91,7 @@ window.LC = window.LC || {};
       var fight = this.bualFighting();
       if (fight) { b.idleT = 0; b.fought = true; }
       else if ((b.idleT += dt) > (b.missedRun ? B.missed : b.fought ? B.idleAfterFight : B.idle)) { this.bualLeave(b.missedRun ? X.missed : b.fought ? pick(X.leave) : X.bored); return; }
-      // he floats a little above and beside you, on the other side from Nek Lampir's spot
+      // he floats a little above and beside you, on the other side from Nek Lampai's spot
       if (!b.busy) {
         var dv = DIRV[this.dir] || DIRV.down, tx = p.x + (dv[0] === 0 ? 22 : -dv[0] * 20), ty = p.y - 6 + Math.sin(time / 380) * 3;
         var k = Math.min(1, dt * 3);

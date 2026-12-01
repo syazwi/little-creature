@@ -48,7 +48,7 @@ window.LC = window.LC || {};
   var rivals = [
     { name: 'Nyi Roro Kidul', portrait: 'npc_ratukidul_0', color: 0x86edaf, pace: 6.88 },
     { name: 'Poseidon', portrait: 'npc_poseidon_0', color: 0x7ddaff, pace: 6.72 },
-    { name: 'Nek Lampir', portrait: 'npc_lampir_0', color: 0xdcb3f3, pace: 6.42 },
+    { name: 'Nek Lampai', portrait: 'npc_lampir_0', color: 0xdcb3f3, pace: 6.42 },
     { name: 'Naga Ibu', portrait: 'nagaibu_face', color: 0xffb58c, pace: 7.05 }
   ];
 

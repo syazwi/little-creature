@@ -7,7 +7,7 @@
  *  - Mantera Suria: dark suns that seek you (your own Mantera Pantul, P, sends them back at double strength)
  *  - Langkah Semaun: it leaps at you (or away, when it is badly hurt)
  *  - Angin Bualang: a ring of wind that hurts and flings you back, dizzy; Sang Bualang: a dark whirlwind that hunts you
- *  - Nek Lampir: Serbuk Lada thrown where you stand (you sneeze and slow down); Bulatan Gelap, a herb circle that halves
+ *  - Nek Lampai: Serbuk Lada thrown where you stand (you sneeze and slow down); Bulatan Gelap, a herb circle that halves
  *    the damage it takes while it stands inside
  *  - Lagu Mayang: a ring of song; caught inside, you sway in a trance (very slow)
  *  - Mantera Pantul: it sends your own suns back at you; Restu Ibu: once a fight, it rises again at half health
@@ -25,7 +25,7 @@ window.LC = window.LC || {};
   var ALLIES = {
     badang: { name: 'Badang', tex: 'npc_badangK_0', anim: 'npc_badangK_idle' },
     jack: { name: 'Nakhoda Idris', tex: 'npc_jack12_0', anim: 'npc_jack12_idle' },
-    lada: { name: 'Nek Lampir', tex: 'npc_lampir_0', anim: 'npc_lampir_idle' },
+    lada: { name: 'Nek Lampai', tex: 'npc_lampir_0', anim: 'npc_lampir_idle' },
     bualang: { name: 'Sang Bualang', tex: 'npc_bualang_0', anim: 'bualang_fly' },
     naga: { name: 'Naga Kecil', tex: 'naga_ride_side_0' },
     sekawan: { name: 'Kudin, Leman and Sani' }
@@ -86,7 +86,7 @@ window.LC = window.LC || {};
   };
   B.mirrorSkillNames = function (list) {
     var seen = {};
-    return list.map(function (k) { return k === 'angin' || k === 'bualang' ? 'Sang Bualang and Angin Bualang' : k === 'lada' || k === 'bulatan' ? 'Nek Lampir\'s pepper and herb circle' : NAMES[k]; })
+    return list.map(function (k) { return k === 'angin' || k === 'bualang' ? 'Sang Bualang and Angin Bualang' : k === 'lada' || k === 'bulatan' ? 'Nek Lampai\'s pepper and herb circle' : NAMES[k]; })
       .filter(function (n) { if (seen[n]) return false; seen[n] = true; return true; });
   };
   function mirrorOf(scene) { var t = scene.bunianTrial; return t && t.door.mirror ? t.mirror : null; }

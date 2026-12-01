@@ -1,11 +1,11 @@
-/* Little Creature — procedural pixel art for Nek Lampir the helper (v2.4.1): her button (a grumpy old face under wild
+/* Little Creature — procedural pixel art for Nek Lampai the helper (v2.4.1): her button (a grumpy old face under wild
  * white hair), the green circle of herbs, and the little pouch of pepper powder she throws. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var Art = LC.Art;
   var HUD = {
-    ic_nek: function (p) {   // Nek Lampir: wild white hair, a cross frown, a hooked nose
+    ic_nek: function (p) {   // Nek Lampai: wild white hair, a cross frown, a hooked nose
       p.ell(6, 5, 5.6, 4.6, '#ecebe4'); p.px(0, 3, '#ecebe4'); p.px(11, 2, '#ecebe4'); p.px(1, 0, '#ecebe4'); p.px(10, 0, '#ecebe4');
       p.ell(6, 7, 3.6, 3.8, '#a88a6a'); p.ell(5.4, 6.4, 2.4, 2.4, '#b89a7a');
       p.line(3, 5, 5, 6, '#3a2a1e'); p.line(9, 5, 7, 6, '#3a2a1e');   // the frown

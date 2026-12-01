@@ -7,7 +7,7 @@ window.LC = window.LC || {};
     [1, 'Take the river if you like, Poseidon. I am taking the finish line.'],
     [2, 'You can have the first bend, Queen. My crew owns the last stretch.'],
     [3, 'Listen to them, Naga Ibu. All that wind and neither boat has moved.'],
-    [4, 'Then let us settle it, Lampir. I will meet you at the finish.']
+    [4, 'Then let us settle it, Lampai. I will meet you at the finish.']
   ];
   var CHALLENGES = [
     { at: 0.23, line: [1, 'That is the pace, Poseidon. Let us see you match it.'] },
