@@ -203,7 +203,7 @@ window.LC = window.LC || {};
         hit = true;
         var stone = e.stoneT > 0, n = stone ? dmg * 2 : dmg;
         var stagger = !stone && wp.stagger && !e.def.boss && !e.g.fixed;
-        e.hp -= n; e.hurtT = 0.1; e.spr.setTintFill(0xffffff);
+        e.hp -= n;
         if (!stone) {
           var k = (e.def.boss ? 60 : 170) * (wp.shove || 1);
           e.kx = (ex / (dist || 1)) * k; e.ky = (ey / (dist || 1)) * k; e.windT = 0;
@@ -212,12 +212,12 @@ window.LC = window.LC || {};
         var hx = e.spr.x - ex / (dist || 1) * 4, hy = self.enemyHitY(e);
         var spark = self.add.image(hx, hy, 'hitfx').setDepth(9600).setBlendMode(Phaser.BlendModes.ADD).setScale(0.4).setAngle(Math.random() * 90);
         self.tweens.add({ targets: spark, scale: 1.1, alpha: 0, duration: 170, onComplete: function () { spark.destroy(); } });
-        self.fx.sparkle.explode(stone ? 3 : 5, hx, hy);
+        LC.HitFeel.hit(self, e, hx, hy, { dx: ex / (dist || 1), dy: ey / (dist || 1), melee: true });   // shake, stop, flash, sparks, squash
         if (stone) self.fx.pebble.explode(6, hx, hy);
         self.ui.floatText(e.spr.x, e.spr.y - e.spr.height - 2, (stone ? 'CRACK! ' : stagger ? 'Stagger! ' : '') + n, stone ? '#cfd8ff' : '#fff2b0');
         if (e.hp <= 0) self.enemyDie(e);
       });
-      if (hit) { LC.Audio.sfx('hit'); this.cameras.main.shake(70, 0.002); this.hitStop = 0.05; }
+      if (hit) LC.Audio.sfx('hit');
     },
     fireWeapon: function (wp, aim) {
       var p = this.player, d = DIRV[this.dir] || DIRV.down;
@@ -271,7 +271,7 @@ window.LC = window.LC || {};
     weaponShotHit: function (e, shot) {
       var stone = e.stoneT > 0, dmg = LC.State.weaponDamage(shot.wp), n = stone ? dmg * 2 : dmg;
       var slow = !stone && shot.wp.slow && !e.def.boss && !e.g.fixed;
-      e.hp -= n; e.hurtT = 0.1; e.spr.setTintFill(0xffffff);
+      e.hp -= n;
       if (!stone) {
         var k = e.def.boss ? 30 : 90;
         e.kx = shot.dx * k; e.ky = shot.dy * k; e.windT = 0;
@@ -280,9 +280,9 @@ window.LC = window.LC || {};
       if (slow) { e.slowT = shot.wp.slow; this.shockwave(hx, hy, 18, 0xffbd78); }
       var spark = this.add.image(hx, hy, 'hitfx').setDepth(9600).setBlendMode(Phaser.BlendModes.ADD).setScale(0.3).setAngle(Math.random() * 90);
       this.tweens.add({ targets: spark, scale: 0.9, alpha: 0, duration: 150, onComplete: function () { spark.destroy(); } });
-      this.fx.sparkle.explode(stone ? 3 : 4, hx, hy);
+      LC.HitFeel.hit(this, e, hx, hy, { dx: shot.dx, dy: shot.dy });
       this.ui.floatText(e.spr.x, e.spr.y - e.spr.height - 2, (stone ? 'CRACK! ' : slow ? 'Slow! ' : '') + n, stone ? '#cfd8ff' : '#fff2b0');
-      LC.Audio.sfx('hit'); this.hitStop = 0.03;
+      LC.Audio.sfx('hit');
       if (e.hp <= 0) this.enemyDie(e);
     },
     enemyDie: function (e) {

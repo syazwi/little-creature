@@ -147,12 +147,12 @@ window.LC = window.LC || {};
     },
     suriaHit: function (e, o) {
       var stone = e.stoneT > 0, n = stone ? o.dmg * 2 : o.dmg, sp = Math.hypot(o.vx, o.vy) || 1, x = o.img.x, y = o.img.y;
-      e.hp -= n; e.hurtT = 0.12; e.spr.setTintFill(0xfff2b0);
+      e.hp -= n;
       if (!stone) { var k = e.def.boss ? 30 : 90; e.kx = o.vx / sp * k; e.ky = o.vy / sp * k; e.windT = 0; }
       this.shockwave(x, y, 12, 0xffd070);
-      this.fx.sparkle.explode(6, x, y);
+      LC.HitFeel.hit(this, e, x, y, { dx: o.vx / sp, dy: o.vy / sp });   // shake, stop, flash, sparks, squash
       this.ui.floatText(e.spr.x, e.spr.y - e.spr.height - 2, (stone ? 'CRACK! ' : '') + n, '#ffd070');
-      LC.Audio.sfx('hit'); this.hitStop = 0.03;
+      LC.Audio.sfx('hit');
       if (e.hp <= 0) this.enemyDie(e);
     },
     suriaFade: function (o, hit) {

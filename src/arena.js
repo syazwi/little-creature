@@ -189,7 +189,7 @@ window.LC = window.LC || {};
     m.events.push(Object.assign({ id: ++m.uid, type: type }, data));
     if (m.events.length > 28) m.events.shift();
   }
-  function hit(m, target, amount, slow) {
+  function hit(m, target, amount, slow, from, melee) {
     if (target.guard > 0) {
       amount = Math.ceil(amount / 2);
       event(m, 'guard', { x: target.x, y: target.y });
@@ -203,7 +203,7 @@ window.LC = window.LC || {};
       event(m, 'ability', { kind: 'restu', x: target.x, y: target.y });
     }
     target.slow = Math.max(target.slow || 0, slow || 0);
-    if (damage > 0) event(m, 'hit', { target: target.id, x: target.x, y: target.y, amount: damage });
+    if (damage > 0) event(m, 'hit', { target: target.id, x: target.x, y: target.y, amount: damage, from: from ? from.id : null, melee: melee ? 1 : 0 });
   }
   function opponents(m, i) {
     return [m.players[1 - i], m.summons[1 - i]].concat(m.gates.map(function (g) { return g.mob; }))
@@ -235,7 +235,7 @@ window.LC = window.LC || {};
     }
     opponents(m, i).forEach(function (e) {
       var d = distance(p, e);
-      if (d <= w.reach && (d < 8 || ((e.x - p.x) * fx + (e.y - p.y) * fy) / d >= w.arc) && clear(p, e)) hit(m, e, w.damage, w.slow);
+      if (d <= w.reach && (d < 8 || ((e.x - p.x) * fx + (e.y - p.y) * fy) / d >= w.arc) && clear(p, e)) hit(m, e, w.damage, w.slow, p, true);
     });
   }
   function cast(m, p, i, slot, target) {
@@ -260,7 +260,7 @@ window.LC = window.LC || {};
     opponents(m, i).forEach(function (e) {
       var d = distance(p, e);
       if (d > a.range || !clear(p, e)) return;
-      if (a.power) hit(m, e, a.power);
+      if (a.power) hit(m, e, a.power, 0, p);
       if (a.stun && e.hp > 0) {
         e.stun = Math.max(e.stun || 0, a.stun); e.wind = 0;
         if (id === 'batu') {
@@ -354,7 +354,7 @@ window.LC = window.LC || {};
     if (e.cd <= 0) {
       e.cd = info.cd; e.face = Math.atan2(enemy.y - e.y, enemy.x - e.x);
       event(m, 'assist', { x: e.x, y: e.y, toX: enemy.x, toY: enemy.y });
-      hit(m, enemy, info.power, info.slow);
+      hit(m, enemy, info.power, info.slow, e);
     }
   }
   function updateGate(m, g, i, dt) {
@@ -387,7 +387,7 @@ window.LC = window.LC || {};
       if (e.wind <= 0) {
         e.swing = 0.32;
         foes.forEach(function (p) {
-          if (distance(e, p) <= spec.range && clear(e, p)) hit(m, p, spec.power);
+          if (distance(e, p) <= spec.range && clear(e, p)) hit(m, p, spec.power, 0, e, true);
         });
         event(m, 'monsterHit', { x: e.x, y: e.y, kind: e.kind, face: e.face });
         e.cd = 0.85;
@@ -420,7 +420,7 @@ window.LC = window.LC || {};
             event(m, 'ability', { kind: 'pantul', reflected: true, x: target.x, y: target.y });
             return true;
           }
-          s.touched.push(target.id); hit(m, target, w.damage, w.slow);
+          s.touched.push(target.id); hit(m, target, w.damage, w.slow, m.players[s.owner]);
           if (!--s.hits) return false;
         }
       }

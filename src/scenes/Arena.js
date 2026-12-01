@@ -110,6 +110,7 @@ window.LC = window.LC || {};
       this.onHide();
       this.pieces.list.forEach((piece) => this.tweens.killTweensOf(piece));
       this.pieces.removeAll(true);
+      this.sparks = []; this.freeze = null; this.quake = null;
       this.actors.clear();
       this.bolts.clear();
     }
@@ -282,7 +283,8 @@ window.LC = window.LC || {};
       var w = this.scale.width, h = this.scale.height, safe = LC.safeArea();
       var center = Math.round(w / 2);
       var zoom = Math.min(w / (A.width - 16), h / (A.height - 22));
-      this.field.setPosition(Math.round((w - A.width * zoom) / 2), Math.round((h - A.height * zoom) / 2)).setScale(zoom);
+      this.fieldAt = { x: Math.round((w - A.width * zoom) / 2), y: Math.round((h - A.height * zoom) / 2) };
+      this.field.setPosition(this.fieldAt.x, this.fieldAt.y).setScale(zoom);
       this.paintSurround(w, h, zoom);
       this.title.setPosition(center, 60 + safe.t);
       this.names[this.me].setPosition(130 + safe.l, 33 + safe.t);
@@ -413,6 +415,7 @@ window.LC = window.LC || {};
     }
     update(time, delta) {
       this.updateStands(time);
+      this.updateHitFeel(Math.min(delta, 50) / 1000);
       var room = this.room;
       if (!room) {
         if (this.waitCode !== null) {
@@ -580,13 +583,19 @@ window.LC = window.LC || {};
         this.actors.set(e.id, s); this.pieces.add(s);
       }
       live.add(e.id);
-      var x = Phaser.Math.Linear(s.x, e.x, lerp), y = Phaser.Math.Linear(s.y, e.y, lerp);
-      var impact = Math.max(0, (s.hitUntil - this.time.now) / 160) || 0, size = scale || 1;
-      if ((!impact || e.stone > 0) && s.isTinted) s.clearTint();
-      var shove = Math.max(0, (s.shoveUntil - this.time.now) / 230) || 0;
+      var now = this.time.now, held = !!(this.freeze && now < this.freeze.until && this.freeze.ids.has(e.id));
+      var x = held ? s.x : Phaser.Math.Linear(s.x, e.x, lerp), y = held ? s.y : Phaser.Math.Linear(s.y, e.y, lerp);
+      var squash = this.squashOf(s, now), size = scale || 1;
+      if ((!(now < s.flashUntil) || e.stone > 0) && s.isTinted) s.clearTint();
+      var shove = Math.max(0, (s.shoveUntil - now) / 230) || 0;
       s.setPosition(x, y).setDepth(y).setAlpha(e.hp > 0 ? 1 : 0.38)
-        .setScale(size * (1 + impact * 0.18), size * (1 - impact * 0.15)).setRotation(shove * (s.shoveTilt || 0)).setFlipX(Math.cos(e.face) < 0);
-      if (e.stone > 0) {
+        .setScale(size * (1 + squash * 0.38), size * (1 - squash * 0.38)).setRotation(shove * (s.shoveTilt || 0)).setFlipX(Math.cos(e.face) < 0);
+      if (held) {   // the hit stop: hold the pose
+        if (s.anims.isPlaying && !s.anims.isPaused) s.anims.pause();
+      } else if (s.anims.isPaused) s.anims.resume();
+      if (held) {
+        // (the picture does not change until the hit stop ends)
+      } else if (e.stone > 0) {
         if (s.anims.isPlaying) s.stop();
         if (!s.statue) {
           s.statue = LC.Art.arenaStatue(this, s.frame);
@@ -735,26 +744,80 @@ window.LC = window.LC || {};
       }
     }
 
+    // the six-part hit feel (as in src/hit-feel.js): shake, hit stop, white flash, damage number, sparks, squash.
+    // The fight itself never stops (it is shared over the network): only the pictures hold still.
     hitEffect(e) {
-      var sprite = this.actors.get(e.target), height = sprite?.displayHeight || 20;
-      if (sprite && !sprite.statue) {
-        sprite.hitUntil = this.time.now + 160;
-        sprite.setTintFill(0xff9a75);
+      var H = LC.HitFeel, now = this.time.now, sprite = this.actors.get(e.target), height = sprite?.displayHeight || 20;
+      var from = e.from != null ? this.actors.get(e.from) : null, melee = !!e.melee;
+      var stop = (melee ? H.STOP : H.STOP_FAR) * 1000, going = this.freeze && now < this.freeze.until;
+      if (sprite) {
+        if (!sprite.statue) { sprite.flashUntil = now + H.FLASH * 1000; sprite.setTintFill(0xffffff); }
+        sprite.squashAt = now; sprite.squashEnd = now + stop; sprite.squashAmt = sprite.statue ? 0.5 : 1;
       }
-      var sparks = this.add.graphics().setPosition(e.x, e.y - height * 0.45).setDepth(500).setRotation(e.id * 0.31);
-      sparks.fillStyle(0xffe7a9, 0.92).fillCircle(0, 0, 3);
-      for (var i = 0; i < 8; i++) {
-        var angle = i * Math.PI / 4, x = Math.cos(angle), y = Math.sin(angle), tip = i % 2 ? 9 : 13;
-        sparks.lineStyle(i % 2 ? 1 : 2, i % 2 ? 0xff8b57 : 0xffd077, 1).lineBetween(x * 5, y * 5, x * tip, y * tip);
-      }
-      this.pieces.add(sparks);
-      this.tweens.add({ targets: sparks, scale: 1.6, alpha: 0, duration: 220, onComplete: () => sparks.destroy() });
+      var ids = going ? this.freeze.ids : new Set();
+      ids.add(e.target);
+      if (melee && e.from != null) ids.add(e.from);
+      this.freeze = { until: Math.max(now + stop, going ? this.freeze.until : 0), ids: ids };
+      var mine = this.myId();
+      if (mine != null && (e.target === mine || e.from === mine)) this.shakeField(melee ? H.SHAKE_PX : H.SHAKE_PX / 2, melee ? H.SHAKE_MS : 180);
+      var dx = from ? e.x - from.x : 0, dy = from ? e.y - from.y : 0, d = Math.hypot(dx, dy);
+      this.burstSparks(e.x - (d ? dx / d * 5 : 0), e.y - height * 0.45, d ? dx / d : 0, d ? dy / d : 0);
       this.floatNumber(e.x + (e.id % 3 - 1) * 7, e.y - height - 5, '-' + e.amount, '#ffd38e');
+    }
+    myId() {
+      var m = this.room && this.room.state, p = m && m.players[this.me];
+      return p ? p.id : null;
+    }
+    // 1 = squashed flat and wide: held through the hit stop, then a springy bounce back (below 0: stretched tall)
+    squashOf(s, now) {
+      if (!s.squashAt) return 0;
+      if (now < s.squashEnd) return s.squashAmt;
+      var t = (now - s.squashEnd) / 1000;
+      if (t >= 0.42) { s.squashAt = 0; return 0; }
+      return Math.exp(-t * 9) * Math.cos(t * 30) * s.squashAmt;
+    }
+    shakeField(px, ms) {
+      var now = this.time.now;
+      if (this.quake && now < this.quake.end && this.quake.px > px) return;
+      this.quake = { px: px, start: now, end: now + ms };
+    }
+    burstSparks(x, y, dx, dy) {
+      var H = LC.HitFeel, n = H.sparkCount(H.SPARKS), aim = dx || dy ? Math.atan2(dy, dx) : null;
+      for (var i = 0; i < n; i++) {
+        var a = aim === null ? Math.random() * Math.PI * 2 : aim + (Math.random() - 0.5) * 2.4, sp = 60 + Math.random() * 120;
+        var big = Math.random() < 0.4, r = this.add.rectangle(x, y, 1, 1, 0xffffff).setDepth(500).setScale(big ? 2 : 1);
+        this.pieces.add(r);
+        this.sparks.push({ r: r, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 70, t: 0, life: 0.3 + Math.random() * 0.25, big: big });
+      }
+    }
+    // every frame: the sparks fly and fall, cooling from white to red, and the shake dies away fast
+    updateHitFeel(dt) {
+      var list = this.sparks || (this.sparks = []), colors = [0xffffff, 0xfff4b8, 0xffc23d, 0xff7a1c, 0xd8381c];
+      for (var i = list.length - 1; i >= 0; i--) {
+        var k = list[i];
+        k.t += dt;
+        if (k.t >= k.life || !k.r.active) { k.r.destroy(); list.splice(i, 1); continue; }
+        k.vy += 520 * dt; k.vx *= 1 - 2.5 * dt;
+        k.r.x += k.vx * dt; k.r.y += k.vy * dt;
+        var f = k.t / k.life;
+        k.r.setFillStyle(colors[Math.min(4, Math.floor(f * 5))]);
+        if (k.big && f > 0.5) { k.big = false; k.r.setScale(1); }
+      }
+      var q = this.quake, at = this.fieldAt, now = this.time.now;
+      if (!q || !at) return;
+      if (now < q.end) {
+        var amp = q.px * Math.pow(1 - (now - q.start) / (q.end - q.start), 3);
+        this.field.setPosition(Math.round(at.x + (Math.random() * 2 - 1) * amp), Math.round(at.y + (Math.random() * 2 - 1) * amp));
+      } else {
+        this.quake = null;
+        this.field.setPosition(at.x, at.y);
+      }
     }
 
     floatNumber(x, y, text, color) {
-      var number = this.label(x, y, text, 15, color).setStroke('#35211c', 3).setDepth(501);
+      var number = this.label(x, y, text, 15, color).setStroke('#35211c', 3).setDepth(501).setScale(1.7);
       this.pieces.add(number);
+      this.tweens.add({ targets: number, scale: 1, duration: 160, ease: 'Back.Out' });
       this.tweens.add({ targets: number, y: y - 19, duration: 660, ease: 'Quad.Out' });
       this.tweens.add({ targets: number, alpha: 0, delay: 270, duration: 390, onComplete: () => number.destroy() });
     }

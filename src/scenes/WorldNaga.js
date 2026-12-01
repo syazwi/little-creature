@@ -130,9 +130,7 @@ window.LC = window.LC || {};
         self.shockwave(ex, ey, e.def.boss ? 70 : 32, 0xffe8a0);
         var soul = self.add.image(ex, ey, 'glow').setBlendMode(ADD()).setDepth(9600).setScale(0.3).setTint(0xfff0c0).setAlpha(0.8);
         self.tweens.add({ targets: soul, y: ey - 28, scale: 0.05, alpha: 0, duration: 750, ease: 'Quad.easeOut', onComplete: function () { soul.destroy(); } });
-      } else if (!(e.stoneT > 0)) {   // squash with the blow
-        self.tweens.add({ targets: s, scaleX: 1.18, scaleY: 0.84, duration: 60, yoyo: true, onComplete: function () { if (!e.dead && !(e.stoneT > 0)) s.setScale(1); } });
-      }
+      }   // (v3.44: the squash with the blow is in hit-feel.js now)
     });
   };
   var playerHurt = proto.playerHurt;
