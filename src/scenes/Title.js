@@ -1,22 +1,24 @@
-/* Title screen: dusk over the river, Pelita bobbing, fireflies. */
+/* Title screen: dusk over the river, fireflies, and the main menu over it (v3.45: TitleLobby.js draws the menu). */
 window.LC = window.LC || {};
 LC.TitleScene = class extends Phaser.Scene {
   constructor() { super('Title'); }
 
   create(data) {
-    // Keep the title and menu together while the river fills the available space.
+    // The dusk sky and the river fill the screen; the menu (TitleLobby.js) sits over them.
     var W = this.scale.width, H = this.scale.height, self = this;
-    var cx = W / 2, dy = Math.round((H - 640) / 2), sx = W / 960, hz = 430 + dy, k = Math.min(sx, 1.3);
-    function X(x) { return Math.round(cx + (x - 480) * k); }   // spread the skyline a little on wide screens
+    var cx = W / 2, dy = Math.round((H - 640) / 2), sx = W / 960, hz = 430 + dy;
     LC.Audio.setNight(true);   // dusk on the title screen: slow music, crickets and frogs
+    var G = this.lobbyGeo();
+    this.newsBox = null; this.newsScroll = null;
     var g = this.add.graphics();
     g.fillGradientStyle(0x1f1840, 0x1f1840, 0xd9805a, 0xd9805a, 1); g.fillRect(0, 0, W, hz);
     for (var i = 0, stars = LC.Display.effectCount(Math.round(70 * sx)); i < stars; i++) {
       var s = this.add.image(Math.random() * W, Math.random() * (250 + dy), 'px').setScale(0.25 + Math.random() * 0.35).setAlpha(0.3 + Math.random() * 0.7);
       this.tweens.add({ targets: s, alpha: 0.1, duration: 900 + Math.random() * 1800, yoyo: true, repeat: -1, delay: Math.random() * 1500 });
     }
-    this.add.image(X(790), 120 + dy, 'glow').setScale(4).setTint(0xffe8b0).setAlpha(0.45).setBlendMode(Phaser.BlendModes.ADD);
-    this.add.circle(X(790), 120 + dy, 34, 0xfff1d0);
+    var moonX = G.c1 - 50, moonY = G.top + 54;
+    this.add.image(moonX, moonY, 'glow').setScale(4).setTint(0xffe8b0).setAlpha(0.45).setBlendMode(Phaser.BlendModes.ADD);
+    this.add.circle(moonX, moonY, 30, 0xfff1d0);
     // distant hills
     function hills(pts) { return [{ x: 0, y: hz }].concat(pts.map(function (p) { return { x: p[0] * sx, y: p[1] + dy }; }), [{ x: W, y: hz }]); }
     var h = this.add.graphics();
@@ -29,60 +31,37 @@ LC.TitleScene = class extends Phaser.Scene {
       var ln = this.add.rectangle(Math.random() * W, hz + 10 + Math.random() * (H - hz - 20), 20 + Math.random() * 60, 2, 0xffc890, 0.25 + Math.random() * 0.25);
       this.tweens.add({ targets: ln, x: ln.x + 30, alpha: 0.05, duration: 2000 + Math.random() * 2000, yoyo: true, repeat: -1 });
     }
-    // silhouettes
-    var SIL = 0x170f2a;
-    this.add.image(X(120), hz + 10, 'palm').setOrigin(0.5, 1).setScale(4.5).setTint(SIL);
-    this.add.image(X(230), hz + 15, 'palm_f').setOrigin(0.5, 1).setScale(3.6).setFlipX(true).setTint(SIL);
-    this.add.image(X(330), hz + 10, 'house').setOrigin(0.5, 1).setScale(2.6).setTint(SIL);
-    this.add.image(X(468), hz + 10, 'spirit_house').setOrigin(0.5, 1).setScale(2.6).setTint(SIL);
-    this.add.image(X(840), hz + 15, 'palm').setOrigin(0.5, 1).setScale(4.2).setFlipX(true).setTint(SIL);
-    this.add.image(X(720), hz + 10, 'banana_f').setOrigin(0.5, 1).setScale(3).setTint(SIL);
-    if (W > 1150) {   // more of the riverbank on wide screens
-      this.add.image(X(-90), hz + 12, 'banana_f').setOrigin(0.5, 1).setScale(3.2).setFlipX(true).setTint(SIL);
-      this.add.image(X(1040), hz + 10, 'palm_f').setOrigin(0.5, 1).setScale(3.8).setTint(SIL);
-    }
     // fireflies
     this.flies = [];
     for (i = 0; i < LC.Display.effectCount(Math.round(30 * sx)); i++) {
-      var f = this.add.image(Math.random() * W, 330 + dy + Math.random() * 200, 'firefly').setScale(2).setBlendMode(Phaser.BlendModes.ADD);
+      var f = this.add.image(Math.random() * W, 120 + dy + Math.random() * 400, 'firefly').setScale(2).setBlendMode(Phaser.BlendModes.ADD).setDepth(6);
       this.flies.push({ img: f, bx: f.x, by: f.y, ph: Math.random() * 10, sp: 0.5 + Math.random() });
     }
-    var heroX = cx - 222, menuX = cx + 222;
-    this.hero = this.add.container(heroX, dy);
-    var glow = this.add.image(0, 375, 'glow').setScale(3.8).setTint(0xb8a8ff).setAlpha(0.55).setBlendMode(Phaser.BlendModes.ADD);
-    this.ghost = this.add.image(0, 365, 'ghost_2_happy').setScale(6.5);
-    this.tweens.add({ targets: this.ghost, y: 348, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    var title = this.add.text(0, 159, 'Little\nCreature', { fontFamily: LC.FONT, fontSize: '90px', fontStyle: '700', lineSpacing: -20,
-      align: 'center', color: '#ffdb91', stroke: '#231929', strokeThickness: 10 }).setOrigin(0.5);
-    title.setShadow(0, 5, '#281526', 0, true, true);
-    var tag = this.menuText(0, 258, 'A spirit-keeping farm tale\nfrom the kampung', 23, '#f9e4cb').setAlign('center');
-    var portraitBar = this.add.graphics();
-    portraitBar.fillStyle(0x271d35, 0.94).fillRoundedRect(-86, 462, 172, 69, 11);
-    portraitBar.lineStyle(1, 0xa1846e, 0.8).strokeRoundedRect(-86, 462, 172, 69, 11);
-    this.avatar = this.add.image(-54, 497, 'pl_down_0').setScale(2.8);
-    this.hero.add([glow, this.ghost, title, tag, portraitBar, this.avatar, this.menuText(22, 497, 'Your\ncharacter', 21, '#f4deaf').setAlign('center')]);
-    this.showAvatar(this.avatar, LC.Avatar.saved());
-    this.hero.add(this.add.zone(0, 496, 172, 69).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.openCharacter()));
-
-    this.cx = cx; this.menuX = menuX; this.dy = dy; this.optButtons = []; this.editor = null;
-    this.noticeY = 12 + LC.safeArea().t;
-    this.menuPanel = this.add.graphics();
-    this.heading = this.menuText(cx, 186 + dy, '', 29, '#ffe0a0');
+    this.cx = cx; this.menuX = cx; this.dy = dy; this.optButtons = []; this.editor = null;
+    this.noticeY = G.top + 2;
+    this.buildLobby(data && data.lobby);
+    this.menuPanel = this.add.graphics().setDepth(20);
+    this.heading = this.menuText(cx, 186 + dy, '', 29, '#ffe0a0').setDepth(21);
     var touch = this.sys.game.device.input.touch || LC.PLATFORM === 'android';
-    this.hint = this.menuText(menuX, 592 + dy, touch ? '' : '↑ ↓ Select   ·   Enter Confirm', 18, '#dbc6bd');
-    if (data && data.menu === 'slots') this.slotMenu(data.mode, data.sel, data.page); else this.mainMenu(data && data.sel);
+    this.hint = this.menuText(cx, 592 + dy, touch ? '' : '↑ ↓ Select   ·   Enter Confirm   ·   Esc Back', 18, '#dbc6bd').setDepth(21);
+    if (data && data.menu === 'slots') this.slotMenu(data.mode, data.sel, data.page); else this.mainMenu();
     if (data?.wardrobe) this.openCharacter(data.wardrobe);
-    // v1.7.1: this version and when it was built, and a button when a newer one is on GitHub
-    this.add.text(10, H - 8, LC.Update.versionLine(), { fontFamily: LC.FONT, fontSize: '13px', color: '#b8a8c8', stroke: '#1a120c', strokeThickness: 3 }).setOrigin(0, 1);
+    // v1.7.1: a button when a newer version is on GitHub (the version line is in the menu's left panel)
     this.updBox = null; this.updHint = null; this.iosBox = null;
     if (LC.installHint && LC.installHint()) this.showInstall();   // v2.4.2: iPhone Safari, before Add to Home Screen
     if (LC.Update.newer()) this.showUpdate();
     else LC.Update.check(function () { if (self.sys && self.sys.isActive()) self.showUpdate(); });
 
     this.input.keyboard.on('keydown', function (ev) {
-      if (LC.Lobby.isOpen) return;
+      if (LC.Lobby.isOpen || (LC.ArenaLobby && LC.ArenaLobby.isOpen)) return;
       if (self.editor) { self.characterKey(ev); return; }
       LC.Audio.init();
+      if (self.newsBox) {
+        if (ev.code === 'Escape' || ev.code === 'Enter' || ev.code === 'Space') self.closeNews();
+        else if (ev.code === 'ArrowUp' || ev.code === 'ArrowDown') self.scrollNews(ev.code === 'ArrowUp' ? -40 : 40);
+        return;
+      }
+      if (!self.inSlots) { self.lobbyKey(ev); return; }
       if (ev.code === 'ArrowUp' || ev.code === 'KeyW') { self.sel = (self.sel + self.options.length - 1) % self.options.length; self.renderOpts(); LC.Audio.sfx('click'); }
       else if (ev.code === 'ArrowDown' || ev.code === 'KeyS') { self.sel = (self.sel + 1) % self.options.length; self.renderOpts(); LC.Audio.sfx('click'); }
       else if (ev.code === 'Enter' || ev.code === 'KeyE' || ev.code === 'Space') self.choose();
@@ -99,7 +78,7 @@ LC.TitleScene = class extends Phaser.Scene {
     function onResize() {
       if (self.starting || self.scene.isPaused() || (self.scale.width === w0 && self.scale.height === h0)) return;
       self.scene.restart({ quiet: true, sel: self.sel, menu: self.inSlots ? 'slots' : 'main', mode: self.slotMode, page: self.slotPage,
-        wardrobe: self.editor ? self.editor.draft : null });
+        wardrobe: self.editor ? self.editor.draft : null, lobby: { mode: self.menuMode, farm: self.farm } });
     }
     this.scale.on('resize', onResize);
     this.events.on('resume', onResize);
@@ -123,8 +102,8 @@ LC.TitleScene = class extends Phaser.Scene {
   }
 
   setOptions(options, sel, size, gap, y0) {
-    var self = this, w = this.inSlots ? 548 : 336, h = gap - 7, center = this.inSlots ? this.cx : this.menuX;
-    var padTop = this.inSlots ? 82 : 24, frameY = y0 + this.dy - h / 2 - padTop;
+    var self = this, w = 548, h = gap - 7, center = this.cx;
+    var padTop = 82, frameY = y0 + this.dy - h / 2 - padTop;
     this.menuPanel.clear();
     this.menuFrame(this.menuPanel, center - w / 2 - 28, frameY, w + 56, h + gap * (options.length - 1) + padTop + 24);
     this.optButtons.forEach(function (b) { b.tap.destroy(); });
@@ -134,7 +113,7 @@ LC.TitleScene = class extends Phaser.Scene {
       var bg = self.add.graphics(), text = self.add.text(0, 0, o.label, {
         fontFamily: LC.FONT, fontSize: size + 'px', color: '#fbecc8', stroke: '#2a1d18', strokeThickness: 3
       }).setOrigin(0.5);
-      var tap = self.add.container(center, y0 + self.dy + k * gap, [bg, text]);
+      var tap = self.add.container(center, y0 + self.dy + k * gap, [bg, text]).setDepth(21);
       if (o.icon) {
         var icon = self.add.image(-w / 2 + 25, 0, o.icon);
         icon.setScale(22 / Math.max(icon.width, icon.height));
@@ -148,19 +127,16 @@ LC.TitleScene = class extends Phaser.Scene {
     });
     this.renderOpts();
   }
-  mainMenu(sel) {
-    var self = this, has = LC.State.hasSave(), opts = [];
+  // the home screen (TitleLobby.js); the save slots page below covers it while it is open
+  mainMenu() {
     this.inSlots = false; this.slotMode = null; this.armed = 0;
-    this.hero.setVisible(true);
-    this.heading.setText('');
-    if (this.hint) this.hint.setVisible(true);
-    if (has) opts.push({ label: 'Continue', icon: 'ic_glow', primary: true, fn: function () { self.begin(LC.State.lastSlot()); } });
-    if (has) opts.push({ label: 'Load Game', icon: 'ic_bond', fn: function () { self.slotMenu('load'); } });
-    opts.push({ label: 'New Game', icon: 'ic_sun', primary: !has, fn: function () { self.slotMenu('new'); } });
-    opts.push({ label: 'Customize Character', icon: 'ic_comp', fn: function () { self.openCharacter(); } });
-    opts.push({ label: 'Play with Friends', icon: 'ic_joy', fn: function () { self.openLobby(); } });
-    opts.push({ label: 'Gelanggang Rimba', icon: 'i_parang', arena: true, fn: function () { LC.ArenaLobby.open(); } });
-    this.setOptions(opts, sel || 0, 24, 53, has ? 257 : 310);
+    this.optButtons.forEach(function (b) { b.tap.destroy(); });
+    this.optButtons = []; this.options = [];
+    if (this.menuPanel) this.menuPanel.clear();
+    if (this.heading) this.heading.setText('');
+    if (this.hint) this.hint.setVisible(false);
+    this.lobby.setVisible(true);
+    this.refreshLobby();
   }
   // pick a save slot to load, or to start a new farm in (a used slot asks twice before it is overwritten)
   slotMenu(mode, sel, page) {
@@ -169,7 +145,7 @@ LC.TitleScene = class extends Phaser.Scene {
     var last = mode === 'load' ? LC.State.lastSlot() - 1 : 0;
     if (page === undefined) page = Math.floor(last / size);
     this.inSlots = true; this.slotMode = mode; this.slotPage = page;
-    this.hero.setVisible(false);
+    this.lobby.setVisible(false);
     this.heading.setPosition(this.cx, 216 + this.dy).setText(mode === 'load' ? 'Load which farm?' : 'Start a new farm in which slot?');
     if (this.hint) this.hint.setVisible(false);
     for (var n = page * size + 1; n <= Math.min(LC.SAVE_SLOTS, (page + 1) * size); n++) (function (n) {
@@ -177,6 +153,7 @@ LC.TitleScene = class extends Phaser.Scene {
       var label = 'Slot ' + n + ':  ' + (info ? 'Day ' + info.day + '  ·  Pelita Lv ' + info.level + '  ·  ' + info.kepeng + ' kepeng' : 'empty');
       opts.push({ label: label, slot: n, used: !!info, fn: function () {
         if (mode === 'load') { if (info) self.begin(n); else LC.Audio.sfx('error'); return; }
+      self.farm = n;
         if (info && self.armed !== n) { self.armed = n; LC.Audio.sfx('click'); self.renderOpts(); return; }
         self.begin(n, true);
       } });
@@ -263,6 +240,7 @@ LC.TitleScene = class extends Phaser.Scene {
       var id = LC.Avatar.encode(this.editor.draft);
       LC.Avatar.save(id);
       this.showAvatar(this.avatar, id);
+      if (this.islandMe) this.showAvatar(this.islandMe, id);
     }
     this.editor.modal.destroy();
     this.editor = null;
@@ -294,6 +272,7 @@ LC.TitleScene = class extends Phaser.Scene {
   }
   showUpdate() {
     if (this.updBox || !LC.Update.newer()) return;
+    this.refreshLobby();   // the round update button
     if (this.iosBox) { this.iosBox.destroy(); this.iosBox = null; }   // (the update news takes its place)
     var self = this, v = LC.Update.info, cx = this.cx, y = this.noticeY, touch = this.sys.game.device.input.touch || LC.PLATFORM === 'android';
     var st = function (size, color) { return { fontFamily: LC.FONT, fontSize: size + 'px', color: color, stroke: '#1a120c', strokeThickness: 3 }; };
@@ -341,7 +320,8 @@ LC.TitleScene = class extends Phaser.Scene {
     });
   }
 
-  update(time) {
+  update(time, delta) {
+    this.updateChicks(Math.min(delta || 16, 50) / 1000);
     this.flies.forEach(function (f) {
       f.img.x = f.bx + Math.sin(time / 1000 * f.sp + f.ph) * 22;
       f.img.y = f.by + Math.cos(time / 1300 * f.sp + f.ph * 1.3) * 14;
