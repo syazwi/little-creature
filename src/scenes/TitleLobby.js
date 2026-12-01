@@ -375,6 +375,7 @@ window.LC = window.LC || {};
         { icon: 'ic_comp', label: 'Character', key: 'C', fn: function () { self.openCharacter(); } },
         { icon: 'ic_sun', label: 'New Farm', key: 'N', fn: function () { LC.Audio.sfx('click'); self.slotMenu('new'); } },
         { icon: 'ic_load', label: 'Load Farm', key: 'L', off: !has, fn: function () { if (has) { LC.Audio.sfx('click'); self.slotMenu('load'); } else LC.Audio.sfx('error'); } },
+        { icon: 'ic_joy', label: 'Friends', key: 'K', friends: true, fn: function () { self.openFriends(); } },   // v3.46 (K: kawan)
         { icon: 'ic_note', label: "What's New", key: '', news: true, fn: function () { self.openNews(); } }
       ];
       var tw = w / tabs.length;
@@ -392,6 +393,12 @@ window.LC = window.LC || {};
           lob.add(key);
         }
         if (t.news) { self.newsDot = self.add.circle(sx + 22, cy - 11, 5, 0xe0483e).setStrokeStyle(1, 0x1a1220).setVisible(!newsSeen()); lob.add(self.newsDot); }
+        if (t.friends) {   // how many friends are online
+          self.friendDot = self.add.circle(sx + 22, cy - 11, 8, 0x4cc46a).setStrokeStyle(1, 0x1a1220).setVisible(false);
+          self.friendNum = self.lobText(sx + 22, cy - 11, '', 11, '#ffffff').setStroke('#1a1220', 2).setVisible(false);
+          self.friendShown = -1;
+          lob.add([self.friendDot, self.friendNum]);
+        }
         self.lobZone(lob, tx, y, tw, h, t.fn, function (on) {
           hl.clear();
           if (on && !t.off) hl.fillStyle(0x3a2b48, 1).fillRoundedRect(tx + 4, y + 4, tw - 8, h - 8, 8);
@@ -399,9 +406,23 @@ window.LC = window.LC || {};
       });
     },
 
+    openFriends: function () {
+      if (this.starting || this.editor || this.newsBox || this.inSlots || !LC.FriendsUI) return;
+      LC.FriendsUI.open();
+    },
+    updateFriendBadge: function () {
+      if (!this.friendDot || !this.friendDot.active || !LC.Friends) return;
+      var n = LC.Friends.onlineCount();
+      if (n === this.friendShown) return;
+      this.friendShown = n;
+      this.friendDot.setVisible(n > 0);
+      this.friendNum.setVisible(n > 0).setText(n > 9 ? '9+' : String(n));
+    },
+
     // ------------------------------------------------------------------ keys
     lobbyKey: function (ev) {
       var c = ev.code;
+      if (c === 'KeyK') { this.openFriends(); return; }
       if (c === 'ArrowLeft' || c === 'KeyA') this.turnMode(-1);
       else if (c === 'ArrowRight' || c === 'KeyD') this.turnMode(1);
       else if (c === 'ArrowUp' || c === 'KeyW') { this.farm = ((this.farm - 2 + LC.SAVE_SLOTS) % LC.SAVE_SLOTS) + 1; LC.Audio.sfx('click'); this.refreshLobby(); }
@@ -613,10 +634,13 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, id = 'v3.45-home-screen', seen;
+  var old = LC.NEWS, prev = 'v3.45-home-screen', id = 'v3.46-friends', seen;
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   LC.NEWS = { id: id, lines: [
+    { text: '✦ New: Friends ✦  Share your friend code (Friends on the home screen, or in the pause menu), add friends and see who is online. Invite them to a duel in Gelanggang Rimba, or to your farm, with one tap.' },
+    { text: 'Played co-op or a duel with someone? They appear under "Played with recently", so you can add them as a friend.' }
+  ].concat(seen === id || seen === prev ? [] : [
     { text: 'A new home screen: Nenek\'s farm floats over the river at dusk, your farms are listed on the right, and the big button picks Story, Gelanggang Rimba or Play with Friends.' },
     { text: 'The witch of Pulau Kelam has a new name: Mak Lampai (Nek Lampai, once you make peace). The thieves\' mantera at Bukit Kapur is now "Niat ensun matakaki semut ngiring!"' }
-  ].concat(!old || seen === id || seen === old.id ? [] : old.lines) };
+  ]).concat(!old || seen === id || seen === prev || seen === old.id ? [] : old.lines) };
 })(window.LC);

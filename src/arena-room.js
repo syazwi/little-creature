@@ -85,6 +85,7 @@ window.LC = window.LC || {};
           conn = channel;
           candidates.delete(channel);
           clearTimeout(wait);
+          if (LC.Friends && data.profile) LC.Friends.met(data.profile.fc, data.profile.name);   // v3.46: played with recently
           var guest = LC.Arena.profile(data.profile);
           send(conn, { t: 'start', v: protocol, host: profile, guest: guest });
           start(profile, guest);
@@ -96,6 +97,7 @@ window.LC = window.LC || {};
           if (data.t === 'start' && data.v === protocol) {
             clearTimeout(wait);
             candidates.delete(channel);
+            if (LC.Friends && data.host) LC.Friends.met(data.host.fc, data.host.name);
             start(data.host, data.guest);
           }
           return;

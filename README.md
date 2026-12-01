@@ -85,6 +85,21 @@ PC browsers and Android phones can all play together.
 - **Saving and loading together.** When the host saves (pause menu → **Save game**), every friend's bag is saved too. When the host loads a farm (pause menu → **Load game**), everyone is taken to the loaded farm and keeps their own bag. Friends can also save their bag any time (pause menu → **Save my bag**).
 - Co-op needs internet. Friends connect directly to each other (WebRTC, via [PeerJS](https://peerjs.com)). Solo play stays fully offline.
 
+### Friends (v3.46)
+Open **Friends** from the home screen (or press **K**), or from the pause menu while you play.
+
+- **Your friend code** (like `NNVB-2T9D`) is made by the game on your device. Tap **Copy** and send it to a friend.
+- **Add a friend** by typing their code and pressing **Send request**. They say **Accept**, **Not now** or **Block** on their screen. If their game is closed, the request waits (up to a week) and arrives the next time they play online or open Friends.
+- **Played with recently:** everyone you play co-op or a duel with shows up here, with an **Add** button.
+- **Who is online:** friends whose game is open have a green dot, and the Friends tab shows how many.
+- **Invite with one tap:**
+  - **Duel** opens Gelanggang Rimba and hosts a duel. Your friend gets the invite and **Join** takes them straight to the duel.
+  - **Farm** opens your farm to co-op (from the home screen, the farm picked on the right), and your friend joins it the same way.
+  - Accepting an invite saves your own farm first.
+- **Remove** a friend with **✕** (tap twice). **Show me online to friends** (on by default) hides you when switched off.
+- There is no chat. Friends only see your name, whether your game is open, and the invites you send.
+- **How it works:** no server or account of our own. While the game is open and you have friends (or Friends is open, or you are playing online), it listens on the public PeerJS server under your friend code, and friends' games connect to it peer to peer. Each friendship has its own secret, swapped when the request is accepted. Every time two friends connect they prove they know it (SHA-256 of the secret and a fresh nonce), so nobody can pretend to be your friend by taking their code while they are away. Everything is on this device in `localStorage` `littleCreature.friends`; the code is in `src/friends.js` (talking) and `src/friends-ui.js` (the panel, questions and invites).
+
 ## Controls
 
 | Action | Keyboard | Touch (phone/tablet) |

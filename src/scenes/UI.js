@@ -1274,7 +1274,7 @@ window.LC = window.LC || {};
       // v2.7.3: every tile its own picture (the rows from other files too), matched by the start of its name
       var ICONS = [['Resume', 'ic_play'], ['Journal', 'ic_book'], ['My stats', 'ic_stats'], ['Companions', 'ic_comp'], ['Save', 'ic_save'], ['Load', 'ic_load'], ['Sound', 'ic_sound'], ['Music', 'ic_note'],
         ['Touch', 'ic_phone'], ['Fullscreen', 'ic_fullscr'], ['Font', 'ic_font'], ['Update', 'ic_update'], ['Jump scares', 'ic_scare'], ['Story helper', 'ic_list'],
-        ['Guide arrow', 'ic_list'], ['Controls', 'ic_pad'], ['Quit', 'ic_door'], ['Leave', 'ic_door']];
+        ['Guide arrow', 'ic_list'], ['Controls', 'ic_pad'], ['Quit', 'ic_door'], ['Leave', 'ic_door'], ['Friends', 'ic_joy']];
       function gridIcon(r) {
         for (var i = 0; i < ICONS.length; i++) if ((r.label || '').indexOf(ICONS[i][0]) === 0 && self.textures.exists(ICONS[i][1])) return Object.assign({}, r, { icon: ICONS[i][1] });
         return r;
@@ -1304,7 +1304,7 @@ window.LC = window.LC || {};
               var n = self.world.companionCount ? self.world.companionCount() : 0;
               return { icon: 'ic_comp', label: 'Companions: ' + (n ? n + ' with you' : 'None'), sub: 'View companion portraits, stats and skills. Bring them along or send them home from their profiles.', action: function () { self.openStats(1); } };
             })()
-          ].concat(coop, [
+          ].concat(coop, LC.friendsRow ? [LC.friendsRow.call(self)] : [], [   // v3.46: friends (friends-ui.js)
             N.isGuest() ? { icon: 'ic_bond', label: 'Save my bag', sub: 'Your bag, kepeng, strength and quests are kept on this device. ' + N.hostName + ' saves the farm itself.', action: function () { self.toast(LC.State.save() ? 'Your bag is saved.' : 'Could not save: browser storage is blocked.', 'ic_bond'); return 'close'; } }
               : { icon: 'ic_bond', label: 'Save game', sub: 'Choose a slot (1-' + LC.SAVE_SLOTS + '). You are playing slot ' + LC.State.slot + '.', action: function () { self.openSaves('save'); } },
             N.isGuest() ? null : { icon: 'ic_sun', label: 'Load game', sub: N.isHost() ? 'Load a saved farm. Your friends come along to the loaded farm.' : 'Go back to a farm saved in another slot (or this one).', action: function () { self.openSaves('load'); } },

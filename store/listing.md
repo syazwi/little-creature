@@ -38,7 +38,8 @@ ADVENTURE AND BATTLES
 • Touch controls made for phones, with your abilities arranged around the USE button
 
 PLAY WITH FRIENDS
-• Share your farm with up to 3 friends using a 5-letter code. Phones and PCs can play together.
+• Add friends with a friend code, see who is online, and invite them with one tap
+• Share your farm with up to 3 friends. Phones and PCs can play together.
 • Duel a friend in Gelanggang Rimba
 
 GOOD TO KNOW
@@ -88,6 +89,6 @@ Pixel art: Sunnyside World by Daniel Diggle, plus the game's own additions.
 Welcome to Little Creature on Google Play!
 • The whole Season 1 story: 20 chapters, from Nenek's farm to the white crocodile's journey home to Sabah
 • Farm, cook, fish and raise Pelita, your little spirit
-• Share your farm with up to 3 friends, or duel them in Gelanggang Rimba
+• Add friends, see who is online, and invite them to your farm or to a duel in Gelanggang Rimba
 • No ads, no in-app purchases, and it plays offline
 ```

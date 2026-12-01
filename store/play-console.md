@@ -8,6 +8,7 @@ These are the answers for **Play Console → Policy and programs → App content
 - Saves stay in the app's storage on the phone.
 - **Microphone** (`RECORD_AUDIO`): only in Chapter 17, after the player agrees. The game measures loudness on the phone and never records, stores or sends audio. Tapping the words works without it.
 - **Internet:** only for co-op (Play with Friends) and Gelanggang Rimba duels. The public PeerJS server introduces players who share a room code. Game data then goes peer-to-peer, encrypted end to end by WebRTC (DTLS), or through PeerJS's relay, which can't read it either. What is sent: the player's nickname, character look, positions, shared-farm actions and gifts. There is no text chat. The developer receives nothing.
+- **Friends (v3.46):** each device makes a random friend code, not tied to a name, phone or account. The friends list (names, codes, and a secret per friendship) stays on the phone. While the game is open, if "Show me online to friends" is on and the player has friends (or the Friends screen is open, or they're playing online), the game registers its friend code with the PeerJS server so friends can find it. The server holds the code only while connected. Requests need the other player's yes. There is no chat, and players can remove or block anyone.
 - The Play build never checks GitHub for updates (`src/store-play.js`).
 
 ## App content
@@ -30,9 +31,18 @@ These are the answers for **Play Console → Policy and programs → App content
 Why that is accurate:
 - **Audio** never leaves the phone. Google: data that is only processed on the device is not "collected".
 - **Co-op data** (nickname, game actions) goes from player to player, end-to-end encrypted. Google: data sent off the device but readable only by the sender and recipient, because of end-to-end encryption, doesn't need to be disclosed.
-- **Saves** never leave the phone.
+- **Saves** and the **friends list** never leave the phone.
+- **The friend code** is a random app-made ID. The PeerJS server only keeps it in memory while the game is connected, to route friends' connections. Google calls that "processed ephemerally", and such data isn't shown on the store page.
 
 The form will then show "No data collected" and "No data shared".
+
+If you'd rather be extra careful about the friend code, declare it instead:
+- **Device or other IDs:** Collected. Not shared.
+- **Processed ephemerally:** Yes.
+- **Required or optional:** Optional (players can turn off "Show me online to friends").
+- **Purpose:** App functionality.
+
+Either answer matches what the game does.
 
 ### Content rating (IARC questionnaire)
 
@@ -43,7 +53,7 @@ The form will then show "No data collected" and "No data shared".
 - **Bad language:** No.
 - **Drugs, alcohol, tobacco:** No. The jamu in the game are herbal tonics.
 - **Gambling:** No. There's no real or simulated betting.
-- **Users can interact or exchange content:** Yes. Online play with friends who share a code shows each other's nickname and actions. There is no chat, no voice and no sharing of photos or media.
+- **Users can interact or exchange content:** Yes. Online play with friends who share a code shows each other's nickname and actions. Friends (added only by code, with the other player's yes) can see when each other's game is open and send invites. There is no chat, no voice and no sharing of photos or media.
 - **Shares the user's location:** No. **Digital purchases:** No.
 
 Expect roughly PEGI 7 to 12 and ESRB Everyone 10+, mostly because of the horror chapters.

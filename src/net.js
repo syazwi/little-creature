@@ -39,6 +39,12 @@ window.LC = window.LC || {};
   N.savedName = function () { try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; } };
   N.saveName = function (n) { try { localStorage.setItem(NAME_KEY, n); } catch (e) { /* ignore */ } };
   N.cleanName = function (n) { return String(n || '').replace(/[^\w .'-]/g, '').trim().slice(0, 12); };
+  // v3.46: a friend code (this device's when called without one; a cleaned-up copy of someone else's otherwise)
+  N.fc = function (c) {
+    if (c === undefined) return LC.Friends ? LC.Friends.code() : '';
+    c = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return c.length === 8 ? c : '';
+  };
 
   function code5() { var s = ''; for (var i = 0; i < 5; i++) s += ALPHABET[Math.floor(Math.random() * ALPHABET.length)]; return s; }
   function netError(e) {
@@ -93,9 +99,10 @@ window.LC = window.LC || {};
       var used = { 0: 1 }; Object.keys(N.guests).forEach(function (k) { used[N.guests[k].color] = 1; });
       var color = 1; while (used[color]) color++;
       var sp = N.on.spawn ? N.on.spawn(color) : { x: 72, y: 160 };
-      g = N.guests[id] = { conn: conn, name: N.cleanName(m.name) || 'Friend', color: color, look: LC.Avatar.valid(m.look, color), x: sp.x, y: sp.y, dir: 'down', mv: false, ar: 'farm', cp: null };
+      g = N.guests[id] = { conn: conn, name: N.cleanName(m.name) || 'Friend', color: color, look: LC.Avatar.valid(m.look, color), x: sp.x, y: sp.y, dir: 'down', mv: false, ar: 'farm', cp: null, fc: N.fc(m.fc) };
       N.others[id] = g;
-      safeSend(conn, { t: 'welcome', id: id, color: color, hostName: N.myName, code: N.code, world: LC.State.snapshot(), v: PROTO });
+      if (LC.Friends && g.fc) LC.Friends.met(g.fc, g.name);   // v3.46: played with recently
+      safeSend(conn, { t: 'welcome', id: id, color: color, hostName: N.myName, code: N.code, world: LC.State.snapshot(), v: PROTO, fc: N.fc() });
       N.emit('toast', g.name + ' arrived at your farm!', 'ic_joy');
       N.broadcast({ t: 'toast', msg: g.name + ' arrived at the farm!', icon: 'ic_joy' }, id);
       if (N.progSnapshot) N.progSnapshot().forEach(function (pm) { safeSend(conn, pm); });   // v2.7.1: how far everyone has built
@@ -132,7 +139,7 @@ window.LC = window.LC || {};
     if (now - (N.lastTick || 0) < 100) return;
     N.lastTick = now;
     var p = [{ id: 'host', n: N.myName, c: 0, look: LC.Avatar.saved(), x: st.me.x, y: st.me.y, dir: st.me.dir, mv: st.me.mv, ar: st.me.ar, cp: st.me.cp, rd: st.me.rd }];
-    Object.keys(N.guests).forEach(function (id) { var g = N.guests[id]; p.push({ id: id, n: g.name, c: g.color, look: g.look, x: g.x, y: g.y, dir: g.dir, mv: g.mv, ar: g.ar, cp: g.cp, rd: g.rd }); });
+    Object.keys(N.guests).forEach(function (id) { var g = N.guests[id]; p.push({ id: id, n: g.name, c: g.color, look: g.look, x: g.x, y: g.y, dir: g.dir, mv: g.mv, ar: g.ar, cp: g.cp, rd: g.rd, fc: g.fc }); });
     N.broadcast({ t: 'tick', m: st.m, d: st.d, g: st.g, gs: st.gs, p: p });
   };
 
@@ -152,10 +159,14 @@ window.LC = window.LC || {};
     var p = N.peer = new Peer(PREFIX + 'g' + Math.random().toString(36).slice(2, 10), { debug: 0 });
     p.on('open', function () {
       var c = N.hostConn = p.connect(PREFIX + code, { reliable: true, serialization: 'json' });
-      c.on('open', function () { safeSend(c, { t: 'hello', name: N.myName, look: LC.Avatar.saved(-1), v: PROTO }); });
+      c.on('open', function () { safeSend(c, { t: 'hello', name: N.myName, look: LC.Avatar.saved(-1), v: PROTO, fc: N.fc() }); });
       c.on('data', function (m) {
         if (!m || !m.t) return;
-        if (m.t === 'welcome') { N.myId = m.id; N.myColor = m.color; N.hostName = m.hostName; finish(null, m); return; }
+        if (m.t === 'welcome') {
+          N.myId = m.id; N.myColor = m.color; N.hostName = m.hostName;
+          if (LC.Friends && m.fc) LC.Friends.met(m.fc, m.hostName);   // v3.46: played with recently
+          finish(null, m); return;
+        }
         if (m.t === 'reject') { finish(m.why); return; }
         guestOnData(m);
       });
@@ -175,7 +186,11 @@ window.LC = window.LC || {};
     switch (m.t) {
       case 'tick':
         var o = {};
-        (m.p || []).forEach(function (q) { if (q.id !== N.myId) o[q.id] = { name: q.n, color: q.c, look: q.look, x: q.x, y: q.y, dir: q.dir, mv: q.mv, ar: q.ar || 'farm', cp: q.cp || null, rd: q.rd || null }; });
+        (m.p || []).forEach(function (q) {
+          if (q.id === N.myId) return;
+          o[q.id] = { name: q.n, color: q.c, look: q.look, x: q.x, y: q.y, dir: q.dir, mv: q.mv, ar: q.ar || 'farm', cp: q.cp || null, rd: q.rd || null };
+          if (q.fc && LC.Friends && !N.others[q.id]) LC.Friends.met(q.fc, q.n);   // the other guests (once each)
+        });
         N.others = o;
         N.emit('tick', m);
         break;

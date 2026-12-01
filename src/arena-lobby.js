@@ -2,7 +2,7 @@
 window.LC = window.LC || {};
 LC.ArenaLobby = (function (LC) {
   'use strict';
-  var el, world, pending, arena, readyMatch;
+  var el, world, pending, arena, readyMatch, readyHook = null;
   function node(key) { return el.querySelector('[data-field="' + key + '"]'); }
   function build() {
     function pick(key, label) {
@@ -172,8 +172,10 @@ LC.ArenaLobby = (function (LC) {
     var slot = +node('slot').value;
     var save = world ? world.S : slot ? LC.State.readSlot(slot) : null;
     var gear = LC.Arena.loadout(save), selected = save?.inv?.[save.sel]?.id;
-    return LC.Arena.profile(Object.assign(gear, { name: name, look: LC.Avatar.saved(),
+    var profile = LC.Arena.profile(Object.assign(gear, { name: name, look: LC.Avatar.saved(),
       choice: { weapon: selected, ally: save?.companion, abilities: gear.abilities.slice(0, 2) } }));
+    if (LC.Friends) profile.fc = LC.Friends.code();   // v3.46: so you can add each other as friends afterwards
+    return profile;
   }
   function startDuel(room, profile) {
     pending = null;
@@ -210,9 +212,13 @@ LC.ArenaLobby = (function (LC) {
     pending = LC.openArenaRoom(role, code, profile, {
       ready: function (invite) {
         arena.showHostWait(invite);
+        var f = readyHook;
+        readyHook = null;
+        if (f) f(invite);
       },
       error: function (message) {
         pending = null;
+        readyHook = null;
         arena.showHostWait(null);
         el.classList.add('open');
         setBusy(false);
@@ -221,7 +227,21 @@ LC.ArenaLobby = (function (LC) {
       start: function (room) { startDuel(room, profile); }
     });
   }
+  // v3.46, friends: open the arena and host a duel at once (onReady gets the duel's code, to send as an invite),
+  // or open it and join the duel a friend invited you to. False when the arena could not open (co-op, or already open).
+  function quick(role, code, fromWorld, onReady) {
+    if (arena) return false;
+    open(fromWorld || null);
+    if (!arena) return false;
+    node('code').value = code || '';
+    readyHook = onReady || null;
+    connect(role);
+    return true;
+  }
   return { open: open, reset: reset, practice: practice, showPrep: showPrep, syncKit: syncKit,
+    host: function (fromWorld, onReady) { return quick('host', '', fromWorld, onReady); },
+    join: function (code, fromWorld) { return quick('guest', code, fromWorld); },
+    get active() { return !!arena; },
     get isOpen() { return !!el?.classList.contains('open'); } };
 })(window.LC);
 

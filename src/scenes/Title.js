@@ -322,6 +322,7 @@ LC.TitleScene = class extends Phaser.Scene {
 
   update(time, delta) {
     this.updateChicks(Math.min(delta || 16, 50) / 1000);
+    if (this.updateFriendBadge) this.updateFriendBadge();   // v3.46: friends online, on the Friends tab
     this.flies.forEach(function (f) {
       f.img.x = f.bx + Math.sin(time / 1000 * f.sp + f.ph) * 22;
       f.img.y = f.by + Math.cos(time / 1300 * f.sp + f.ph * 1.3) * 14;
