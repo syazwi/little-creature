@@ -6,7 +6,7 @@
  * dist/ (the version news and the downloads) always comes from the internet. */
 
 // ---- stamped by tools/build-web.mjs on every build (do not edit by hand): the version, and every file the game needs
-var CACHE = 'little-creature-131-20261201030354';
+var CACHE = 'little-creature-132-20261201051932';
 var FILES = [
   './', 'index.html', 'manifest.webmanifest', 'lib/phaser.min.js', 'lib/peerjs.min.js', 'src/version.js',
   'src/update.js', 'src/data.js', 'src/areas.js', 'src/folk.js', 'src/data2.js', 'src/areas2.js', 'src/undersea.js',
@@ -47,7 +47,7 @@ var FILES = [
   'src/chapter-replay.js', 'src/folk-moves.js', 'src/art-folk.js', 'src/art-silat.js', 'src/scenes/WorldMoves.js',
   'src/scenes/UIBattlePad.js', 'src/scenes/WorldPanic.js', 'src/scenes/WorldTwoShadows.js', 'src/legacy-expedition.js',
   'src/arena-art.js', 'src/arena.js', 'src/arena-room.js', 'src/arena-lobby.js', 'src/scenes/Arena.js',
-  'src/hit-feel.js', 'src/main.js', 'lib/fonts/PixelifySans-latin.woff2', 'lib/fonts/PixelifySans-latin-ext.woff2',
+  'src/hit-feel.js', 'src/scenes/TitleLobby.js', 'src/main.js', 'lib/fonts/PixelifySans-latin.woff2', 'lib/fonts/PixelifySans-latin-ext.woff2',
   'icons/icon-192.png', 'icons/icon-512.png'
 ];
 // ---- end of stamp
