@@ -28,36 +28,36 @@
     #rotate b { font-size: 56px; }
     @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
     /* co-op lobby overlay */
-    :is(#lobby,#arena-lobby) { display: none; position: fixed; inset: 0; z-index: 20; background: rgba(10, 7, 18, 0.72);
+    :is(#lobby,#arena-lobby,#friends) { display: none; position: fixed; inset: 0; z-index: 20; background: rgba(10, 7, 18, 0.72);
       align-items: center; justify-content: center; font-family: 'Pixelify Sans', monospace; }
-    :is(#lobby,#arena-lobby).open { display: flex; }
-    .font-modern #rotate, .font-modern :is(#lobby,#arena-lobby) { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-    :is(#lobby,#arena-lobby) .card { width: min(94vw, 640px); max-height: 94vh; overflow: auto; box-sizing: border-box; padding: 14px 20px;
+    :is(#lobby,#arena-lobby,#friends).open { display: flex; }
+    .font-modern #rotate, .font-modern :is(#lobby,#arena-lobby,#friends) { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    :is(#lobby,#arena-lobby,#friends) .card { width: min(94vw, 640px); max-height: 94vh; overflow: auto; box-sizing: border-box; padding: 14px 20px;
       background: #1e1510; border: 3px solid #d9a94e; border-radius: 10px; color: #fbecc8; box-shadow: 0 10px 40px #000a;
       -webkit-user-select: text; user-select: text; }
-    :is(#lobby,#arena-lobby) h2 { margin: 0; color: #ffd166; font-size: 26px; text-align: center; }
-    :is(#lobby,#arena-lobby) h3 { margin: 0 0 4px; color: #ffd166; font-size: 18px; }
-    :is(#lobby,#arena-lobby) p { margin: 4px 0; color: #cdb8a0; font-size: 14px; line-height: 1.3; }
-    :is(#lobby,#arena-lobby) .sub { text-align: center; }
-    :is(#lobby,#arena-lobby) label { display: block; margin: 8px 0 3px; color: #e8cf86; font-size: 15px; }
-    :is(#lobby,#arena-lobby) input { width: 100%; box-sizing: border-box; font: inherit; font-size: 20px; padding: 6px 10px; border-radius: 6px;
+    :is(#lobby,#arena-lobby,#friends) h2 { margin: 0; color: #ffd166; font-size: 26px; text-align: center; }
+    :is(#lobby,#arena-lobby,#friends) h3 { margin: 0 0 4px; color: #ffd166; font-size: 18px; }
+    :is(#lobby,#arena-lobby,#friends) p { margin: 4px 0; color: #cdb8a0; font-size: 14px; line-height: 1.3; }
+    :is(#lobby,#arena-lobby,#friends) .sub { text-align: center; }
+    :is(#lobby,#arena-lobby,#friends) label { display: block; margin: 8px 0 3px; color: #e8cf86; font-size: 15px; }
+    :is(#lobby,#arena-lobby,#friends) input { width: 100%; box-sizing: border-box; font: inherit; font-size: 20px; padding: 6px 10px; border-radius: 6px;
       border: 2px solid #8a6a3a; background: #2e2219; color: #fffdf2; outline: none; }
-    :is(#lobby,#arena-lobby) input:focus { border-color: #ffd166; }
-    :is(#lobby,#arena-lobby) input.code { text-transform: uppercase; letter-spacing: 6px; text-align: center; }
-    :is(#lobby,#arena-lobby) select { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; padding: 5px 6px; margin-top: 6px; border-radius: 6px;
+    :is(#lobby,#arena-lobby,#friends) input:focus { border-color: #ffd166; }
+    :is(#lobby,#arena-lobby,#friends) input.code { text-transform: uppercase; letter-spacing: 6px; text-align: center; }
+    :is(#lobby,#arena-lobby,#friends) select { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; padding: 5px 6px; margin-top: 6px; border-radius: 6px;
       border: 2px solid #8a6a3a; background: #2e2219; color: #fffdf2; outline: none; }
-    :is(#lobby,#arena-lobby) select:focus { border-color: #ffd166; }
-    :is(#lobby,#arena-lobby) .cols { display: flex; gap: 14px; margin-top: 10px; }
-    :is(#lobby,#arena-lobby) .col { flex: 1; background: #2b1f17; border: 1px solid #6a5034; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; }
-    :is(#lobby,#arena-lobby) .col button { margin-top: auto; }
-    :is(#lobby,#arena-lobby) button { font: inherit; font-size: 19px; padding: 8px 12px; margin-top: 8px; width: 100%; border-radius: 8px; cursor: pointer;
+    :is(#lobby,#arena-lobby,#friends) select:focus { border-color: #ffd166; }
+    :is(#lobby,#arena-lobby,#friends) .cols { display: flex; gap: 14px; margin-top: 10px; }
+    :is(#lobby,#arena-lobby,#friends) .col { flex: 1; background: #2b1f17; border: 1px solid #6a5034; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; }
+    :is(#lobby,#arena-lobby,#friends) .col button { margin-top: auto; }
+    :is(#lobby,#arena-lobby,#friends) button { font: inherit; font-size: 19px; padding: 8px 12px; margin-top: 8px; width: 100%; border-radius: 8px; cursor: pointer;
       border: 2px solid #d9a94e; background: #5a4024; color: #fffdf2; }
-    :is(#lobby,#arena-lobby) button:hover { background: #6e4e2c; }
-    :is(#lobby,#arena-lobby) button.alt { background: #2e2219; }
-    :is(#lobby,#arena-lobby) button:disabled { opacity: 0.5; cursor: wait; }
-    :is(#lobby,#arena-lobby) .status { min-height: 20px; margin-top: 8px; text-align: center; color: #ffd166; }
-    :is(#lobby,#arena-lobby) .status.err { color: #ff8a7a; }
-    :is(#lobby,#arena-lobby) .tiny { font-size: 12px; color: #8a7a6a; text-align: center; }
+    :is(#lobby,#arena-lobby,#friends) button:hover { background: #6e4e2c; }
+    :is(#lobby,#arena-lobby,#friends) button.alt { background: #2e2219; }
+    :is(#lobby,#arena-lobby,#friends) button:disabled { opacity: 0.5; cursor: wait; }
+    :is(#lobby,#arena-lobby,#friends) .status { min-height: 20px; margin-top: 8px; text-align: center; color: #ffd166; }
+    :is(#lobby,#arena-lobby,#friends) .status.err { color: #ff8a7a; }
+    :is(#lobby,#arena-lobby,#friends) .tiny { font-size: 12px; color: #8a7a6a; text-align: center; }
     #arena-lobby .kit { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
     #arena-lobby [hidden] { display: none; }
     #arena-lobby.open { background: rgba(16, 12, 17, 0.39); }
@@ -69,16 +69,51 @@
     #arena-lobby .pick canvas { flex: 0 0 26px; margin-top: 3px; image-rendering: pixelated; }
     #arena-lobby .prep-actions { display: flex; gap: 10px; }
     @media (max-height: 470px) {   /* phones in landscape */
-      :is(#lobby,#arena-lobby) .card { padding: 8px 14px; }
-      :is(#lobby,#arena-lobby) h2 { font-size: 20px; }
-      :is(#lobby,#arena-lobby) .sub, :is(#lobby,#arena-lobby) .tiny, :is(#lobby,#arena-lobby) #lb-hostinfo { display: none; }
-      :is(#lobby,#arena-lobby) label { margin: 4px 0 2px; }
-      :is(#lobby,#arena-lobby) input { font-size: 17px; padding: 4px 8px; }
-      :is(#lobby,#arena-lobby) .cols { margin-top: 6px; }
-      :is(#lobby,#arena-lobby) .col { padding: 6px 8px; }
-      :is(#lobby,#arena-lobby) button { font-size: 16px; padding: 6px 10px; margin-top: 6px; }
-      :is(#lobby,#arena-lobby) .status { margin-top: 4px; min-height: 16px; }
+      :is(#lobby,#arena-lobby,#friends) .card { padding: 8px 14px; }
+      :is(#lobby,#arena-lobby,#friends) h2 { font-size: 20px; }
+      :is(#lobby,#arena-lobby,#friends) .sub, :is(#lobby,#arena-lobby,#friends) .tiny, :is(#lobby,#arena-lobby,#friends) #lb-hostinfo { display: none; }
+      :is(#lobby,#arena-lobby,#friends) label { margin: 4px 0 2px; }
+      :is(#lobby,#arena-lobby,#friends) input { font-size: 17px; padding: 4px 8px; }
+      :is(#lobby,#arena-lobby,#friends) .cols { margin-top: 6px; }
+      :is(#lobby,#arena-lobby,#friends) .col { padding: 6px 8px; }
+      :is(#lobby,#arena-lobby,#friends) button { font-size: 16px; padding: 6px 10px; margin-top: 6px; }
+      :is(#lobby,#arena-lobby,#friends) .status { margin-top: 4px; min-height: 16px; }
     }
+    /* v3.46 friends panel, questions and toasts (friends-ui.js) */
+    #friends .mine { display: flex; gap: 12px; align-items: flex-end; }
+    #friends .mine > div { flex: 1; min-width: 0; }
+    #friends .mycode { display: flex; gap: 8px; align-items: center; }
+    #friends .mycode span { flex: 1; min-width: 0; font-size: 21px; letter-spacing: 2px; color: #ffe6a2; background: #2e2219; border: 2px solid #8a6a3a; border-radius: 6px; padding: 5px 8px; text-align: center; white-space: nowrap; -webkit-user-select: all; user-select: all; }
+    #friends .row { display: flex; gap: 8px; align-items: center; }
+    #friends .row input { flex: 1; min-width: 0; }
+    #friends button.small, #friends .fr button { width: auto; margin-top: 0; font-size: 16px; padding: 6px 12px; flex-shrink: 0; }
+    #friends h3 { margin-top: 12px; }
+    #friends .list { display: flex; flex-direction: column; gap: 6px; }
+    #friends .fr { display: flex; align-items: center; gap: 10px; background: #2b1f17; border: 1px solid #6a5034; border-radius: 8px; padding: 6px 10px; }
+    #friends .fr .who { flex: 1; min-width: 0; }
+    #friends .fr .who b { display: block; color: #fbecc8; font-size: 17px; font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #friends .fr .who small { color: #a8957f; font-size: 13px; }
+    #friends .fr .acts { display: flex; gap: 6px; flex-shrink: 0; }
+    #friends .dot { width: 12px; height: 12px; border-radius: 50%; background: #6b5a4c; flex-shrink: 0; }
+    #friends .dot.on { background: #6ee06e; box-shadow: 0 0 6px #6ee06e; }
+    #friends .dot.wait { background: #ffd166; }
+    #friends .empty { color: #8a7a6a; text-align: center; padding: 6px; }
+    #friends .check { display: flex; align-items: center; gap: 8px; margin-top: 12px; cursor: pointer; }
+    #friends .check input { width: 20px; height: 20px; margin: 0; flex-shrink: 0; }
+    #friends #fr-unblock { width: auto; display: block; margin: 4px auto 0; font-size: 14px; padding: 4px 12px; }
+    #friend-ask { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 30; display: none; width: min(92vw, 470px); box-sizing: border-box;
+      background: #1e1510; border: 3px solid #d9a94e; border-radius: 10px; padding: 12px 16px; color: #fbecc8; box-shadow: 0 8px 30px #000a; font-family: 'Pixelify Sans', monospace; }
+    #friend-ask.open { display: block; }
+    #friend-ask p { margin: 0 0 4px; font-size: 18px; text-align: center; }
+    #friend-ask small { display: block; text-align: center; color: #cdb8a0; font-size: 13px; }
+    #friend-ask .btns { display: flex; gap: 8px; margin-top: 10px; }
+    #friend-ask button { flex: 1; font: inherit; font-size: 17px; padding: 8px 10px; border-radius: 8px; cursor: pointer; border: 2px solid #d9a94e; background: #5a4024; color: #fffdf2; }
+    #friend-ask button.alt { background: #2e2219; border-color: #8a6a3a; }
+    #friend-toast { position: fixed; bottom: max(18px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 31; max-width: 90vw; box-sizing: border-box; padding: 8px 18px;
+      background: #1e1510ee; border: 2px solid #d9a94e; border-radius: 20px; color: #ffe6a2; font: 16px 'Pixelify Sans', monospace; text-align: center; opacity: 0; transition: opacity .3s; pointer-events: none; }
+    #friend-toast.show { opacity: 1; }
+    .font-modern :is(#friend-ask, #friend-toast) { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    @media (max-height: 470px) { #friends .sub { display: none; } #friends h3 { margin-top: 6px; } #friend-ask { padding: 8px 12px; } #friend-ask .btns { margin-top: 6px; } }
   </style>
 </head>
 <body>
@@ -103,7 +138,7 @@
   <script>/* src/version.js */
 /* Generated by tools/build-web.mjs when the game is built: this version, and where to look for a newer one. Do not edit. */
 window.LC = window.LC || {};
-LC.VERSION = {"code":133,"name":"3.45.1","built":"2026-12-01T07:01:25.677Z"};
+LC.VERSION = {"code":134,"name":"3.46.0","built":"2026-12-01T08:15:38.773Z"};
 LC.UPDATE_URLS = {"check":"https://raw.githubusercontent.com/syazwi/little-creature/main/dist/version.json","apk":"https://github.com/syazwi/little-creature/raw/main/dist/LittleCreature.apk","page":"https://github.com/syazwi/little-creature/blob/main/dist/LittleCreature.html","full":"https://github.com/syazwi/little-creature/blob/main/dist/LittleCreature_full.html"};
 
 </script>
@@ -2830,7 +2865,7 @@ window.LC = window.LC || {};
   LC.AREAS.barunai.objects.push(
     { id: 'b_weapon_shop', type: 'ayer_weapons', x: 24, y: 25, w: 2, h: 2, tex: 'ayer_weapon_shop', keep: true, shared: true, when: stage(1) },
     { id: 'b_race', type: 'perahu_race', x: 1, y: 24, tex: 'perahu_race_dock', keep: true, shared: true, when: stage(2) },
-    { id: 'b_jong', type: 'bldg', x: 39, y: 29, w: 5, h: 3, tex: 'jong_majapahit', when: function (S) { var c = S.quests.ch3 || 0; return c >= 4 && c <= 6; }, text: 'The flagship of Majapahit, its sails painted red and white. Forty more ships wait at the river mouth.' },
+    { id: 'b_jong', type: 'bldg', x: 39, y: 29, w: 5, h: 3, tex: 'jong_majapahit', when: function (S) { var c = S.quests.ch3 || 0; return c >= 4 && c <= 6; }, text: 'The flagship of Majapahit, its great sails dyed red. Forty more ships wait at the river mouth.' },
     { id: 'b_perahu_teluk', type: 'sampan', x: 3, y: 19, w: 2, h: 1, to: 'teluk', when: function (S) { return (S.quests.ch3 || 0) >= 7; } }
   );
   LC.PADIAN = [{ x: 1, y: 22 }, { x: 1, y: 25 }];
@@ -2918,7 +2953,7 @@ window.LC = window.LC || {};
     ],
     built: ['The brothers and their neighbours work from dawn to dusk: poles hammered into the mud, planks laid, roofs raised. By evening, the village has grown!'],
     fleet: [
-      { text: 'One morning, the whole river goes quiet. Forty ships with red and white sails fill the river mouth. The fleet of Majapahit!' },
+      { text: 'One morning, the whole river goes quiet. Forty ships with red sails fill the river mouth. The fleet of Majapahit!' },
       { who: 'raden', text: 'Awang Alak Betatar! Barunai has grown rich, I see. Every year you send Majapahit forty ships of camphor as tribute. Today I propose a contest instead.' },
       { who: 'raden', text: 'My rooster, Asmara, against your best. If Asmara loses, I return all forty ships of goods. If Asmara wins, more of Barunai\'s land becomes Majapahit\'s.' },
       { who: 'alak', text: '...He is a king, and his fleet is at our door. We accept. My nephew Awang Senuai has a rooster who has never lost: Mutiara.' },
@@ -3335,7 +3370,7 @@ window.LC = window.LC || {};
       { text: '✦ Chapter 4: Layar Merah (Red Sails) ✦  Go to the kampung jetty and find out what Pak Mat has seen.' }
     ],
     news: [
-      { who: 'mat', text: 'Sails! Red and white sails, a whole fleet of them, out past the river mouth! Forty years I have fished here, and I have never seen so many ships.' },
+      { who: 'mat', text: 'Sails! Red sails, a whole fleet of them, out past the river mouth! Forty years I have fished here, and I have never seen so many ships.' },
       { who: 'mat', text: 'A little boat came in at first light, with an envoy. He read out a message from Laksamana Kebo Taruna, an admiral of Majapahit.' },
       { who: 'laksamana', text: '(the envoy reads) "The cockfight of Barunai was won by a trick: a spirit light helped the rooster Mutiara. Give up the friend of Barunai and the little spirit, and bow to Majapahit. Or we will come and take them."' },
       { who: 'mat', text: 'Word came from Barunai too: Lumut Lunting, the stone rooster\'s sandbank, was nearly under water at high tide. They say that only happens when danger is coming.' },
@@ -7976,6 +8011,12 @@ window.LC = window.LC || {};
   N.savedName = function () { try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; } };
   N.saveName = function (n) { try { localStorage.setItem(NAME_KEY, n); } catch (e) { /* ignore */ } };
   N.cleanName = function (n) { return String(n || '').replace(/[^\w .'-]/g, '').trim().slice(0, 12); };
+  // v3.46: a friend code (this device's when called without one; a cleaned-up copy of someone else's otherwise)
+  N.fc = function (c) {
+    if (c === undefined) return LC.Friends ? LC.Friends.code() : '';
+    c = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return c.length === 8 ? c : '';
+  };
 
   function code5() { var s = ''; for (var i = 0; i < 5; i++) s += ALPHABET[Math.floor(Math.random() * ALPHABET.length)]; return s; }
   function netError(e) {
@@ -8030,9 +8071,10 @@ window.LC = window.LC || {};
       var used = { 0: 1 }; Object.keys(N.guests).forEach(function (k) { used[N.guests[k].color] = 1; });
       var color = 1; while (used[color]) color++;
       var sp = N.on.spawn ? N.on.spawn(color) : { x: 72, y: 160 };
-      g = N.guests[id] = { conn: conn, name: N.cleanName(m.name) || 'Friend', color: color, look: LC.Avatar.valid(m.look, color), x: sp.x, y: sp.y, dir: 'down', mv: false, ar: 'farm', cp: null };
+      g = N.guests[id] = { conn: conn, name: N.cleanName(m.name) || 'Friend', color: color, look: LC.Avatar.valid(m.look, color), x: sp.x, y: sp.y, dir: 'down', mv: false, ar: 'farm', cp: null, fc: N.fc(m.fc) };
       N.others[id] = g;
-      safeSend(conn, { t: 'welcome', id: id, color: color, hostName: N.myName, code: N.code, world: LC.State.snapshot(), v: PROTO });
+      if (LC.Friends && g.fc) LC.Friends.met(g.fc, g.name);   // v3.46: played with recently
+      safeSend(conn, { t: 'welcome', id: id, color: color, hostName: N.myName, code: N.code, world: LC.State.snapshot(), v: PROTO, fc: N.fc() });
       N.emit('toast', g.name + ' arrived at your farm!', 'ic_joy');
       N.broadcast({ t: 'toast', msg: g.name + ' arrived at the farm!', icon: 'ic_joy' }, id);
       if (N.progSnapshot) N.progSnapshot().forEach(function (pm) { safeSend(conn, pm); });   // v2.7.1: how far everyone has built
@@ -8069,7 +8111,7 @@ window.LC = window.LC || {};
     if (now - (N.lastTick || 0) < 100) return;
     N.lastTick = now;
     var p = [{ id: 'host', n: N.myName, c: 0, look: LC.Avatar.saved(), x: st.me.x, y: st.me.y, dir: st.me.dir, mv: st.me.mv, ar: st.me.ar, cp: st.me.cp, rd: st.me.rd }];
-    Object.keys(N.guests).forEach(function (id) { var g = N.guests[id]; p.push({ id: id, n: g.name, c: g.color, look: g.look, x: g.x, y: g.y, dir: g.dir, mv: g.mv, ar: g.ar, cp: g.cp, rd: g.rd }); });
+    Object.keys(N.guests).forEach(function (id) { var g = N.guests[id]; p.push({ id: id, n: g.name, c: g.color, look: g.look, x: g.x, y: g.y, dir: g.dir, mv: g.mv, ar: g.ar, cp: g.cp, rd: g.rd, fc: g.fc }); });
     N.broadcast({ t: 'tick', m: st.m, d: st.d, g: st.g, gs: st.gs, p: p });
   };
 
@@ -8089,10 +8131,14 @@ window.LC = window.LC || {};
     var p = N.peer = new Peer(PREFIX + 'g' + Math.random().toString(36).slice(2, 10), { debug: 0 });
     p.on('open', function () {
       var c = N.hostConn = p.connect(PREFIX + code, { reliable: true, serialization: 'json' });
-      c.on('open', function () { safeSend(c, { t: 'hello', name: N.myName, look: LC.Avatar.saved(-1), v: PROTO }); });
+      c.on('open', function () { safeSend(c, { t: 'hello', name: N.myName, look: LC.Avatar.saved(-1), v: PROTO, fc: N.fc() }); });
       c.on('data', function (m) {
         if (!m || !m.t) return;
-        if (m.t === 'welcome') { N.myId = m.id; N.myColor = m.color; N.hostName = m.hostName; finish(null, m); return; }
+        if (m.t === 'welcome') {
+          N.myId = m.id; N.myColor = m.color; N.hostName = m.hostName;
+          if (LC.Friends && m.fc) LC.Friends.met(m.fc, m.hostName);   // v3.46: played with recently
+          finish(null, m); return;
+        }
         if (m.t === 'reject') { finish(m.why); return; }
         guestOnData(m);
       });
@@ -8112,7 +8158,11 @@ window.LC = window.LC || {};
     switch (m.t) {
       case 'tick':
         var o = {};
-        (m.p || []).forEach(function (q) { if (q.id !== N.myId) o[q.id] = { name: q.n, color: q.c, look: q.look, x: q.x, y: q.y, dir: q.dir, mv: q.mv, ar: q.ar || 'farm', cp: q.cp || null, rd: q.rd || null }; });
+        (m.p || []).forEach(function (q) {
+          if (q.id === N.myId) return;
+          o[q.id] = { name: q.n, color: q.c, look: q.look, x: q.x, y: q.y, dir: q.dir, mv: q.mv, ar: q.ar || 'farm', cp: q.cp || null, rd: q.rd || null };
+          if (q.fc && LC.Friends && !N.others[q.id]) LC.Friends.met(q.fc, q.n);   // the other guests (once each)
+        });
         N.others = o;
         N.emit('tick', m);
         break;
@@ -8190,6 +8240,389 @@ window.LC = window.LC || {};
     if (p) setTimeout(function () { try { p.destroy(); } catch (e) { /* ignore */ } }, 400);   // let 'bye' go out first
   };
   window.addEventListener('pagehide', function () { if (N.role) N.leave(); });
+})(window.LC);
+
+</script>
+  <script>/* src/friends.js */
+/* Little Creature: friends (v3.46). A friend code for this device, a friends list, who is online, and invites to a
+ * duel in Gelanggang Rimba or to your farm. There is no server and no account: like co-op, it uses the public PeerJS
+ * server only to find each other, and then talks peer-to-peer (WebRTC, encrypted end to end).
+ *
+ * While the game is open, it listens on its own address, littlecreature-f-<code>, if "Show me online" is on and you
+ * have friends (or a request on the way, or the Friends panel open, or you are playing co-op or a duel). Friends'
+ * games connect to it every so often to see who is online, and send requests and invites over that link. Nothing else
+ * goes over it: there is no chat.
+ *
+ * Each friendship has its own secret, made when the request was accepted. Every time two friends connect, each one
+ * proves it knows the secret (a SHA-256 of the secret and the other side's random nonce), so a stranger who takes a
+ * friend's address while they are away cannot pretend to be them.
+ *
+ * Messages: hi{v,code,name,nonce} · proof{p} · add{name} · added{name,secret} · no · remove · invite{kind,room,name} ·
+ * answer{ok,why}. The core only talks; friends-ui.js asks the player, shows toasts and starts the duel or the farm. */
+window.LC = window.LC || {};
+(function (LC) {
+  'use strict';
+  var KEY = 'littleCreature.friends', PREFIX = 'littlecreature-f-', V = 1, MAX = 50, RECENT = 8;
+  var ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var RETRY = 30000, PENDING_DAYS = 7;
+
+  function rnd(n) {
+    var a = new Uint32Array(n), s = '';
+    try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 4294967296); }
+    for (var j = 0; j < n; j++) s += ALPHABET[a[j] % ALPHABET.length];
+    return s;
+  }
+  // SHA-256 of an ASCII string, as hex (small and synchronous, so it works on every device and origin)
+  function sha256(ascii) {
+    function rr(v, n) { return (v >>> n) | (v << (32 - n)); }
+    var maxWord = Math.pow(2, 32), words = [], bits = ascii.length * 8, hash = [], k = [], primes = 0, comp = {}, i, j, out = '';
+    for (var c = 2; primes < 64; c++) {
+      if (!comp[c]) {
+        for (i = 0; i < 313; i += c) comp[i] = c;
+        hash[primes] = (Math.pow(c, 0.5) * maxWord) | 0;
+        k[primes++] = (Math.pow(c, 1 / 3) * maxWord) | 0;
+      }
+    }
+    ascii += '\x80';
+    while (ascii.length % 64 - 56) ascii += '\x00';
+    for (i = 0; i < ascii.length; i++) {
+      j = ascii.charCodeAt(i);
+      if (j >> 8) return '';
+      words[i >> 2] |= j << ((3 - i) % 4) * 8;
+    }
+    words[words.length] = (bits / maxWord) | 0;
+    words[words.length] = bits;
+    for (j = 0; j < words.length;) {
+      var w = words.slice(j, j += 16), old = hash;
+      hash = hash.slice(0, 8);
+      for (i = 0; i < 64; i++) {
+        var w15 = w[i - 15], w2 = w[i - 2], a = hash[0], e = hash[4];
+        var t1 = hash[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & hash[5]) ^ (~e & hash[6])) + k[i] +
+          (w[i] = i < 16 ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+        var t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash = [(t1 + t2) | 0].concat(hash);
+        hash[4] = (hash[4] + t1) | 0;
+      }
+      for (i = 0; i < 8; i++) hash[i] = (hash[i] + old[i]) | 0;
+    }
+    for (i = 0; i < 8; i++) for (j = 3; j + 1; j--) { var b = (hash[i] >> (j * 8)) & 255; out += (b < 16 ? '0' : '') + b.toString(16); }
+    return out;
+  }
+  function validCode(c) { return typeof c === 'string' && c.length === 8 && c.split('').every(function (ch) { return ALPHABET.indexOf(ch) >= 0; }); }
+  function cleanName(n) { return LC.Net && LC.Net.cleanName ? LC.Net.cleanName(n) : String(n || '').slice(0, 12); }
+
+  // ---------------------------------------------------------------- what is kept on this device
+  var data = (function load() {
+    var d = null;
+    try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { /* storage blocked or broken */ }
+    if (!d || typeof d !== 'object') d = {};
+    if (!validCode(d.code)) d.code = rnd(8);
+    d.list = (Array.isArray(d.list) ? d.list : []).filter(function (f) { return f && validCode(f.code) && typeof f.secret === 'string' && f.secret.length >= 16; }).slice(0, MAX);
+    d.pending = (Array.isArray(d.pending) ? d.pending : []).filter(function (p) { return p && validCode(p.code) && Date.now() - (p.at || 0) < PENDING_DAYS * 864e5; });
+    d.blocked = (Array.isArray(d.blocked) ? d.blocked : []).filter(validCode);
+    d.recent = (Array.isArray(d.recent) ? d.recent : []).filter(function (r) { return r && validCode(r.code); }).slice(0, RECENT);
+    d.online = d.online !== false;
+    return d;
+  })();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* storage blocked */ } }
+  save();
+  function friend(code) { for (var i = 0; i < data.list.length; i++) if (data.list[i].code === code) return data.list[i]; return null; }
+  function pendingTo(code) { for (var i = 0; i < data.pending.length; i++) if (data.pending[i].code === code) return data.pending[i]; return null; }
+  function blocked(code) { return data.blocked.indexOf(code) >= 0; }
+  function myName() { return (LC.Net && LC.Net.savedName && LC.Net.savedName()) || 'Friend'; }
+
+  // ---------------------------------------------------------------- the link to the PeerJS server
+  var peer = null, peerOk = false, state = 'off', panel = false, retryAt = 0, retryWait = 5000;
+  var live = {};          // code -> { conn, since } once a friend has proved who they are
+  var tried = {};         // code -> when we last tried to reach them
+  var wasOffline = {};    // code -> true once we found them away (so their arrival is news)
+  var listeners = [];
+  function changed() { listeners.slice().forEach(function (f) { try { f(); } catch (e) { console.error(e); } }); }
+  function hook(name) { var h = F.hooks[name]; return typeof h === 'function' ? h : null; }
+  function toast(msg) { var h = hook('toast'); if (h) h(msg); }
+  // online for friends: with friends (or a request on the way), with the panel open, or while already playing online
+  // with someone (co-op or a duel), so the people you play with can add you
+  function wanted() {
+    return data.online && !!(LC.Net && LC.Net.available && LC.Net.available()) &&
+      (panel || data.list.length > 0 || data.pending.length > 0 || !!LC.Net.role || !!(LC.ArenaLobby && LC.ArenaLobby.active));
+  }
+  function setState(s) { if (state !== s) { state = s; changed(); } }
+
+  function start() {
+    if (peer || Date.now() < retryAt) return;
+    var p;
+    try { p = peer = new Peer(PREFIX + data.code, { debug: 0 }); } catch (e) { fail(60000); return; }
+    peerOk = false;
+    setState('connecting');
+    p.on('open', function () {
+      if (peer !== p) return;
+      peerOk = true; retryWait = 5000;
+      setState('online');
+      check(true);
+    });
+    p.on('connection', function (c) { if (peer === p) attach(c, false, null); else try { c.close(); } catch (e) { /* ignore */ } });
+    p.on('error', function (e) {
+      if (peer !== p) return;
+      var type = e && e.type;
+      if (type === 'peer-unavailable') {   // a friend whose game is closed
+        var m = /littlecreature-f-([A-Z0-9]{8})/.exec(String(e.message || ''));
+        if (m) away(m[1]);
+        return;
+      }
+      if (type === 'unavailable-id') { stop(); fail(retryWait); retryWait = Math.min(retryWait * 2, 120000); setState('busy'); return; }
+      if (type === 'network' || type === 'server-error' || type === 'socket-error' || type === 'socket-closed' || type === 'browser-incompatible') {
+        stop(); fail(retryWait); retryWait = Math.min(retryWait * 2, 120000); setState('error');
+      }
+    });
+    p.on('disconnected', function () {
+      if (peer !== p) return;
+      peerOk = false;
+      setTimeout(function () { if (peer === p && !p.destroyed) { try { p.reconnect(); } catch (e) { /* ignore */ } } }, 3000);
+    });
+  }
+  function fail(wait) { retryAt = Date.now() + wait; }
+  function stop() {
+    var p = peer;
+    peer = null; peerOk = false;
+    Object.keys(live).forEach(function (code) { try { live[code].conn.close(); } catch (e) { /* ignore */ } });
+    live = {}; tried = {};
+    if (p) { try { p.destroy(); } catch (e) { /* ignore */ } }
+    setState('off');
+  }
+  function sync() {
+    if (wanted()) { if (!peer) start(); }
+    else if (peer) stop();
+  }
+
+  // look for friends (and the people we asked) every so often; their game might have opened since
+  function check(now) {
+    if (!peerOk) return;
+    var t = Date.now(), n = 0;
+    data.list.concat(data.pending).forEach(function (f) {
+      if (live[f.code] || blocked(f.code) || n >= 6) return;
+      if (!now && t - (tried[f.code] || 0) < RETRY) return;
+      n++;
+      reach(f.code);
+    });
+  }
+  function reach(code) {
+    if (!peerOk || live[code]) return;
+    tried[code] = Date.now();
+    var c;
+    try { c = peer.connect(PREFIX + code, { reliable: true, serialization: 'json' }); } catch (e) { return; }
+    attach(c, true, code);
+    setTimeout(function () { if (!c.open) { try { c.close(); } catch (e) { /* ignore */ } } }, 12000);
+  }
+  function away(code) {
+    tried[code] = Date.now();
+    if (!wasOffline[code]) { wasOffline[code] = true; changed(); }
+  }
+
+  // ---------------------------------------------------------------- one connection to another player's game
+  function send(c, m) { try { if (c && c.open) c.send(m); } catch (e) { /* closing */ } }
+  function attach(c, out, code) {
+    c._out = out; c._code = code; c._nonce = rnd(16); c._ok = false;
+    var idle = setTimeout(function () { if (!c._ok && !c._asking) { try { c.close(); } catch (e) { /* ignore */ } } }, 60000);
+    c.on('open', function () { send(c, { t: 'hi', v: V, code: data.code, name: myName(), nonce: c._nonce }); });
+    c.on('data', function (m) { try { onData(c, m); } catch (e) { console.error(e); } });
+    function gone() {
+      clearTimeout(idle);
+      var who = c._code;
+      if (who && live[who] && live[who].conn === c) {
+        delete live[who];
+        wasOffline[who] = true;
+        changed();
+      }
+    }
+    c.on('close', gone);
+    c.on('error', gone);
+  }
+  function onData(c, m) {
+    if (!m || typeof m !== 'object' || typeof m.t !== 'string') return;
+    if (m.t === 'hi') {
+      if (m.v !== V || !validCode(m.code) || m.code === data.code) { c.close(); return; }
+      // the address it came from must be the code it claims
+      if (c._out ? m.code !== c._code : c.peer !== PREFIX + m.code) { c.close(); return; }
+      if (blocked(m.code)) { c.close(); return; }
+      c._code = m.code; c._name = cleanName(m.name) || 'Friend'; c._theirNonce = String(m.nonce || '').slice(0, 32);
+      var f = friend(m.code);
+      if (f) send(c, { t: 'proof', p: sha256(f.secret + ':' + c._theirNonce + ':' + data.code) });
+      else if (pendingTo(m.code)) send(c, { t: 'add', name: myName() });   // our request finally gets there
+      return;
+    }
+    var code = c._code;
+    if (!code) return;
+    var f2 = friend(code);
+    switch (m.t) {
+      case 'proof':
+        if (!f2 || c._ok || m.p !== sha256(f2.secret + ':' + c._nonce + ':' + code)) return;
+        verified(c, f2);
+        return;
+      case 'add':
+        if (f2 || blocked(code)) return;
+        // we both asked: no question needed, and only the smaller code answers, so there is one secret
+        if (pendingTo(code)) { if (data.code < code) accept(c); return; }
+        request(c);
+        return;
+      case 'added':
+        var p = pendingTo(code);
+        if (!p || f2 || typeof m.secret !== 'string' || m.secret.length < 16) return;
+        data.pending = data.pending.filter(function (x) { return x.code !== code; });
+        var nf = { code: code, name: cleanName(m.name) || c._name || 'Friend', secret: m.secret.slice(0, 64), since: Date.now() };
+        data.list.unshift(nf); data.list = data.list.slice(0, MAX);
+        forget(code); save();
+        verified(c, nf);
+        toast(nf.name + ' is now your friend!');
+        return;
+      case 'no':
+        if (!pendingTo(code)) return;
+        data.pending = data.pending.filter(function (x) { return x.code !== code; });
+        save(); changed(); sync();
+        toast((c._name || 'They') + ' said not now.');
+        return;
+    }
+    if (!c._ok || !f2) return;   // everything below is for proven friends only
+    switch (m.t) {
+      case 'remove':
+        data.list = data.list.filter(function (x) { return x.code !== code; });
+        save(); delete live[code]; c.close(); changed(); sync();
+        return;
+      case 'invite':
+        var kind = m.kind === 'arena' || m.kind === 'farm' ? m.kind : null, room = String(m.room || '').toUpperCase();
+        if (!kind || !/^[A-Z0-9]{5}$/.test(room)) return;
+        var h = hook('invite');
+        if (!h) { send(c, { t: 'answer', ok: false, why: 'busy' }); return; }
+        h({ from: f2.name, code: code, kind: kind, room: room }, function (ok, why) { send(c, { t: 'answer', ok: !!ok, why: why || '' }); });
+        return;
+      case 'answer':
+        toast(m.ok ? f2.name + ' is on the way!' : m.why === 'busy' ? f2.name + ' is busy right now.' : f2.name + ' can\'t come right now.');
+        return;
+    }
+  }
+  function verified(c, f) {
+    c._ok = true;
+    var code = f.code, had = live[code];
+    if (had && had.conn !== c && had.conn.open) {
+      // both games called each other: keep the call made by the smaller code, on both sides
+      var keepNew = (c._out ? data.code : code) === (data.code < code ? data.code : code);
+      if (!keepNew) { c._code = null; c.close(); return; }
+      had.conn._code = null;
+      try { had.conn.close(); } catch (e) { /* ignore */ }
+    }
+    if (c._name && c._name !== f.name) { f.name = c._name; save(); }
+    var news = !had && wasOffline[code];
+    live[code] = { conn: c, since: Date.now() };
+    delete wasOffline[code];
+    changed();
+    if (news) toast(f.name + ' is online.');
+  }
+  function forget(code) { data.recent = data.recent.filter(function (r) { return r.code !== code; }); }
+
+  // someone asked to be friends: the player decides (one question at a time, at most a few waiting)
+  var asking = [];
+  function request(c) {
+    if (c._asking || asking.length >= 3) return;
+    var h = hook('request');
+    if (!h) return;
+    c._asking = true;
+    asking.push(c);
+    h({ from: c._name || 'Someone', code: c._code }, function (answer) {
+      asking = asking.filter(function (x) { return x !== c; });
+      c._asking = false;
+      var code = c._code;
+      if (!code) return;
+      if (answer === 'yes') accept(c);
+      else if (answer === 'later') return;   // nobody answered: they can ask again next time
+      else {
+        if (answer === 'block' && !blocked(code)) { data.blocked.push(code); save(); }
+        send(c, { t: 'no' });
+        setTimeout(function () { try { c.close(); } catch (e) { /* ignore */ } }, 500);
+      }
+    });
+  }
+  function accept(c) {
+    var code = c._code;
+    if (!code || friend(code) || data.list.length >= MAX || !c.open) return;
+    var f = { code: code, name: c._name || 'Friend', secret: rnd(24), since: Date.now() };
+    data.list.unshift(f);
+    data.pending = data.pending.filter(function (x) { return x.code !== code; });
+    forget(code); save();
+    send(c, { t: 'added', name: myName(), secret: f.secret });
+    verified(c, f);
+    sync();
+    toast(f.name + ' is now your friend!');
+  }
+
+  // ---------------------------------------------------------------- what the rest of the game uses
+  var F = LC.Friends = {
+    hooks: {},   // friends-ui.js: toast(msg), request(info, answer), invite(info, answer)
+    code: function () { return data.code; },
+    pretty: function (c) { c = c || data.code; return c.slice(0, 4) + '-' + c.slice(4); },
+    parse: function (s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); },
+    validCode: validCode,
+    state: function () { return state; },
+    onlineSetting: function () { return data.online; },
+    setOnline: function (on) { data.online = !!on; save(); sync(); changed(); },
+    panelOpen: function (open) { panel = !!open; sync(); if (open && peerOk) check(true); },
+    friends: function () {
+      return data.list.map(function (f) { return { code: f.code, name: f.name, online: !!live[f.code], since: f.since }; })
+        .sort(function (a, b) { return (b.online - a.online) || a.name.localeCompare(b.name); });
+    },
+    pending: function () { return data.pending.map(function (p) { return { code: p.code, name: p.name || '', at: p.at }; }); },
+    recent: function () { return data.recent.filter(function (r) { return !friend(r.code) && !pendingTo(r.code) && !blocked(r.code); }).map(function (r) { return { code: r.code, name: r.name }; }); },
+    blockedCount: function () { return data.blocked.length; },
+    unblockAll: function () { data.blocked = []; save(); changed(); },
+    onlineCount: function () { return Object.keys(live).length; },
+    isOnline: function (code) { return !!live[code]; },
+    onChange: function (f) { listeners.push(f); return function () { listeners = listeners.filter(function (x) { return x !== f; }); }; },
+    // ask someone to be friends; null, or why not
+    add: function (raw, name) {
+      var code = F.parse(raw);
+      if (!code) return 'Type your friend\'s code first.';
+      if (!validCode(code)) return 'Friend codes have 8 letters and numbers (no 0, 1, I or O).';
+      if (code === data.code) return 'That is your own code! Share it with a friend instead.';
+      if (friend(code)) return 'You are already friends.';
+      if (data.list.length >= MAX) return 'Your friends list is full (' + MAX + ').';
+      data.blocked = data.blocked.filter(function (b) { return b !== code; });
+      if (!pendingTo(code)) data.pending.unshift({ code: code, name: cleanName(name) || '', at: Date.now() });
+      data.pending = data.pending.slice(0, 20);
+      save(); sync(); changed();
+      if (peerOk) reach(code);
+      return null;
+    },
+    cancel: function (code) { data.pending = data.pending.filter(function (p) { return p.code !== code; }); save(); sync(); changed(); },
+    remove: function (code) {
+      var l = live[code];
+      if (l) { send(l.conn, { t: 'remove' }); setTimeout(function () { try { l.conn.close(); } catch (e) { /* ignore */ } }, 400); }
+      delete live[code];
+      data.list = data.list.filter(function (f) { return f.code !== code; });
+      save(); sync(); changed();
+    },
+    invite: function (code, kind, room) {
+      var l = live[code];
+      if (!l) return false;
+      send(l.conn, { t: 'invite', kind: kind, room: room, name: myName() });
+      return true;
+    },
+    // co-op and duels tell us who you played with, so you can add them afterwards
+    met: function (code, name) {
+      code = F.parse(code);
+      if (!validCode(code) || code === data.code || friend(code) || blocked(code)) return;
+      name = cleanName(name) || 'Friend';
+      var r = data.recent.filter(function (x) { return x.code === code; })[0];
+      if (r && r.name === name) return;
+      forget(code);
+      data.recent.unshift({ code: code, name: name, at: Date.now() });
+      data.recent = data.recent.slice(0, RECENT);
+      save(); changed();
+    },
+    _sha256: sha256
+  };
+
+  setInterval(function () { sync(); check(false); }, 5000);
+  setTimeout(sync, 2500);   // after the game has started
+  window.addEventListener('pagehide', function () { if (peer) stop(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { sync(); check(true); } });
 })(window.LC);
 
 </script>
@@ -11045,8 +11478,15 @@ window.LC = window.LC || {};
   function drawJong(p) {   // 80x48 the Majapahit flagship
     p.poly([[2, 32], [78, 32], [70, 44], [10, 44]], '#5a3a20'); p.rect(4, 32, 72, 2, '#7a4f2b'); p.rect(12, 38, 56, 1, '#c8323a');
     p.poly([[60, 24], [76, 24], [78, 32], [62, 32]], '#6b4423'); p.poly([[2, 26], [16, 26], [14, 32], [2, 32]], '#6b4423');
-    [[24, 4, 18], [44, 2, 22]].forEach(function (m) { p.rect(m[0], m[1], 2, 30, '#4a2e18'); p.rect(m[0] - m[2] / 2, m[1] + 3, m[2], 20, '#e8e0d0'); p.rect(m[0] - m[2] / 2, m[1] + 3, m[2], 10, '#c8323a'); });
-    [[25, 0], [45, -2]].forEach(function (f) { p.poly([[f[0], f[1] + 2], [f[0] + 8, f[1] + 4], [f[0], f[1] + 6]], '#c8323a'); });
+    // v3.46: the sails are all red, woven matting on bamboo battens, and there is no flag (red over white looked like a
+    // national flag; "Layar Merah", the red sails of Chapter 4, stay)
+    [[24, 4, 18], [44, 2, 22]].forEach(function (m) {
+      var x0 = m[0] - m[2] / 2, y0 = m[1] + 3;
+      p.rect(m[0], m[1], 2, 30, '#4a2e18');
+      p.rect(x0, y0, m[2], 20, '#b8322e');
+      for (var y = y0 + 3; y < y0 + 20; y += 4) p.rect(x0, y, m[2], 1, '#8e2422');
+      p.rect(x0, y0, 1, 20, '#d4504a');
+    });
     for (var x = 16; x < 64; x += 8) p.disc(x, 36, 1.4, '#2a1a10');
     p.rect(0, 45, 80, 1, 'rgba(220,240,255,0.6)'); p.rect(6, 47, 68, 1, 'rgba(220,240,255,0.4)');
   }
@@ -16764,6 +17204,7 @@ LC.TitleScene = class extends Phaser.Scene {
 
   update(time, delta) {
     this.updateChicks(Math.min(delta || 16, 50) / 1000);
+    if (this.updateFriendBadge) this.updateFriendBadge();   // v3.46: friends online, on the Friends tab
     this.flies.forEach(function (f) {
       f.img.x = f.bx + Math.sin(time / 1000 * f.sp + f.ph) * 22;
       f.img.y = f.by + Math.cos(time / 1300 * f.sp + f.ph * 1.3) * 14;
@@ -24418,9 +24859,10 @@ window.LC = window.LC || {};
 
 </script>
   <script>/* src/scenes/WorldMasjid.js */
-/* World, part 20 (v2.7.4): the masjid in Kampung Tepian and the five daily prayers (data in masjid.js). At each prayer
- * time the beduk sounds and a reminder appears (Pause > Prayer times turns them off); at the masjid you pray with the
- * jemaah. Also tells a player whose car left the game that Abang Zul bought it back. Mixed into LC.WorldScene. */
+/* World, part 20 (v2.7.4): the masjid in Kampung Tepian and the five daily prayers (data in masjid.js). At the masjid
+ * you pray with the jemaah. (Until v3.46 the beduk also sounded with a reminder at each prayer time; the owner asked
+ * for the reminder to go.) Also tells a player whose car left the game that Abang Zul bought it back. Mixed into
+ * LC.WorldScene. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
@@ -24468,7 +24910,7 @@ window.LC = window.LC || {};
   };
 
   Object.assign(proto, {
-    // once a second: the car refund note, the blessed-day note, and the beduk at the start of each prayer time
+    // once a second: the car refund note and the blessed-day note
     solatTick: function (dt) {
       var S = this.S;
       if ((this.solatT = (this.solatT || 0) - dt) > 0) return;
@@ -24479,12 +24921,7 @@ window.LC = window.LC || {};
       if (!LC.State.isOpen('kampung')) return;
       var q = LC.solatQ();
       if (q.berkat === S.day && q.berkatTold !== S.day) { q.berkatTold = S.day; this.toast(X.berkat, 'ic_masjid'); return; }
-      var p = LC.solatNow(S.minutes);
-      if (!p || S.flags.noSolat || q.done[p.id] || q.told === S.day + p.id) return;
-      if (LC.horror9 && LC.horror9(this.area)) return;   // (not in Chapter 9's haunted fog)
-      q.told = S.day + p.id;
-      LC.Audio.sfx(this.area === 'kampung' ? 'beduk' : 'beduk_far');
-      this.toast(X.time(p), 'ic_masjid');
+      // v3.46: no prayer-time reminder any more (the owner asked); the masjid and its prayers are unchanged
     },
 
     // v2.8.3: Asar (Sihat) brings health back slowly until midnight; Subuh (Rezeki pagi) adds a share of everything
@@ -27899,7 +28336,7 @@ window.LC = window.LC || {};
       // v2.7.3: every tile its own picture (the rows from other files too), matched by the start of its name
       var ICONS = [['Resume', 'ic_play'], ['Journal', 'ic_book'], ['My stats', 'ic_stats'], ['Companions', 'ic_comp'], ['Save', 'ic_save'], ['Load', 'ic_load'], ['Sound', 'ic_sound'], ['Music', 'ic_note'],
         ['Touch', 'ic_phone'], ['Fullscreen', 'ic_fullscr'], ['Font', 'ic_font'], ['Update', 'ic_update'], ['Jump scares', 'ic_scare'], ['Story helper', 'ic_list'],
-        ['Guide arrow', 'ic_list'], ['Controls', 'ic_pad'], ['Quit', 'ic_door'], ['Leave', 'ic_door']];
+        ['Guide arrow', 'ic_list'], ['Controls', 'ic_pad'], ['Quit', 'ic_door'], ['Leave', 'ic_door'], ['Friends', 'ic_joy']];
       function gridIcon(r) {
         for (var i = 0; i < ICONS.length; i++) if ((r.label || '').indexOf(ICONS[i][0]) === 0 && self.textures.exists(ICONS[i][1])) return Object.assign({}, r, { icon: ICONS[i][1] });
         return r;
@@ -27929,7 +28366,7 @@ window.LC = window.LC || {};
               var n = self.world.companionCount ? self.world.companionCount() : 0;
               return { icon: 'ic_comp', label: 'Companions: ' + (n ? n + ' with you' : 'None'), sub: 'View companion portraits, stats and skills. Bring them along or send them home from their profiles.', action: function () { self.openStats(1); } };
             })()
-          ].concat(coop, [
+          ].concat(coop, LC.friendsRow ? [LC.friendsRow.call(self)] : [], [   // v3.46: friends (friends-ui.js)
             N.isGuest() ? { icon: 'ic_bond', label: 'Save my bag', sub: 'Your bag, kepeng, strength and quests are kept on this device. ' + N.hostName + ' saves the farm itself.', action: function () { self.toast(LC.State.save() ? 'Your bag is saved.' : 'Could not save: browser storage is blocked.', 'ic_bond'); return 'close'; } }
               : { icon: 'ic_bond', label: 'Save game', sub: 'Choose a slot (1-' + LC.SAVE_SLOTS + '). You are playing slot ' + LC.State.slot + '.', action: function () { self.openSaves('save'); } },
             N.isGuest() ? null : { icon: 'ic_sun', label: 'Load game', sub: N.isHost() ? 'Load a saved farm. Your friends come along to the loaded farm.' : 'Go back to a farm saved in another slot (or this one).', action: function () { self.openSaves('load'); } },
@@ -27944,7 +28381,7 @@ window.LC = window.LC || {};
             LC.pauseExtraRow ? LC.pauseExtraRow.call(self) : null,   // v2.5: Pelita's daylight
             LC.pauseExtraRow2 ? LC.pauseExtraRow2.call(self) : null,   // v2.7: jump scares on or gentle
             LC.pauseExtraRow3 ? LC.pauseExtraRow3.call(self) : null,   // v2.7.1: the guide arrow on or off
-            LC.pauseExtraRow4 ? LC.pauseExtraRow4.call(self) : null,   // v2.7.4: the prayer-time reminders on or off
+            LC.pauseExtraRow4 ? LC.pauseExtraRow4.call(self) : null,   // (v2.7.4-v3.45: the prayer-time reminders; now unused)
             LC.pauseExtraRow5 ? LC.pauseExtraRow5.call(self) : null,   // v3.9: tap to use on or off
             { icon: 'i_hoe', label: 'Controls', sub: self.touchOn ? 'Drag the left side to walk · USE to interact (and swing a weapon) · your abilities ring USE, and the arrow above it swaps weapons · drag hotbar or bag items to swap them · tap Pelita\'s card to fold it · MAP · II pauses' : 'WASD/Arrows move · E use/swing · V stone curse · 1-9/wheel select · Q tool · X eat · R ride · G glasses · Tab bag · J journal · M map · N music · F fullscreen' },
             { icon: 'ic_moon', label: 'Quit to title', sub: LC.Net.role ? 'Also ends the co-op session.' : 'Anything since your last sleep (or save) is lost.', action: function () { self.quitToTitle(); } }
@@ -30161,7 +30598,7 @@ window.LC = window.LC || {};
     switch (st) {
       case 0: return 'Chapter 3: talk to Pateh Berbai in Barunai. He has been thinking about the river.';
       case 1: case 2: case 3: K = LC.KA_STAGES[st]; return 'Chapter 3: build ' + K.name + ' with Pateh Berbai (' + need(K.cost) + ', ' + K.kepeng + ' kepeng).';
-      case 4: return 'Chapter 3: red and white sails at the river mouth! Talk to Awang Alak Betatar.';
+      case 4: return 'Chapter 3: red sails at the river mouth! Talk to Awang Alak Betatar.';
       case 5: return S.day === Q.ch3trainDay ? 'Chapter 3: Mutiara is resting. Train him again tomorrow (' + (Q.ch3train || 0) + ' / 3).' : 'Chapter 3: help Awang Senuai train Mutiara in Barunai (' + (Q.ch3train || 0) + ' / 3, once a day).';
       case 6: return 'Chapter 3: the great cockfight! Talk to Awang Senuai when you are ready.';
       case 7:
@@ -30201,7 +30638,7 @@ window.LC = window.LC || {};
         if (st >= 4) rows.push({ icon: 'ic_glow', label: 'Kampong Ayer', sub: 'A craft quarter, a floating market, new homes over the river. "One day they will call this the greatest village on the water," he says.' });
       }
       if (vid === 'alak') {
-        if (st === 4) rows.push({ icon: 'ic_glow', label: 'Ships at the river mouth!', right: 'Talk', sub: 'Forty ships with red and white sails. The fleet of Majapahit.', action: function () {
+        if (st === 4) rows.push({ icon: 'ic_glow', label: 'Ships at the river mouth!', right: 'Talk', sub: 'Forty ships with red sails. The fleet of Majapahit.', action: function () {
           sayLines(C.fleet, { onDone: function () { Q.ch3 = 5; Q.ch3train = 0; LC.Audio.sfx('drum'); W.applyKampong(); } });
           return 'close';
         } });
@@ -32431,7 +32868,7 @@ window.LC = window.LC || {};
 </script>
   <script>/* src/scenes/UIMasjid.js */
 /* UI, part (v2.7.4): the masjid on the maps (a label on "This place", an icon on "The land"), today's prayers in
- * Journal > You, and Pause > Prayer times (the beduk and the reminders, on or off). Mixed into LC.UIScene. */
+ * Journal > You. Mixed into LC.UIScene. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
@@ -32486,14 +32923,7 @@ window.LC = window.LC || {};
     if (p) body.add(this.add.image(X + 100 + p[0] * 145 + 50, Y + 96 + p[1] * 86 + 12, 'ic_masjid').setScale(2));
   };
 
-  // Pause > Prayer times: the beduk and a reminder at each prayer time
-  LC.pauseExtraRow4 = function () {
-    var S = LC.State.s;
-    if (!S || !LC.State.isOpen('kampung')) return null;
-    return { icon: 'ic_masjid', label: 'Prayer times: ' + (S.flags.noSolat ? 'Off' : 'On'),
-      sub: 'The beduk and a reminder at each prayer time. At the masjid in Kampung Tepian, every prayer brings energy, health and its own blessing (Journal > You).',
-      action: function () { S.flags.noSolat = !S.flags.noSolat; } };
-  };
+  // (v3.46: the Pause > Prayer times row went with the prayer-time reminder it switched on and off)
 })(window.LC);
 
 </script>
@@ -50821,6 +51251,7 @@ window.LC = window.LC || {};
           conn = channel;
           candidates.delete(channel);
           clearTimeout(wait);
+          if (LC.Friends && data.profile) LC.Friends.met(data.profile.fc, data.profile.name);   // v3.46: played with recently
           var guest = LC.Arena.profile(data.profile);
           send(conn, { t: 'start', v: protocol, host: profile, guest: guest });
           start(profile, guest);
@@ -50832,6 +51263,7 @@ window.LC = window.LC || {};
           if (data.t === 'start' && data.v === protocol) {
             clearTimeout(wait);
             candidates.delete(channel);
+            if (LC.Friends && data.host) LC.Friends.met(data.host.fc, data.host.name);
             start(data.host, data.guest);
           }
           return;
@@ -50899,7 +51331,7 @@ window.LC = window.LC || {};
 window.LC = window.LC || {};
 LC.ArenaLobby = (function (LC) {
   'use strict';
-  var el, world, pending, arena, readyMatch;
+  var el, world, pending, arena, readyMatch, readyHook = null;
   function node(key) { return el.querySelector('[data-field="' + key + '"]'); }
   function build() {
     function pick(key, label) {
@@ -51069,8 +51501,10 @@ LC.ArenaLobby = (function (LC) {
     var slot = +node('slot').value;
     var save = world ? world.S : slot ? LC.State.readSlot(slot) : null;
     var gear = LC.Arena.loadout(save), selected = save?.inv?.[save.sel]?.id;
-    return LC.Arena.profile(Object.assign(gear, { name: name, look: LC.Avatar.saved(),
+    var profile = LC.Arena.profile(Object.assign(gear, { name: name, look: LC.Avatar.saved(),
       choice: { weapon: selected, ally: save?.companion, abilities: gear.abilities.slice(0, 2) } }));
+    if (LC.Friends) profile.fc = LC.Friends.code();   // v3.46: so you can add each other as friends afterwards
+    return profile;
   }
   function startDuel(room, profile) {
     pending = null;
@@ -51107,9 +51541,13 @@ LC.ArenaLobby = (function (LC) {
     pending = LC.openArenaRoom(role, code, profile, {
       ready: function (invite) {
         arena.showHostWait(invite);
+        var f = readyHook;
+        readyHook = null;
+        if (f) f(invite);
       },
       error: function (message) {
         pending = null;
+        readyHook = null;
         arena.showHostWait(null);
         el.classList.add('open');
         setBusy(false);
@@ -51118,7 +51556,21 @@ LC.ArenaLobby = (function (LC) {
       start: function (room) { startDuel(room, profile); }
     });
   }
+  // v3.46, friends: open the arena and host a duel at once (onReady gets the duel's code, to send as an invite),
+  // or open it and join the duel a friend invited you to. False when the arena could not open (co-op, or already open).
+  function quick(role, code, fromWorld, onReady) {
+    if (arena) return false;
+    open(fromWorld || null);
+    if (!arena) return false;
+    node('code').value = code || '';
+    readyHook = onReady || null;
+    connect(role);
+    return true;
+  }
   return { open: open, reset: reset, practice: practice, showPrep: showPrep, syncKit: syncKit,
+    host: function (fromWorld, onReady) { return quick('host', '', fromWorld, onReady); },
+    join: function (code, fromWorld) { return quick('guest', code, fromWorld); },
+    get active() { return !!arena; },
     get isOpen() { return !!el?.classList.contains('open'); } };
 })(window.LC);
 
@@ -51131,6 +51583,320 @@ LC.ArenaLobby = (function (LC) {
   ].concat(seen === 'v3.43-character-arena-art' || seen === id ? [] : [
     { text: 'Choose Customize Character from the title screen to change your hairstyle, outfit, and skin tone. Gelanggang Rimba has refreshed monsters and clearer effects for stone, knockback, and spells.' }
   ]).concat([id, 'v3.43-character-arena-art', 'v3.42-arena-targeting', 'v3.42-arena-combat', 'v3.42-arena-ai', 'v3.42-arena-preparation', 'v3.42-arena', 'v3.39-tanah-luas', old.id].includes(seen) ? [] : old.lines) };
+})(window.LC);
+
+</script>
+  <script>/* src/friends-ui.js */
+/* Little Creature: the Friends panel, friend requests and invites (v3.46). An HTML overlay like the co-op lobby (real
+ * <input>s, so phone keyboards work). The talking is in friends.js; this file asks the player and does what they
+ * pick: it opens a duel in Gelanggang Rimba or a co-op farm for an invite, or joins the one a friend invited them to.
+ * Opened from the home screen's Friends tab (K) and the pause menu. */
+window.LC = window.LC || {};
+LC.FriendsUI = (function (LC) {
+  'use strict';
+  var F = LC.Friends, el = null, isOpen = false, askEl = null, toastEl = null, toastT = 0, asks = [], current = null;
+  function $(id) { return document.getElementById(id); }
+  function make(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function scene(key) { var m = LC.game && LC.game.scene; return m ? m.getScene(key) : null; }
+  function running(s) { return !!(s && s.sys && s.sys.isActive()); }
+  function world() { var w = scene('World'); return running(w) ? w : null; }
+  function title() { var t = scene('Title'); return running(t) ? t : null; }
+  function arenaOpen() { return !!(LC.ArenaLobby && LC.ArenaLobby.active); }
+  function busy() { return !!(LC.Net.role || arenaOpen() || (LC.Lobby && LC.Lobby.isOpen)); }
+  function waitFor(test, then, ms) {
+    var t0 = Date.now();
+    (function poll() {
+      var ok = false;
+      try { ok = test(); } catch (e) { /* not ready */ }
+      if (ok) then(); else if (Date.now() - t0 < (ms || 8000)) setTimeout(poll, 150);
+    })();
+  }
+
+  // ---------------------------------------------------------------- a short message at the bottom
+  function toast(msg) {
+    var w = world();
+    if (w && w.ui && w.ui.toast) { w.ui.toast(msg, 'ic_joy'); return; }
+    if (!toastEl) { toastEl = make('div'); toastEl.id = 'friend-toast'; document.body.appendChild(toastEl); }
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { toastEl.classList.remove('show'); }, 3800);
+  }
+
+  // ---------------------------------------------------------------- a question at the top (one at a time)
+  // q: { text, sub, buttons: [[label, value, alt]], timeout } · done(value) ('timeout' when nobody answered)
+  function ask(q, done) { asks.push({ q: q, done: done }); if (!current) nextAsk(); }
+  function nextAsk() {
+    current = asks.shift() || null;
+    if (!askEl) {
+      askEl = make('div'); askEl.id = 'friend-ask'; askEl.setAttribute('role', 'alertdialog');
+      askEl.addEventListener('keydown', function (e) { e.stopPropagation(); });
+      document.body.appendChild(askEl);
+    }
+    if (!current) { askEl.classList.remove('open'); return; }
+    var q = current.q, mine = current;
+    askEl.replaceChildren(make('p', '', q.text));
+    if (q.sub) askEl.appendChild(make('small', '', q.sub));
+    var row = make('div', 'btns');
+    q.buttons.forEach(function (b) {
+      var btn = make('button', b[2] ? 'alt' : '', b[0]);
+      btn.onclick = function () { answer(mine, b[1]); };
+      row.appendChild(btn);
+    });
+    askEl.appendChild(row);
+    askEl.classList.add('open');
+    if (LC.Audio && LC.Audio.sfx) { try { LC.Audio.sfx('chime'); } catch (e) { /* audio not ready */ } }
+    if (q.timeout) mine.timer = setTimeout(function () { answer(mine, 'timeout'); }, q.timeout);
+  }
+  function answer(item, value) {
+    if (current !== item) return;
+    clearTimeout(item.timer);
+    current = null;
+    try { item.done(value); } catch (e) { console.error(e); }
+    nextAsk();
+  }
+
+  // ---------------------------------------------------------------- someone wants to be friends
+  F.hooks.request = function (info, reply) {
+    ask({ text: info.from + ' wants to be your friend!', sub: 'Friend code ' + F.pretty(info.code),
+      buttons: [['Accept', 'yes'], ['Not now', 'no', true], ['Block', 'block', true]], timeout: 120000 },
+    function (r) { reply(r === 'timeout' ? 'later' : r); });
+  };
+  F.hooks.toast = toast;
+
+  // ---------------------------------------------------------------- a friend invites you
+  F.hooks.invite = function (info, reply) {
+    if (busy()) { reply(false, 'busy'); return; }
+    var duel = info.kind === 'arena', onFarm = !!world();
+    ask({ text: duel ? info.from + ' invites you to a duel in Gelanggang Rimba!' : info.from + ' invites you to their farm!',
+      sub: duel ? (onFarm ? 'Your farm is saved first, and waits for you.' : '') : (onFarm ? 'Your farm is saved first. ' : '') + 'You keep your own bag and kepeng.',
+      buttons: [['Join', 'yes'], ['Not now', 'no', true]], timeout: 45000 },
+    function (r) {
+      if (r !== 'yes') { reply(false, r === 'timeout' ? 'away' : 'no'); return; }
+      var w = world();
+      if (busy() || (w && (w.ui.isBlocking() || w.cutscene || w.sleeping || w.leaving))) {
+        reply(false, 'busy');
+        toast('Finish what you are doing first, then ask ' + info.from + ' to invite you again.');
+        return;
+      }
+      if (!title() && !w) { reply(false, 'busy'); return; }
+      reply(true);
+      close();
+      if (duel) {
+        if (!LC.ArenaLobby.join(info.room, w)) toast('The arena could not open.');
+      } else joinFarm(info.room, info.from, w);
+    });
+  };
+  function joinFarm(room, from, w) {
+    toast('Going to ' + from + '\'s farm...');
+    if (w) { LC.State.save(); w.ui.quitToTitle(); }
+    waitFor(function () { var t = title(); return t && t.lobby; }, function () {
+      LC.Net.join(room, LC.Net.savedName() || 'Friend', function (wel) {
+        var t = title();
+        LC.State.makeGuest(wel.world);
+        if (t) t.go();
+      }, function (err) { toast(err); });
+    });
+  }
+
+  // ---------------------------------------------------------------- you invite a friend
+  function needName() {
+    var input = $('fr-name'), n = LC.Net.cleanName(input ? input.value : LC.Net.savedName());
+    if (!n) { status('Type your name first, so your friends know who it is.', true); if (input) input.focus(); return null; }
+    LC.Net.saveName(n);
+    return n;
+  }
+  function inviteDuel(f) {
+    if (!needName()) return;
+    if (!F.isOnline(f.code)) { status(f.name + '\'s game is not open right now.', true); return; }
+    if (LC.Net.role) { status('Close your co-op farm first: a duel and co-op cannot run together.', true); return; }
+    if (arenaOpen()) { status('You are already in the arena.', true); return; }
+    var w = world();
+    if (w && (w.ui.isBlocking() || w.cutscene || w.sleeping)) { status('Finish what you are doing in the game first.', true); return; }
+    close();
+    var ok = LC.ArenaLobby.host(w, function (room) {
+      if (F.invite(f.code, 'arena', room)) toast('Invite sent! Wait for ' + f.name + ' in the arena.');
+      else toast(f.name + ' went offline.');
+    });
+    if (!ok) toast('The arena could not open.');
+  }
+  function inviteFarm(f) {
+    var n = needName();
+    if (!n) return;
+    if (!F.isOnline(f.code)) { status(f.name + '\'s game is not open right now.', true); return; }
+    if (LC.Net.isGuest()) { status('You are on a friend\'s farm. Only the host can invite.', true); return; }
+    if (arenaOpen()) { status('Leave the arena first.', true); return; }
+    function sent(room) {
+      if (F.invite(f.code, 'farm', room)) toast('Invite sent! ' + f.name + ' can join your farm now.');
+      else toast(f.name + ' went offline.');
+    }
+    if (LC.Net.isHost()) { close(); sent(LC.Net.code); return; }
+    var w = world(), t = title();
+    if (w && (w.ui.isBlocking() || w.cutscene || w.sleeping)) { status('Finish what you are doing in the game first.', true); return; }
+    status('Opening your farm gate...');
+    LC.Net.host(n, function (room) {
+      close();
+      if (w) { w.bindNet(); w.ui.toast('Your farm is open! Code ' + room + '.', 'ic_joy'); }
+      else if (t) { var slot = t.farm || LC.State.lastSlot(); if (!LC.State.load(slot)) LC.State.newGame(slot); t.go(); }
+      sent(room);
+    }, function (err) { status(err, true); });
+  }
+
+  // ---------------------------------------------------------------- the panel
+  function build() {
+    el = make('div'); el.id = 'friends';
+    el.innerHTML =
+      '<div class="card" role="dialog" aria-label="Friends">' +
+      '  <h2>Friends</h2>' +
+      '  <p class="sub">Swap friend codes. When a friend\'s game is open, invite them to a duel or to your farm.</p>' +
+      '  <div class="mine">' +
+      '    <div><label for="fr-name">Your name</label><input id="fr-name" maxlength="12" autocomplete="off" spellcheck="false" placeholder="e.g. Ali"></div>' +
+      '    <div><label>Your friend code</label><div class="mycode"><span id="fr-code"></span><button id="fr-copy" class="small">Copy</button></div></div>' +
+      '  </div>' +
+      '  <label for="fr-add">Add a friend</label>' +
+      '  <div class="row"><input id="fr-add" class="code" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="FRIEND CODE"><button id="fr-send" class="small">Send request</button></div>' +
+      '  <p id="fr-status" class="status"></p>' +
+      '  <h3 id="fr-head">Your friends</h3>' +
+      '  <div id="fr-list" class="list"></div>' +
+      '  <div id="fr-recent-box"><h3>Played with recently</h3><div id="fr-recent" class="list"></div></div>' +
+      '  <label class="check"><input type="checkbox" id="fr-online"><span>Show me online to friends</span></label>' +
+      '  <p class="tiny" id="fr-net"></p>' +
+      '  <p class="tiny">Friends see when your game is open and can invite you. There is no chat. Needs internet.</p>' +
+      '  <button id="fr-close" class="alt">Close</button>' +
+      '</div>';
+    document.body.appendChild(el);
+    $('fr-close').onclick = close;
+    $('fr-send').onclick = sendRequest;
+    $('fr-add').addEventListener('input', function () {
+      var v = F.parse(this.value).slice(0, 8);
+      this.value = v.length > 4 ? v.slice(0, 4) + '-' + v.slice(4) : v;
+    });
+    $('fr-add').addEventListener('keydown', function (e) { if (e.key === 'Enter') sendRequest(); });
+    $('fr-name').addEventListener('change', function () { var n = LC.Net.cleanName(this.value); if (n) LC.Net.saveName(n); });
+    $('fr-online').onchange = function () { F.setOnline(this.checked); };
+    $('fr-copy').onclick = copyCode;
+    el.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); e.stopPropagation(); });
+    el.addEventListener('pointerdown', function (e) { if (e.target === el) close(); });
+  }
+  function status(msg, err) { var s = $('fr-status'); if (!s) return; s.textContent = msg || ''; s.className = 'status' + (err ? ' err' : ''); }
+  function copyCode() {
+    var text = F.pretty(), done = function () { status('Copied ' + text + '. Send it to your friend!'); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, fallback); return; }
+    } catch (e) { /* fall through */ }
+    fallback();
+    function fallback() {
+      var r = document.createRange(); r.selectNodeContents($('fr-code'));
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      try { if (document.execCommand('copy')) { done(); return; } } catch (e) { /* not allowed */ }
+      status('Your code is ' + text + '. Write it down for your friend.');
+    }
+  }
+  function sendRequest() {
+    if (!needName()) return;
+    var input = $('fr-add'), why = F.add(input.value);
+    if (why) { status(why, true); return; }
+    status('Request sent to ' + F.pretty(F.parse(input.value)) + '. Your friend says yes on their screen while their game is open.');
+    input.value = '';
+  }
+  function row(dot, name, sub, buttons) {
+    var r = make('div', 'fr'), who = make('div', 'who'), acts = make('div', 'acts');
+    r.appendChild(make('span', 'dot ' + dot));
+    who.appendChild(make('b', '', name));
+    who.appendChild(make('small', '', sub));
+    r.appendChild(who);
+    buttons.forEach(function (b) {
+      var btn = make('button', b.alt ? 'alt' : '', b.label);
+      if (b.off) btn.disabled = true;
+      btn.title = b.tip || '';
+      btn.onclick = function () { b.fn(btn); };
+      acts.appendChild(btn);
+    });
+    r.appendChild(acts);
+    return r;
+  }
+  function confirmThen(btn, fn) {
+    if (btn.dataset.sure) { fn(); return; }
+    btn.dataset.sure = '1'; btn.textContent = 'Sure?';
+    setTimeout(function () { if (btn.isConnected) { delete btn.dataset.sure; btn.textContent = btn.dataset.label || '✕'; } }, 3000);
+  }
+  function render() {
+    if (!el || !isOpen) return;
+    $('fr-code').textContent = F.pretty();
+    var friends = F.friends(), pend = F.pending(), on = F.onlineCount(), list = $('fr-list'), w = world();
+    $('fr-head').textContent = 'Your friends' + (friends.length ? ' (' + on + ' of ' + friends.length + ' online)' : '');
+    var rows = [], guest = LC.Net.isGuest();
+    friends.forEach(function (f) {
+      var gone = !f.online;
+      rows.push(row(f.online ? 'on' : '', f.name, F.pretty(f.code) + ' · ' + (f.online ? 'Online' : 'Offline'), [
+        { label: 'Duel', off: gone, tip: 'Invite to a duel in Gelanggang Rimba', fn: function () { inviteDuel(f); } },
+        { label: 'Farm', off: gone || guest, tip: w ? 'Invite to this farm' : 'Invite to the farm picked on the home screen', fn: function () { inviteFarm(f); } },
+        { label: '✕', alt: true, tip: 'Remove friend', fn: function (btn) { btn.dataset.label = '✕'; confirmThen(btn, function () { F.remove(f.code); status(f.name + ' is no longer on your list.'); }); } }
+      ]));
+    });
+    pend.forEach(function (p) {
+      rows.push(row('wait', p.name || F.pretty(p.code), F.pretty(p.code) + ' · Request sent', [
+        { label: 'Cancel', alt: true, fn: function () { F.cancel(p.code); } }
+      ]));
+    });
+    list.replaceChildren.apply(list, rows.length ? rows : [make('p', 'empty', 'No friends yet. Share your code, or type a friend\'s code above.')]);
+    var recent = F.recent(), rb = $('fr-recent-box');
+    rb.hidden = !recent.length;
+    rb.style.display = recent.length ? '' : 'none';
+    $('fr-recent').replaceChildren.apply($('fr-recent'), recent.map(function (r) {
+      return row('', r.name, F.pretty(r.code), [{ label: 'Add', fn: function () {
+        if (!needName()) return;
+        var why = F.add(r.code, r.name);
+        status(why || 'Request sent to ' + r.name + '.', !!why);
+      } }]);
+    }));
+    $('fr-online').checked = F.onlineSetting();
+    var st = F.state(), net = !LC.Net.available() ? 'Online play could not load on this device.' :
+      !F.onlineSetting() ? 'You are hidden: friends cannot see you or invite you.' :
+      st === 'online' ? 'Connected. Friends can see you.' : st === 'connecting' ? 'Connecting...' :
+      st === 'busy' ? 'Your code is already online in another window of the game.' :
+      st === 'error' ? 'Cannot reach the friends server. Check your internet.' : '';
+    if (F.blockedCount()) net += (net ? ' · ' : '') + F.blockedCount() + ' blocked';
+    $('fr-net').textContent = net;
+    var ub = $('fr-unblock');
+    if (F.blockedCount() && !ub) {
+      ub = make('button', 'alt small', 'Unblock all'); ub.id = 'fr-unblock';
+      ub.onclick = function () { F.unblockAll(); ub.remove(); };
+      $('fr-net').after(ub);
+    } else if (!F.blockedCount() && ub) ub.remove();
+  }
+  F.onChange(render);
+
+  function open() {
+    if (!el) build();
+    isOpen = true;
+    $('fr-name').value = LC.Net.savedName();
+    $('fr-add').value = '';
+    status('');
+    el.classList.add('open');
+    F.panelOpen(true);
+    render();
+    if (LC.game && LC.game.input && LC.game.input.keyboard) LC.game.input.keyboard.enabled = false;
+    if (LC.Audio && LC.Audio.sfx) { try { LC.Audio.sfx('click'); } catch (e) { /* audio not ready */ } }
+  }
+  function close() {
+    if (!el || !isOpen) return;
+    var n = LC.Net.cleanName($('fr-name').value);
+    if (n) LC.Net.saveName(n);
+    isOpen = false;
+    el.classList.remove('open');
+    F.panelOpen(false);
+    if (LC.game && LC.game.input && LC.game.input.keyboard) LC.game.input.keyboard.enabled = true;
+  }
+
+  // the pause menu's Friends tile
+  LC.friendsRow = function () {
+    var n = F.onlineCount();
+    return { icon: 'ic_joy', label: 'Friends' + (n ? ': ' + n + ' online' : ''), sub: 'Your friend code, your friends, and invites to a duel or to this farm. Needs internet.',
+      action: function () { open(); return 'close'; } };
+  };
+
+  return { open: open, close: close, toast: toast, ask: ask, get isOpen() { return isOpen; } };
 })(window.LC);
 
 </script>
@@ -52682,6 +53448,7 @@ window.LC = window.LC || {};
         { icon: 'ic_comp', label: 'Character', key: 'C', fn: function () { self.openCharacter(); } },
         { icon: 'ic_sun', label: 'New Farm', key: 'N', fn: function () { LC.Audio.sfx('click'); self.slotMenu('new'); } },
         { icon: 'ic_load', label: 'Load Farm', key: 'L', off: !has, fn: function () { if (has) { LC.Audio.sfx('click'); self.slotMenu('load'); } else LC.Audio.sfx('error'); } },
+        { icon: 'ic_joy', label: 'Friends', key: 'K', friends: true, fn: function () { self.openFriends(); } },   // v3.46 (K: kawan)
         { icon: 'ic_note', label: "What's New", key: '', news: true, fn: function () { self.openNews(); } }
       ];
       var tw = w / tabs.length;
@@ -52699,6 +53466,12 @@ window.LC = window.LC || {};
           lob.add(key);
         }
         if (t.news) { self.newsDot = self.add.circle(sx + 22, cy - 11, 5, 0xe0483e).setStrokeStyle(1, 0x1a1220).setVisible(!newsSeen()); lob.add(self.newsDot); }
+        if (t.friends) {   // how many friends are online
+          self.friendDot = self.add.circle(sx + 22, cy - 11, 8, 0x4cc46a).setStrokeStyle(1, 0x1a1220).setVisible(false);
+          self.friendNum = self.lobText(sx + 22, cy - 11, '', 11, '#ffffff').setStroke('#1a1220', 2).setVisible(false);
+          self.friendShown = -1;
+          lob.add([self.friendDot, self.friendNum]);
+        }
         self.lobZone(lob, tx, y, tw, h, t.fn, function (on) {
           hl.clear();
           if (on && !t.off) hl.fillStyle(0x3a2b48, 1).fillRoundedRect(tx + 4, y + 4, tw - 8, h - 8, 8);
@@ -52706,9 +53479,23 @@ window.LC = window.LC || {};
       });
     },
 
+    openFriends: function () {
+      if (this.starting || this.editor || this.newsBox || this.inSlots || !LC.FriendsUI) return;
+      LC.FriendsUI.open();
+    },
+    updateFriendBadge: function () {
+      if (!this.friendDot || !this.friendDot.active || !LC.Friends) return;
+      var n = LC.Friends.onlineCount();
+      if (n === this.friendShown) return;
+      this.friendShown = n;
+      this.friendDot.setVisible(n > 0);
+      this.friendNum.setVisible(n > 0).setText(n > 9 ? '9+' : String(n));
+    },
+
     // ------------------------------------------------------------------ keys
     lobbyKey: function (ev) {
       var c = ev.code;
+      if (c === 'KeyK') { this.openFriends(); return; }
       if (c === 'ArrowLeft' || c === 'KeyA') this.turnMode(-1);
       else if (c === 'ArrowRight' || c === 'KeyD') this.turnMode(1);
       else if (c === 'ArrowUp' || c === 'KeyW') { this.farm = ((this.farm - 2 + LC.SAVE_SLOTS) % LC.SAVE_SLOTS) + 1; LC.Audio.sfx('click'); this.refreshLobby(); }
@@ -52920,12 +53707,15 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, id = 'v3.45-home-screen', seen;
+  var old = LC.NEWS, prev = 'v3.45-home-screen', id = 'v3.46-friends', seen;
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   LC.NEWS = { id: id, lines: [
+    { text: '✦ New: Friends ✦  Share your friend code (Friends on the home screen, or in the pause menu), add friends and see who is online. Invite them to a duel in Gelanggang Rimba, or to your farm, with one tap.' },
+    { text: 'Played co-op or a duel with someone? They appear under "Played with recently", so you can add them as a friend.' }
+  ].concat(seen === id || seen === prev ? [] : [
     { text: 'A new home screen: Nenek\'s farm floats over the river at dusk, your farms are listed on the right, and the big button picks Story, Gelanggang Rimba or Play with Friends.' },
     { text: 'The witch of Pulau Kelam has a new name: Mak Lampai (Nek Lampai, once you make peace). The thieves\' mantera at Bukit Kapur is now "Niat ensun matakaki semut ngiring!"' }
-  ].concat(!old || seen === id || seen === old.id ? [] : old.lines) };
+  ]).concat(!old || seen === id || seen === prev || seen === old.id ? [] : old.lines) };
 })(window.LC);
 
 </script>
