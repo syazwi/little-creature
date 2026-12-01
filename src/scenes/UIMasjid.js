@@ -1,5 +1,5 @@
 /* UI, part (v2.7.4): the masjid on the maps (a label on "This place", an icon on "The land"), today's prayers in
- * Journal > You, and Pause > Prayer times (the beduk and the reminders, on or off). Mixed into LC.UIScene. */
+ * Journal > You. Mixed into LC.UIScene. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
@@ -54,12 +54,5 @@ window.LC = window.LC || {};
     if (p) body.add(this.add.image(X + 100 + p[0] * 145 + 50, Y + 96 + p[1] * 86 + 12, 'ic_masjid').setScale(2));
   };
 
-  // Pause > Prayer times: the beduk and a reminder at each prayer time
-  LC.pauseExtraRow4 = function () {
-    var S = LC.State.s;
-    if (!S || !LC.State.isOpen('kampung')) return null;
-    return { icon: 'ic_masjid', label: 'Prayer times: ' + (S.flags.noSolat ? 'Off' : 'On'),
-      sub: 'The beduk and a reminder at each prayer time. At the masjid in Kampung Tepian, every prayer brings energy, health and its own blessing (Journal > You).',
-      action: function () { S.flags.noSolat = !S.flags.noSolat; } };
-  };
+  // (v3.46: the Pause > Prayer times row went with the prayer-time reminder it switched on and off)
 })(window.LC);

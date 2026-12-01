@@ -61,7 +61,7 @@ window.LC = window.LC || {};
   LC.AREAS.barunai.objects.push(
     { id: 'b_weapon_shop', type: 'ayer_weapons', x: 24, y: 25, w: 2, h: 2, tex: 'ayer_weapon_shop', keep: true, shared: true, when: stage(1) },
     { id: 'b_race', type: 'perahu_race', x: 1, y: 24, tex: 'perahu_race_dock', keep: true, shared: true, when: stage(2) },
-    { id: 'b_jong', type: 'bldg', x: 39, y: 29, w: 5, h: 3, tex: 'jong_majapahit', when: function (S) { var c = S.quests.ch3 || 0; return c >= 4 && c <= 6; }, text: 'The flagship of Majapahit, its sails painted red and white. Forty more ships wait at the river mouth.' },
+    { id: 'b_jong', type: 'bldg', x: 39, y: 29, w: 5, h: 3, tex: 'jong_majapahit', when: function (S) { var c = S.quests.ch3 || 0; return c >= 4 && c <= 6; }, text: 'The flagship of Majapahit, its great sails dyed red. Forty more ships wait at the river mouth.' },
     { id: 'b_perahu_teluk', type: 'sampan', x: 3, y: 19, w: 2, h: 1, to: 'teluk', when: function (S) { return (S.quests.ch3 || 0) >= 7; } }
   );
   LC.PADIAN = [{ x: 1, y: 22 }, { x: 1, y: 25 }];
@@ -149,7 +149,7 @@ window.LC = window.LC || {};
     ],
     built: ['The brothers and their neighbours work from dawn to dusk: poles hammered into the mud, planks laid, roofs raised. By evening, the village has grown!'],
     fleet: [
-      { text: 'One morning, the whole river goes quiet. Forty ships with red and white sails fill the river mouth. The fleet of Majapahit!' },
+      { text: 'One morning, the whole river goes quiet. Forty ships with red sails fill the river mouth. The fleet of Majapahit!' },
       { who: 'raden', text: 'Awang Alak Betatar! Barunai has grown rich, I see. Every year you send Majapahit forty ships of camphor as tribute. Today I propose a contest instead.' },
       { who: 'raden', text: 'My rooster, Asmara, against your best. If Asmara loses, I return all forty ships of goods. If Asmara wins, more of Barunai\'s land becomes Majapahit\'s.' },
       { who: 'alak', text: '...He is a king, and his fleet is at our door. We accept. My nephew Awang Senuai has a rooster who has never lost: Mutiara.' },

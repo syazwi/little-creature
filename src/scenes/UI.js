@@ -1319,7 +1319,7 @@ window.LC = window.LC || {};
             LC.pauseExtraRow ? LC.pauseExtraRow.call(self) : null,   // v2.5: Pelita's daylight
             LC.pauseExtraRow2 ? LC.pauseExtraRow2.call(self) : null,   // v2.7: jump scares on or gentle
             LC.pauseExtraRow3 ? LC.pauseExtraRow3.call(self) : null,   // v2.7.1: the guide arrow on or off
-            LC.pauseExtraRow4 ? LC.pauseExtraRow4.call(self) : null,   // v2.7.4: the prayer-time reminders on or off
+            LC.pauseExtraRow4 ? LC.pauseExtraRow4.call(self) : null,   // (v2.7.4-v3.45: the prayer-time reminders; now unused)
             LC.pauseExtraRow5 ? LC.pauseExtraRow5.call(self) : null,   // v3.9: tap to use on or off
             { icon: 'i_hoe', label: 'Controls', sub: self.touchOn ? 'Drag the left side to walk · USE to interact (and swing a weapon) · your abilities ring USE, and the arrow above it swaps weapons · drag hotbar or bag items to swap them · tap Pelita\'s card to fold it · MAP · II pauses' : 'WASD/Arrows move · E use/swing · V stone curse · 1-9/wheel select · Q tool · X eat · R ride · G glasses · Tab bag · J journal · M map · N music · F fullscreen' },
             { icon: 'ic_moon', label: 'Quit to title', sub: LC.Net.role ? 'Also ends the co-op session.' : 'Anything since your last sleep (or save) is lost.', action: function () { self.quitToTitle(); } }

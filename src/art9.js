@@ -101,8 +101,15 @@ window.LC = window.LC || {};
   function drawJong(p) {   // 80x48 the Majapahit flagship
     p.poly([[2, 32], [78, 32], [70, 44], [10, 44]], '#5a3a20'); p.rect(4, 32, 72, 2, '#7a4f2b'); p.rect(12, 38, 56, 1, '#c8323a');
     p.poly([[60, 24], [76, 24], [78, 32], [62, 32]], '#6b4423'); p.poly([[2, 26], [16, 26], [14, 32], [2, 32]], '#6b4423');
-    [[24, 4, 18], [44, 2, 22]].forEach(function (m) { p.rect(m[0], m[1], 2, 30, '#4a2e18'); p.rect(m[0] - m[2] / 2, m[1] + 3, m[2], 20, '#e8e0d0'); p.rect(m[0] - m[2] / 2, m[1] + 3, m[2], 10, '#c8323a'); });
-    [[25, 0], [45, -2]].forEach(function (f) { p.poly([[f[0], f[1] + 2], [f[0] + 8, f[1] + 4], [f[0], f[1] + 6]], '#c8323a'); });
+    // v3.46: the sails are all red, woven matting on bamboo battens, and there is no flag (red over white looked like a
+    // national flag; "Layar Merah", the red sails of Chapter 4, stay)
+    [[24, 4, 18], [44, 2, 22]].forEach(function (m) {
+      var x0 = m[0] - m[2] / 2, y0 = m[1] + 3;
+      p.rect(m[0], m[1], 2, 30, '#4a2e18');
+      p.rect(x0, y0, m[2], 20, '#b8322e');
+      for (var y = y0 + 3; y < y0 + 20; y += 4) p.rect(x0, y, m[2], 1, '#8e2422');
+      p.rect(x0, y0, 1, 20, '#d4504a');
+    });
     for (var x = 16; x < 64; x += 8) p.disc(x, 36, 1.4, '#2a1a10');
     p.rect(0, 45, 80, 1, 'rgba(220,240,255,0.6)'); p.rect(6, 47, 68, 1, 'rgba(220,240,255,0.4)');
   }

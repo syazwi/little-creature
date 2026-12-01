@@ -1,6 +1,7 @@
-/* World, part 20 (v2.7.4): the masjid in Kampung Tepian and the five daily prayers (data in masjid.js). At each prayer
- * time the beduk sounds and a reminder appears (Pause > Prayer times turns them off); at the masjid you pray with the
- * jemaah. Also tells a player whose car left the game that Abang Zul bought it back. Mixed into LC.WorldScene. */
+/* World, part 20 (v2.7.4): the masjid in Kampung Tepian and the five daily prayers (data in masjid.js). At the masjid
+ * you pray with the jemaah. (Until v3.46 the beduk also sounded with a reminder at each prayer time; the owner asked
+ * for the reminder to go.) Also tells a player whose car left the game that Abang Zul bought it back. Mixed into
+ * LC.WorldScene. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
@@ -48,7 +49,7 @@ window.LC = window.LC || {};
   };
 
   Object.assign(proto, {
-    // once a second: the car refund note, the blessed-day note, and the beduk at the start of each prayer time
+    // once a second: the car refund note and the blessed-day note
     solatTick: function (dt) {
       var S = this.S;
       if ((this.solatT = (this.solatT || 0) - dt) > 0) return;
@@ -59,12 +60,7 @@ window.LC = window.LC || {};
       if (!LC.State.isOpen('kampung')) return;
       var q = LC.solatQ();
       if (q.berkat === S.day && q.berkatTold !== S.day) { q.berkatTold = S.day; this.toast(X.berkat, 'ic_masjid'); return; }
-      var p = LC.solatNow(S.minutes);
-      if (!p || S.flags.noSolat || q.done[p.id] || q.told === S.day + p.id) return;
-      if (LC.horror9 && LC.horror9(this.area)) return;   // (not in Chapter 9's haunted fog)
-      q.told = S.day + p.id;
-      LC.Audio.sfx(this.area === 'kampung' ? 'beduk' : 'beduk_far');
-      this.toast(X.time(p), 'ic_masjid');
+      // v3.46: no prayer-time reminder any more (the owner asked); the masjid and its prayers are unchanged
     },
 
     // v2.8.3: Asar (Sihat) brings health back slowly until midnight; Subuh (Rezeki pagi) adds a share of everything

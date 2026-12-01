@@ -65,7 +65,7 @@ window.LC = window.LC || {};
       { text: '✦ Chapter 4: Layar Merah (Red Sails) ✦  Go to the kampung jetty and find out what Pak Mat has seen.' }
     ],
     news: [
-      { who: 'mat', text: 'Sails! Red and white sails, a whole fleet of them, out past the river mouth! Forty years I have fished here, and I have never seen so many ships.' },
+      { who: 'mat', text: 'Sails! Red sails, a whole fleet of them, out past the river mouth! Forty years I have fished here, and I have never seen so many ships.' },
       { who: 'mat', text: 'A little boat came in at first light, with an envoy. He read out a message from Laksamana Kebo Taruna, an admiral of Majapahit.' },
       { who: 'laksamana', text: '(the envoy reads) "The cockfight of Barunai was won by a trick: a spirit light helped the rooster Mutiara. Give up the friend of Barunai and the little spirit, and bow to Majapahit. Or we will come and take them."' },
       { who: 'mat', text: 'Word came from Barunai too: Lumut Lunting, the stone rooster\'s sandbank, was nearly under water at high tide. They say that only happens when danger is coming.' },

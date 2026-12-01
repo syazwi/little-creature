@@ -19,7 +19,7 @@ window.LC = window.LC || {};
     switch (st) {
       case 0: return 'Chapter 3: talk to Pateh Berbai in Barunai. He has been thinking about the river.';
       case 1: case 2: case 3: K = LC.KA_STAGES[st]; return 'Chapter 3: build ' + K.name + ' with Pateh Berbai (' + need(K.cost) + ', ' + K.kepeng + ' kepeng).';
-      case 4: return 'Chapter 3: red and white sails at the river mouth! Talk to Awang Alak Betatar.';
+      case 4: return 'Chapter 3: red sails at the river mouth! Talk to Awang Alak Betatar.';
       case 5: return S.day === Q.ch3trainDay ? 'Chapter 3: Mutiara is resting. Train him again tomorrow (' + (Q.ch3train || 0) + ' / 3).' : 'Chapter 3: help Awang Senuai train Mutiara in Barunai (' + (Q.ch3train || 0) + ' / 3, once a day).';
       case 6: return 'Chapter 3: the great cockfight! Talk to Awang Senuai when you are ready.';
       case 7:
@@ -59,7 +59,7 @@ window.LC = window.LC || {};
         if (st >= 4) rows.push({ icon: 'ic_glow', label: 'Kampong Ayer', sub: 'A craft quarter, a floating market, new homes over the river. "One day they will call this the greatest village on the water," he says.' });
       }
       if (vid === 'alak') {
-        if (st === 4) rows.push({ icon: 'ic_glow', label: 'Ships at the river mouth!', right: 'Talk', sub: 'Forty ships with red and white sails. The fleet of Majapahit.', action: function () {
+        if (st === 4) rows.push({ icon: 'ic_glow', label: 'Ships at the river mouth!', right: 'Talk', sub: 'Forty ships with red sails. The fleet of Majapahit.', action: function () {
           sayLines(C.fleet, { onDone: function () { Q.ch3 = 5; Q.ch3train = 0; LC.Audio.sfx('drum'); W.applyKampong(); } });
           return 'close';
         } });
