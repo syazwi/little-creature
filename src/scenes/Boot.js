@@ -3,6 +3,10 @@ window.LC = window.LC || {};
 LC.BootScene = class extends Phaser.Scene {
   constructor() { super('Boot'); }
 
+  preload() {
+    this.load.image('farm_atlas', LC.Art.farmAtlas);
+  }
+
   create() {
     LC.bus = this.game.events;
     var t = this.add.text(this.scale.width / 2, this.scale.height / 2, 'Painting the kampung...', { fontFamily: 'monospace', fontSize: '20px', color: '#e8cf86' }).setOrigin(0.5);

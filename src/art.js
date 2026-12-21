@@ -860,6 +860,7 @@ window.LC = window.LC || {};
     if (Art.generate34) Art.generate34(scene);   // v3.23: Chapter 20, Part 2
     if (Art.generateEncounters) Art.generateEncounters(scene);
     if (sunnyside) Art.paintSunnysideSprites(scene, sunnyside);
+    Art.paintFarm(scene);
     if (Art.generateGrass) Art.generateGrass(scene);   // v3.24.1: grass details (Sunnyside World, see grass-details.js)
   };
 })(window.LC);

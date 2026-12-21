@@ -172,7 +172,7 @@ window.LC = window.LC || {};
         data.push(row);
       }
       var map = this.make.tilemap({ data: data, tileWidth: T, tileHeight: T });
-      var ts = map.addTilesetImage('tiles');
+      var ts = map.addTilesetImage(this.area === 'farm' ? 'farm_tiles' : 'tiles');
       this.ground = map.createLayer(0, ts, 0, 0).setDepth(-10);
       this.animTiles.forEach(function (a) { a.tile = self.ground.getTileAt(a.x, a.y); });
     }
