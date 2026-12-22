@@ -198,7 +198,7 @@ window.LC = window.LC || {};
     ];
     var extra = Art.extraTiles || [];   // v1.3 tiles from art2.js
     var count = fns.length + extra.length;
-    var c = canvas(16 * (count + (sunnyside ? Art.SUNNYSIDE_PATH_TILES : 0)), 16), ctx = c.getContext('2d');
+    var c = canvas(16 * (count + (sunnyside ? Art.SUNNYSIDE_PATH_TILES : 0)), 32), ctx = c.getContext('2d');
     fns.forEach(function (fn, i) {
       var t = canvas(16, 16), p = new P(t.getContext('2d'), 16, 16, 500 + (i === 9 || i === 12 || i === 13 || i === 22 ? i - 1 : i) * 31);
       fn(p); ctx.drawImage(t, i * 16, 0);
@@ -209,6 +209,7 @@ window.LC = window.LC || {};
     });
     Art.sunnysidePathStart = sunnyside ? count : 0;
     if (sunnyside) Art.paintSunnysideTiles(ctx, sunnyside, count);
+    Art.paintWorldTiles(ctx);
     if (scene.textures.exists('tiles')) scene.textures.remove('tiles');
     scene.textures.addCanvas('tiles', c);
   }
@@ -861,6 +862,7 @@ window.LC = window.LC || {};
     if (Art.generateEncounters) Art.generateEncounters(scene);
     if (sunnyside) Art.paintSunnysideSprites(scene, sunnyside);
     Art.paintFarm(scene);
+    Art.paintLandmarks(scene);
     if (Art.generateGrass) Art.generateGrass(scene);   // v3.24.1: grass details (Sunnyside World, see grass-details.js)
   };
 })(window.LC);

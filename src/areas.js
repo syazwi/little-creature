@@ -157,6 +157,8 @@ window.LC = window.LC || {};
     return g;
   }
   var DESERT_OBJECTS = [
+    { type: 'bldg', x: 14, y: 23, tex: 'desert_spire', text: 'Bands of red sandstone rise above the dunes.' },
+    { type: 'bldg', x: 39, y: 8, tex: 'desert_spire', text: 'The wind has carved narrow steps into the sandstone.' },
     { id: 'd_dragon1', type: 'forage', kind: 'dragon', x: 11, y: 14 }, { id: 'd_dragon2', type: 'forage', kind: 'dragon', x: 14, y: 16 },
     { id: 'd_dragon3', type: 'forage', kind: 'dragon', x: 18, y: 13 }, { id: 'd_dragon4', type: 'forage', kind: 'dragon', x: 37, y: 14 },
     { id: 'd_dragon5', type: 'forage', kind: 'dragon', x: 41, y: 19 },

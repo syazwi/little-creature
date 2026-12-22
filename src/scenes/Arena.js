@@ -129,6 +129,14 @@ window.LC = window.LC || {};
       g.fillStyle(0x765242).fillRoundedRect(31, 62, 418, 175, 8);
       g.fillStyle(0xbf8d57).fillRoundedRect(36, 69, 408, 161, 8);
       g.fillStyle(0xd0a468).fillRoundedRect(40, 76, 400, 148, 6);
+      // Woven bamboo edging and repeated diamond stitches around the clay court.
+      [65, 229].forEach(function (y) {
+        for (var x = 44; x < 434; x += 12) {
+          g.fillStyle(0xc19156).fillRect(x, y, 10, 3);
+          g.fillStyle(0x725341).fillRect(x + 4, y + 1, 3, 1);
+          g.fillStyle(0xe0bc79).fillRect(x, y, 2, 2);
+        }
+      });
       for (var y = 83; y < 224; y += 5) {
         for (var x = 44; x < 435; x += 7) {
           var n = (x * 19 + y * 7) % 31;
@@ -150,6 +158,8 @@ window.LC = window.LC || {};
         g.fillStyle(cloth[i]).fillPoints([{ x: bx - 6, y: 38 }, { x: bx + 6, y: 38 }, { x: bx + 6, y: 55 },
           { x: bx, y: 60 }, { x: bx - 6, y: 55 }], true);
         g.fillStyle(colors[i], 0.9).fillRect(bx - 1, 44, 2, 8);
+        g.lineStyle(1, 0xebca86).strokePoints([{ x: bx, y: 41 }, { x: bx + 4, y: 47 },
+          { x: bx, y: 53 }, { x: bx - 4, y: 47 }], true);
       }
       this.gateBars = A.gates.map((p, i) => {
         var y = i ? 218 : 53;

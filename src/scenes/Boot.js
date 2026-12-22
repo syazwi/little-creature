@@ -5,6 +5,7 @@ LC.BootScene = class extends Phaser.Scene {
 
   preload() {
     this.load.image('farm_atlas', LC.Art.farmAtlas);
+    this.load.image('world_landmarks', LC.Art.landmarkImage);
   }
 
   create() {

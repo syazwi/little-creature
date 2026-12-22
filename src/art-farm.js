@@ -1,24 +1,8 @@
-/* Nenek's farm. The local tileset keeps the same tile indices for field growth,
- * animated water and co-op updates. Paint once at boot, including in Canvas mode. */
+/* Meadow, paths and field art shared with Nenek's farm. */
 (function (Art) {
   'use strict';
 
-  function paintGround(scene) {
-    var base = scene.textures.get('tiles').getSourceImage();
-    var canvas = document.createElement('canvas');
-    canvas.width = base.width;
-    canvas.height = base.height;
-    var ctx = canvas.getContext('2d'), ti = Art.TI;
-    ctx.drawImage(base, 0, 0);
-    function tile(index, draw) {
-      ctx.save();
-      ctx.translate(index * 16, 0);
-      ctx.beginPath();
-      ctx.rect(0, 0, 16, 16);
-      ctx.clip();
-      draw(new Art.Painter(ctx, 16, 16, 131 + index));
-      ctx.restore();
-    }
+  Art.paintMeadowTiles = function (tile, ti) {
     function grass(p) {
       p.rect(0, 0, 16, 16, '#82a74f');
       p.speck(0, 0, 16, 16, '#86aa50', 9);
@@ -80,11 +64,9 @@
         p.px(7, 7, '#6c4831');
       });
     });
-    scene.textures.addCanvas('farm_tiles', canvas);
-  }
+  };
 
   Art.paintFarm = function (scene) {
-    paintGround(scene);
     if (!scene.textures.exists('farm_atlas')) return;
     var sheet = scene.textures.get('farm_atlas').getSourceImage();
     function sprite(key, x, y, w, h, details) {

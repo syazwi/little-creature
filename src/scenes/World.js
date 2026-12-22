@@ -167,12 +167,12 @@ window.LC = window.LC || {};
             case 'A': idx = TI.MARBLE2; break;
           }
           if (LC.SOLID_TILES[ch]) this.solid[y][x] = true;
-          row.push(idx);
+          row.push(art.worldTileVariant(idx, x, y));
         }
         data.push(row);
       }
       var map = this.make.tilemap({ data: data, tileWidth: T, tileHeight: T });
-      var ts = map.addTilesetImage(this.area === 'farm' ? 'farm_tiles' : 'tiles');
+      var ts = map.addTilesetImage('tiles');
       this.ground = map.createLayer(0, ts, 0, 0).setDepth(-10);
       this.animTiles.forEach(function (a) { a.tile = self.ground.getTileAt(a.x, a.y); });
     }
@@ -185,11 +185,23 @@ window.LC = window.LC || {};
     }
 
     animateWater() {
-      var TI = LC.Art.TI, f = ++this.waterFrame;
+      var TI = LC.Art.TI, f = ++this.waterFrame, grid = this.grid, objects = this.objAt;
+      var steady = !LC.Display.preset().flicker;
+      this.swayingPlants.forEach(function (plant) {
+        var beat = (plant.phase + f) % 8;
+        var suffix = steady ? '' : beat === 1 || beat === 2 ? '_lean_r' : beat === 5 ? '_lean_l' : '';
+        var key = plant.key + suffix;
+        if (plant.img.texture.key !== key) plant.img.setTexture(key);
+      });
       this.animTiles.forEach(function (a) {
         if (!a.tile) return;
         switch (a.k) {
-          case 'river': a.tile.index = TI.RIV0 + ((a.x + a.y + f) % 3); break;
+          case 'river': {
+            var above = a.y && objects[a.y - 1][a.x];
+            var shade = a.y && (grid[a.y - 1][a.x] === 'j' || (above && /^rumah_air/.test(above.tex || '')));
+            a.tile.index = TI.RIV0 + (((a.x >> 2) + a.y + f) % 3) + (shade ? LC.Art.worldTileColumns : 0);
+            break;
+          }
           case 'shore': a.tile.index = TI.SHORE0 + ((a.x + f) % 2); break;
           case 'pond': a.tile.index = TI.POND0 + ((a.x + a.y + (f >> 1)) % 2); break;
           case 'sea': a.tile.index = TI.SEA0 + ((a.x + a.y + f) % 3); break;
@@ -318,6 +330,7 @@ window.LC = window.LC || {};
     }
 
     buildDecor() {
+      this.swayingPlants = [];
       var D = this.A.decor, rnd = new Phaser.Math.RandomDataGenerator(['decor-' + (this.area === 'farm' ? 'kampung' : this.area)]);
       var placed = 0, tries = 0, g = this.grid, self = this;
       function near(x, y) {
@@ -336,7 +349,9 @@ window.LC = window.LC || {};
         if (this.area === 'farm' && (LC.inLadang(x, y) || (LC.inFieldArea && LC.inFieldArea(x, y)))) continue;   // v1.7: Badang's land may become a field (v2.7.5: and the field grows)
         if (this.area === 'farm' && x >= LC.HOUSE_ZONE.x0 && x <= LC.HOUSE_ZONE.x1 && y >= LC.HOUSE_ZONE.y0 && y <= LC.HOUSE_ZONE.y1) continue;   // v1.8: room for the house to grow
         var by = (y + 1) * T - 1;
-        this.add.image(x * T + 8 + rnd.between(-3, 3), by, rnd.pick(D.types)).setOrigin(0.5, 1).setDepth(by);
+        var px = x * T + 8 + rnd.between(-3, 3), key = rnd.pick(D.types);
+        var img = this.add.image(px, by, key).setOrigin(0.5, 1).setDepth(by);
+        if (LC.Art.swaysInWind(key)) this.swayingPlants.push({ img: img, key: key, phase: (x >> 1) + y });
         placed++;
       }
     }
@@ -516,6 +531,7 @@ window.LC = window.LC || {};
     ghostPos() { return { x: this.ghost.x, y: this.ghost.y }; }
 
     createGhost() {
+      this.mealPose = null;
       var h = this.spiritPos && !this.following() ? this.ghostHome() : { x: this.player.x, y: this.player.y - 18 };
       this.gpos = { x: h.x, y: h.y };
       this.ghostHere = true;
@@ -555,6 +571,15 @@ window.LC = window.LC || {};
       this.gpos.x += (tx - this.gpos.x) * k; this.gpos.y += (ty - this.gpos.y) * k;
       var bob = Math.sin(time / 380) * 2;
       var gx = Math.round(this.gpos.x), gy = Math.round(this.gpos.y + bob);
+      if (this.mealPose) {
+        var meal = this.mealPose, elapsed = (time - meal.start) / 850;
+        if (elapsed >= 1) this.mealPose = null;
+        else {
+          var arc = Math.sin(Math.PI * Math.max(0, elapsed));
+          gx += Math.round(meal.side * (meal.taste === 'dislike' ? -5 : 3) * arc);
+          gy += Math.round((meal.taste === 'craving' ? -6 : 2) * arc);
+        }
+      }
       this.ghost.setPosition(gx, gy);
       if (Math.abs(tx - this.gpos.x) > 1.5) this.ghost.setFlipX(tx < this.gpos.x);
 
@@ -653,7 +678,7 @@ window.LC = window.LC || {};
           if (parts.chests) { S.chests = parts.chests; S.chestSeq = parts.chestSeq || S.chestSeq; self.refreshChests(); }
           if (parts.animals) { S.animals = parts.animals; S.animalSeq = parts.animalSeq || S.animalSeq; S.coop = parts.coop || S.coop; S.nest = parts.nest || S.nest; self.refreshAnimals(); }
           if (self.ui.modal && self.ui.modal.render && (parts.chests || parts.animals)) self.ui.modal.render();
-          if (m.by !== N.myId) self.remoteFx(m.op, m.a || {});
+          if (m.by !== N.myId) self.remoteFx(m.op, m.a || {}, m.taste);
         };
         N.on.event = function (m) { if (m.ev === 'level') self.levelUp(m.lv); };
         N.on.sleepStart = function (m) { self.guestSleep(m); };
@@ -757,14 +782,15 @@ window.LC = window.LC || {};
       else if (op === 'house_up') { this.refreshHouse(); this.refreshChests(); }
       else if (op === 'hire' || op === 'fire') this.refreshHelpers();
       var fed = op === 'feed' || op === 'feed_craving';
+      var taste = fed && res && (res.joy < 0 ? 'dislike' : res.craving ? 'craving' : 'meal');
       if (ok && (fed || op === 'pet')) this.followPid = pid;
       if (ok && pid !== 'me') {
-        this.remoteFx(op, a);
-        if (fed || op === 'pet' || op === 'offer') this.setEmote(res.joy < 0 ? 'sad' : 'happy', 2200);
+        this.remoteFx(op, a, taste);
+        if (op === 'pet' || op === 'offer') this.setEmote(res.joy < 0 ? 'sad' : 'happy', 2200);
       }
       if (ok && LC.Net.isHost()) {
         var by = pid === 'me' ? 'host' : pid;
-        LC.Net.broadcast({ t: 'sync', op: op, a: a, by: by, parts: LC.Sim.part(op, a) });
+        LC.Net.broadcast({ t: 'sync', op: op, a: a, by: by, parts: LC.Sim.part(op, a), taste: taste || undefined });
         var who = pid === 'me' ? LC.Net.myName : (LC.Net.guests[pid] || {}).name || 'A friend', msg = null, icon = null;
         if (fed) { msg = who + ' fed Pelita ' + LC.ITEMS[a.item].name + (res.craving ? ' (its craving!)' : '') + '.'; icon = LC.ITEMS[a.item].icon; }
         if (op === 'offer') { msg = who + ' placed ' + LC.ITEMS[a.item].name + ' at the spirit house.'; icon = LC.ITEMS[a.item].icon; }
@@ -777,7 +803,16 @@ window.LC = window.LC || {};
       }
       return res;
     }
-    remoteFx(op, a) {
+    showMeal(item, taste) {
+      if (!this.ghostHere || !LC.ITEMS[item]) return;
+      var g = this.ghost, side = this.player.x < g.x ? -1 : 1;
+      this.mealPose = { start: this.time.now, side: side, taste: taste };
+      this.setEmote(taste === 'dislike' ? 'sad' : 'happy', 1800);
+      var food = this.add.image(g.x + side * 12, g.y + 4, LC.ITEMS[item].icon).setScale(0.7).setDepth(9003);
+      this.tweens.add({ targets: food, x: g.x + side * 4, y: g.y, scale: 0.25, alpha: 0,
+        delay: 180, duration: 360, onComplete: function () { food.destroy(); } });
+    }
+    remoteFx(op, a, taste) {
       var gp = this.ghostPos(), t;
       switch (op) {
         case 'till': if (this.area === 'farm') this.fx.dirt.explode(7, a.x * T + 8, a.y * T + 10); break;
@@ -785,7 +820,11 @@ window.LC = window.LC || {};
         case 'plant': if (this.area === 'farm') this.fx.leaf.explode(3, a.x * T + 8, a.y * T + 10); break;
         case 'harvest': if (this.area === 'farm') this.fx.leaf.explode(8, a.x * T + 8, a.y * T + 8); break;
         case 'shake': t = this.trees[a.id]; if (t) { this.fx.leaf.explode(10, t.spr.x, t.spr.y - t.spr.height * 0.6); this.tweens.add({ targets: t.spr, x: t.spr.x + 1, duration: 50, yoyo: true, repeat: 3 }); } break;
-        case 'feed': case 'feed_craving': case 'pet': if (this.ghostHere) this.fx.heart.explode(4, gp.x, gp.y - 8); break;
+        case 'feed': case 'feed_craving':
+          this.showMeal(a.item, taste);
+          if (this.ghostHere && taste !== 'dislike') this.fx.heart.explode(4, gp.x, gp.y - 8);
+          break;
+        case 'pet': if (this.ghostHere) this.fx.heart.explode(4, gp.x, gp.y - 8); break;
         case 'offer': if (this.spiritPos) this.fx.sparkle.explode(10, this.spiritPos.x, this.spiritPos.y - 26); break;
         case 'build': t = this.plots[a.plot]; if (t) this.fx.smoke.explode(10, t.spr.x, t.spr.y - 20); break;
         case 'fertilize': if (this.area === 'farm') this.fx.sparkle.explode(6, a.x * T + 8, a.y * T + 8); break;
@@ -851,7 +890,7 @@ window.LC = window.LC || {};
       this.lights = [];
       this.ambientParticles = [];
       this.graphicsPreset = null;
-      this.torches.forEach(function (t) { t.light = self.addLight(t.x, t.y + 2, 0xffa040, 1.5, true); });
+      this.torches.forEach(function (t) { t.light = self.addLight(t.x, t.y + 2, 0xffba63, 1.05, true); });
       if (this.houseImg) {
         var hx = this.houseImg.x - 40, hy = this.houseImg.y - 96;
         this.addLight(hx + 18, hy + 46, 0xffc070, 0.7, true);
@@ -949,7 +988,7 @@ window.LC = window.LC || {};
       var lit = n > 0.25;
       this.torches.forEach(function (t) {
         t.spr.setTexture(lit ? 'torch_on' : 'torch_off');
-        t.light.img.setTint(hgn ? 0xff5040 : 0xffa040);
+        t.light.img.setTint(hgn ? 0xff5040 : 0xffba63);
       });
       this.flies.forEach(function (f) {
         if (!f.img.visible) return;
@@ -1387,12 +1426,13 @@ window.LC = window.LC || {};
           self.c20.sea.calm = Math.min(100, self.c20.sea.calm + LC.C20.calm.feed);
         }
         var gp = self.ghostPos();
-        if (res.joy < 0) { self.setEmote('sad', 2200); LC.Audio.sfx('sad'); }
-        else { self.setEmote('happy', 2200); LC.Audio.sfx('eat'); self.fx.heart.explode(4, gp.x, gp.y - 8); }
+        self.showMeal(id, res.joy < 0 ? 'dislike' : res.craving ? 'craving' : 'meal');
+        if (res.joy < 0) LC.Audio.sfx('sad');
+        else { LC.Audio.sfx('eat'); self.fx.heart.explode(4, gp.x, gp.y - 8); }
         self.toast((id === 'durian' ? 'Pelita holds its nose... the smell! ' : '') + res.msg + ' (+' + res.b + ' bond)', it.icon);
         if (res.craving) {
           self.time.delayedCall(650, function () {
-            LC.Audio.sfx('chime');
+            LC.Audio.sfx('craving');
             var p = self.ghostPos(); self.fx.sparkle.explode(14, p.x, p.y);
             self.toast('Craving satisfied! (+' + res.b2 + ' bond)', 'ic_bond');
             self.craveGift();

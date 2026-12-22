@@ -429,6 +429,7 @@ window.LC = window.LC || {};
         A.tone(t + k * 0.32, 'sine', f * 0.998, f, k === 2 ? 0.48 : 0.27, 0.1);
       }); break;
       case 'eat': A.noise(t, 0.06, 0.2, 'lowpass', 1800); A.noise(t + 0.12, 0.06, 0.2, 'lowpass', 1800); break;
+      case 'craving': A.bell(A.freq(5), t, 0.48, 0.10); A.bell(A.freq(7), t + 0.15, 0.72, 0.085); break;
       case 'pet': A.bell(A.freq(7), t, 0.7, 0.11); A.bell(A.freq(9), t + 0.1, 0.7, 0.1); break;
       case 'error': A.tone(t, 'triangle', 220, 180, 0.14, 0.08); break;
       case 'click': A.tone(t, 'sine', 1500, 1500, 0.03, 0.04); break;
