@@ -58,7 +58,7 @@
       hs.want = 0;
       if (!(scene.hitStop > 0)) return;
       if (!hs.player) {
-        if (cur && /_m_attack$/.test(cur.key) && cur.frames.length > 4) a.pause(cur.frames[4]);   // the frame where the blade sweeps
+        if (cur && cur.key.includes('_fight_')) a.pause(cur.frames[2]);   // hold the extended strike
         else if (a.isPlaying) a.pause();
         hs.player = true;
       }

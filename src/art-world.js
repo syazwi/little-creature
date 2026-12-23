@@ -133,25 +133,23 @@
     dunegrass: ['#826444', '#b59454', '#dbc382'], seagrass: ['#357b72', '#61a88c', '#a4c493'],
     kelp: ['#42664c', '#759452', '#a6af64'], anemone: ['#865571', '#c5828c', '#f2b09b']
   };
-  Art.swaysInWind = function (key) { return Object.prototype.hasOwnProperty.call(foliage, key); };
+  var windPlants = /^(?:gd_(?:leaf|flower)\d+|jtree2?|pine|bakau9b?|frangipani|beringin|tualang|pohon_damar|pokok_pinang|pinang_tua|pokok_kesumba|(?:palm|durian|mango|banana)(?:_f)?|bush|hibiscus|bougainvillea|sundal19)$/;
+  Art.swaysInWind = function (key) { return windPlants.test(key) || Object.prototype.hasOwnProperty.call(foliage, key); };
   function paintFoliage(scene) {
     Object.keys(foliage).forEach(function (key) {
       var src = scene.textures.get(key).getSourceImage(), w = src.width, h = src.height;
       var c = foliage[key], cx = Math.floor(w / 2), base = h - 2;
-      [0, 1, -1].forEach(function (bend) {
-        var name = bend === 0 ? key : key + (bend > 0 ? '_lean_r' : '_lean_l');
-        Art.make(scene, name, w, h, function (p) {
-          p.ell(cx, base, w * 0.36, 1, c[0]);
-          for (var i = -2; i <= 2; i++) {
-            var x = Math.round(cx + i * (w - 4) / 4 + bend), y = 1 + Math.abs(i) * 2 + (i === 1 ? 1 : 0);
-            var mid = Math.round((x + cx) / 2), my = Math.round((y + base) / 2);
-            p.poly([[cx + i, base], [mid - 1, my], [x, y], [mid + 2, my], [cx + i + 1, base]], c[0]);
-            p.line(cx + i, base - 1, mid, my, c[1]); p.line(mid, my, x, y, c[2]);
-            if (key === 'fern' || key === 'kelp') {
-              p.line(mid - 2, my - 2, mid, my + 1, c[1]); p.line(mid, my, mid + 2, my - 3, c[1]);
-            } else if (key === 'anemone') p.disc(x, y + 1, 1.5, c[2]);
-          }
-        });
+      Art.make(scene, key, w, h, function (p) {
+        p.ell(cx, base, w * 0.36, 1, c[0]);
+        for (var i = -2; i <= 2; i++) {
+          var x = Math.round(cx + i * (w - 4) / 4), y = 1 + Math.abs(i) * 2 + (i === 1 ? 1 : 0);
+          var mid = Math.round((x + cx) / 2), my = Math.round((y + base) / 2);
+          p.poly([[cx + i, base], [mid - 1, my], [x, y], [mid + 2, my], [cx + i + 1, base]], c[0]);
+          p.line(cx + i, base - 1, mid, my, c[1]); p.line(mid, my, x, y, c[2]);
+          if (key === 'fern' || key === 'kelp') {
+            p.line(mid - 2, my - 2, mid, my + 1, c[1]); p.line(mid, my, mid + 2, my - 3, c[1]);
+          } else if (key === 'anemone') p.disc(x, y + 1, 1.5, c[2]);
+        }
       });
     });
     Art.make(scene, 'crystal_s', 12, 13, function (p) {

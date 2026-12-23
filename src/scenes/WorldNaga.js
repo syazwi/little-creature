@@ -75,6 +75,7 @@ window.LC = window.LC || {};
   // while you ride, every swing sends a jet of water ahead
   proto.nagaJet = function (onTravel) {
     var self = this, p = this.player, d = DIRV[this.dir], x = p.x + d[0] * 14, y = p.y - 12 + d[1] * 10, J = LC.NAGA_JET;
+    LC.CombatArt.cast(this, 'naga', x, y, 15);
     var img = this.add.image(x, y, 'jet8').setDepth(9550).setAngle(ANG[this.dir]).setBlendMode(ADD());
     LC.Audio.sfx('splash');
     var hit = [], o = { t: 0 }, dist = J.speed * J.life;
@@ -144,9 +145,18 @@ window.LC = window.LC || {};
   };
   // a "!" over every foe that winds up to strike
   proto.updateFightFx = function () {
-    var self = this;
+    var self = this, marks = this.enemyMarks.clear();
     (this.enemies || []).forEach(function (e) {
       if (e.dead || e.away) { e.warned = false; return; }
+      if (e.windT > 0 || e.strikeT > 0) {
+        var s = e.spr, dx = self.player.x - s.x, dy = self.player.y - s.y;
+        var face = e.windT > 0 ? Math.atan2(dy, dx) : Math.atan2(e.sdy, e.sdx);
+        var length = e.def.charge ? 34 : e.def.w + 12, vx = Math.cos(face), vy = Math.sin(face);
+        var tipX = s.x + vx * length, tipY = s.y + vy * length, width = e.strikeT > 0 ? 1 : 4;
+        marks.fillStyle(e.strikeT > 0 ? 0xffe5a1 : 0xf78d69, e.strikeT > 0 ? 0.8 : 0.45)
+          .fillTriangle(s.x - vy * width, s.y + vx * width, s.x + vy * width, s.y - vx * width, tipX, tipY);
+        marks.lineStyle(1, 0xffdda3, 0.9).lineBetween(tipX, tipY, tipX - vx * 4 - vy * 2, tipY - vy * 4 + vx * 2);
+      }
       if (e.windT > 0 && !e.warned) {
         e.warned = true;
         if (Math.hypot(e.spr.x - self.player.x, e.spr.y - self.player.y) < 220) self.ui.floatText(e.spr.x, e.spr.y - e.spr.height - 4, '!', '#ff7a6a');

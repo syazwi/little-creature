@@ -59,6 +59,7 @@ window.LC = window.LC || {};
       this.spiritPos = null; this.dapurPos = null; this.warungPos = null; this.houseImg = null; this.ani = null;
       this.npcs = {};
 
+      this.startWind();
       this.buildGround();
       this.buildObjects();
       this.buildGates();
@@ -186,13 +187,6 @@ window.LC = window.LC || {};
 
     animateWater() {
       var TI = LC.Art.TI, f = ++this.waterFrame, grid = this.grid, objects = this.objAt;
-      var steady = !LC.Display.preset().flicker;
-      this.swayingPlants.forEach(function (plant) {
-        var beat = (plant.phase + f) % 8;
-        var suffix = steady ? '' : beat === 1 || beat === 2 ? '_lean_r' : beat === 5 ? '_lean_l' : '';
-        var key = plant.key + suffix;
-        if (plant.img.texture.key !== key) plant.img.setTexture(key);
-      });
       this.animTiles.forEach(function (a) {
         if (!a.tile) return;
         switch (a.k) {
@@ -330,7 +324,6 @@ window.LC = window.LC || {};
     }
 
     buildDecor() {
-      this.swayingPlants = [];
       var D = this.A.decor, rnd = new Phaser.Math.RandomDataGenerator(['decor-' + (this.area === 'farm' ? 'kampung' : this.area)]);
       var placed = 0, tries = 0, g = this.grid, self = this;
       function near(x, y) {
@@ -350,8 +343,7 @@ window.LC = window.LC || {};
         if (this.area === 'farm' && x >= LC.HOUSE_ZONE.x0 && x <= LC.HOUSE_ZONE.x1 && y >= LC.HOUSE_ZONE.y0 && y <= LC.HOUSE_ZONE.y1) continue;   // v1.8: room for the house to grow
         var by = (y + 1) * T - 1;
         var px = x * T + 8 + rnd.between(-3, 3), key = rnd.pick(D.types);
-        var img = this.add.image(px, by, key).setOrigin(0.5, 1).setDepth(by);
-        if (LC.Art.swaysInWind(key)) this.swayingPlants.push({ img: img, key: key, phase: (x >> 1) + y });
+        this.add.image(px, by, key).setOrigin(0.5, 1).setDepth(by);
         placed++;
       }
     }

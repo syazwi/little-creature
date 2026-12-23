@@ -161,7 +161,7 @@ window.LC = window.LC || {};
     },
     bualSpinAt: function (x, y) {
       var self = this, P = B.spin;
-      this.shockwave(x, y, P.r, 0xd8ecff);
+      LC.CombatArt.cast(this, 'angin', x, y, P.r);
       this.fx.leaf.explode(8, x, y);
       this.bualFoes().forEach(function (e) {
         var dx = e.spr.x - x, dy = (e.spr.y - 6) - y, d = Math.hypot(dx, dy);
@@ -190,7 +190,7 @@ window.LC = window.LC || {};
       var self = this, G = B.gust, p = this.player, x = p.x, y = p.y - 8, hit = 0;
       LC.anginAt = Date.now() + G.cd * 1000;
       LC.Audio.sfx('wind');
-      this.shockwave(x, y, G.r, 0xffffff);
+      LC.CombatArt.playerCast(this, 'angin', x, y, G.r);
       this.time.delayedCall(90, function () { if (!self.leaving) self.shockwave(x, y, G.r * 0.7, 0xd8ecff); });
       for (var i = 0; i < 14; i++) {   // streaks of wind flying outward
         var a = i / 14 * Math.PI * 2, s = this.add.image(x + Math.cos(a) * 10, y + Math.sin(a) * 7, 'px').setDepth(9550).setTint(0xe8f4ff).setScale(2.4, 0.6).setRotation(a).setAlpha(0.9);

@@ -632,6 +632,7 @@ window.LC = window.LC || {};
     if (!this.pantulAvailable() || this.pantulLeft() || this.ui.isBlocking() || this.cutscene || this.leaving || this.sleeping) return;
     LC.pantulState = this.S; LC.pantulAt = Date.now() + LC.C13.cooldown * 1000;
     m.shield = LC.C13.window;
+    LC.CombatArt.playerCast(this, 'pantul', this.player.x, this.player.y - 11, 16);
     if (!m.gleam && this.textures.exists('mantera_pantul')) m.gleam = this.add.image(0, 0, 'mantera_pantul').setDepth(1255);
     if (m.gleam) m.gleam.setPosition(this.player.x, this.player.y - 11).setAlpha(0.8).setScale(1.5).setVisible(true);
     LC.Audio.sfx('cast');

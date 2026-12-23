@@ -479,7 +479,8 @@ window.LC = window.LC || {};
       (this.room ? m.players : [m.players[0]]).forEach((p, i) => {
         var x = Math.cos(p.face), y = Math.sin(p.face), dir = Math.abs(x) > Math.abs(y) ? 'side' : y < 0 ? 'up' : 'down';
         var sprite = this.renderActor(p, LC.Art.plKey(p.look) + '_' + dir + '_0', p.moving && LC.Art.walkKey(p.look) + '_' + dir, colors[i], A.hp, lerp, live);
-        sprite.setFlipX(dir === 'side' && x < 0);
+        sprite.look = p.look;
+        sprite.setFlipX((sprite.strikeUntil > this.time.now || dir === 'side') && x < 0);
         var summon = m.summons[i];
         if (summon) this.renderActor(summon, A.allies[summon.kind].tex, null, colors[i], 30, lerp, live);
       });
@@ -493,6 +494,7 @@ window.LC = window.LC || {};
           this.bolts.set(bolt.id, s); this.pieces.add(s);
         }
         shots.add(bolt.id);
+        LC.CombatArt.shotTrail(g, bolt.x, bolt.y - 8, bolt.face, w.shot);
         s.setPosition(bolt.x, bolt.y - 8).setRotation(bolt.face).setDepth(bolt.y + 1);
       });
       this.removeMissing(this.bolts, shots);
@@ -617,6 +619,7 @@ window.LC = window.LC || {};
           this.scatter(x, y - 7, 0xa9b9c5, 4);
           this.playCue('arenaStoneBreak');
         }
+        if (s.strikeUntil > now) anim = s.strikeAnim;
         if (anim && this.anims.exists(anim)) s.play(anim, true);
         else {
           if (s.anims.isPlaying) s.stop();
@@ -661,6 +664,12 @@ window.LC = window.LC || {};
       this.tweens.add({ targets: shards, scale: 2.05, alpha: 0, duration: 340, onComplete: () => shards.destroy() });
     }
 
+    playFighterPose(actor, kind) {
+      actor.strikeAnim = LC.CombatArt.pose(this, actor.look, kind);
+      actor.strikeUntil = this.time.now + 278;
+      actor.play(actor.strikeAnim);
+    }
+
     motionEffect(e) {
       var dash = e.type === 'dash', color = A.abilities[e.kind].color;
       var g = this.add.graphics().setDepth(497), sideX = -Math.sin(e.face), sideY = Math.cos(e.face);
@@ -671,7 +680,8 @@ window.LC = window.LC || {};
       }
       this.pieces.add(g);
       this.tweens.add({ targets: g, alpha: 0, duration: 270, ease: 'Quad.Out', onComplete: () => g.destroy() });
-      this.scatter(e.toX, e.toY - 3, dash ? color : 0xdac19c, 7);
+      if (dash) LC.CombatArt.cast(this, 'langkah', e.toX, e.toY - 3, 18, this.pieces);
+      else this.scatter(e.toX, e.toY - 3, 0xdac19c, 7);
       if (!dash) {
         var sprite = this.actors.get(e.target);
         if (sprite) { sprite.shoveUntil = this.time.now + 230; sprite.shoveTilt = Math.cos(e.face) * 0.34; }
@@ -702,11 +712,12 @@ window.LC = window.LC || {};
       if (e.type === 'start' || e.type === 'spawn') this.cheerUntil = this.time.now + 1700;
       else if (e.type === 'hit' || e.type === 'summon' || e.type === 'ability') this.cheerUntil = Math.max(this.cheerUntil, this.time.now + 620);
       if (e.type === 'attack') {
-        var w = A.weapon(e.weapon), x = Math.cos(e.face), y = Math.sin(e.face);
-        var arc = this.add.image(e.x + x * (w.ranged ? 4 : 14), e.y - 9 + y * 11,
-          w.ranged ? w.tex : 'slash_right').setRotation(e.face).setDepth(e.y + 4);
-        this.pieces.add(arc);
-        this.tweens.add({ targets: arc, alpha: 0, scale: w.ranged ? 0.7 : 1.35, duration: 180, onComplete: () => arc.destroy() });
+        var w = A.weapon(e.weapon), actor = this.actors.get(e.actor);
+        var swing = LC.CombatArt.strike(this, e.x, e.y - 7, e.face, e.weapon, w, this.pieces);
+        if (actor) {
+          actor.swing = swing;
+          this.playFighterPose(actor, LC.CombatArt.style(e.weapon, w.ranged));
+        }
         LC.Audio.sfx(w.sound);
       } else if (e.type === 'heal') {
         this.floatNumber(e.x, e.y - 21, '+' + e.amount, '#c1f6a3');
@@ -723,12 +734,9 @@ window.LC = window.LC || {};
         this.scatter(e.x, e.y - 8, 0xc2f3a5, 6);
         this.playCue('arenaShieldHit');
       } else if (e.type === 'ability') {
-        var a = A.abilities[e.kind], glow = this.add.graphics().setDepth(e.y + 3);
-        glow.fillStyle(a.color, 0.16).fillCircle(e.x, e.y, a.range || 17);
-        glow.lineStyle(2, a.color, 0.9).strokeCircle(e.x, e.y, a.range || 17);
-        this.pieces.add(glow);
-        this.tweens.add({ targets: glow, alpha: 0, duration: 420, onComplete: () => glow.destroy() });
-        if (e.kind === 'pantul' || e.kind === 'restu') this.scatter(e.x, e.y - 12, a.color, 12);
+        var a = A.abilities[e.kind], caster = this.actors.get(e.actor);
+        if (caster) this.playFighterPose(caster, 'cast');
+        LC.CombatArt.cast(this, e.kind, e.x, e.y - 7, a.range || 19, this.pieces);
         this.playCue(e.reflected ? 'arenaReflect' : spellSounds[e.kind]);
       } else if (e.type === 'hit') {
         this.hitEffect(e);
@@ -759,6 +767,10 @@ window.LC = window.LC || {};
     hitEffect(e) {
       var H = LC.HitFeel, now = this.time.now, sprite = this.actors.get(e.target), height = sprite?.displayHeight || 20;
       var from = e.from != null ? this.actors.get(e.from) : null, melee = !!e.melee;
+      if (melee && from?.swing?.active) {
+        from.swing.contact = true;
+        if (from.anims.currentAnim?.key === from.strikeAnim) from.anims.pause(from.anims.currentAnim.frames[2]);
+      }
       var stop = (melee ? H.STOP : H.STOP_FAR) * 1000, going = this.freeze && now < this.freeze.until;
       if (sprite) {
         if (!sprite.statue) { sprite.flashUntil = now + H.FLASH * 1000; sprite.setTintFill(0xffffff); }

@@ -18,8 +18,8 @@ android {
         applicationId 'com.syazwi.littlecreature'
         minSdk 24
         targetSdk 36
-        versionCode 137
-        versionName '3.48.0'
+        versionCode 138
+        versionName '3.49.0'
     }
 
     signingConfigs {

@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+See the orchard sway in the wind, then watch four weapon attacks and the stone, wind, song and sun powers in action. [Gameplay GIF](docs/combat-and-wind.gif)
+
 [Watch the animated world tour](docs/world-tour.gif) for a look at the waterways of Kampong Ayer, Hutan Rimba, the coral village, Bukit Pasir and Atlantis in v3.48.0.
 
 ### On a computer: double-click and play

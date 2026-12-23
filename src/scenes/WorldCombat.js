@@ -11,7 +11,6 @@ window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var DIRV = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] }, TILE = 16;
-  var ANG = { right: 0, down: 90, left: 180, up: -90 };
   var LOOT = ['bijih_emas', 'emas', 'kristal'];   // what you drop (half of it) when you faint
   var HOE = { name: 'Cangkul', dmg: 1, reach: 17, cd: 0.55, icon: 'i_hoe', improvised: true };
   function isNight(S) { return S.minutes >= 19 * 60 || S.minutes < 6 * 60; }
@@ -21,6 +20,8 @@ window.LC = window.LC || {};
       var self = this, S = this.S;
       this.enemies = []; this.invuln = 0; this.swingCd = 0; this.battleT = 0; this.hitStop = 0; this.groupCheck = 0;
       this.weaponShots = [];
+      this.enemyMarks = this.add.graphics().setDepth(2);
+      this.shotTrails = this.add.graphics().setDepth(9499);
       var groups = this.areaLayout ? this.areaLayout.enemies : this.A.enemies;
       (groups || []).forEach(function (g) {
         for (var i = 0; i < g.n; i++) self.spawnEnemy(g, true);
@@ -175,25 +176,10 @@ window.LC = window.LC || {};
       var self = this, sl = LC.State.selItem(), wp = this.weaponOf(sl);
       if (!wp || this.swingCd > 0) return;
       this.swingCd = wp.cd;
-      if (wp.ranged) { this.fireWeapon(wp, aim); return; }
-      var p = this.player, d = DIRV[this.dir], cx = p.x + d[0] * 12, cy = p.y - 8 + d[1] * 12, keris = sl.id === 'keris';
-      var wide = wp.arc !== undefined, arcLimit = wide ? wp.arc : 0.15, sweep = wide ? 100 : 70;
+      if (wp.ranged) { this.fireWeapon(wp, aim, sl.id); return; }
+      var p = this.player, d = DIRV[this.dir], arcLimit = wp.arc === undefined ? 0.15 : wp.arc;
       LC.Audio.sfx('swing');
-      // the weapon itself sweeps through an arc in front of you...
-      var ang = ANG[this.dir], turn = this.dir === 'left' || this.dir === 'up' ? sweep : -sweep;
-      var from = ang + turn, to = ang - turn, off = keris ? 90 : 45;
-      var wImg = this.add.image(p.x + d[0] * 3, p.y - 9, wp.icon || LC.ITEMS[sl.id].icon).setOrigin(keris ? 0.5 : 0.15, keris ? 0.92 : 0.85).setScale(0.85)
-        .setDepth(this.dir === 'up' ? p.y - 1 : p.y + 1).setAngle(from + off).setFlipX(false);
-      this.tweens.add({ targets: wImg, angle: to + off, duration: 130, ease: 'Quad.easeOut', onComplete: function () {
-        self.tweens.add({ targets: wImg, alpha: 0, duration: 90, onComplete: function () { wImg.destroy(); } });
-      } });
-      // ...trailing a bright arc
-      var key = this.dir === 'left' || this.dir === 'right' ? 'slash_right' : 'slash_' + this.dir;
-      var arc = this.add.image(cx, cy, key).setDepth(p.y + 2).setFlipX(this.dir === 'left').setAlpha(0.95);
-      if (wp.slashColor || keris || sl.id === 'trisula') arc.setTint(wp.slashColor || (keris ? 0xffe8a0 : 0x8fe8ff)).setBlendMode(Phaser.BlendModes.ADD);
-      if (wide) arc.setScale(1.2);
-      this.tweens.add({ targets: arc, alpha: 0, scale: wide ? 1.65 : 1.25, duration: 180, onComplete: function () { arc.destroy(); } });
-      this.tweens.add({ targets: p, x: p.x + d[0] * 2, y: p.y + d[1] * 2, scaleY: 0.92, duration: 60, yoyo: true });
+      var swing = LC.CombatArt.strike(this, p.x, p.y - 7, Math.atan2(d[1], d[0]), sl.id, wp);
       var dmg = LC.State.weaponDamage(wp), hit = false;
       this.enemies.forEach(function (e) {
         if (e.dead || e.away) return;
@@ -217,9 +203,9 @@ window.LC = window.LC || {};
         self.ui.floatText(e.spr.x, e.spr.y - e.spr.height - 2, (stone ? 'CRACK! ' : stagger ? 'Stagger! ' : '') + n, stone ? '#cfd8ff' : '#fff2b0');
         if (e.hp <= 0) self.enemyDie(e);
       });
-      if (hit) LC.Audio.sfx('hit');
+      if (hit) { swing.contact = true; LC.Audio.sfx('hit'); }
     },
-    fireWeapon: function (wp, aim) {
+    fireWeapon: function (wp, aim, id) {
       var p = this.player, d = DIRV[this.dir] || DIRV.down;
       var dx = d[0], dy = d[1];
       if (aim && Math.hypot(aim.x - p.x, aim.y - (p.y - 10)) > 1) {
@@ -227,17 +213,20 @@ window.LC = window.LC || {};
         dx = Math.cos(a); dy = Math.sin(a);
       }
       var x = p.x + dx * 8, y = p.y - 10 + dy * 4;
+      LC.CombatArt.strike(this, p.x, p.y - 8, Math.atan2(dy, dx), id, wp);
       var im = this.add.image(x, y, wp.shot).setDepth(9500).setRotation(Math.atan2(dy, dx));
       this.weaponShots.push({ img: im, dx: dx, dy: dy, left: wp.range, wp: wp, targets: new Set(), hits: wp.hits || 1 });
       LC.Audio.sfx(wp.shotSound || 'throw');
       this.fx.smoke.explode(2, x, y);
-      this.tweens.add({ targets: p, x: p.x - dx * 2, y: p.y - dy * 2, duration: 50, yoyo: true });
     },
     updateWeaponShots: function (dt) {
-      var shots = this.weaponShots;
+      var shots = this.weaponShots, trails = this.shotTrails.clear();
       for (var i = shots.length - 1; i >= 0; i--) {
         var shot = shots[i];
-        if (this.advanceWeaponShot(shot, dt)) continue;
+        if (this.advanceWeaponShot(shot, dt)) {
+          LC.CombatArt.shotTrail(trails, shot.img.x, shot.img.y, shot.img.rotation, shot.wp.shot);
+          continue;
+        }
         shots.splice(i, 1);
         shot.img.destroy();
       }
@@ -328,7 +317,7 @@ window.LC = window.LC || {};
       if (hantu) this.stoneHantu(C.dur + 2);
       LC.stoneReadyAt = Date.now() + C.cd * 1000;
       LC.Audio.sfx('stone');
-      this.shockwave(p.x, p.y - 8, C.r, 0x9ad8ff);
+      LC.CombatArt.playerCast(this, 'batu', p.x, p.y - 8, C.r);
       this.cameras.main.shake(160, 0.003);
       this.ui.floatText(p.x, p.y - 26, 'Sumpahan Batu!', '#bfe6ff');
       hits.forEach(function (e, i) { self.time.delayedCall(40 + i * 50, function () { if (!e.dead) self.stoneEnemy(e, e.def.boss ? LC.STONE.bossDur * (restu ? 1.6 : 1) : C.dur); }); });
@@ -383,7 +372,7 @@ window.LC = window.LC || {};
       var col = this.add.image(p.x, p.y - 20, 'glow').setDepth(9601).setTint(0xffd166).setBlendMode(Phaser.BlendModes.ADD).setScale(0.6, 3).setAlpha(0);
       this.tweens.add({ targets: col, alpha: 0.9, duration: 220, yoyo: true, hold: 500, onComplete: function () { col.destroy(); } });
       this.fx.sparkle.explode(30, p.x, p.y - 10); this.fx.heart.explode(5, p.x, p.y - 14);
-      this.shockwave(p.x, p.y - 8, LC.RESTU.r, 0xffd166);
+      LC.CombatArt.playerCast(this, 'restu', p.x, p.y - 8, LC.RESTU.r);
       this.cameras.main.flash(350, 255, 230, 170);
       (this.enemies || []).forEach(function (e) { if (!e.dead && !e.away && Math.hypot(e.spr.x - p.x, e.spr.y - p.y) < LC.RESTU.r) self.stoneEnemy(e, LC.RESTU.dur); });
       this.ui.floatText(p.x, p.y - 28, 'Restu Ibu!', '#ffe08a');

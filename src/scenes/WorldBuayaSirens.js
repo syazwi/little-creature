@@ -25,7 +25,7 @@ window.LC = window.LC || {};
     f.songCd = 4.5;
     stopChoir();
     this.playLaguMayang();
-    this.shockwave(this.player.x, this.player.y - 8, 88, 0xb6f6ee);
+    LC.CombatArt.playerCast(this, 'lagu', this.player.x, this.player.y - 8, 88);
     if (pearl) this.shockwave(this.player.x, this.player.y - 8, 62, 0xffe3a0);
     this.fx.sparkle.explode(8, f.singer.x, f.singer.y - 12);
   };

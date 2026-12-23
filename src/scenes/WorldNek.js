@@ -183,6 +183,7 @@ window.LC = window.LC || {};
     nekPepper: function (x, y) {
       var self = this, P = N.pepper;
       LC.Audio.sfx('sneeze');
+      LC.CombatArt.cast(this, 'lada', x, y, P.r);
       // a cloud of red-orange dust (it shows by day), with a warm glow in it (it shows at night)
       var dust = this.add.particles(0, 0, 'smoke', { emitting: false, speed: { min: 14, max: 34 }, angle: { min: 0, max: 360 }, lifespan: 650,
         alpha: { start: 0.9, end: 0 }, scale: { start: 0.35, end: 1.1 }, tint: [0xe8602a, 0xf29040, 0xd84a2a] }).setDepth(9545);
@@ -225,7 +226,7 @@ window.LC = window.LC || {};
       this.tweens.add({ targets: c.glow, alpha: 0.4, duration: 300 });
       LC.Audio.sfx('herbs');
       this.fx.leaf.explode(10, c.x, c.y);
-      this.shockwave(c.x, c.y, N.circle.r, 0x7aff6a);
+      LC.CombatArt.cast(this, 'bulatan', c.x, c.y, N.circle.r);
       if (n) { n.spr.setFlipX(c.x < n.x); this.tweens.add({ targets: n.spr, scaleY: 1.12, duration: 120, yoyo: true }); this.ui.floatText(n.x, n.y - 26, 'Bulatan Hijau!', '#b8ffa8'); }
       this.toast('Nek Lampai: "' + X.circle + '" (Inside the green circle, every blow hurts you half as much, for ' + N.circle.dur + ' seconds.)', 'ic_bulatan');
     },

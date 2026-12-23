@@ -242,7 +242,7 @@ window.LC = window.LC || {};
     var id = p.abilities[slot], a = abilities[id];
     if (!a || a.passive || p.cool[slot] > 0) return;
     p.cool[slot] = a.cd;
-    if (!a.dash) event(m, 'ability', { kind: id, x: p.x, y: p.y });
+    if (!a.dash) event(m, 'ability', { kind: id, actor: p.id, x: p.x, y: p.y });
     if (a.reflect) p.reflect = a.reflect;
     if (a.guard) p.guard = a.guard;
     if (a.shot) {

@@ -620,7 +620,7 @@ window.LC = window.LC || {};
       // a pale shape with long hair rises behind you for a moment, and the laugh rings outwards
       var ghost = this.add.image(p.x + 10, p.y - 2, 'npc19_maya_0').setOrigin(0.5, 1).setDepth(p.y - 1).setAlpha(0).setTint(0xe8e4ff);
       this.tweens.add({ targets: ghost, alpha: 0.55, y: ghost.y - 8, duration: 350, yoyo: true, hold: 400, onComplete: function () { ghost.destroy(); } });
-      this.shockwave(p.x, p.y - 8, r, 0xf4f0ff);
+      LC.CombatArt.playerCast(this, 'hilai', p.x, p.y - 8, r);
       this.time.delayedCall(140, function () { if (self.player) self.shockwave(p.x, p.y - 8, r * 0.7, 0xc8b8ff); });
       this.mayaPetals(p.x, p.y - 10, 18, 40);
       if (!foes.length) { this.toast(X.hilaiNone, 'ic_hilai'); return; }

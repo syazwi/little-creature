@@ -85,8 +85,13 @@ window.LC = window.LC || {};
   };
   var attack = W.attack;
   W.attack = function () {
-    var cd = this.swingCd, r = attack.apply(this, arguments);
-    if (this.swingCd !== cd && ready(this)) this.playAct('attack');
+    var cd = this.swingCd, slot = LC.State.selItem(), r = attack.apply(this, arguments);
+    if (this.swingCd !== cd && slot && !this.S.riding && ready(this)) {
+      var wp = this.weaponOf(slot), kind = LC.CombatArt.style(slot.id, wp && wp.ranged);
+      var move = LC.Art.MOVES.attack;
+      this.acting = { name: 'attack', lock: true, until: this.time.now + 1000 * move.n / move.rate };
+      this.player.play(LC.CombatArt.pose(this, this.pc, kind)).setFlipX(this.faceDir() === 'left');
+    }
     return r;
   };
   var playerHurt = W.playerHurt;

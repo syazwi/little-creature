@@ -110,6 +110,7 @@ window.LC = window.LC || {};
       var p = this.player, L = LC.plLevel(), n = LC.suriaCount(L), dmg = LC.suriaDamage(L), d = DIRV[this.dir] || DIRV.down;
       var foes = (this.enemies || []).filter(function (e) { return !e.dead && !e.away && e.spr && e.spr.visible && Math.hypot(e.spr.x - p.x, e.spr.y - p.y) < SU.range; })
         .sort(function (a, b) { return Math.hypot(a.spr.x - p.x, a.spr.y - p.y) - Math.hypot(b.spr.x - p.x, b.spr.y - p.y); });
+      LC.CombatArt.playerCast(this, 'suria', p.x, p.y - 12, 23);
       this.suriaOrbs = this.suriaOrbs || [];
       for (var i = 0; i < n; i++) {
         var a = Math.atan2(d[1], d[0]) + (i - (n - 1) / 2) * 0.75, x = p.x + Math.cos(a) * 8, y = p.y - 12 + Math.sin(a) * 6;

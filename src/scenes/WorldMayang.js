@@ -597,7 +597,7 @@ window.LC = window.LC || {};
       var self = this, L = C9.lagu, p = this.player, x = p.x, y = p.y - 8, hit = 0;
       LC.laguAt = Date.now() + L.cd * 1000;
       this.playLaguMayang();
-      this.shockwave(x, y, L.r, 0x9ae8e0);
+      LC.CombatArt.playerCast(this, 'lagu', x, y, L.r);
       this.time.delayedCall(220, function () { if (!self.leaving) self.shockwave(x, y, L.r * 0.65, 0xffe8a0); });
       for (var i = 0; i < 8; i++) (function (i) { self.time.delayedCall(i * 90, function () { if (!self.leaving) self.note9(p.x + (Math.random() - 0.5) * 30, p.y - 14, i % 2 ? 0x9ae8e0 : 0xffe8a0); }); })(i);
       this.fx.petal.explode(10, x, y);

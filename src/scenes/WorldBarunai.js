@@ -235,6 +235,7 @@ window.LC = window.LC || {};
         var gh = self.add.image(p.x + (tx - p.x) * i / 3, p.y + (ty - p.y) * i / 3, p.texture.key).setOrigin(p.originX, p.originY).setFlipX(p.flipX).setTintFill(0xffd166).setAlpha(0.45).setDepth(p.depth - 1);
         self.tweens.add({ targets: gh, alpha: 0, duration: 260 + i * 70, onComplete: function () { gh.destroy(); } });
       })(i);
+      LC.CombatArt.cast(this, 'langkah', tx, ty - 2, 18);
       this.fx.dirt.explode(8, p.x, p.y - 2);
       LC.Audio.sfx('dash');
       this.tweens.add({ targets: p, x: tx, y: ty, duration: 130, ease: 'Quad.easeOut' });

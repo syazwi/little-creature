@@ -190,6 +190,7 @@ window.LC = window.LC || {};
       LC.pantulState = this.S;
       LC.pantulAt = Date.now() + C.cooldown * 1000;
       m.shield = C.window;
+      LC.CombatArt.playerCast(this, 'pantul', this.player.x, this.player.y - 11, 16);
       if (!m.gleam) m.gleam = this.add.image(0, 0, 'mantera_pantul').setDepth(1255);
       m.gleam.setPosition(this.player.x, this.player.y - 11).setAlpha(0.8).setScale(1.5).setVisible(true);
       LC.Audio.sfx('cast');
