@@ -100,6 +100,7 @@ Open **Friends** from the home screen (or press **K**), or from the pause menu w
 - **Who is online:** friends whose game is open have a green dot, and the Friends tab shows how many.
 - **Invite with one tap:**
   - **Duel** opens Gelanggang Rimba and hosts a duel. Your friend gets the invite and **Join** takes them straight to the duel.
+  - **5v5** opens a room for Lima Pendekar and invites your friend to it. In a room, **Invite** brings this list up again, so you can call more friends (v3.53).
   - **Farm** opens your farm to co-op (from the home screen, the farm picked on the right), and your friend joins it the same way.
   - Accepting an invite saves your own farm first.
 - **Remove** a friend with **✕** (tap twice). **Show me online to friends** (on by default) hides you when switched off.
@@ -388,6 +389,21 @@ Finished a chapter and want to play it again? Open **Pause > Chapter** (or **Sto
 ### Chapter 20 — Janji Buaya Putih, "The White Crocodile's Promise" (Season 1 finale)
 
 Both parts close Season 1. Chapter 21 will open Season 2. See [Story seasons](docs/story-seasons.md) for the handoff.
+
+### Lima Pendekar 5v5 (v3.53, Beta)
+
+Two teams of five heroes, three lanes, and one goal: bring down the enemy's Tiang Seri. A match takes about nine minutes. Open **Gelanggang Rimba** and choose **Lima Pendekar 5v5**.
+
+- **Heroes:** Badang, Sang Belalang, Nek Lampai, Awang Semaun, Pelita, Sang Kancil, Kesuma and Sang Bualang. Each has two skills and an ultimate. Your hero grows from level 1 to 10 in each match, and nothing is carried over: your farm is never touched.
+- **The gelanggang is the middle of the map.** Clear the sea ghosts for the crowd's cheer, or wake the Gergasi. Beat it and it marches on the enemy's towers for you.
+- **Items and battle spells:** spend manik in the shop anywhere on the map, up to three items. Pick one battle spell before the match.
+- **Play with bots** (Easy, Normal or Hard) works offline. **Host room** gives a five-character code for up to 10 people, on phones and computers together. Play on one team against bots, or split into two teams. Bots take the empty places.
+- **Phone:** the left thumb walks, the right thumb attacks and casts. Tap a skill to aim by itself, or drag to aim. There is a left-handed layout in the menu.
+- **Computer:** **WASD** to walk, the mouse to aim and attack, **Q**, **E** and **R** for skills, **C** for the battle spell, **B** to go home, **P** for the shop and **Tab** for the scoreboard. Every key can be changed in the menu.
+- **Talk with pings:** hold the minimap and slide to Attack, Defend, Help or Gergasi. Bots on your team come too. There is no text chat.
+- **With friends, let a computer host** if you can: it runs the match for everyone. If someone loses the connection, a bot plays for them until they are back. If the host leaves, the match ends and does not count.
+
+The rules, numbers and design are in [docs/gelanggang-moba.md](docs/gelanggang-moba.md).
 
 ### Gelanggang Rimba
 

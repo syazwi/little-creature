@@ -283,7 +283,7 @@ Before there were items these were 1600, 2100 and 2700 health with 40, 50 and 40
 - Knockout: 200 manik to the finisher, 200 split between everyone who helped in the last 8 s, and 40 + 14 x (their level) experience split between all of them.
 - Catching up: a hero on a streak of 3 or more is worth 100 extra. Each knockout in a row without scoring makes a hero worth 25% less, down to half.
 - Tower: 100 manik and 80 experience to everyone on the team.
-- Expected pace: level 4 near 2:30, first item (600 manik) near 1:45, three items between 6:10 and 7:20, level 10 near 9:30. The two heroes sharing the bottom lane are a little later. Measured over 900 bot matches in Phase 1: average length 10:20, 9% reach 13:00, and the team with the first tower wins 57%.
+- Expected pace: level 4 near 2:30, first item (600 manik) near 1:45, three items between 6:10 and 7:20, level 10 near 9:30. The two heroes sharing the bottom lane are a little later. Measured over 400 bot matches with items: average length 8:56, 4% reach 13:00, items at 2:17, 4:20 and 6:12, level 10 at 9:18, and the team with the first tower wins 69%.
 
 ### Camps
 
@@ -490,12 +490,14 @@ Match the home screen in `TitleLobby.js`.
 ```
 Home > GELANGGANG RIMBA > [ Duel 1v1 ]  [ Lima Pendekar 5v5 ]
                                              |
-                    Play with bots / Host room / Join room (Phase 3)
-                                             |
-                              Hero pick > Match > Result > Again / Leave
+                    Play with bots / Host room / Join room
+                                             |            |
+                              Hero pick      |      Room (code, two teams) > Change hero
+                                             |            |
+                                       Match > Result > Again / Leave
 ```
 
-**Entrance.** The current lobby card gains two large choices at the top: "Duel 1v1" and "Lima Pendekar 5v5". Remember the last choice. Until Phase 3, choosing 5v5 goes straight to the hero pick, because bots are the only opponents. A "Beta" tag stays on the new mode until the owner removes it.
+**Entrance.** The current lobby card gains two large choices at the top: "Duel 1v1" and "Lima Pendekar 5v5". Remember the last choice. Under 5v5: **Play with bots** goes straight to the hero pick, and **Host room** or a code with **Join room** opens the Room. A "Beta" tag stays on the new mode until the owner removes it.
 
 **Hero pick** (drawn in Phaser)
 
@@ -519,6 +521,8 @@ Home > GELANGGANG RIMBA > [ Duel 1v1 ]  [ Lima Pendekar 5v5 ]
 - The last hero and job you played are already chosen, so START works with one tap. Picking a hero suggests a job that suits it.
 - Both teams may have the same hero. One team may not have two, **except in Phase 1**, where only three heroes exist: then allow repeats, and spread them so no team has more than two of one hero.
 - Phase 1 shows three heroes, and the other five as "Coming soon".
+
+**Room** (`moba-ui-room.js`). The code in large letters, both teams with five rows each (name, hero, job, and Host, Phone, Computer or Joining), and "Bot" in the empty rows. Everyone has Change hero: heroes a teammate has are faded and show that person's name. The host also has the bot level, Together or Two teams, a tap on a person to move them, and START MATCH, which waits until everyone is connected. Codes leave out letters and digits that look alike in the game's font.
 
 ### Match screen
 
@@ -643,9 +647,13 @@ src/moba-ui.js       LC.MobaUIScene (key 'MobaUI'), on top of the match: all inp
 src/moba-ui-more.js  more of the same scene: quick buy, shop, pings, battle spell, menu, changing the keys
 src/scenes/Moba.js   LC.MobaScene (key 'Moba'): the battlefield at zoom 2.5, camera, effects, local match loop
 src/scenes/MobaWild.js  more of the same scene: bushes, camp monsters, lit rings, the Phase 2A skill effects
-src/moba-net.js      Phase 3: rooms and snapshots
+src/moba-wire.js     what travels between the host and the guests, and the guests' own copy of the match (Feed, Mirror, Hand). No Phaser, no connection
+src/moba-net.js      rooms over PeerJS: who is in, which team, losing the connection and coming back
+src/moba-ui-room.js  more of the MobaUI scene: the Room, "Waiting for the host", a match that ended without a result
 tools/test-moba.mjs  rule tests
-tools/sim-moba.mjs   bot against bot, for balance
+tools/test-moba-net.mjs  a match with guests over a pretend bad connection: node tools/test-moba-net.mjs [guests] [delay ms] [loss %]
+tools/sim-moba.mjs   bot against bot, for balance (MOBA_LEVELS=hard,easy sets the level of each team)
+tools/make-digits.mjs  writes src/moba-font.js
 ```
 
 **The simulation**
@@ -692,6 +700,7 @@ LC.Moba.step(m, inputs, 1 / 30)                                // inputs by hero
 - Check every field of an input: finite, in range, allowed now. In Phase 3 these come from other people's devices.
 - Things that happen are events with a rising id (`hit`, `cast`, `burst`, `ko`, `tower`, `level`, `wave`, `recall`, `home`, `back`, `dusk`, `end`, and for the wild `soon`, `rise`, `wake`, `stomp`, `cleared`, `giant`, `heal` and a few more, then `buy`, `sell`, `spell`, `guard`, `ping`). The scene turns them into effects and sound, and plays each once.
 - One shared `hurt(m, target, amount, source)` applies defence, shields, rewards and knockouts. Nothing else changes health downward.
+- With friends, only the host calls `step`. A guest's `Mirror` keeps an object of the same shape, so the scene and the buttons draw it as they draw any other match. It also has `far`: laskar too far away to be more than dots on the minimap.
 - Skills are data plus a few shared shapes (`shape` in `moba-data.js`; the comment above the heroes explains each one). Avoid one large `switch` for each hero.
 
 **Saved on the device:** `littleCreature.arenaMode` (the last choice in the arena card) and `littleCreature.moba` with `v: 1`, last hero and job, battle spell, bot level, controls and aim settings, left-handed, damage numbers, changed keys, hints seen, matches played and won. Never write to the farm save.
@@ -816,7 +825,11 @@ Done when:
 
 Items and shop; battle spells; pings; Easy and Hard bots; the rest of the settings, with the left-handed layout and changing the keys; more kinds of highlight on the result screen.
 
-Done when all targets still hold with items, Hard bots beat Easy bots at least 85% of the time, and at least five different heroes can earn a highlight.
+Done when:
+
+- [x] All targets still hold with items.
+- [x] Hard bots beat Easy bots at least 85% of the time.
+- [x] At least five different heroes can earn a highlight.
 
 ### Phase 3: with friends
 
@@ -841,6 +854,17 @@ Done when all targets still hold with items, Hard bots beat Easy bots at least 8
 - Add the invite kind `moba` to `friends.js` and `friends-ui.js`. Older versions turn unknown kinds into `null`: make sure they show a harmless message.
 
 Build it for two people first, then five, then ten. Done when ten browser windows finish a match with 150 ms delay and 2% loss, the screens agree on the result, and the measured host upload stays under 0.6 Mbps. Test a computer hosting phones and a phone hosting a computer. If ten is not stable on real phones, limit rooms to the number that is, fill the rest with bots, and say so in the report.
+
+- [x] Ten browser windows, with 150 ms and 2% loss, on one computer.
+- [ ] Real phones and real networks.
+
+**As built**
+
+- A guest who closes or reloads the page has the code filled in when they open the arena again, for 15 minutes. The host keeps the place for 90 s.
+- Leaving from the menu gives the place to a bot at once. Nobody new can join while a match is on.
+- With more than five people the room is always two teams.
+- The positions of enemies hidden in bushes are never sent, so a guest cannot find them out.
+- A friend's version says in `hi` which newer invites it knows (`can`). For an older version the 5v5 button says that they need the latest version, instead of sending an invite that would vanish.
 
 ### Phase 4: ready to release
 

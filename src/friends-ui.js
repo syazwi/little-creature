@@ -78,9 +78,9 @@ LC.FriendsUI = (function (LC) {
   // ---------------------------------------------------------------- a friend invites you
   F.hooks.invite = function (info, reply) {
     if (busy()) { reply(false, 'busy'); return; }
-    var duel = info.kind === 'arena', onFarm = !!world();
-    ask({ text: duel ? info.from + ' invites you to a duel in Gelanggang Rimba!' : info.from + ' invites you to their farm!',
-      sub: duel ? (onFarm ? 'Your farm is saved first, and waits for you.' : '') : (onFarm ? 'Your farm is saved first. ' : '') + 'You keep your own bag and kepeng.',
+    var duel = info.kind === 'arena', five = info.kind === 'moba', onFarm = !!world();
+    ask({ text: five ? info.from + ' invites you to Lima Pendekar, 5v5!' : duel ? info.from + ' invites you to a duel in Gelanggang Rimba!' : info.from + ' invites you to their farm!',
+      sub: duel || five ? (onFarm ? 'Your farm is saved first, and waits for you.' : '') : (onFarm ? 'Your farm is saved first. ' : '') + 'You keep your own bag and kepeng.',
       buttons: [['Join', 'yes'], ['Not now', 'no', true]], timeout: 45000 },
     function (r) {
       if (r !== 'yes') { reply(false, r === 'timeout' ? 'away' : 'no'); return; }
@@ -93,7 +93,9 @@ LC.FriendsUI = (function (LC) {
       if (!title() && !w) { reply(false, 'busy'); return; }
       reply(true);
       close();
-      if (duel) {
+      if (five) {
+        if (!LC.ArenaLobby.joinFive(info.room, w)) toast('The arena could not open.');
+      } else if (duel) {
         if (!LC.ArenaLobby.join(info.room, w)) toast('The arena could not open.');
       } else joinFarm(info.room, info.from, w);
     });
@@ -131,6 +133,23 @@ LC.FriendsUI = (function (LC) {
     });
     if (!ok) toast('The arena could not open.');
   }
+  // Lima Pendekar: to the room you already have open, or to a new one
+  function inviteFive(f) {
+    if (!needName()) return;
+    if (!F.isOnline(f.code)) { status(f.name + '\'s game is not open right now.', true); return; }
+    if (!F.knows(f.code, 'moba')) { status(f.name + ' needs the latest version of the game to play 5v5.', true); return; }
+    var room = LC.MobaNet.current, w = world();
+    function sent(code) {
+      if (F.invite(f.code, 'moba', code)) toast('Invite sent to ' + f.name + '.');
+      else toast(f.name + ' went offline.');
+    }
+    if (room && room.phase === 'open' && room.code) { sent(room.code); status('Invite sent to ' + f.name + '.'); return; }
+    if (LC.Net.role) { status('Close your co-op farm first: the arena and co-op cannot run together.', true); return; }
+    if (arenaOpen()) { status('You are already in the arena.', true); return; }
+    if (w && (w.ui.isBlocking() || w.cutscene || w.sleeping)) { status('Finish what you are doing in the game first.', true); return; }
+    close();
+    if (!LC.ArenaLobby.hostFive(w, sent)) toast('The arena could not open.');
+  }
   function inviteFarm(f) {
     var n = needName();
     if (!n) return;
@@ -159,7 +178,7 @@ LC.FriendsUI = (function (LC) {
     el.innerHTML =
       '<div class="card" role="dialog" aria-label="Friends">' +
       '  <h2>Friends</h2>' +
-      '  <p class="sub">Swap friend codes. When a friend\'s game is open, invite them to a duel or to your farm.</p>' +
+      '  <p class="sub">Swap friend codes. When a friend\'s game is open, invite them to a duel, to Lima Pendekar 5v5, or to your farm.</p>' +
       '  <div class="mine">' +
       '    <div><label for="fr-name">Your name</label><input id="fr-name" maxlength="12" autocomplete="off" spellcheck="false" placeholder="e.g. Ali"></div>' +
       '    <div><label>Your friend code</label><div class="mycode"><span id="fr-code"></span><button id="fr-copy" class="small">Copy</button></div></div>' +
@@ -241,6 +260,7 @@ LC.FriendsUI = (function (LC) {
       var gone = !f.online;
       rows.push(row(f.online ? 'on' : '', f.name, F.pretty(f.code) + ' · ' + (f.online ? 'Online' : 'Offline'), [
         { label: 'Duel', off: gone, tip: 'Invite to a duel in Gelanggang Rimba', fn: function () { inviteDuel(f); } },
+        { label: '5v5', off: gone, tip: 'Invite to Lima Pendekar in Gelanggang Rimba', fn: function () { inviteFive(f); } },
         { label: 'Farm', off: gone || guest, tip: w ? 'Invite to this farm' : 'Invite to the farm picked on the home screen', fn: function () { inviteFarm(f); } },
         { label: '✕', alt: true, tip: 'Remove friend', fn: function (btn) { btn.dataset.label = '✕'; confirmThen(btn, function () { F.remove(f.code); status(f.name + ' is no longer on your list.'); }); } }
       ]));
@@ -303,7 +323,7 @@ LC.FriendsUI = (function (LC) {
   // the pause menu's Friends tile
   LC.friendsRow = function () {
     var n = F.onlineCount();
-    return { icon: 'ic_joy', label: 'Friends' + (n ? ': ' + n + ' online' : ''), sub: 'Your friend code, your friends, and invites to a duel or to this farm. Needs internet.',
+    return { icon: 'ic_joy', label: 'Friends' + (n ? ': ' + n + ' online' : ''), sub: 'Your friend code, your friends, and invites to a duel, to 5v5, or to this farm. Needs internet.',
       action: function () { open(); return 'close'; } };
   };
 

@@ -12,7 +12,8 @@
  * friend's address while they are away cannot pretend to be them.
  *
  * Messages: hi{v,code,name,nonce} · proof{p} · add{name} · added{name,secret} · no · remove · invite{kind,room,name} ·
- * answer{ok,why}. The core only talks; friends-ui.js asks the player, shows toasts and starts the duel or the farm. */
+ * answer{ok,why}. hi also says which newer kinds of invite the game knows (can), so nobody sends one that the other
+ * version would silently drop. The core only talks; friends-ui.js asks the player, shows toasts and starts the duel or the farm. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
@@ -177,7 +178,7 @@ window.LC = window.LC || {};
   function attach(c, out, code) {
     c._out = out; c._code = code; c._nonce = rnd(16); c._ok = false;
     var idle = setTimeout(function () { if (!c._ok && !c._asking) { try { c.close(); } catch (e) { /* ignore */ } } }, 60000);
-    c.on('open', function () { send(c, { t: 'hi', v: V, code: data.code, name: myName(), nonce: c._nonce }); });
+    c.on('open', function () { send(c, { t: 'hi', v: V, code: data.code, name: myName(), nonce: c._nonce, can: ['moba'] }); });
     c.on('data', function (m) { try { onData(c, m); } catch (e) { console.error(e); } });
     function gone() {
       clearTimeout(idle);
@@ -198,6 +199,7 @@ window.LC = window.LC || {};
       // the address it came from must be the code it claims
       if (c._out ? m.code !== c._code : c.peer !== PREFIX + m.code) { c.close(); return; }
       if (blocked(m.code)) { c.close(); return; }
+      c._can = Array.isArray(m.can) ? m.can.slice(0, 20) : [];
       c._code = m.code; c._name = cleanName(m.name) || 'Friend'; c._theirNonce = String(m.nonce || '').slice(0, 32);
       var f = friend(m.code);
       if (f) send(c, { t: 'proof', p: sha256(f.secret + ':' + c._theirNonce + ':' + data.code) });
@@ -242,14 +244,15 @@ window.LC = window.LC || {};
         save(); delete live[code]; c.close(); changed(); sync();
         return;
       case 'invite':
-        var kind = m.kind === 'arena' || m.kind === 'farm' ? m.kind : null, room = String(m.room || '').toUpperCase();
-        if (!kind || !/^[A-Z0-9]{5}$/.test(room)) return;
+        var kind = m.kind === 'arena' || m.kind === 'farm' || m.kind === 'moba' ? m.kind : null, room = String(m.room || '').toUpperCase();
+        if (!kind) { send(c, { t: 'answer', ok: false, why: 'version' }); return; }
+        if (!/^[A-Z0-9]{5}$/.test(room)) return;
         var h = hook('invite');
         if (!h) { send(c, { t: 'answer', ok: false, why: 'busy' }); return; }
         h({ from: f2.name, code: code, kind: kind, room: room }, function (ok, why) { send(c, { t: 'answer', ok: !!ok, why: why || '' }); });
         return;
       case 'answer':
-        toast(m.ok ? f2.name + ' is on the way!' : m.why === 'busy' ? f2.name + ' is busy right now.' : f2.name + ' can\'t come right now.');
+        toast(m.ok ? f2.name + ' is on the way!' : m.why === 'busy' ? f2.name + ' is busy right now.' : m.why === 'version' ? f2.name + ' needs the latest version of the game first.' : f2.name + ' can\'t come right now.');
         return;
     }
   }
@@ -328,6 +331,7 @@ window.LC = window.LC || {};
     unblockAll: function () { data.blocked = []; save(); changed(); },
     onlineCount: function () { return Object.keys(live).length; },
     isOnline: function (code) { return !!live[code]; },
+    knows: function (code, kind) { return kind === 'arena' || kind === 'farm' || !!(live[code] && (live[code].conn._can || []).indexOf(kind) >= 0); },   // can their version take this kind of invite?
     onChange: function (f) { listeners.push(f); return function () { listeners = listeners.filter(function (x) { return x !== f; }); }; },
     // ask someone to be friends; null, or why not
     add: function (raw, name) {

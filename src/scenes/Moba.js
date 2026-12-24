@@ -18,6 +18,7 @@ window.LC = window.LC || {};
     create(data) {
       var self = this;
       this.returnTo = data && data.returnTo || ['Title'];
+      this.room = data && data.room || null; this.online = !!this.room; this.mirror = null;   // with friends: moba-net.js
       this.returnTo.forEach(function (key) { self.scene.setVisible(false, key); });   // paused, but Phaser would still draw it behind the match
       LC.MobaArt.ensure(this);
       this.calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -39,7 +40,7 @@ window.LC = window.LC || {};
       var cam = this.cameras.main;
       cam.setBackgroundColor('#14261f').setZoom(ZOOM).setRoundPixels(false);
       cam.fadeIn(260);
-      this.onHide = function () { if (document.hidden && self.mode === 'play') self.ui.openMenu(); };
+      this.onHide = function () { if (document.hidden && self.mode === 'play') { if (self.online) self.ui.letGo(); else self.ui.openMenu(); } };
       document.addEventListener('visibilitychange', this.onHide);
       this.events.once('shutdown', function () {
         document.removeEventListener('visibilitychange', self.onHide);
@@ -50,7 +51,7 @@ window.LC = window.LC || {};
         self.bushes = []; self.beastViews = []; self.copies = []; self.echoes = []; self.echoPool = [];
         self.heroViews = []; self.towerViews = []; self.laskarPool = []; self.shotPool = []; self.fans = []; self.fires = []; self.parts = []; self.rings = []; self.splats = [];
         self.hfSparks = self.hfSquash = self.arrow = self.greyFx = null;
-        self.m = null;
+        self.m = null; self.room = self.mirror = null;
         LC.ArenaLobby.reset();
       });
       LC.Audio.init();
@@ -111,10 +112,13 @@ window.LC = window.LC || {};
     }
 
     // ------------------------------------------------------------------ a match
-    startMatch(heroes, seed, level) {
+    startMatch(heroes, seed, level, online) {   // online: { me, mirror }. A guest shows the mirror, the host runs the match
       this.clearViews();
-      this.m = S.create({ seed: seed, heroes: heroes });
-      this.me = this.watch = 0; this.side = this.m.heroes[0].team; this.level = level || 'normal';
+      this.mirror = online && online.mirror || null;
+      this.m = this.mirror ? this.mirror.m : S.create({ seed: seed, heroes: heroes });
+      this.me = this.watch = online ? online.me : 0;
+      if (this.room && !this.mirror) this.room.begin(this.m);
+      this.side = this.m.heroes[this.me].team; this.level = level || 'normal';
       this.inputs = []; this.acc = 0; this.eventId = 0; this.mode = 'play'; this.paused = false; this.aiming = null;
       var self = this;
       this.heroViews = this.m.heroes.map(function (h) {
@@ -176,16 +180,22 @@ window.LC = window.LC || {};
         this.acc += dt;
         for (var n = 0; this.acc >= STEP && n < 5 && m.phase === 'play'; n++) {
           var t0 = performance.now();
-          this.inputs[this.me] = this.ui.takeInput();
-          B.fill(m, this.inputs, this.level);
-          S.step(m, this.inputs, STEP);
+          if (this.mirror) this.room.step(this.ui.takeInput(), this.watch);
+          else {
+            this.inputs[this.me] = this.ui.takeInput();
+            if (this.room) this.room.before(m, this.inputs);
+            B.fill(m, this.inputs, this.level);
+            S.step(m, this.inputs, STEP);
+            if (this.room) this.room.after(m);
+          }
+          if (this.mode !== 'play') break;   // the room has closed
           this.stepMs = ease(this.stepMs || 0.3, performance.now() - t0, 0.02);
           this.acc -= STEP;
           this.sync();
           this.playEvents();
         }
         if (this.acc >= STEP) this.acc = 0;     // too slow to keep up: let time slip instead of piling up
-        if (m.phase === 'done') { this.mode = 'done'; this.finish(); }
+        if (m.phase === 'done' && this.mode === 'play') { this.mode = 'done'; this.finish(); }
       }
       if (LC.HitFeel) LC.HitFeel.update(this, dt);
       this.moveCamera(dt, time);

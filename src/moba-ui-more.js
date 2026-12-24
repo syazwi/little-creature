@@ -246,7 +246,7 @@ window.LC = window.LC || {};
       } else rows.push(['Change the keys', function () { self.focus = 0; self.panel = self.drawKeys; self.drawKeys(); }]);
       flip('Screen shake', 'shake'); flip('Damage numbers', 'numbers');
       if (LC.canFullscreen()) rows.push(['Full screen: ' + (LC.isFullscreen() ? 'On' : 'Off'), function () { LC.toggleFullscreen(); self.time.delayedCall(250, function () { if (self.panel === self.drawMenu) self.drawMenu(); }); }]);
-      rows.push(['Leave match', function () { self.world.leave(); }]);
+      rows.push([this.room && this.room.hosting ? 'Leave, and end the match for everyone' : 'Leave match', function () { self.world.leave(); }]);
       var focus = this.focus, bh = 62, w = Math.min(760, this.W - 40), lines = Math.ceil((rows.length - 2) / 2), h = 78 + (lines + 2) * (bh + 10) + 10, x = Math.round(this.W / 2 - w / 2), y = Math.round(this.H / 2 - h / 2), cw = (w - 50) / 2;
       this.clearScreen(); this.focus = focus;
       var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);

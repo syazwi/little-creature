@@ -29,7 +29,7 @@
     @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
     /* co-op lobby overlay */
     :is(#lobby,#arena-lobby,#friends) { display: none; position: fixed; inset: 0; z-index: 20; background: rgba(10, 7, 18, 0.72);
-      align-items: center; justify-content: center; font-family: 'Pixelify Sans', monospace; }
+      align-items: center; justify-content: center; font-family: 'LC Digits', 'Pixelify Sans', monospace; }
     :is(#lobby,#arena-lobby,#friends).open { display: flex; }
     .font-modern #rotate, .font-modern :is(#lobby,#arena-lobby,#friends) { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
     :is(#lobby,#arena-lobby,#friends) .card { width: min(94vw, 640px); max-height: 94vh; overflow: auto; box-sizing: border-box; padding: 14px 20px;
@@ -74,6 +74,7 @@
     #arena-lobby .modes button { margin-top: 0; min-height: 74px; font-size: 22px; line-height: 1.15; background: #2e2219; }
     #arena-lobby .modes button small { display: block; color: #cdb8a0; font-size: 14px; }
     #arena-lobby .modes button.on { background: #6e4e2c; border-color: #ffd166; }
+    #arena-lobby button.big { font-size: 24px; min-height: 58px; background: #6e4e2c; border-color: #ffd166; }
     #arena-lobby .modes .beta { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 6px; background: #79e6da; color: #181425; font-size: 14px; vertical-align: 3px; }
     @media (max-height: 470px) {   /* phones in landscape */
       :is(#lobby,#arena-lobby,#friends) .card { padding: 8px 14px; }
@@ -86,6 +87,7 @@
       :is(#lobby,#arena-lobby,#friends) button { font-size: 16px; padding: 6px 10px; margin-top: 6px; }
       :is(#lobby,#arena-lobby,#friends) .status { margin-top: 4px; min-height: 16px; }
       #arena-lobby .modes button { min-height: 58px; font-size: 19px; margin-top: 0; }
+      #arena-lobby button.big { min-height: 44px; font-size: 20px; }
     }
     /* v3.46 friends panel, questions and toasts (friends-ui.js) */
     #friends .mine { display: flex; gap: 12px; align-items: flex-end; }
@@ -110,7 +112,7 @@
     #friends .check input { width: 20px; height: 20px; margin: 0; flex-shrink: 0; }
     #friends #fr-unblock { width: auto; display: block; margin: 4px auto 0; font-size: 14px; padding: 4px 12px; }
     #friend-ask { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 30; display: none; width: min(92vw, 470px); box-sizing: border-box;
-      background: #1e1510; border: 3px solid #d9a94e; border-radius: 10px; padding: 12px 16px; color: #fbecc8; box-shadow: 0 8px 30px #000a; font-family: 'Pixelify Sans', monospace; }
+      background: #1e1510; border: 3px solid #d9a94e; border-radius: 10px; padding: 12px 16px; color: #fbecc8; box-shadow: 0 8px 30px #000a; font-family: 'LC Digits', 'Pixelify Sans', monospace; }
     #friend-ask.open { display: block; }
     #friend-ask p { margin: 0 0 4px; font-size: 18px; text-align: center; }
     #friend-ask small { display: block; text-align: center; color: #cdb8a0; font-size: 13px; }
@@ -337,6 +339,8 @@
   <script src="src/moba-map.js"></script>
   <script src="src/moba-sim.js"></script>
   <script src="src/moba-bots.js"></script>
+  <script src="src/moba-wire.js"></script>
+  <script src="src/moba-net.js"></script>
   <script src="src/moba-art.js"></script>
   <script src="src/moba-art-more.js"></script>
   <script src="src/moba-art-items.js"></script>
@@ -344,6 +348,7 @@
   <script src="src/moba-font.js"></script>
   <script src="src/moba-ui.js"></script>
   <script src="src/moba-ui-more.js"></script>
+  <script src="src/moba-ui-room.js"></script>
   <script src="src/scenes/Moba.js"></script>
   <script src="src/scenes/MobaWild.js"></script>
   <script src="src/hit-feel.js"></script>

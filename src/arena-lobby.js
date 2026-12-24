@@ -14,14 +14,20 @@ LC.ArenaLobby = (function (LC) {
     el.innerHTML = '<div class="card" data-field="join-card" role="dialog" aria-label="Enter Gelanggang Rimba">' +
       '<h2>Enter Gelanggang Rimba</h2>' +
       '<div class="modes"><button data-field="mode-duel">Duel 1v1<small>You against a friend or AI</small></button>' +
-      '<button data-field="mode-moba">Lima Pendekar 5v5<span class="beta">Beta</span><small>Five heroes, three lanes, with bots</small></button></div>' +
+      '<button data-field="mode-moba">Lima Pendekar 5v5<span class="beta">Beta</span><small>Three lanes, with bots or friends</small></button></div>' +
       '<div data-field="duel"><p class="sub">Host or join a private duel, or fight AI offline.</p>' +
       '<div class="kit"><label>Fighter name<input data-field="name" maxlength="12" autocomplete="off"></label>' +
       '<label data-field="slot-label">Save slot<select data-field="slot"></select></label></div>' +
       '<div class="cols"><div class="col"><button data-field="host">Host duel</button></div>' +
       '<div class="col"><input class="code" data-field="code" maxlength="5" autocomplete="off" placeholder="CODE" aria-label="Duel code">' +
       '<button data-field="join">Join duel</button></div></div>' +
-      '<button data-field="ai">Fight AI</button></div><p class="status" data-field="status" aria-live="polite"></p>' +
+      '<button data-field="ai">Fight AI</button></div>' +
+      '<div data-field="five"><button class="big" data-field="five-bots">Play with bots</button>' +
+      '<p class="sub">Or play with friends: 1 to 10 people, phones and computers together. Bots take the empty places.</p>' +
+      '<label>Your name<input data-field="five-name" maxlength="12" autocomplete="off"></label>' +
+      '<div class="cols"><div class="col"><button data-field="five-host">Host room</button></div>' +
+      '<div class="col"><input class="code" data-field="five-code" maxlength="5" autocomplete="off" placeholder="CODE" aria-label="Room code">' +
+      '<button data-field="five-join">Join room</button></div></div></div><p class="status" data-field="status" aria-live="polite"></p>' +
       '<button data-field="back" class="alt">Leave arena</button></div>' +
       '<div class="card" data-field="prep-card" role="dialog" aria-label="Prepare for the duel" hidden>' +
       '<h2 data-field="prep-title">Prepare for the duel</h2>' +
@@ -36,7 +42,12 @@ LC.ArenaLobby = (function (LC) {
     node('join').onclick = function () { connect('guest'); };
     node('ai').onclick = practice;
     node('mode-duel').onclick = function () { remember('duel'); };
-    node('mode-moba').onclick = fiveVsFive;
+    node('mode-moba').onclick = function () { remember('moba'); };
+    node('five-bots').onclick = function () { fiveVsFive(); };
+    node('five-host').onclick = function () { fiveRoom('host'); };
+    node('five-join').onclick = function () { fiveRoom('guest'); };
+    node('five-code').oninput = function () { this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+    node('five-code').onkeydown = function (e) { if (e.key === 'Enter') fiveRoom('guest'); };
     node('start-now').onclick = function () {
       var room = arena?.room;
       if (!room || room.state.phase !== 'prepare' || readyMatch === room.state.match) return;
@@ -71,19 +82,37 @@ LC.ArenaLobby = (function (LC) {
     node('mode-duel').classList.toggle('on', mode === 'duel');
     node('mode-moba').classList.toggle('on', mode === 'moba');
     node('duel').hidden = mode === 'moba';
+    node('five').hidden = mode !== 'moba';
   }
   function lastMode() {
     try { return localStorage.getItem(MODE_KEY) === 'moba' ? 'moba' : 'duel'; } catch (e) { return 'duel'; }
   }
   // Lima Pendekar (scenes/Moba.js) takes the arena's place and goes back to where the arena was opened from
-  function fiveVsFive() {
-    if (!arena || arena.room || arena.leaving) return;
+  // room: with friends (moba-net.js), already open. Without one it is you and nine bots
+  function fiveVsFive(room) {
+    if (!arena || arena.room || arena.leaving || pending && !room) return;
     var manager = LC.game.scene, back = arena.returnTo;
     remember('moba');
     arena.leaving = true;
+    pending = null;   // the room goes along: reset() must not close it
     if (el.contains(document.activeElement)) document.activeElement.blur();
     manager.stop('Arena');   // its shutdown calls reset() below, which closes this card
-    manager.start('Moba', { returnTo: back });
+    manager.start('Moba', { returnTo: back, room: room || null });
+  }
+  function fiveRoom(role, onReady) {
+    if (!arena || arena.room || arena.leaving || pending) return;
+    var name = LC.Net.cleanName(node('five-name').value), code = node('five-code').value.trim().toUpperCase(), s = LC.MobaStore.load();
+    if (!name) { status('Type your name first, so your friends know who it is.', true); node('five-name').focus(); return; }
+    if (role === 'guest' && !/^[A-Z0-9]{5}$/.test(code)) { status('Type your friend’s five-character code.', true); node('five-code').focus(); return; }
+    LC.Net.saveName(name);
+    setBusy(true);
+    status(role === 'host' ? 'Opening a room…' : 'Joining the room…');
+    var me = { name: name, hero: s.hero, job: s.job, spell: s.spell, level: s.bots, phone: !!LC.TouchHUD.enabled(arena) }, hooks = {
+      ready: function (invite, room) { fiveVsFive(room); if (onReady) onReady(invite); },
+      joined: function (room) { fiveVsFive(room); },
+      error: function (message) { pending = null; setBusy(false); status(message, true); }
+    };
+    pending = role === 'host' ? LC.MobaNet.host(me, hooks) : LC.MobaNet.join(code, me, hooks);
   }
   function mobaOn() { return !!LC.game && LC.game.scene.isActive('Moba'); }
 
@@ -93,7 +122,7 @@ LC.ArenaLobby = (function (LC) {
     s.classList.toggle('err', !!error);
   }
   function setBusy(value) {
-    ['name', 'slot', 'host', 'code', 'join', 'mode-duel', 'mode-moba'].forEach(function (id) { node(id).disabled = value; });
+    ['name', 'slot', 'host', 'code', 'join', 'mode-duel', 'mode-moba', 'five-bots', 'five-name', 'five-host', 'five-code', 'five-join'].forEach(function (id) { node(id).disabled = value; });
     node('back').textContent = value ? 'Cancel and leave' : 'Leave arena';
   }
   function options(key, ids, label, empty, value) {
@@ -173,13 +202,16 @@ LC.ArenaLobby = (function (LC) {
     node('slot-label').hidden = !!world;
     node('name').value = LC.Net.savedName();
     node('code').value = '';
+    node('five-name').value = node('name').value;
+    var seat = LC.MobaNet.lastSeat();   // the page closed in the middle of a match with friends
+    node('five-code').value = seat ? seat.code : '';
     node('join-card').hidden = false;
     node('prep-card').hidden = true;
     showMode(lastMode());
     setBusy(false);
-    status('');
+    status(seat && lastMode() === 'moba' ? 'Your room may still be open. Press Join room to go back.' : '');
     el.classList.add('open');
-    if (!LC.MOBILE) node(lastMode() === 'moba' ? 'mode-moba' : 'name').focus();
+    if (!LC.MOBILE) node(lastMode() !== 'moba' ? 'name' : seat ? 'five-join' : 'five-bots').focus();
   }
   function reset() {
     pending?.close();
@@ -271,9 +303,21 @@ LC.ArenaLobby = (function (LC) {
     connect(role);
     return true;
   }
+  // the same for Lima Pendekar
+  function quickFive(role, code, fromWorld, onReady) {
+    if (arena || mobaOn()) return false;
+    open(fromWorld || null);
+    if (!arena) return false;
+    remember('moba');
+    node('five-code').value = code || '';
+    fiveRoom(role, onReady);
+    return true;
+  }
   return { open: open, reset: reset, practice: practice, showPrep: showPrep, syncKit: syncKit,
     host: function (fromWorld, onReady) { return quick('host', '', fromWorld, onReady); },
     join: function (code, fromWorld) { return quick('guest', code, fromWorld); },
+    hostFive: function (fromWorld, onReady) { return quickFive('host', '', fromWorld, onReady); },
+    joinFive: function (code, fromWorld) { return quickFive('guest', code, fromWorld); },
     get active() { return !!arena || mobaOn(); },
     get isOpen() { return !!el?.classList.contains('open'); } };
 })(window.LC);

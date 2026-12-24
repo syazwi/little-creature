@@ -634,13 +634,15 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', id = 'v3.46-friends', now = 'v3.51-meal', seen;
+  var old = LC.NEWS, prev = 'v3.45-home-screen', id = 'v3.46-friends', meal = 'v3.51-meal', now = 'v3.53-lima-pendekar', seen;
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
-  var caughtUp = seen === id || seen === now;
+  var caughtUp = seen === id || seen === meal || seen === now;
   LC.NEWS = { id: now, lines: [
+    { text: '✦ New: Lima Pendekar ✦  Five heroes against five, three lanes, and the gelanggang in the middle. Open Gelanggang Rimba and choose Lima Pendekar. Play against bots offline, or with up to 10 friends on phones and computers. It is a Beta, and still growing.' }
+  ].concat(seen === meal || seen === now ? [] : [
     { text: '✦ New: a meal with Pelita ✦  Feed it raw durian, watch its face and listen to it munch. Then bring the dish it is craving: the picture beside its name on its card shows today\'s dish, and the card says where to find it.' },
     { text: 'On the farm, a watered plant keeps a dark patch at its stem, the path holds puddles in the monsoon, and you and Pelita are easier to see at night.' }
-  ].concat(caughtUp ? [] : [
+  ]).concat(caughtUp ? [] : [
     { text: '✦ New: Friends ✦  Share your friend code (Friends on the home screen, or in the pause menu), add friends and see who is online. Invite them to a duel in Gelanggang Rimba, or to your farm, with one tap.' },
     { text: 'Played co-op or a duel with someone? They appear under "Played with recently", so you can add them as a friend.' }
   ]).concat(caughtUp || seen === prev ? [] : [

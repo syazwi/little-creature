@@ -97,7 +97,8 @@ window.LC = window.LC || {};
         self.setMute(false);
       });
       this.setMute(!this.store.sound);
-      this.showPick();
+      this.room = null; this.noticeG = null;
+      if (this.world.room) this.enterRoom(this.world.room); else this.showPick();
     }
     setMute(on) { var A = LC.Audio; if (A.master && A.ctx) A.master.gain.setTargetAtTime(on ? 0 : 0.75, A.ctx.currentTime, 0.03); }
     text(x, y, s, size, color, o) {
@@ -177,6 +178,7 @@ window.LC = window.LC || {};
       this.drawFrames();
       this.showMatchParts();
       if (this.panel) this.panel();
+      if (this.room) this.placeNotice();
       this.cursor();
     }
     frame(g, b, fill, edge) { g.fillStyle(fill === undefined ? C.panel : fill, 0.92).fillRoundedRect(b.x, b.y, b.w, b.h, 12); g.lineStyle(2, edge || C.edge, 1).strokeRoundedRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, 12); }
@@ -329,7 +331,7 @@ window.LC = window.LC || {};
     }
     pressable(code) { return { skill1: 0, skill2: 1, ult: 2 }[this.actOf(code)]; }
     keyDown(e) {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || LC.FriendsUI && LC.FriendsUI.isOpen) return;
       var c = e.code;
       if (/^(Tab|Space|Arrow|Backspace|Quote|Slash)/.test(c)) e.preventDefault();
       if (e.repeat) return;
@@ -475,6 +477,7 @@ window.LC = window.LC || {};
         last = b.camp;
         var x = mx + b.hx * k, y = my + b.hy * ky; d.fillStyle(0x181425, 0.9).fillTriangle(x - 6, y + 5, x, y - 6, x + 6, y + 5); d.fillStyle(0xf0dfa0, 1).fillTriangle(x - 3.4, y + 3.4, x, y - 3, x + 3.4, y + 3.4);
       });
+      if (m.far) m.far.forEach(function (l) { d.fillStyle(D.teams[l.team].color, 0.95).fillRect(Math.round(mx + l.x * k) - 1, Math.round(my + l.y * ky) - 1, 3, 3); });   // a guest knows the far ones only as dots
       m.laskar.forEach(function (l) { if (l.kind === 'giant') { d.fillStyle(0x181425, 1).fillRect(mx + l.x * k - 5, my + l.y * ky - 5, 10, 10); d.fillStyle(D.teams[l.team].color, 1).fillRect(mx + l.x * k - 3.5, my + l.y * ky - 3.5, 7, 7); return; } d.fillStyle(D.teams[l.team].color, 0.95).fillRect(Math.round(mx + l.x * k) - 1, Math.round(my + l.y * ky) - 1, 3, 3); });
       m.towers.forEach(function (q) {
         var x = mx + q.x * k, y = my + q.y * ky, r = q.tier === 'core' ? 8 : 5;
@@ -693,26 +696,29 @@ window.LC = window.LC || {};
       this.clearScreen(); this.focus = focus;
       var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);
       g.fillStyle(0x0f0b16, 0.5).fillRect(0, 0, w, h);
-      this.button(g, L, T, 54, 48, '<', function () { self.world.leave(); }, { size: 30, back: 1 });
+      var room = this.room, back = function () { if (room) self.toRoom(false); else self.world.leave(); }, go = function () { if (!room) self.startMatch(); else if (room.takenBy(self.kind)) LC.MobaSound.play('no'); else self.toRoom(true); };
+      this.button(g, L, T, 54, 48, '<', back, { size: 30, back: 1 });
       this.label(L + 70, T + 25, 'Choose your hero', 32, GOLD, { stroke: 4 });
       // the team that comes with this choice
-      this.team = LC.MobaBots.lineup(this.kind, this.job, this.seed);
+      this.team = room ? room.people.filter(function (p) { return room.mine() && p.team === room.mine().team; }).map(function (p) { return { kind: p.id === room.me ? self.kind : p.hero, team: 0, bot: p.id !== room.me }; }) : LC.MobaBots.lineup(this.kind, this.job, this.seed);
       var x = R - 8;
       var bots = this.store.bots, bw = 158;
-      this.button(g, x - bw + 8, T, bw, 48, { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[bots] + ' bots', function () { self.store.bots = { easy: 'normal', normal: 'hard', hard: 'easy' }[bots]; LC.MobaStore.save(self.store); self.drawPick(); }, { size: 22, bots: 1 }); x -= bw + 4;
+      if (!room) this.button(g, x - bw + 8, T, bw, 48, { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[bots] + ' bots', function () { self.store.bots = { easy: 'normal', normal: 'hard', hard: 'easy' }[bots]; LC.MobaStore.save(self.store); self.drawPick(); }, { size: 22, bots: 1 });
+      if (!room) x -= bw + 4;
       this.team.filter(function (p) { return p.team === 0; }).reverse().forEach(function (p) {
         x -= 48; g.fillStyle(p.bot ? C.row : C.pick, 0.95).fillRoundedRect(x, T + 2, 44, 44, 10); g.lineStyle(2, p.bot ? D.teams[0].color : C.gold, 1).strokeRoundedRect(x + 1, T + 3, 42, 42, 10); self.pic(x + 22, T + 24, p.kind + '_face', 1.5);
       });
       // eight cards
       var top = T + 62, foot = 62, cw = wide * (wide < 1000 ? 0.565 : 0.54), gap = wide < 1000 ? 7 : 10, cardW = (cw - gap * 3) / 4, cardH = Math.min(210, (Bt - foot - 12 - top - gap) / 2), colX = L;
       D.order.forEach(function (k, i) {
-        var q = D.heroes[k], open = !!q.hp, cx = colX + (i % 4) * (cardW + gap), cy = top + Math.floor(i / 4) * (cardH + gap), on = k === self.kind;
+        var q = D.heroes[k], open = !!q.hp, by = room && room.takenBy(k), cx = colX + (i % 4) * (cardW + gap), cy = top + Math.floor(i / 4) * (cardH + gap), on = k === self.kind;
         g.fillStyle(on ? C.pick : C.panel, open ? 0.95 : 0.72).fillRoundedRect(cx, cy, cardW, cardH, 12); g.lineStyle(on ? 3 : 2, on ? C.gold : open ? C.edge : C.inner, 1).strokeRoundedRect(cx + 1, cy + 1, cardW - 2, cardH - 2, 12);
         if (open) {
           g.fillStyle(0x181425, 0.35).fillEllipse(cx + cardW / 2, cy + cardH - 62, 70, 16);
           var im = self.pic(cx + cardW / 2, cy + cardH - 60, k + '_stand0', 3); im.setOrigin(0.5, LC.MobaArt.anchor[k + '_stand0']);
-          self.label(cx + cardW / 2, cy + cardH - 38, q.short, 24, on ? '#fff2d2' : TXT, { ox: 0.5 }); self.label(cx + cardW / 2, cy + cardH - 15, q.role, 22, QUIET, { ox: 0.5 });
-          self.zone(cx, cy, cardW, cardH, function () { self.choose(k); }, { card: k });
+          self.label(cx + cardW / 2, cy + cardH - 38, q.short, 24, on ? '#fff2d2' : TXT, { ox: 0.5 }); self.label(cx + cardW / 2, cy + cardH - 15, by ? by.name : q.role, 22, by ? '#79e6da' : QUIET, { ox: 0.5 });
+          if (by) im.setAlpha(0.35);   // a teammate has this one
+          self.zone(cx, cy, cardW, cardH, function () { if (by) LC.MobaSound.play('no'); else self.choose(k); }, { card: k });
         } else { self.pic(cx + cardW / 2, cy + cardH * 0.34, 'ic_lock', 2).setAlpha(0.6); self.label(cx + cardW / 2, cy + cardH - 52, q.short, 24, QUIET, { ox: 0.5 }); self.label(cx + cardW / 2, cy + cardH - 24, cardW < 135 ? 'Soon' : 'Coming soon', 22, '#9a8a7c', { ox: 0.5 }); }
       });
       var cardsEnd = top + cardH * 2 + gap;
@@ -744,16 +750,16 @@ window.LC = window.LC || {};
         self.pic(sx + 30, y + 30, 'ic_sp_' + id, 2).setAlpha(on ? 1 : 0.6);
         self.zone(sx, y, 60, 60, function () { self.spell = id; self.drawPick(); self.showTip(self.zones.find(function (z) { return z.spell === id; })); }, { spell: id, tip: function () { return 'Battle spell: ' + q.name + '\n' + q.text + '\nReady again after ' + q.cd + ' s.'; } });
       });
-      this.button(g, dx + 202, y, dw - 202, 60, dw > 440 ? 'START MATCH' : 'START', function () { self.startMatch(); }, { main: 1, size: 30, start: 1 });
+      this.button(g, dx + 202, y, dw - 202, 60, room ? 'Done' : dw > 440 ? 'START MATCH' : 'START', go, { main: 1, size: 30, start: 1 });
       this.cardsEnd = cardsEnd;
       this.panelKeys = function (c) {
-        var ready = D.order.filter(function (k) { return D.heroes[k].hp; }), at = ready.indexOf(self.kind), n = /^(Digit|Numpad)[1-7]$/.test(c) ? +c.slice(-1) : 0;
+        var ready = D.order.filter(function (k) { return D.heroes[k].hp && (k === self.kind || !(room && room.takenBy(k))); }), at = ready.indexOf(self.kind), n = /^(Digit|Numpad)[1-7]$/.test(c) ? +c.slice(-1) : 0;
         if (n > 4) { self.spell = D.spellOrder[n - 5]; LC.Audio.sfx('click'); self.drawPick(); return true; }
         if (n) { self.job = JOBS[n - 1][0]; LC.Audio.sfx('click'); self.drawPick(); return true; }
         if (/^(ArrowRight|ArrowDown|KeyD|KeyS)$/.test(c)) { LC.Audio.sfx('click'); self.choose(ready[(at + 1) % ready.length]); return true; }
         if (/^(ArrowLeft|ArrowUp|KeyA|KeyW)$/.test(c)) { LC.Audio.sfx('click'); self.choose(ready[(at + ready.length - 1) % ready.length]); return true; }
-        if (/^(Enter|NumpadEnter|Space)$/.test(c)) { LC.Audio.sfx('click'); self.startMatch(); return true; }
-        if (c === 'Escape') { self.world.leave(); return true; }
+        if (/^(Enter|NumpadEnter|Space)$/.test(c)) { LC.Audio.sfx('click'); go(); return true; }
+        if (c === 'Escape') { back(); return true; }
         return true;
       };
       this.drawFocus();
@@ -765,11 +771,14 @@ window.LC = window.LC || {};
       if (sk.fury) dmg = 'Attacks ' + Math.round(sk.fury * 100) + '% faster and heals ' + Math.round(sk.drain * 100) + '% of the damage done, for ' + sk.last + ' s.\n';
       return t + dmg + (sk.stun ? 'Stuns for ' + sk.stun + ' s.\n' : '') + (sk.slow ? 'Slows by ' + Math.round(sk.slow * 100) + '% for ' + sk.slowFor + ' s.\n' : '') + 'Ready again after ' + sk.cd + ' s.' + (D.unlock[i] > 1 ? '\nOpens at level ' + D.unlock[i] + '.' : '');
     }
-    startMatch() {
-      this.store.hero = this.kind; this.store.job = this.job; this.store.spell = this.spell; LC.MobaStore.save(this.store);
+    prepare() {   // a clean slate for the next match
       this.closePanel(); this.panelKeys = null; this.letGo(); this.dead = null; this.says = []; this.lock = 0; this.walked = 0; this.shakeBtn = {}; this.asked = {}; this.wantSpell = 0; this.closeShop(); this.boardPin = this.boardHeld = false;
       this.btns.forEach(function (b) { b.was = b.glow = 0; });
       this.numbers.forEach(function (n) { n.life = 0; n.t.setVisible(false); }); this.hideSay(); this.hideHint();
+    }
+    startMatch() {
+      this.store.hero = this.kind; this.store.job = this.job; this.store.spell = this.spell; LC.MobaStore.save(this.store);
+      this.prepare();
       var heroes = LC.MobaBots.lineup(this.kind, this.job, this.seed), seed = this.seed;
       this.seed = 1 + Math.floor(Math.random() * 1e6);
       heroes[0].spell = this.spell;
@@ -862,11 +871,11 @@ window.LC = window.LC || {};
     // ------------------------------------------------------------------ menu
     openMenu() {
       if (this.world.mode !== 'play' || this.panel) return;
-      this.letGo(); this.closeShop(); this.world.paused = true; this.focus = 0; this.hideHint();
+      this.letGo(); this.closeShop(); this.world.paused = !this.world.online; this.focus = 0; this.hideHint();
       this.panel = this.drawMenu; this.drawMenu(); this.appear();
     }
     back() {   // Esc on a phone: the Android back button
-      if (this.world.mode === 'play') { if (this.panel) this.resume(); else this.openMenu(); } else this.world.leave();
+      if (this.world.mode === 'play') { if (this.panel) this.resume(); else this.openMenu(); } else if (this.room && this.panel === this.drawPick) this.toRoom(false); else this.world.leave();
     }
     resume() { this.closePanel(); this.panelKeys = null; this.world.paused = false; this.deadW = ''; this.cursorIs = null; }
 
@@ -909,7 +918,8 @@ window.LC = window.LC || {};
         });
       });
       this.label(this.W / 2, y + h - 96, 'Knockouts / falls / helps. A star: the best at something', 22, QUIET, { ox: 0.5 });
-      this.button(g, this.W / 2 - 290, y + h - 72, 280, 58, 'Play again', function () { self.startMatch(); }, { main: 1, size: 28 });
+      if (this.room && !this.room.hosting) this.label(this.W / 2 - 150, y + h - 43, this.roomGone ? 'The room has closed' : 'Waiting for ' + (this.room.host() ? this.room.host().name : 'the host'), 24, QUIET, { ox: 0.5 });
+      else this.button(g, this.W / 2 - 290, y + h - 72, 280, 58, 'Play again', function () { if (self.room) self.room.again(); else self.startMatch(); }, { main: 1, size: 28 });
       this.button(g, this.W / 2 + 10, y + h - 72, 280, 58, 'Leave', function () { self.world.leave(); }, { size: 28 });
       this.panelKeys = function (c) { if (c === 'Escape') { self.world.leave(); return true; } return false; };
       this.drawFocus();

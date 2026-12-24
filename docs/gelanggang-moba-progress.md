@@ -2,52 +2,62 @@
 
 The plan is `docs/gelanggang-moba.md`. Read this note first, and update it last.
 
-**Working now:** nobody. Phases 1 and 2A are finished. Everything is on the branch `feature/lima-pendekar`: not pushed, not released.
+**Working now:** nobody. Phases 1, 2A, 2B and 3 are finished and released as v3.53.0 (Beta). What is left of Phase 4 needs real phones and real players.
 
 ## Finished
 
 - **Phase 1, one good offline match**, on both layouts.
-- **Phase 2A, heroes and jungle.** Awang Semaun, Pelita, Sang Kancil, Kesuma and Sang Bualang; no hero twice on a team; the jungle camps; sea ghosts and Sorakan; the Gergasi with its gong and march; bushes; bots that use all of it; the scoreboard (Tab, or the button beside the menu).
-- Try it: open `index.html`, turn the home screen to GELANGGANG RIMBA, play, Lima Pendekar 5v5, START MATCH.
+- **Phase 2A, heroes and jungle.** Eight heroes, camps, sea ghosts and Sorakan, the Gergasi, bushes, the scoreboard.
+- **Phase 2B, choices.** Eight items with quick buy and a shop, three battle spells, four pings, Easy, Normal and Hard bots, the left-handed layout, tap or drag aiming, changing the keys, ten kinds of highlight.
+- **Phase 3, with friends.** Private rooms by code for 1 to 10 people, one team or two, heroes and teams chosen in the Room, bots in the empty places, coming back after losing the connection, invites from the Friends list.
+- **Phase 4, in part:** README, plan, What's New, version 3.53.0. The Beta tag stays until the owner removes it.
+- Try it: GELANGGANG RIMBA on the home screen, Lima Pendekar 5v5, then Play with bots or Host room.
 
-## Checked for Phase 2A, 2026-12-24 and 25
+## Checked, 2026-12-25
 
-- `node tools/sim-moba.mjs 400 9001`, on matches that were not used for tuning:
+Bots against bots, matches that were not used for tuning:
 
 | | Result | Wanted |
 |---|---|---|
-| Average length | 9:53 | 8:00 to 11:00 |
-| Reaching 13:00 | 7% | under 10% |
-| River wins | 50% | 45 to 55% |
-| First tower's team wins | 68% | 55 to 70% |
+| Average length (400 matches) | 8:56 | 8:00 to 11:00 |
+| Reaching 13:00 | 4% | under 10% |
+| River wins | 48% | 45 to 55% |
+| First tower's team wins | 69% | 55 to 70% |
 | Lowest hero's experience at 6:00 | 68% of the highest | 65% |
-| Hero wins | 45% (Badang, Kesuma) to 53% (Belalang, Pelita) | 43 to 57% |
-| Hero picks | 10 to 15% | at least 5% |
-| Both teams contest the giant | 100% | 60% |
-| A step with ten bots | 0.56 ms | under 2 ms |
+| Hero wins | 46% (Badang, Kesuma) to 54% (Belalang, Pelita) | 43 to 57% |
+| Hero picks | 11 to 15% | at least 5% |
+| Both teams contest the giant | 99% | 60% |
+| Hard beats Easy (220 matches) | 98% | 85% |
+| Different heroes that earn a highlight | 5.5 a match, all eight over the run | five |
 
-- One hero against one, equal level: light heroes beat each other in 7.7 to 12 s at level 1 and 5.9 to 8.5 s at level 5. The fastest anyone can remove a full-health hero is 5.5 s.
-- `node tools/test-moba.mjs`: 52 checks. `node tools/test-arena.mjs`: passes, and a duel against the AI opens.
-- 16 of 16 matches through the real screen, each hero twice, ended with no errors. Sprites, textures and listeners were the same after match 10 and match 16, and the farm save did not change.
-- One full match in real time by touch events alone, and one by keyboard and mouse alone, each four taps or clicks from the home screen. A bot made the choices and every choice went through the real controls.
-- Every hero's two skills can be aimed by dragging and fired by touch while Attack is held.
-- All eight screen sizes with the scoreboard open, and five sizes while resizing in a fight: no overlaps with buttons, nothing off screen, no text under 22 px.
-- Tab held, let go, held while another window opens, and held while the menu opens: nothing stays stuck.
-- Offline from the folder and from the single file. Chrome 159 and Edge 159 on Windows.
-- Speed on an Intel Core i5-10500 with its built-in UHD 630, with ten heroes in one ring, 72 laskar, every tower and every camp up, and the browser's own limit off:
+With friends, in real browser windows:
+
+- **Ten windows, one whole 13:00 match, 150 ms there and back and 2% lost:** all nine guests ended with the same winner, scores, items and towers as the host. The host sent 280 to 404 kbps (limit 600), counted by the browser with IP and UDP headers.
+- A computer hosting a phone-sized window, and a phone-sized window hosting a computer. Two windows also met through the live PeerJS service: 2 s to open a room, 2 s to join.
+- Closing a guest's page and coming back to the same hero, cutting a guest's connection, hiding the host for 6 s, joining in the middle (refused), playing again, the host leaving, four matches in one room with nothing left over, and a guest that sends rubbish.
+- Friend invites, also from inside a room, and to a friend whose version is too old.
+- `node tools/test-moba-net.mjs` also passes at 300 ms and 5% lost. Packing for nine guests costs the host 0.16 ms a step on this computer.
+
+And the rest:
+
+- `node tools/test-moba.mjs`: 64 checks. `node tools/test-arena.mjs` passes and a duel opens.
+- Eight screen sizes, right- and left-handed, with the shop, pings, menu and keys open, and the Room with ten long names: no overlaps, nothing off screen, no text under 22 px.
+- Twelve matches in a row leave no extra sprites, textures or listeners. The farm save does not change. Offline from the folder and from the single file. Chrome 159 and Edge 159 on Windows.
+- Speed on an Intel Core i5-10500 with its built-in UHD 630, ten heroes in one ring, 72 laskar, every tower and camp:
 
 | | Frames a second | A step |
 |---|---|---|
-| 1920 x 1080, High | 211 | 0.6 ms |
-| 2560 x 1080, High | 197 | 0.8 ms |
-| Phone size, slowed four times, Medium | 66 | 1.4 ms |
-| Phone size, slowed six times, Low | 35 | 2.4 ms |
+| 1920 x 1080, High | 214 | 0.6 ms |
+| 2560 x 1080, High | 189 | 0.7 ms |
+| Phone size, slowed four times, Medium | 70 | 1.4 ms |
+| Phone size, slowed six times, Low | 31 | 3.3 ms |
 
 ## Next step
 
-1. The owner plays it, on a computer and on a phone, and says what to change.
-2. Measure on a real phone: step time (`LC.game.scene.getScene('Moba').stepMs`) and frame rate on Medium and Low.
-3. Then Phase 2B, only when the owner asks. Start with items: `hero.items` and `hero.manik` are already there, and Balik has to give its place on the keyboard layout to the battle spell.
+1. Real phones: step time (`LC.game.scene.getScene('Moba').stepMs`) and frame rate on Medium and Low, alone and as the host of a room.
+2. A room with real people on different networks, on Wi-Fi and on mobile data. If ten is not steady, lower `MAX` in `src/moba-net.js` and let bots fill the rest.
+3. Listen to the sounds, and change the balance from real matches.
+4. Raise `VERSION` in `src/moba-net.js` whenever packets, rules or numbers change.
 
 ## Decisions made
 
@@ -79,12 +89,30 @@ Phase 2A:
 - Camps are small triangles on the minimap. The scoreboard shows the seconds until a knocked-out hero is back. On a narrow screen it covers part of the minimap and hides your own score box while it is open.
 - Bots fill the jobs left over with heroes that suit them (`suits` in `moba-data.js`): a tank or fighter at the top, a mage in the middle, a marksman or mage with a support or tank at the bottom, and Sang Kancil or a fighter roaming.
 
+Phase 2B:
+
+- **Towers are tougher than before items (1900, 2500 and 3300 health), and a team gets 0.5 manik a second more for each tower it is behind.** Without these the team that took the first tower won 74%.
+- One of each item. Penawar is not spent at full health. The quick buy box also opens the shop.
+- `sell` and `ping` were added to the inputs. Bots answer pings but send none.
+- Both teams' bots play at the level the player chooses.
+- When left-handed, the shop opens from the right, so that it does not cover the fight buttons.
+- 2, 5 and 7 have their own small font (`moba-font.js`), also used by the arena card and the Friends list, where "5v5" read as "SvS".
+
+Phase 3:
+
+- Room codes leave out letters and digits that look alike in the game's font.
+- A guest's own movement is shown at once and corrected gently. Everyone else is shown 120 ms or more in the past, longer on a bad line.
+- Where hidden enemies are is never sent.
+- After the host leaves, or is away for more than 60 s, the match ends without a result and says why. A guest's own page being asleep does not count as the host being away.
+- A guest who leaves by the menu gives up the place. One whose page closes or whose connection drops can come back for 90 s.
+- With more than five people the room is always two teams.
+
 ## Known problems
 
-- **No real phone was tried.** Slowing down a computer is only a guess at one, and the margin on Low is small.
+- **No real phone was tried**, alone or in a room. Slowing down a computer is only a guess at one, and the margin on Low is small.
+- **No room with real people on different networks.** All windows were on one computer, with the delay and loss added by the test. In the ten-window match each window drew only 5 to 20 frames a second, because they shared one graphics chip.
+- Some strict networks block direct connections between players. Then PeerJS tries its free public relays, as in co-op and the duel. That was not tested, and nobody promises those relays are up or fast enough for a match.
 - Badang against Pelita takes up to 28 s at level 9, and against himself up to 37 s. The plan wanted 24 s at most.
-- One bot in 400 matches stood stuck for 2.5 s. The limit is 2 s.
-- 60 frames a second was not seen with the eye: the test browser on this computer refreshes about 33 times a second, even on the home screen. The game drew a frame on every refresh.
-- Not tried: Firefox, Safari, iPhone, the Android app, a real touch screen, a 120 or 144 Hz screen.
+- 60 frames a second was not seen with the eye: the test browser refreshes about 33 times a second.
+- Not tried: Firefox, Safari, iPhone, a real touch screen, a 120 or 144 Hz screen.
 - Nobody has listened to the sounds or judged the balance by playing. The balance numbers are bots against bots.
-- The game's font draws 5 like S and 2 like a mirrored S. It is the same in the rest of the game, but health and seconds matter more here.
