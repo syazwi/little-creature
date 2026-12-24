@@ -552,7 +552,7 @@ Positions are in game pixels. The game is always 640 high or more, and `w` is th
 | Skill 2 | `w/2+72`, `h-34` | r 26 | E |
 | Ultimate | `w/2+138`, `h-34` | r 28 | R |
 | Battle spell (Phase 2B) | `w/2+206`, `h-34` | r 26 | C |
-| Balik (recall) | `w/2+268`, `h-34` | r 24 | B |
+| Balik (recall) | `w/2+268`, `h-34` (`w/2+206` until there are battle spells) | r 24 | B |
 
 The key name sits in a small badge on the top edge of each button. When an enemy hero stands behind the row, fade the row to 40%.
 
@@ -630,10 +630,12 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 src/moba-data.js     heroes, laskar, towers, items, times (numbers only)
 src/moba-map.js      walls, bushes, lanes, positions, direction grids, blocked/move/clear
 src/moba-sim.js      LC.Moba: create, step, snapshot. No Phaser, no DOM, no audio
-src/moba-bots.js     LC.MobaBots.think(m, i, level) returns an input
-src/moba-art.js      hero frames, laskar, towers, ground, icons
-src/moba-ui.js       HUD, hero pick, shop, scoreboard, result
-src/scenes/Moba.js   LC.MobaScene: input, camera, drawing, sound, local match loop
+src/moba-bots.js     LC.MobaBots.think(m, i, level) returns an input; fill for every bot; lineup picks the ten heroes
+src/moba-art.js      hero frames, laskar, towers, ground, icons; quick() for cheap circles
+src/moba-sound.js    LC.MobaSound.play(name): the sounds of this mode
+src/moba-ui.js       LC.MobaUIScene (key 'MobaUI'), on top of the match: all input, HUD, hero pick, shop, scoreboard, result.
+                     LC.MobaStore: what is saved on the device
+src/scenes/Moba.js   LC.MobaScene (key 'Moba'): the battlefield at zoom 2.5, camera, effects, local match loop
 src/moba-net.js      Phase 3: rooms and snapshots
 tools/test-moba.mjs  rule tests
 tools/sim-moba.mjs   bot against bot, for balance
@@ -669,16 +671,19 @@ m = { v, seed, rng, t, phase,            // phase 'play' or 'done'
   zones:  [{ id, kind, team, shape, x, y, ax, ay, r, len, wait, left }],  // delayed and lasting areas
   events: [{ id, type }] }               // plus what each type needs
 
-LC.Moba.create({ seed, heroes: [{ kind, team, job, bot }] })   // returns m
+LC.Moba.create({ seed, heroes: [{ kind, team, job, bot, name }] })   // returns m
 LC.Moba.step(m, inputs, 1 / 30)                                // inputs by hero position
 ```
 
+- `create` in `moba-sim.js` lists every field. Besides these it keeps timers, running totals for the result (`streak`, `best`, `razed`, `dealt`), who hurt whom for the knocked-out screen (`recap`), and a bot's own memory in `hero.ai`.
+- `Moba.js` steps the match, then calls `MobaUI.tick()`. Do not give `MobaUI` an `update`: Phaser runs the top scene first, and the bars would trail the heroes by a frame.
+- Make every Graphics of this mode with `LC.MobaArt.quick(...)`. Plain Phaser arcs cost ten times more.
 - Check every field of an input: finite, in range, allowed now. In Phase 3 these come from other people's devices.
-- Things that happen are events with a rising id (`hit`, `cast`, `ko`, `tower`, `level`, `buy`, `giant`, `end`). The scene turns them into effects and sound, and plays each once.
+- Things that happen are events with a rising id (`hit`, `cast`, `burst`, `ko`, `tower`, `level`, `wave`, `recall`, `home`, `back`, `dusk`, `end` and a few more; later `buy` and `giant`). The scene turns them into effects and sound, and plays each once.
 - One shared `hurt(m, target, amount, source)` applies defence, shields, rewards and knockouts. Nothing else changes health downward.
 - Skills are data plus a few shared shapes (line, cone, circle, dash, self, lob). Avoid one large `switch` for each hero.
 
-**Saved on the device:** `littleCreature.moba` with `v: 1`, last hero and job, battle spell, bot level, controls and aim settings, left-handed, hints seen, matches played and won. Never write to the farm save.
+**Saved on the device:** `littleCreature.arenaMode` (the last choice in the arena card) and `littleCreature.moba` with `v: 1`, last hero and job, battle spell, bot level, controls and aim settings, left-handed, hints seen, matches played and won. Never write to the farm save.
 
 **Entry and exit.** Leaving returns to where you came from, as the duel does with `returnTo`. Stop timers, listeners and sounds on shutdown. Running ten matches in a row must not grow the number of sprites or textures.
 
@@ -772,19 +777,19 @@ Work in this order, and check each step on both layouts before the next: map and
 
 Done when:
 
-- [ ] From the home screen, a new player reaches a fight in four taps or clicks or fewer.
-- [ ] A full match can be played with touch alone, and with keyboard and mouse alone.
-- [ ] A match against bots always ends properly, 20 out of 20 times, with no console errors.
-- [ ] Bots cover all three lanes, retreat, use skills, group up later in the match, and never stand stuck for more than 2 s.
-- [ ] The speed targets are met with all ten heroes in one fight. Say which phone and which computer you measured on.
-- [ ] All tests pass, and the length and side targets from section 10 are met.
-- [ ] No overlaps at any screen size in section 10, on either layout.
-- [ ] The gelanggang is recognisable at a glance as the one from the duel, and the crowd reacts to a knockout.
-- [ ] The progress file is up to date, so the other tool could continue from it.
-- [ ] Works from `file://` with the network off, and in the single-file build from `node tools/build-web.mjs`.
-- [ ] Ten matches in a row leave no extra sprites, textures or listeners.
-- [ ] The farm save is identical before and after a match.
-- [ ] The duel still works.
+- [x] From the home screen, a new player reaches a fight in four taps or clicks or fewer.
+- [x] A full match can be played with touch alone, and with keyboard and mouse alone.
+- [x] A match against bots always ends properly, 20 out of 20 times, with no console errors.
+- [x] Bots cover all three lanes, retreat, use skills, group up later in the match, and never stand stuck for more than 2 s.
+- [ ] The speed targets are met with all ten heroes in one fight. Say which phone and which computer you measured on. (Met on a Core i5-10500 with built-in graphics. Still to do: a real phone.)
+- [x] All tests pass, and the length and side targets from section 10 are met.
+- [x] No overlaps at any screen size in section 10, on either layout.
+- [x] The gelanggang is recognisable at a glance as the one from the duel, and the crowd reacts to a knockout.
+- [x] The progress file is up to date, so the other tool could continue from it.
+- [x] Works from `file://` with the network off, and in the single-file build from `node tools/build-web.mjs`.
+- [x] Ten matches in a row leave no extra sprites, textures or listeners.
+- [x] The farm save is identical before and after a match.
+- [x] The duel still works.
 
 ### Phase 2A: heroes and jungle
 

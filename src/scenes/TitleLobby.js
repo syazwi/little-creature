@@ -342,7 +342,7 @@ window.LC = window.LC || {};
       this.modeLabel.setText(m.label).setFontSize(26);
       if (this.modeLabel.width > this.modeW - 84) this.modeLabel.setFontSize(21);
       if (m.key === 'story') cap = c ? 'Continue Slot ' + c.n + (c.story.n ? '  ·  Chapter ' + c.story.n : '  ·  Season 1 complete') : 'Start a new farm in Slot ' + this.farm;
-      else if (m.key === 'arena') cap = 'Duel a friend, or the forest\'s own fighters';
+      else if (m.key === 'arena') cap = 'Duel 1v1, or play 5v5 with bots';
       else cap = 'Share your farm with friends, or join theirs';
       this.modeCap.setText(cap);
     },

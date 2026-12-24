@@ -448,8 +448,8 @@ window.LC = window.LC || {};
     shake(px, ms) { if (!this.calm && this.ui.store.shake && LC.HitFeel) LC.HitFeel.shake(this, px, ms); }
     flash(v, rank) {
       var HF = LC.HitFeel;
-      if (!HF || this.calm && rank > 0) return;
-      HF.flash(v);
+      if (!HF) return;
+      if (!this.calm) HF.flash(v);
       if (v.h) { v.hold = this.time.now + 50; if (v.h.hp > 0) HF.squash(this, v, 0.35); }
     }
 
@@ -486,7 +486,7 @@ window.LC = window.LC || {};
         case 'recall': if (mine) this.say('recall', 0, 0, 0, true); break;
         case 'home': if (mine) { this.look.x = who.x; this.look.y = who.y; this.ring(who.x, who.y, 6, 34, 0.5, 0xffd694, 3); ui.did('home'); } break;
         case 'back':
-          if (mine) { this.grey(false); this.watch = this.me; this.look.x = who.x; this.look.y = who.y; this.cameras.main.flash(180, 255, 240, 200); }
+          if (mine) { this.grey(false); this.watch = this.me; this.look.x = who.x; this.look.y = who.y; if (!this.calm) this.cameras.main.flash(180, 255, 240, 200); }
           this.ring(who.x, who.y, 6, 34, 0.5, D.teams[who.team].color, 3);
           break;
         case 'dusk': ui.announce('Last dusk! Laskar hit twice as hard', null, 2); this.say('arenaGong', 0, 0, 0, true); break;

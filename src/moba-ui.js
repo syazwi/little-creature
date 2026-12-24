@@ -574,7 +574,8 @@ window.LC = window.LC || {};
       this.screen = this.add.container(0, 0).setDepth(80); this.zones = []; this.hover = -1; this.screenTick = null; this.focusG.clear(); this.hideTip();
       return this.screen;
     }
-    closePanel() { this.panel = null; if (this.screen) { this.screen.destroy(); this.screen = null; } this.zones = []; this.hover = this.focus = -1; this.screenTick = null; this.focusG.clear(); this.hideTip(); }
+    appear() { this.screen.setAlpha(0); this.tweens.add({ targets: this.screen, alpha: 1, duration: 160 }); }   // a panel opens in 160 ms, and closes in 100
+    closePanel() { this.panel = null; if (this.screen) { var old = this.screen; this.tweens.add({ targets: old, alpha: 0, duration: 100, onComplete: function () { old.destroy(); } }); this.screen = null; } this.zones = []; this.hover = this.focus = -1; this.screenTick = null; this.focusG.clear(); this.hideTip(); }
     label(x, y, s, size, color, o) { var t = this.text(x, y, s, size, color, o); this.screen.add(t); return t; }
     pic(x, y, frame, scale) { var i = this.add.image(x, y, 'moba', frame).setScale(scale); this.screen.add(i); return i; }
     zone(x, y, w, h, fn, o) { this.zones.push(Object.assign({ x: x, y: y, w: w, h: h, fn: fn }, o || {})); }
@@ -693,7 +694,7 @@ window.LC = window.LC || {};
     }
 
     // ------------------------------------------------------------------ knocked out
-    knockedOut(e) { this.letGo(); this.lock = 0; this.hideHint(); this.dead = { recap: e.recap, by: e.by, watch: this.world.me }; this.drawDead(); }
+    knockedOut(e) { this.letGo(); this.lock = 0; this.hideHint(); this.dead = { recap: e.recap, by: e.by, watch: this.world.me }; this.drawDead(); this.appear(); }
     drawDead() {
       var self = this, m = this.world.m, d = this.dead, w = this.W, h = this.H, b = { x: Math.round(w / 2 - 210), y: this.box.say.y + 58, w: 420, h: 88 + Math.max(1, d.recap.length) * 32 }, focus = this.focus;
       this.clearScreen(); this.focus = focus;
@@ -733,7 +734,7 @@ window.LC = window.LC || {};
     openMenu() {
       if (this.world.mode !== 'play' || this.panel) return;
       this.letGo(); this.world.paused = true; this.focus = 0; this.hideHint();
-      this.panel = this.drawMenu; this.drawMenu();
+      this.panel = this.drawMenu; this.drawMenu(); this.appear();
     }
     back() {   // Esc on a phone: the Android back button
       if (this.world.mode === 'play') { if (this.panel) this.resume(); else this.openMenu(); } else this.world.leave();
@@ -766,7 +767,7 @@ window.LC = window.LC || {};
       this.letGo(); this.hideHint(); this.dead = null; this.says = []; this.hideSay();
       s.played++; if (this.world.m.winner === 0) s.won++;
       LC.MobaStore.save(s);
-      this.time.delayedCall(this.world.m.reason === 'core' ? 1300 : 500, function () { if (self.world.mode !== 'done') return; self.focus = 0; self.panel = self.drawResult; self.drawResult(); });
+      this.time.delayedCall(this.world.m.reason === 'core' ? 1300 : 500, function () { if (self.world.mode !== 'done') return; self.focus = 0; self.panel = self.drawResult; self.drawResult(); self.appear(); });
     }
     highlight() {   // one thing you did better than anyone, or at least a kind word
       var m = this.world.m, me = this.hero();
