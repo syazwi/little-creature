@@ -7,11 +7,22 @@ window.LC = window.LC || {};
     step: 1 / 30,
     w: 1600, h: 960,
     times: { wave: 15, waveEvery: 30, income: 20, dusk: 600, end: 780, group: 360, fight: 5, assist: 8, recall: 4 },
+    dusk: { hit: 2, def: 0.5 },        // last dusk: laskar hit harder, towers and cores lose defence
     start: 300, income: 1.6, share: 140, sharePart: 0.8, maxLaskar: 72,
     xp: [0, 80, 190, 330, 510, 730, 990, 1290, 1630, 2000],
     unlock: [1, 2, 4],                 // the level that opens Skill 1, Skill 2 and the ultimate
     ko: { finish: 200, share: 200, xp: 40, xpLevel: 14, streak: 3, streakPay: 100, back: 4, backLevel: 1.6 },
     towerPay: 100, towerXp: 80,
+    // The jungle and the court. count: how many stand there. pay is for the whole camp, shared by the heroes near it;
+    // gift is manik for everyone on the team that clears it. first and every: when it appears, and returns.
+    camps: {
+      raptor: { name: 'Pemburu Purba', count: 1, hp: 700, power: 40, rate: 0.8, range: 22, speed: 92, r: 9, first: 45, every: 75, pay: { manik: 60, xp: 60 } },
+      zombie: { name: 'Graveyard zombies', count: 2, hp: 420, power: 26, rate: 0.75, range: 20, speed: 46, r: 8, first: 45, every: 75, pay: { manik: 60, xp: 60 } },
+      siren: { name: 'Sea ghosts', count: 2, hp: 1100, power: 45, rate: 0.7, range: 78, speed: 58, r: 9, shot: 170, first: 90, every: 120, court: 0, gift: 50 },
+      gergasi: { name: 'Gergasi', count: 1, hp: 6500, grow: 400, power: 140, rate: 0.36, range: 40, speed: 40, r: 20, first: 240, every: 150, court: 2, gift: 150,
+        heavy: true, slam: { id: 'hentak', name: 'Hentak', shape: 'slam', r: 56, wait: 1 } }
+    },
+    leash: 120, warn: 10, cheer: { last: 45, fast: 0.2 },
     teams: [
       { name: 'Pasukan Sungai', short: 'River', color: 0x79e6da, css: '#79e6da', mark: 'diamond' },
       { name: 'Pasukan Rimba', short: 'Forest', color: 0xff9276, css: '#ff9276', mark: 'circle' }
@@ -19,7 +30,8 @@ window.LC = window.LC || {};
     // lane soldiers: health and power grow by a share of the first value each minute
     laskar: {
       spear: { hp: 320, power: 14, def: 0, rate: 1.0, range: 18, speed: 42, r: 6 },
-      pipe: { hp: 210, power: 20, def: 0, rate: 0.9, range: 80, speed: 42, r: 6, shot: 230 }
+      pipe: { hp: 210, power: 20, def: 0, rate: 0.9, range: 80, speed: 42, r: 6, shot: 230 },
+      giant: { hp: 3000, power: 60, def: 0, rate: 0.5, range: 26, speed: 34, r: 16, siege: 160, splash: 26 }   // the beaten Gergasi, on your side
     },
     laskarGrow: { hp: 0.08, power: 0.06 }, siege: 3, wave: ['spear', 'spear', 'spear', 'pipe'],
     laskarPay: { xp: 30, manik: 12, last: 8 },
@@ -30,15 +42,19 @@ window.LC = window.LC || {};
     },
     towerRamp: 0.25, towerRampMax: 1.5, alone: 0.35,   // heroes without laskar do 35% to a tower
     jobs: {
-      top: { name: 'Top', lane: 0 }, mid: { name: 'Middle', lane: 1 }, bottom: { name: 'Bottom', lane: 2 },
-      bottom2: { name: 'Bottom', lane: 2 }, roam: { name: 'Roam', lane: -1 }
+      top: { name: 'Top', lane: 0, suits: ['badang', 'semaun', 'kesuma'] }, mid: { name: 'Middle', lane: 1, suits: ['lampai', 'bualang'] },
+      bottom: { name: 'Bottom', lane: 2, suits: ['belalang', 'lampai', 'bualang'] }, bottom2: { name: 'Bottom', lane: 2, suits: ['pelita', 'badang'] },
+      roam: { name: 'Roam', lane: -1, suits: ['kancil', 'kesuma', 'semaun'] }
     },
     jobOrder: ['top', 'mid', 'bottom', 'bottom2', 'roam'],
     order: ['badang', 'belalang', 'lampai', 'semaun', 'pelita', 'kancil', 'kesuma', 'bualang'],
     // Skills: shape is how the simulation runs it (moba-sim.js) and how the aim is drawn (scenes/Moba.js).
     //   bolt: flies `range`, hits within `width`; pierce goes through everyone. cone: `range` long, `half` radians each side.
     //   lob: a circle of `r` within `range`; wait before it lands, or `last` seconds in `ticks` parts. slam: a circle round you.
-    //   hop: jump back `range` and leave a trap. self: on yourself.
+    //   hop: jump back `range` and leave a trap. self: on yourself. dash: run through, cutting everyone within `width`.
+    //   step: step in `range`, then strike `reach` far. leap: over walls, out of reach on the way, hurting `r` round the landing.
+    //   decoy: a running copy that bursts. line: `range` long and `r` each side; `track` seconds it stays to run on.
+    //   grab: the nearest hero within `range`. drift: a circle that travels `range`. heal, ward: for friends.
     heroes: {
       badang: {
         name: 'Badang', short: 'Badang', role: 'Tank', title: 'the strongman of the river', level: 'Easy', job: 'top', phase: 1,
@@ -78,11 +94,62 @@ window.LC = window.LC || {};
             dmg: [140, 22, 0.9], stun: 0.7 }
         ]
       },
-      semaun: { name: 'Awang Semaun', short: 'Semaun', role: 'Fighter', title: 'the swift warrior', level: 'Easy', job: 'top', phase: 2 },
-      pelita: { name: 'Pelita', short: 'Pelita', role: 'Support', title: 'your little lantern', level: 'Medium', job: 'bottom2', phase: 2 },
-      kancil: { name: 'Sang Kancil', short: 'Kancil', role: 'Trickster', title: 'the clever mousedeer', level: 'Hard', job: 'roam', phase: 2 },
-      kesuma: { name: 'Kesuma', short: 'Kesuma', role: 'Fighter', title: 'the silat master', level: 'Medium', job: 'top', phase: 2 },
-      bualang: { name: 'Sang Bualang', short: 'Bualang', role: 'Mage', title: 'the wind that rides a kite', level: 'Medium', job: 'mid', phase: 2 }
+      semaun: {
+        name: 'Awang Semaun', short: 'Semaun', role: 'Fighter', title: 'the swift warrior', level: 'Easy', job: 'top', phase: 2,
+        hp: [760, 90], power: [58, 7], def: [24, 3], rate: 0.95, range: 22, speed: 82,
+        passive: { name: 'Semangat', text: 'Each hit on a hero makes the next one come faster.', zeal: 0.05, most: 0.25, last: 4 },
+        skills: [
+          { id: 'langkah', name: 'Langkah Semaun', text: 'Dash through and cut everyone you pass.', cd: 8, shape: 'dash', range: 70, width: 14, time: 0.2,
+            dmg: [60, 10, 0.6] },
+          { id: 'libas', name: 'Libas', text: 'Spin and cut everyone round you.', cd: 7, shape: 'slam', r: 38, wait: 0.1, free: true, dmg: [70, 10, 0.7] },
+          { id: 'janji', name: 'Janji Pendekar', text: 'Strike faster, and heal from every hit.', cd: 50, shape: 'self', fury: 0.4, drain: 0.25, last: 6 }
+        ]
+      },
+      pelita: {
+        name: 'Pelita', short: 'Pelita', role: 'Support', title: 'your little lantern', level: 'Medium', job: 'bottom2', phase: 2,
+        hp: [640, 70], power: [44, 5], def: [18, 2], rate: 0.80, range: 85, speed: 79, shot: 260,
+        passive: { name: 'Hangat', text: 'Friends near you slowly heal.', aura: 70, mend: 0.01 },
+        skills: [
+          { id: 'percik', name: 'Percik', text: 'A spark that shows enemies hiding in bushes.', cd: 8, shape: 'bolt', range: 100, width: 9, speed: 300, pierce: true,
+            dmg: [60, 8, 0.5], show: 3 },
+          { id: 'suluh', name: 'Suluh', text: 'Heal the friend near you who needs it most.', cd: 11, shape: 'heal', range: 100, heal: [70, 14, 0.5] },
+          { id: 'purnama', name: 'Pelita Purnama', text: 'Shield everyone near. Slows and stuns end.', cd: 55, shape: 'ward', r: 110, shield: [140, 30], last: 4 }
+        ]
+      },
+      kancil: {
+        name: 'Sang Kancil', short: 'Kancil', role: 'Trickster', title: 'the clever mousedeer', level: 'Hard', job: 'roam', phase: 2,
+        hp: [620, 70], power: [60, 8], def: [16, 2], rate: 1.05, range: 20, speed: 90,
+        passive: { name: 'Helah', text: 'Faster for 2 seconds after a skill.', haste: 0.15, last: 2 },
+        skills: [
+          { id: 'lompat', name: 'Lompat', text: 'Leap over walls. Nothing hits you in the air.', cd: 8, shape: 'leap', range: 65, r: 28, time: 0.3, dmg: [70, 10, 0.6] },
+          { id: 'bayang', name: 'Bayang Kancil', text: 'Vanish. A running copy bursts.', cd: 12, shape: 'decoy', range: 90, r: 34, last: 3, hide: 1, speed: 72, dmg: [40, 6, 0.4] },
+          { id: 'buaya', name: 'Hitung Buaya', text: 'A line of crocodile backs holds everyone.', cd: 45, shape: 'line', range: 120, r: 18, wait: 0.4, track: 1.5,
+            dmg: [130, 22, 0.9], stun: 0.8 }
+        ]
+      },
+      kesuma: {
+        name: 'Kesuma', short: 'Kesuma', role: 'Fighter', title: 'the silat master', level: 'Medium', job: 'top', phase: 2,
+        hp: [700, 82], power: [60, 7], def: [20, 3], rate: 1.00, range: 20, speed: 85,
+        passive: { name: 'Rentak', text: 'Every third hit in a row does more.', every: 3, more: 0.3 },
+        skills: [
+          { id: 'tumbuk', name: 'Tumbuk', text: 'Step in and strike.', cd: 6, shape: 'step', range: 40, reach: 28, half: 0.8, time: 0.13, dmg: [65, 10, 0.6] },
+          { id: 'sapu', name: 'Sapu', text: 'A low sweep that slows everyone near.', cd: 9, shape: 'slam', r: 40, wait: 0.12, free: true, dmg: [50, 8, 0.5], slow: 0.3, slowFor: 1.2 },
+          { id: 'kunci', name: 'Kunci', text: 'Lock one hero. You both stand still.', cd: 45, shape: 'grab', range: 30, dmg: [120, 22, 0.8], stun: 1 }
+        ]
+      },
+      bualang: {
+        name: 'Sang Bualang', short: 'Bualang', role: 'Mage', title: 'the wind that rides a kite', level: 'Medium', job: 'mid', phase: 2,
+        hp: [600, 66], power: [52, 7], def: [15, 2], rate: 0.80, range: 88, speed: 80, shot: 270,
+        passive: { name: 'Angin Belakang', text: 'Friends near you walk faster.', aura: 80, breeze: 0.06 },
+        skills: [
+          { id: 'tiupan', name: 'Tiupan', text: 'A gust that pushes everyone back.', cd: 8, shape: 'bolt', range: 110, width: 13, speed: 320, pierce: true,
+            dmg: [60, 9, 0.6], push: 25 },
+          { id: 'pusaran', name: 'Pusaran', text: 'A whirlwind drifts away from you and slows.', cd: 12, shape: 'drift', range: 100, r: 28, last: 2, ticks: 6,
+            dmg: [70, 9, 0.6], slow: 0.25, slowFor: 0.6 },
+          { id: 'ribut', name: 'Ribut', text: 'A storm that hurts and slows a wide circle.', cd: 55, shape: 'lob', range: 110, r: 55, wait: 0.25, last: 2, ticks: 6,
+            dmg: [120, 20, 0.8], slow: 0.4, slowFor: 0.6 }
+        ]
+      }
     }
   };
 })(window.LC);

@@ -11,15 +11,22 @@ const { Moba: S, MobaBots, MobaData: D, MobaMap: M } = LC, dt = D.step;
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what || 'value'}: ${a} is not within ${by} of ${b}`);
 const plain = (v) => JSON.parse(JSON.stringify(v));
 let checks = 0;
-function test(name, run) { try { run(); checks++; } catch (e) { e.message = `${name}: ${e.message}`; throw e; } }
+function test(name, run) { try { run(); checks++; } catch (e) { console.error(`FAILED: ${name}`); throw e; } }
 
-// a match with the given heroes. quiet: no laskar, and towers do not shoot
+// a match with the given heroes. quiet: no laskar, no camps, and towers do not shoot
 function match(kinds, { quiet = true, seed = 7 } = {}) {
   const m = S.create({ seed, heroes: kinds.map(([kind, team, x, y], i) => ({ kind, team, job: 'mid', name: `H${i}` })) });
   kinds.forEach(([, , x, y], i) => { if (x !== undefined) Object.assign(m.heroes[i], { x, y }); });
-  if (quiet) { m.nextWave = 1e9; m.towers.forEach((t) => { t.cd = 1e9; }); }
+  if (quiet) { m.nextWave = 1e9; m.towers.forEach((t) => { t.cd = 1e9; }); m.camps.forEach((b) => { b.back = 1e9; }); }
   S.fill(m);
   return m;
+}
+// brings one camp in now, and returns its monsters
+function camp(m, kind, far = false) {
+  const first = m.camps.find((b) => b.kind === kind && (far ? b.x > 800 : b.x <= 813)), list = m.camps.filter((b) => b.camp === first.camp);
+  list.forEach((b) => { b.back = 0; });
+  S.step(m, [], dt);
+  return list;
 }
 function run(m, seconds, inputs = [], each) {
   for (let i = 0; i < Math.round(seconds / dt) && m.phase === 'play'; i++) { S.step(m, inputs, dt); if (each) each(m); }
@@ -63,7 +70,7 @@ test('nothing reaches further than 120', () => {
 });
 
 // ------------------------------------------------------------------ the same match twice
-const five = () => [0, 1].flatMap((team) => D.jobOrder.map((job, i) => ({ kind: ['badang', 'lampai', 'belalang', 'badang', 'lampai'][i], team, job, bot: true })));
+const five = () => [0, 1].flatMap((team) => D.jobOrder.map((job, i) => ({ kind: (team ? ['kesuma', 'lampai', 'belalang', 'badang', 'kancil'] : ['semaun', 'bualang', 'belalang', 'pelita', 'kancil'])[i], team, job, bot: true })));
 function bots(seed, seconds, keep) {
   let m = S.create({ seed, heroes: five() }), inputs = [];
   for (let i = 0; i < seconds * 30 && m.phase === 'play'; i++) {
@@ -247,6 +254,137 @@ test('help with aiming points at the enemy', () => {
   const aim = S.aim(m, a, 0); near(aim.ax, aim.ay, 0.02); assert.ok(aim.hero); assert.ok(S.touches(m, a, 0, aim.ax, aim.ay)); assert.ok(!S.touches(m, a, 0, -1, 0));
 });
 
+// ------------------------------------------------------------------ the five heroes of Phase 2A
+test('Semaun: the dash cuts everyone passed, hits come faster, and Janji Pendekar heals', () => {
+  const m = match([['semaun', 0, 800, 480], ['badang', 1, 840, 484]]), [a, b] = m.heroes; level(m, a, 4); b.hurtT = 0;
+  const l = laskar(m, 1, 820, 474);
+  once(m, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); run(m, 0.3);
+  near(a.x, 870, 3); assert.ok(b.hp < b.max && l.hp < l.max, 'both were cut');
+  Object.assign(a, { x: b.x - 20, y: b.y }); l.hp = 0;
+  const slow = S.rate(a); run(m, 5, [{ attack: true }], () => { b.hp = b.max; }); near(S.rate(a) / slow, 1.25, 0.01, '25% at most');
+  a.hp = 200; a.fightT = m.t; once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } }); near(S.rate(a) / slow, 1.65, 0.01);
+  const e = seen(m, 3, [{ attack: true }]), dealt = e.filter((x) => x.type === 'hit' && x.from === 1).reduce((n, x) => n + x.amount, 0);
+  near(a.hp - 200, dealt / 4, 3);
+});
+test('Pelita: Percik shows a hidden enemy, Suluh heals who needs it most, Purnama shields and frees', () => {
+  const m = match([['pelita', 0, 520, 300], ['badang', 0, 540, 300], ['lampai', 0, 520, 320], ['kancil', 1, 606, 300]]), [p, b, l, k] = m.heroes; level(m, p, 4);
+  S.sight(m); assert.equal(k.bush > 0, true); assert.equal(k.seen, false, 'hidden in the bush');
+  once(m, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); run(m, 0.5); assert.ok(k.hp < k.max); assert.equal(k.seen, true); run(m, 3); assert.equal(k.seen, false);
+  k.x = 1500; b.hp = 500; l.hp = 300; b.fightT = l.fightT = m.t + 99;
+  once(m, 0, { cast: { slot: 1, ax: 0, ay: 0 } }); near(l.hp, 300 + 70 + 42 + 0.5 * S.power(p), 3); assert.equal(b.hp < 520, true);
+  S.hurt(m, b, 1, k, 'attack'); b.effects = [{ kind: 'slow', left: 5, amount: 0.4 }, { kind: 'stun', left: 5, amount: 0 }];
+  once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } }); assert.ok(!S.effect(b, 'slow') && !S.effect(b, 'stun')); near(b.shield, 230, 0.1); near(p.shield, 230, 0.1); assert.equal(k.shield, 0);
+  const was = l.hp; run(m, 2); near(l.hp - was, l.max * 0.02, 2, 'Hangat heals 1% a second');
+});
+test('healing the finisher counts as a help', () => {
+  const m = match([['badang', 0, 800, 480], ['pelita', 0, 780, 480], ['lampai', 1, 820, 480]]), [a, p, v] = m.heroes; level(m, p, 2); a.hp = 300;
+  once(m, 1, { cast: { slot: 1, ax: 0, ay: 0 } }); S.hurt(m, v, 1e5, a, 'attack'); assert.equal(a.kos, 1); assert.equal(p.helps, 1);
+});
+test('Kancil: over walls and out of reach, unseen behind a copy, and the crocodiles hold a line', () => {
+  const m = match([['kancil', 0, 620, 232], ['badang', 1, 700, 330]]), [k, b] = m.heroes; level(m, k, 4);
+  assert.ok(M.blocked(645, 232, 8)); once(m, 0, { cast: { slot: 0, ax: 1, ay: 0.6 } });
+  run(m, 0.1); assert.equal(S.hurt(m, k, 100, b, 'attack'), 0, 'in the air'); run(m, 0.4);
+  assert.ok(!M.blocked(k.x, k.y, 8), 'not inside a wall'); assert.ok(k.x > 660, `over the stand, at ${k.x}`);
+  Object.assign(k, { x: 760, y: 480 }); Object.assign(b, { x: 800, y: 480 }); near(S.effect(k, 'haste').amount, 0.15, 0.001);
+  once(m, 0, { cast: { slot: 1, ax: 0, ay: 1 } }); run(m, 0.1); assert.equal(k.seen, false); assert.equal(S.pickTarget(m, b), null); assert.ok(m.zones[0].copy);
+  run(m, 1); assert.equal(k.seen, true); assert.ok(m.zones[0].y > 540, 'the copy ran'); run(m, 2.2); assert.equal(m.zones.length, 0);
+  once(m, 0, { cast: { slot: 2, ax: 1, ay: 0 } }); assert.equal(m.zones[0].shape, 'line'); run(m, 0.5); assert.ok(S.effect(b, 'stun')); assert.ok(S.effect(k, 'haste').amount > 0.3, 'he runs along the backs');
+});
+test('a leap never ends inside a wall, wherever it starts', () => {
+  for (let i = 0, r = { rng: 5 }; i < 400; i++) {
+    const x = 20 + S.random(r) * 1560, y = 70 + S.random(r) * 820, a = S.random(r) * 6.3;
+    if (M.blocked(x, y, 8)) continue;
+    const to = S.landing({ x, y }, Math.cos(a), Math.sin(a), 65); assert.ok(!M.blocked(to.x, to.y, 8), `${x}, ${y}`);
+  }
+});
+test('Kesuma: every third hit is harder, Tumbuk closes in, Kunci holds both, and does nothing without anyone near', () => {
+  const m = match([['kesuma', 0, 800, 480], ['badang', 1, 818, 480]]), [a, b] = m.heroes; level(m, a, 4); b.hurtT = 0;
+  const hits = seen(m, 3.4, [{ attack: true }]).filter((e) => e.type === 'hit').map((e) => e.amount); near(hits[2] / hits[0], 1.3, 0.03);
+  b.x = 855; once(m, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); const e = seen(m, 0.3); assert.ok(e.some((x) => x.what === 'tumbuk')); near(a.x, 838, 3);
+  b.x = 1000; once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } }); assert.equal(a.cds[2], 0, 'the cooldown is kept'); assert.ok(m.events.some((x) => x.type === 'none'));
+  b.x = a.x + 24; once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } }); assert.ok(S.effect(b, 'stun') && a.root > 0.9 && a.hold === 2);
+  const at = [a.x, b.x]; run(m, 0.8, [{ x: -1 }, { x: 1 }]); assert.deepEqual([a.x, b.x], at); run(m, 0.4, [{ x: -1 }, { x: 1 }]); assert.ok(a.x < at[0] && b.x > at[1]);
+});
+test('Bualang: Tiupan pushes 25 px but not through walls, Pusaran drifts, friends walk faster', () => {
+  const m = match([['bualang', 0, 800, 480], ['badang', 1, 850, 480], ['badang', 0, 780, 500]]), [a, b, c] = m.heroes; level(m, a, 4); level(m, b, 4);
+  once(m, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); run(m, 0.6); near(b.x, 875, 2);
+  run(m, 0.3); near(S.speed(m, c), 76 * 1.06, 0.01);
+  Object.assign(b, { x: 850, y: 485, vx: 0, vy: 0 }); once(m, 0, { cast: { slot: 1, ax: 1, ay: 0 } }); const z = m.zones[0]; run(m, 1); near(z.x, 850, 5); assert.ok(S.effect(b, 'slow')); run(m, 1.1); assert.equal(m.zones.length, 0);
+  Object.assign(a, { x: 560, y: 208 }); Object.assign(b, { x: 575, y: 215 }); a.cds = [0, 0, 0]; once(m, 0, { cast: { slot: 0, ax: 0, ay: 1 } }); run(m, 0.5); assert.ok(!M.blocked(b.x, b.y, 8));
+});
+test('nobody can remove a hero from full health in under 3 s before level 10', () => {
+  const quick = [];
+  for (const n of [1, 5, 9]) for (const k of D.order) for (const v of D.order) {
+    const m = match([[k, 0, 800, 480], [v, 1, 822, 480]]), [a, b] = m.heroes; level(m, a, n); level(m, b, n); b.hurtT = 0;
+    let t = 0;
+    for (let i = 0; i < 90 && b.hp > 0; i++) { const slot = [2, 1, 0].find((s) => S.opened(a, s) && a.cds[s] <= 0), x = S.aim(m, a, slot ?? 0); S.step(m, [{ attack: true, cast: slot === undefined ? null : { slot, ax: x.ax, ay: x.ay } }], dt); t = m.t; }
+    if (b.hp <= 0) quick.push(`${k} beats ${v} at level ${n} in ${t.toFixed(1)} s`);
+  }
+  assert.deepEqual(quick, []);
+});
+
+// ------------------------------------------------------------------ bushes
+test('bushes: hidden until close, inside, or attacking', () => {
+  const m = match([['badang', 0, 606, 300], ['belalang', 1, 700, 300], ['lampai', 1, 1500, 480]]), [h, e] = m.heroes;
+  assert.ok(h.bush === 0); S.sight(m); assert.ok(h.bush > 0 && !h.seen); assert.equal(S.pickTarget(m, e), null, 'cannot be targeted'); assert.equal(S.aim(m, e, 0).hero, false, 'nor aimed at');
+  assert.equal(S.touches(m, e, 0, -1, 0), false, 'and the drawn shape does not give it away');
+  e.x = 640; S.sight(m); assert.ok(h.seen, 'within 40 px'); e.x = 700; S.sight(m); assert.ok(!h.seen);
+  e.x = 610; e.y = 340; S.sight(m); assert.ok(h.seen, 'in the same bush'); assert.ok(e.seen); Object.assign(e, { x: 700, y: 300 });
+  const l = laskar(m, 1, 620, 300); once(m, 0, { attack: true }); run(m, 0.5, [{ attack: true }]); assert.ok(l.hp < l.max && h.seen, 'it attacked'); l.hp = 0; run(m, 1.5); assert.ok(!h.seen);
+  once(m, 1, { cast: { slot: 0, ax: -1, ay: 0 } }); run(m, 0.5); assert.ok(h.hp < h.max, 'a skill thrown into the bush still hits');
+});
+test('bushes: towers and laskar lose sight too', () => {
+  const m = match([['badang', 0, 1000, 400]]), h = m.heroes[0], t = m.towers.find((o) => o.team === 1 && o.tier === 'outer' && o.lane === 1);
+  Object.assign(h, { x: 988, y: 404 }); S.sight(m); assert.ok(h.bush && S.dist(h, t) < 110); t.cd = 0; run(m, 1); assert.equal(t.target, 0); assert.equal(h.hp, h.max);
+  h.x = 975; h.y = 430; run(m, 0.5); assert.equal(t.target, 1);
+});
+
+// ------------------------------------------------------------------ the camps
+test('camps: they come on time, with a warning for the court', () => {
+  const m = match([]); m.camps.forEach((b) => { b.back = D.camps[b.kind].first; });
+  const e = seen(m, 241, []), t = (type, kind) => { const x = e.find((o) => o.type === type && o.kind === kind); return x ? Math.round(x.t) : -1; };
+  assert.equal(t('rise', 'raptor'), 45); assert.equal(t('rise', 'zombie'), 45); assert.equal(t('soon', 'siren'), 80); assert.equal(t('rise', 'siren'), 90); assert.equal(t('soon', 'gergasi'), 230); assert.equal(t('rise', 'gergasi'), 240);
+  assert.equal(e.filter((o) => o.type === 'soon').length, 2); assert.equal(m.camps.filter((b) => b.hp > 0).length, 15);
+});
+test('a jungle camp fights back, pays, and returns after 75 s', () => {
+  const m = match([['badang', 0, 480, 324], ['lampai', 1, 1500, 480]]), h = m.heroes[0], [r] = camp(m, 'raptor');
+  run(m, 2); assert.equal(h.hp, h.max, 'it leaves people alone'); const had = [h.manik, h.xp];
+  const e = seen(m, 30, [{ attack: true }], 0), gone = e.find((x) => x.type === 'cleared'); assert.ok(gone, 'beaten'); assert.equal(gone.team, 0); assert.ok(e.some((x) => x.what === 'claw'));
+  near(h.xp - had[1], 60, 0.1); near(h.manik - had[0] - D.income * Math.max(0, m.t - 20), 60, 1); near(r.back - gone.t, 75, 0.1);
+});
+test('zombies pay 60 for the pair, shared by those near', () => {
+  const m = match([['badang', 0, 288, 380], ['lampai', 0, 300, 400], ['kancil', 0, 800, 480]]), z = camp(m, 'zombie'); assert.equal(z.length, 2);
+  z.forEach((b) => S.hurt(m, b, 1e4, m.heroes[0], 'attack')); assert.deepEqual(plain(m.heroes.map((h) => h.xp)), [30, 30, 0]);
+});
+test('a camp dragged too far walks home and heals', () => {
+  const m = match([['belalang', 0, 504, 300]]), h = m.heroes[0], [r] = camp(m, 'raptor'); S.hurt(m, r, 300, h, 'attack');
+  let far = 0, home = false; run(m, 8, [{ x: -0.45, y: 0.35 }], () => { far = Math.max(far, Math.hypot(r.x - r.hx, r.y - r.hy)); home = home || r.homeward; h.hp = h.max; });
+  assert.ok(far > 60 && far < 135, `it went ${far}`); assert.ok(home); near(r.x, r.hx, 5); assert.equal(r.hp, r.max);
+});
+test('the sea ghosts give Sorakan: 20% faster out of combat for 45 s', () => {
+  const m = match([['badang', 0, 780, 340], ['lampai', 0, 40, 480], ['kancil', 1, 1500, 480]]), [a, b, c] = m.heroes, s = camp(m, 'siren'), was = b.manik;
+  s.forEach((g) => S.hurt(m, g, 1e4, a, 'attack')); near(b.manik - was, 50, 0.1, 'everyone on the team'); near(m.cheer[0] - m.t, 45, 0.1); assert.equal(m.cheer[1], 0);
+  near(S.speed(m, b), 76 * 1.2, 0.01); near(S.speed(m, a), 76, 0.01, 'not in a fight'); near(S.speed(m, c), 90, 0.01); run(m, 46); near(S.speed(m, b), 76, 0.01);
+});
+test('the Gergasi sleeps until hit, warns before its blow, and does not leave its ring', () => {
+  const m = match([['belalang', 0, 800, 560], ['badang', 1, 800, 640]]), [a, b] = m.heroes; m.t = 360; const [g] = camp(m, 'gergasi');
+  run(m, 1); assert.ok(g.asleep); near(g.max, 6500 + 800, 20); assert.equal(b.hp, b.max); b.hp = 0; a.y = 500; S.fill(m); assert.equal(S.pickTarget(m, a, 40), null, 'nobody walks up to it by accident'); a.y = 560; b.hp = b.max; S.fill(m);
+  S.hurt(m, g, 50, a, 'attack'); assert.ok(!g.asleep && m.events.some((e) => e.type === 'wake'));
+  let warned = -1; const e = seen(m, 5, [], 0); const z = e.find((x) => x.type === 'burst' && x.kind === 'hentak'); assert.ok(z, 'it struck'); near(e.find((x) => x.what === 'hentak' && x.target === 2).amount, 140 * 100 / 130 / 2, 1, 'Kulit Batu halves the first');
+  b.hp = 0; b.back = 1e9; a.y = 520; run(m, 6, [], () => { a.hp = a.max; warned = Math.max(warned, Math.hypot(g.x - g.hx, g.y - g.hy)); }); assert.ok(warned < 50, `it went ${warned}`);
+  const c = match([['badang', 0, 760, 632]]), [q] = camp(c, 'gergasi'); once(c, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); run(c, 0.4); assert.ok(q.hp < q.max && !S.effect(q, 'stun'), 'too big to stun');
+});
+test('beating the Gergasi: 150 manik each and a giant in the weakest lane, or the middle on a tie', () => {
+  const m = match([['badang', 0, 800, 610], ['lampai', 0, 40, 480]]), [a, b] = m.heroes, [g] = camp(m, 'gergasi'), was = b.manik; S.hurt(m, g, 1e5, a, 'attack');
+  near(b.manik - was, 150, 0.1); let s = m.laskar.find((l) => l.kind === 'giant'); assert.ok(s && s.team === 0 && s.lane === 1); near(g.back - m.t, 150, 0.1); assert.equal(s.hp, 3000);
+  const n = match([['badang', 1, 800, 610]]); n.towers.find((t) => t.team === 0 && t.lane === 2 && t.tier === 'outer').hp = 0; S.hurt(n, camp(n, 'gergasi')[0], 1e5, n.heroes[0], 'attack'); s = n.laskar[0]; assert.ok(s.lane === 2 && s.team === 1 && s.x > 1400);
+});
+test('the friendly giant breaks towers and brings the escort with it', () => {
+  const m = match([['badang', 0, 800, 610]]); S.hurt(m, camp(m, 'gergasi')[0], 1e5, m.heroes[0], 'attack'); const g = m.laskar[0], t = m.towers.find((o) => o.team === 1 && o.tier === 'outer' && o.lane === 1);
+  g.x = 960; g.y = 480; const e = seen(m, 6.5, []); assert.ok(e.filter((x) => x.type === 'stomp').length >= 3); near(t.max - t.hp, 3 * 160 * 100 / 140, 60); assert.ok(t.escort);
+  S.fill(m); const l = laskar(m, 1, g.x + 12, g.y), k = laskar(m, 1, g.x + 20, g.y + 8); run(m, 3); assert.ok(l.hp < l.max && k.hp < k.max, 'its foot lands on more than one');
+});
+
 // ------------------------------------------------------------------ rubbish from outside
 test('bad input changes nothing and throws nothing', () => {
   const rubbish = [null, undefined, 5, 'go', [], {}, { x: NaN, y: Infinity }, { x: '1', y: {} }, { x: NaN, cast: { slot: NaN, ax: NaN } }, { cast: { slot: 9 } }, { cast: { slot: '0' } }, { cast: 'x' },
@@ -281,6 +419,12 @@ test('time up: towers, then knockouts, then core health, then a draw', () => {
   assert.deepEqual(end((m) => { core(m, 0).hp = 900; }), [1, 'health']);
   assert.deepEqual(end(() => {}), [-1, 'draw']);
 });
+test('teams: five different heroes on each side, whatever the player picks', () => {
+  for (let seed = 1; seed < 300; seed++) for (const kind of D.order) {
+    const l = MobaBots.lineup(kind, D.jobOrder[seed % 5], seed); assert.equal(l.length, 10); assert.equal(l[0].kind, kind);
+    for (const t of [0, 1]) { const k = l.filter((h) => h.team === t); assert.equal(new Set(k.map((h) => h.kind)).size, 5); assert.equal(new Set(k.map((h) => h.job)).size, 5); }
+  }
+});
 test('no more than 5 s of events are kept, and ids only rise', () => {
   const m = bots(3, 120); assert.ok(m.events.length < 200); m.events.forEach((e, i) => { if (i) assert.ok(e.id > m.events[i - 1].id); });
 });
@@ -288,4 +432,4 @@ test('three whole matches end properly', () => {
   for (const seed of [21, 22, 23]) { const m = bots(seed, 800); assert.equal(m.phase, 'done'); assert.ok(m.reason); assert.ok(m.t >= 300, `over at ${m.t}`); assert.ok(m.heroes.every((h) => Number.isFinite(h.x + h.y + h.hp + h.xp + h.manik) && !M.blocked(h.x, h.y, 7.9))); }
 });
 
-console.log(`Lima Pendekar: ${checks} checks passed (map, damage, towers, rewards, skills, bad input, endings, same seed same match).`);
+console.log(`Lima Pendekar: ${checks} checks passed (map, damage, towers, rewards, skills, bushes, camps, bad input, endings, same seed same match).`);

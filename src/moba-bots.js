@@ -34,26 +34,30 @@ window.LC = window.LC || {};
   function survey(m) {
     if (m.survey && m.t - m.survey.t < 1 && m.t >= m.survey.t) return m.survey;
     var old = m.survey, s = m.survey = { t: m.t, front: [[0, 0, 0], [0, 0, 0]], count: [[0, 0, 0], [0, 0, 0]], heroes: [[0, 0, 0], [0, 0, 0]],
-      goal: old ? old.goal : [-1, -1], goalT: old ? old.goalT : [-99, -99], group: old ? old.group : [false, false] };
+      goal: old ? old.goal : [-1, -1], goalT: old ? old.goalT : [-99, -99], group: old ? old.group : [false, false], prey: old ? old.prey : ['', ''], preyT: old ? old.preyT : [0, 0], rest: old ? old.rest : [0, 0], ghostT: old ? old.ghostT : [-99, -99], free: [false, false] };
     m.laskar.forEach(function (l) {
       var d = progress(l.team, l.lane, l.x, l.y);
       s.count[l.team][l.lane]++;
       if (d > s.front[l.team][l.lane]) s.front[l.team][l.lane] = d;
     });
     m.heroes.forEach(function (h) {
-      if (h.hp <= 0) return;
+      if (h.hp <= 0 || !h.seen) return;
       for (var lane = 0; lane < 3; lane++) if (M.along(lane, h.x, h.y).off < 90) { s.heroes[h.team][lane]++; break; }
     });
+    hunt(m, s);
     var outerDown = 0;
     m.towers.forEach(function (t) { if (t.tier === 'outer' && t.hp <= 0) outerDown++; });
     for (var team = 0; team < 2; team++) {
-      s.group[team] = m.t >= D.times.group || outerDown >= 2;
+      var giant = m.laskar.find(function (l) { return l.kind === 'giant' && l.team === team; });
+      s.group[team] = m.t >= D.times.group || outerDown >= 2 || !!giant;
+      if (giant) { s.goal[team] = giant.lane; s.goalT[team] = m.t; continue; }   // everyone walks with our giant
       if (!s.group[team] || m.t - s.goalT[team] < 14 && s.goal[team] >= 0) continue;
       var best = -1e9, foe = 1 - team;
       for (var lane = 0; lane < 3; lane++) {
         var len = M.laneLen[lane], push = s.front[team][lane] / len, threat = s.front[foe][lane] / len;
         var score = push * 3 + (S.standing(m, foe, 'outer', lane) ? 0 : 1.2) + (S.standing(m, foe, 'inner', lane) ? 0 : 2.2);
         if (threat > 0.62) score += (threat - 0.62) * 14;           // they are at our door
+        score -= s.heroes[foe][lane] * 0.7;                         // better where they are not
         if (s.goal[team] === lane) score += 0.9;                    // finish what was started
         if (score > best) { best = score; s.goal[team] = lane; }
       }
@@ -61,13 +65,57 @@ window.LC = window.LC || {};
     }
     return s;
   }
+  // The monsters of the court: does a team go for one? Everyone comes for the Gergasi, two or three for the ghosts.
+  function up(m, kind, early) { return m.camps.some(function (b) { return b.kind === kind && (b.hp > 0 || b.back - m.t < early); }); }
+  function hunt(m, s) {
+    var alive = [0, 0], able = [0, 0], crew = [0, 0], there = [0, 0];
+    m.heroes.forEach(function (h) {
+      if (h.hp <= 0) return;
+      alive[h.team]++;
+      if (h.seen && h.hp > h.max * 0.3 && Math.hypot(h.x - 800, h.y - 632) < 220) there[h.team]++;
+      if (h.hp > h.max * 0.5 && !(h.ai && h.ai.home)) { able[h.team]++; if (h.job === 'roam' || h.job === 'mid') crew[h.team]++; }
+    });
+    var giant = up(m, 'gergasi', 8), ghosts = up(m, 'siren', 5), g = m.camps.find(function (b) { return b.kind === 'gergasi'; });
+    for (var team = 0; team < 2; team++) {
+      var foe = 1 - team, was = s.prey[team], threat = 0;
+      for (var lane = 0; lane < 3; lane++) threat = Math.max(threat, s.front[foe][lane] / M.laneLen[lane]);
+      // They try for the giant for a while, then go back to the lanes, unless the others are winning it or are mostly down
+      var free = there[team] >= 3 && there[foe] <= there[team] - 2 || able[team] >= 3 && alive[foe] <= alive[team] - 2, dying = g.hp > 0 && g.hp < g.max * 0.5, go;
+      if (was === 'gergasi') go = able[team] >= 2 && able[team] + 2 > alive[foe] && (m.t - s.preyT[team] < 30 || dying || free);
+      else go = able[team] >= 3 && able[team] + 1 >= alive[foe] && (m.t >= s.rest[team] || dying || free);
+      s.free[team] = able[team] >= 3 && alive[foe] <= alive[team] - 2;
+      go = go && giant && threat < 0.85 && (!m.dusk || free);   // after last dusk the towers matter more
+      if (was === 'gergasi' && !go) s.rest[team] = m.t + 75;
+      if (was !== 'gergasi' && go) s.preyT[team] = m.t;
+      if (go) s.prey[team] = 'gergasi';
+      else if (ghosts && threat < 0.8 && (!s.group[team] || free) && (was === 'siren' ? crew[team] >= 1 && m.t - s.ghostT[team] < 32 : crew[team] >= 2 && m.t - s.ghostT[team] > 100)) {
+        if (was !== 'siren') s.ghostT[team] = m.t;
+        s.prey[team] = 'siren';
+      } else s.prey[team] = '';
+    }
+  }
+  // the camp this hero should take now, as a list of its monsters, or null
+  function quarry(m, h, ai, view) {
+    var prey = view.prey[h.team], crew = h.job === 'roam' || h.job === 'mid' || h.job === 'top' && view.group[h.team], kind = prey === 'gergasi' || prey === 'siren' && crew ? prey : '';
+    if (kind) return m.camps.filter(function (b) { return b.kind === kind; });
+    if (h.job !== 'roam' || view.group[h.team] || h.hp < h.max * 0.45) { ai.camp = -1; return null; }
+    // a lane is in trouble: help first
+    for (var lane = 0; lane < 3; lane++) if (view.heroes[1 - h.team][lane] > view.heroes[h.team][lane] && view.front[1 - h.team][lane] > M.laneLen[lane] * 0.6) { ai.camp = -1; return null; }
+    var best = null, score = 1e9;
+    m.camps.forEach(function (b) {
+      if (D.camps[b.kind].court !== undefined || (b.hx < 800) !== !h.team || b.hp <= 0 && b.back - m.t > 6) return;
+      var d = Math.hypot(b.hx - h.x, b.hy - h.y) + (b.hp > 0 ? 0 : 90) - (ai.camp === b.camp ? 80 : 0);
+      if (d < score) { score = d; best = b; }
+    });
+    ai.camp = best ? best.camp : -1;
+    return best && m.camps.filter(function (b) { return b.camp === best.camp; });
+  }
   // the lane this hero should be in now
   function assign(m, h, ai, view) {
     var team = h.team, foe = 1 - team, lane = D.jobs[h.job].lane;
     if (view.group[team]) {
       var goal = view.goal[team], keeper = goal === 0 ? 'bottom2' : 'top';
-      if (h.job !== keeper || m.dusk) return goal;
-      return goal === 0 ? 2 : 0;
+      return h.job !== keeper || m.dusk ? goal : goal === 0 ? 2 : 0;
     }
     if (lane >= 0) return lane;
     if (m.t - ai.laneT < 12) return ai.lane;
@@ -113,11 +161,41 @@ window.LC = window.LC || {};
 
   // ------------------------------------------------------------------ skills
   // Which skill to use now: { slot, ax, ay } or null. mode: fight, flee or wave
-  function choose(m, h, ai, L, mode, foes, target) {
+  // way: where it is running, when it flees. target: who it is after, a hero or a monster
+  function choose(m, h, ai, L, mode, foes, target, way) {
     for (var slot = 2; slot >= 0; slot--) {
       if (!S.opened(h, slot) || h.cds[slot] > 0) continue;
-      var sk = S.skill(h, slot), hp = h.hp / h.max, hit;
+      var sk = S.skill(h, slot), hp = h.hp / h.max, hit, d = target ? S.dist(target, h) : 999, tx = target ? (target.x - h.x) / (d || 1) : 0, ty = target ? (target.y - h.y) / (d || 1) : 0;
+      if (sk.shape === 'heal' || sk.shape === 'ward') continue;   // see support
+      if (mode === 'camp' && (slot === 2 || sk.shape === 'hop' || sk.shape === 'decoy')) continue;
+      if (sk.fury) { if (mode === 'fight' && d < 70 && hp > 0.25) return { slot: slot, ax: 0, ay: 0 }; continue; }
+      if (sk.shape === 'grab') {
+        if (mode === 'fight' && target && d <= sk.range && (target.hp < target.max * 0.7 || foes.length < 2)) return { slot: slot, ax: tx, ay: ty };
+        continue;
+      }
+      if (sk.shape === 'dash' || sk.shape === 'leap') {
+        if (mode === 'flee') { if (way && (way.x || way.y)) return { slot: slot, ax: way.x, ay: way.y }; continue; }
+        if (mode !== 'wave') {
+          var full = S.form(sk).len + 12;
+          if (target && d < full && (d > 24 || mode === 'camp' || hp > 0.5)) return { slot: slot, ax: tx * (sk.shape === 'leap' ? Math.min(1, d / sk.range) : 1), ay: ty * (sk.shape === 'leap' ? Math.min(1, d / sk.range) : 1) };
+          continue;
+        }
+      }
+      if (sk.shape === 'step') {
+        if ((mode === 'fight' || mode === 'camp') && target && d < S.form(sk).len) return { slot: slot, ax: tx, ay: ty };
+        if (mode !== 'wave') continue;
+      }
+      if (sk.shape === 'decoy') {
+        if (mode === 'flee' && way) return { slot: slot, ax: -way.x, ay: -way.y };
+        if (mode === 'fight' && d < 85 && (hp < 0.75 || d < 40)) return { slot: slot, ax: tx, ay: ty };
+        continue;
+      }
+      if (sk.shape === 'slam' && sk.free) {
+        if (mode === 'camp' ? d < sk.r + 6 : mode === 'wave' ? S.near(h.x, h.y, sk.r, 1 - h.team).length >= 3 && chance(ai) < L.wave * 0.5 : foes.some(function (f) { return S.dist(f, h) < sk.r * 0.95; })) return { slot: slot, ax: 0, ay: 0 };
+        continue;
+      }
       if (sk.shape === 'self') {
+        if (mode === 'camp' && hp < 0.75) return { slot: slot, ax: 0, ay: 0 };
         if (mode !== 'wave' && foes.some(function (f) { return S.dist(f, h) < 110; }) && hp < 0.9) return { slot: slot, ax: 0, ay: 0 };
         continue;
       }
@@ -128,6 +206,7 @@ window.LC = window.LC || {};
       }
       if (mode === 'flee' && slot === 2 && hp > 0.15) continue;
       var a = S.aim(m, h, slot, { x: (chance(ai) - 0.5) * 2 * L.miss, y: (chance(ai) - 0.5) * 2 * L.miss });
+      if (mode === 'camp') { if (a.any && !a.hero && d < (S.form(sk).len || 100)) return { slot: slot, ax: a.ax, ay: a.ay }; continue; }
       if (mode === 'wave') {
         if (slot === 2 || a.hero || !a.any || h.level < 2) continue;
         var u = S.find(m, a.on);
@@ -141,7 +220,7 @@ window.LC = window.LC || {};
       }
       if (!a.hero) continue;
       if (slot === 2) {
-        var on = S.find(m, a.on), around = foes.filter(function (f) { return S.dist(f, on) < sk.r; }).length;
+        var on = S.find(m, a.on), around = foes.filter(function (f) { return S.dist(f, on) < Math.max(40, sk.r); }).length;
         if (around < 2 && on.hp > S.damage(h, sk) * 1.5 && !(hp < 0.45) || chance(ai) > L.ult) continue;
       }
       return { slot: slot, ax: a.ax, ay: a.ay };
@@ -149,10 +228,23 @@ window.LC = window.LC || {};
     return null;
   }
 
+  // healing and shielding friends, whatever else is going on
+  function support(m, h) {
+    for (var slot = 2; slot >= 0; slot--) {
+      var sk = S.skill(h, slot);
+      if (sk.shape !== 'heal' && sk.shape !== 'ward' || !S.opened(h, slot) || h.cds[slot] > 0) continue;
+      var r = S.form(sk).r, list = m.heroes.filter(function (o) { return o.team === h.team && o.hp > 0 && S.dist(o, h) <= r; });
+      if (sk.shape === 'heal') { if (list.some(function (o) { return o.hp < o.max * 0.7; })) return { slot: slot, ax: 0, ay: 0 }; continue; }
+      var busy = list.filter(function (o) { return m.t - o.hurtT < 1.5 && m.t - o.fightT < 1.5; });
+      if (busy.length >= 2 && busy.some(function (o) { return o.hp < o.max * 0.65; }) || busy.some(function (o) { return o.hp < o.max * 0.35 || S.effect(o, 'stun') && busy.length > 1; })) return { slot: slot, ax: 0, ay: 0 };
+    }
+    return null;
+  }
+
   // ------------------------------------------------------------------ one thought
   function decide(m, h, ai, L) {
     var out = still(), hp = h.hp / h.max, foe = 1 - h.team, view = survey(m);
-    var foes = m.heroes.filter(function (u) { return u.team === foe && u.hp > 0 && S.dist(u, h) < 185; });
+    var foes = m.heroes.filter(function (u) { return u.team === foe && u.hp > 0 && u.seen && S.dist(u, h) < 185; });
     var friends = m.heroes.filter(function (u) { return u.team === h.team && u.hp > 0 && u !== h && S.dist(u, h) < 170; });
     var base = M.mirror(M.spots.fountain, h.team), atBase = Math.hypot(h.x - base.x, h.y - base.y) < 58;
     var tower = enemyTower(m, h, 4), chased = foes.some(function (f) { return S.dist(f, h) < 130; });
@@ -162,7 +254,7 @@ window.LC = window.LC || {};
     if (tower && !tower.escort) ratio *= 0.55;
 
     // a marked area is about to land here
-    var zone = m.zones.find(function (z) { return z.team === foe && !z.trap && Math.hypot(z.x - h.x, z.y - h.y) < z.r + 7; });
+    var zone = m.zones.find(function (z) { return z.team !== h.team && !z.trap && !z.copy && !(z.shape === 'line' && z.wait <= 0) && S.inZone(z, h.x, h.y, 7); });
     if (zone && zone.id !== ai.zone) { ai.zone = zone.id; ai.dodge = chance(ai) < L.dodge; }
 
     // go home, and stay until healed
@@ -175,17 +267,20 @@ window.LC = window.LC || {};
       if (quiet && Math.hypot(h.x - base.x, h.y - base.y) > 260) { out.recall = true; return out; }
       var flee = toward(h, base.x, base.y);
       out.x = flee.x; out.y = flee.y;
-      if (chased) out.cast = choose(m, h, ai, L, 'flee', foes, null);
+      if (chased) out.cast = support(m, h) || choose(m, h, ai, L, 'flee', foes, null, flee);
       return out;
     }
     if (zone && ai.dodge) {
-      var zx = h.x - zone.x, zy = h.y - zone.y, zd = Math.hypot(zx, zy);
+      var zx = h.x - zone.x, zy = h.y - zone.y, zd;
+      if (zone.shape === 'line') { zd = -zx * zone.ay + zy * zone.ax < 0 ? -1 : 1; zx = -zone.ay * zd; zy = zone.ax * zd; }   // out by the side
+      zd = Math.hypot(zx, zy);
       if (zd < 1) { zx = h.team ? 1 : -1; zy = 0; zd = 1; }
       out.x = zx / zd; out.y = zy / zd;
       return out;
     }
     // a tower is shooting at me: leave, unless the fight is nearly won
-    if (tower && tower.target === h.id && !(foes.length && foes[0].hp < S.power(h) * 2 && hp > 0.5)) {
+    var press = view.group[h.team] && view.free[h.team] && hp > 0.5;   // two or more ahead: take the tower now, laskar or not
+    if (tower && tower.target === h.id && !press && !(foes.length && foes[0].hp < S.power(h) * 2 && hp > 0.5)) {
       var ox = h.x - tower.x, oy = h.y - tower.y, od = Math.hypot(ox, oy) || 1, away = toward(h, h.x + ox / od * 60, h.y + oy / od * 60);
       out.x = away.x; out.y = away.y;
       return out;
@@ -207,7 +302,7 @@ window.LC = window.LC || {};
       if (!view.group[h.team] && crowd > 3) nerve *= 1.15;
       if ((ratio >= nerve || weak) && reachable) {
         out.target = target.id; out.attack = true;
-        out.cast = choose(m, h, ai, L, 'fight', foes, target);
+        out.cast = support(m, h) || choose(m, h, ai, L, 'fight', foes, target);
         if (ranged) {
           if (d > range * 0.94) go = toward(h, target.x, target.y);
           else if (d < range * 0.55) { go = toward(h, h.x * 2 - target.x, h.y * 2 - target.y); }
@@ -221,10 +316,13 @@ window.LC = window.LC || {};
         var backTo = shelter(m, h, lane), fall = toward(h, backTo.x, backTo.y);
         out.x = fall.x; out.y = fall.y;
         if (d < range && ratio > 0.55) { out.attack = true; out.target = target.id; }
-        if (d < 120) out.cast = choose(m, h, ai, L, ratio < 0.55 ? 'flee' : 'fight', foes, target);
+        if (d < 120) out.cast = support(m, h) || choose(m, h, ai, L, ratio < 0.55 ? 'flee' : 'fight', foes, target, fall);
         return out;
       }
     }
+
+    var camp = quarry(m, h, ai, view);
+    if (camp) return take(m, h, ai, L, out, camp, foes, friends, ranged);
 
     // the lane: stand behind the front laskar, hit what is there, take the tower
     var front = view.front[h.team][lane], theirs = M.laneLen[lane] - view.front[foe][lane], me = progress(h.team, lane, h.x, h.y);
@@ -232,9 +330,13 @@ window.LC = window.LC || {};
     if (view.count[h.team][lane] && front > hold - 80) want = front - (ranged ? 46 : 6);
     else want = Math.min(hold + 30, theirs - (ranged ? 80 : 40));
     if (view.count[foe][lane] && theirs < want + 20) want = Math.max(60, theirs - (ranged ? range * 0.9 : 12));
-    if (view.group[h.team] && lane === view.goal[h.team] && friends.length < 2 && want > M.laneLen[lane] * 0.52) want = Math.max(hold + 20, M.laneLen[lane] * 0.46);
+    if (view.group[h.team] && lane === view.goal[h.team] && friends.length < 2 && !m.laskar.some(function (l) { return l.kind === 'giant' && l.team === h.team; }) && want > M.laneLen[lane] * 0.52) want = Math.max(hold + 20, M.laneLen[lane] * 0.46);
+    var next = press && lane === view.goal[h.team] && friends.length > 1 && (S.standing(m, foe, 'outer', lane) || S.standing(m, foe, 'inner', lane) || S.standing(m, foe, 'core', -1));
+    if (next && !S.guarded(m, next)) want = Math.max(want, progress(h.team, lane, next.x, next.y) - (ranged ? range * 0.9 : 20)); else press = false;
     var spot = point(h.team, lane, want), side = (h.seat - 2) * 11, off = Math.abs(me - want);
     var here = S.pickTarget(m, h, 0), close = here || S.pickTarget(m, h, ranged ? 12 : 60);
+    if (close && close.type === 'beast') here = close = null;   // not our business now
+    out.cast = support(m, h);
     go = toward(h, spot.x, spot.y + side, 14);
     if (close && off < 130) {
       out.attack = true;
@@ -244,11 +346,35 @@ window.LC = window.LC || {};
         S.near(h.x, h.y, range, foe).forEach(function (u) { if (u.type === 'laskar' && u.hp <= hit && (!last || u.hp > last.hp)) last = u; });
         if (last) out.target = last.id;
       }
-      if (foes.length && hp > 0.5 && close.type !== 'tower') out.cast = choose(m, h, ai, L, 'fight', foes.filter(function (f) { return S.dist(f, h) < 125; }), null);
+      if (!out.cast && foes.length && hp > 0.5 && close.type !== 'tower') out.cast = choose(m, h, ai, L, 'fight', foes.filter(function (f) { return S.dist(f, h) < 125; }), S.dist(foes[0], h) < 125 && range > 50 ? foes[0] : null);
       if (here) go = ranged && close.type === 'laskar' && S.dist(close, h) < 52 ? toward(h, h.x * 2 - close.x, h.y * 2 - close.y) : { x: 0, y: 0 };
       else go = toward(h, close.x, close.y, 8);
       if (close.type === 'laskar' && !out.cast) out.cast = choose(m, h, ai, L, 'wave', foes, close);
     }
+    go = careful(m, h, go, press);
+    out.x = go.x; out.y = go.y;
+    return out;
+  }
+  // clear a camp, or wait for it at the edge of its ring
+  function take(m, h, ai, L, out, camp, foes, friends, ranged) {
+    var home = camp[0], big = D.camps[home.kind], court = big.court !== undefined, go, beast = null;
+    camp.forEach(function (b) { if (b.hp > 0 && !b.homeward && (!beast || b.hp < beast.hp)) beast = b; });
+    var cx = court ? 800 : home.hx, side = h.team ? 1 : -1, need = home.kind === 'gergasi' ? 3 : court ? 2 : 1;
+    var here = 1 + friends.filter(function (f) { return Math.hypot(f.x - cx, f.y - home.hy) < 170; }).length;
+    out.cast = support(m, h);
+    if (!beast || here < need && beast.hp > beast.max * 0.25) {   // not here yet, or too few of us
+      go = toward(h, cx + (court ? side * 84 : 0), home.hy + (court ? (h.seat - 2) * 13 : 0), 10);
+      go = careful(m, h, go, false);
+      out.x = go.x; out.y = go.y;
+      return out;
+    }
+    var d = S.dist(beast, h), range = D.heroes[h.kind].range + Math.max(0, big.r - 8), keep = ranged ? Math.max(range * 0.9, 66) : range - 3;
+    out.target = beast.id;
+    if (d <= range) out.attack = true;
+    if (!out.cast && d < 125) out.cast = choose(m, h, ai, L, 'camp', foes, beast);
+    if (d > keep) go = toward(h, beast.x, beast.y);
+    else if (ranged && d < keep * 0.6) go = toward(h, h.x * 2 - beast.x, h.y * 2 - beast.y);
+    else go = { x: 0, y: 0 };
     go = careful(m, h, go, false);
     out.x = go.x; out.y = go.y;
     return out;
@@ -291,22 +417,24 @@ window.LC = window.LC || {};
     if (m.t < ai.nudge) { out.x = ai.nx; out.y = ai.ny; }
     return ai.input = out;
   }
-  // Ten heroes: the player with the hero and job they chose, and nine bots. Nobody appears more than twice in a team
-  // while there are only three heroes. The same seed always gives the same teams.
+  // Ten heroes: the player with the hero and job they chose, and nine bots. Nobody appears twice in a team.
+  // The same seed always gives the same teams.
   var NAMES = ['Awan', 'Melur', 'Jati', 'Suri', 'Damar', 'Kenanga', 'Rimau', 'Seroja', 'Tuah'];
   function lineup(kind, job, seed) {
     var pick = { rng: seed | 0 }, ready = D.order.filter(function (k) { return D.heroes[k].hp; }), names = NAMES.slice(), list = [];
     function random() { return S.random(pick); }
     [0, 1].forEach(function (team) {
-      var pool = ready.length < 5 ? ready.concat(ready) : ready.slice();
-      if (!team) pool.splice(pool.indexOf(kind), 1);
-      D.jobOrder.forEach(function (j) {
-        if (!team && j === job) { list.unshift({ kind: kind, team: 0, job: job, name: 'You' }); return; }
-        var like = pool.filter(function (k) { return D.heroes[k].job === j; }), from = like.length && random() < 0.7 ? like : pool;
+      var pool = ready.length < 5 ? ready.concat(ready) : ready.slice(), open = D.jobOrder.filter(function (j) { return team || j !== job; });
+      if (!team) { pool.splice(pool.indexOf(kind), 1); list.push({ kind: kind, team: 0, job: job, name: 'You' }); }
+      function fits(j) { return pool.filter(function (k) { return D.jobs[j].suits.indexOf(k) >= 0; }); }
+      while (open.length) {   // the job with the fewest heroes left for it chooses first
+        open.sort(function (a, b) { return fits(a).length - fits(b).length || D.jobOrder.indexOf(a) - D.jobOrder.indexOf(b); });
+        var j = open.shift(), like = fits(j), from = like.length ? like : pool, best = from.filter(function (k) { return D.heroes[k].job === j; });
+        if (best.length && random() < 0.4) from = best;
         var k = from[Math.floor(random() * from.length)];
         pool.splice(pool.indexOf(k), 1);
         list.push({ kind: k, team: team, job: j, bot: true, name: names.splice(Math.floor(random() * names.length), 1)[0] });
-      });
+      }
     });
     return list;
   }

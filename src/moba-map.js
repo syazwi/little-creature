@@ -31,7 +31,7 @@ window.LC = window.LC || {};
     list.push({ tier: 'core', lane: 1, x: c.x, y: c.y });
     return list;
   }
-  // the camps of Phase 2A, painted but empty for now
+  // the jungle camps. The two in the court stand in its upper and lower rings
   var camps = [[504, 324, 'raptor'], [288, 376, 'zombie'], [504, 636, 'zombie'], [288, 584, 'raptor']]
     .flatMap(function (c) { return [{ x: c[0], y: c[1], kind: c[2] }, { x: W - c[0], y: c[1], kind: c[2] }]; });
   var court = { x: 672, y: 248, w: 256, h: 464, rings: [{ x: 800, y: 328 }, { x: 800, y: 480 }, { x: 800, y: 632 }], r: 56 };
@@ -151,11 +151,15 @@ window.LC = window.LC || {};
     for (var i = 0; i < l.list.length; i++) { p = l.list[i]; if (d <= p.from + p.len) break; }
     return { x: p.x + p.ux * (d - p.from), y: p.y + p.uy * (d - p.from) };
   }
+  function bushAt(x, y) {   // which bush, counted from 1, or 0
+    for (var i = 0; i < bushes.length; i++) if (inRect(bushes[i], x, y)) return i + 1;
+    return 0;
+  }
   function inRect(r, x, y) { return x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]; }
 
   LC.MobaMap = { w: W, h: H, walls: walls, cliffs: cliffs, trees: trees, stands: stands, pillars: pillars, bushes: bushes,
     lanes: lanes, laneLen: parts.map(function (p) { return p.len; }), spots: spots, camps: camps, court: court,
     mirror: mirror, towerSpots: towerSpots, blocked: blocked, move: move, clear: clear, steer: steer,
-    along: along, lanePoint: lanePoint, inRect: inRect, heroR: R,
+    along: along, lanePoint: lanePoint, inRect: inRect, bushAt: bushAt, heroR: R,
     inCourt: function (x, y) { return x > court.x && x < court.x + court.w && y > court.y && y < court.y + court.h; } };
 })(window.LC);
