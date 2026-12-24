@@ -5,6 +5,37 @@
 
 ---
 
+## Astra improvement roadmap for v3.46.1
+
+> **Where it stands (v3.54):** the meal, the watered soil and the farm at night shipped in v3.51, and the weight of combat in v3.54. The tests with five people and on a real Android phone have not been done. A separate low sound for a heavy strike is still open.
+
+**Start with one interaction players will want to show a friend.** Give Pelita raw durian and watch its face crumple. Return with the dish it craves and watch it lean into the first bite, hover a little higher, and ring like a tiny bell. Both outcomes already exist in play. A stranger watching a short, muted clip should be able to guess which meal Pelita liked.
+
+### First playable change — a meal with Pelita
+
+| Part | Proposed change | How to judge it |
+|---|---|---|
+| Gameplay | When the player inspects Pelita, put today's craving icon beside its name. If the dish is available, lead with the existing feed action. Otherwise show its name and one relevant source, such as Nenek's dapur for a cooked dish. Keep ordinary feeding one choice away. | Give a new player a save with the dish in the bag. Can they discover the craving and serve it unaided? |
+| Graphics | In the farm screenshot, Pelita's pale face sits inside a pale halo. Give the flame a dark amber inner edge and keep the brightest pixels around its eyes free of glow. Draw the food using its existing inventory icon at hand height, where the player can see what caused the reaction. | Compare at actual landscape phone size against daytime soil, a warm lamp, and rainy night grass. Eyes and food should read in all three. |
+| Animation | Sketch three poses first. For a craving, Pelita looks at the dish, leans forward for the bite, then floats back up with closed, smiling eyes. For raw durian, give it a brief sniff, a pinched face, and a backward drift. A normal meal gets just the bite. Aim for about one second and let the player walk immediately. | Freeze the clip just after the bite. Players should recognize each reaction from the silhouette or expression alone. |
+| Effects | Time a small heart to the swallow. On a craving, gather a few gold motes close to the flame and let them lift on the existing delayed reward beat. Keep the food, eyes, and nearby interaction prompt visible. Use a held expression on the lowest graphics setting. | Feed beside a lamp in the rain with effects turned down. The craving should still look special. |
+| Sound | Keep the existing eating cue on contact. Revoice the craving chime as two soft metallophone notes from the game's five-tone scale, with the second note resolving as Pelita rises. Give the durian recoil a short nasal puff. Route both through the existing sound-effects volume control. | Listen on a phone speaker over the river and night insects. Each cue should read at normal volume and stop when sound effects are muted. |
+
+**Implementation starting point.** In `src/scenes/World.js`, the successful feed callback already selects happy or sad, emits hearts, and schedules the craving chime, sparkles, and gift after 650 ms. Use that beat for the new pose and sound. Keep the gift tied to its existing reward path so skipping an animation cannot lose or duplicate it. Reuse the food textures, particle emitters, and `src/audio.js` synthesis. Check the host and guest paths so both see the same meal and each hears it once.
+
+### What to improve next
+
+1. **Make watered soil readable at a glance.** On one field row, try a darker damp patch at the stem with a broken highlight along one edge. Align the existing drop burst and pour sound with the can's tilt. Leave the patch visible after the drops vanish. Ask a player to finish a half-watered row with sound off and count dry tiles they overlook.
+2. **Give the farm a clearer night view.** In the stored night screenshot the path lamps cast broad, overlapping pools and the player's outline fades beside one. Narrow a single lamp's bright core, keep a soft outer falloff, and give wet ground a few amber reflection pixels. Compare the same stretch of path before and after while walking between the stove and well. Extend the treatment to Kampong Ayer only if people can follow the player and pick out Pelita more easily.
+3. **Give combat a stronger sense of weight.** `src/hit-feel.js` already combines shake, hit stop, flash, sparks, damage numbers, and squash. Test one light strike with a short dry tap and a few directional sparks, then one heavy strike with a lower impact tone and a longer recovery pose. Tune those two side by side before applying the distinction to other weapons. With shake disabled for the comparison, the heavier strike should still be obvious.
+
+### Build order and decision to expand
+
+- **First session:** Capture a normal meal, raw durian, and a satisfied craving on the current build. Record the same farm spot by day and at night. Use these clips as the baseline for the proposed changes above.
+- **First prototype:** Implement the three meal reactions on the farm. Try a full Pelita, a missing dish, a craving served from the pantry, and a co-op meal. Only accepted food should animate. Check food counts, bond, and the craving gift against the baseline after each case.
+- **Playtest before expanding:** Show five people the muted before-and-after clips in mixed order. Aim for four of five to identify the craving and dislike in the new clips. Then hand them the game with sound on and ask them to feed Pelita again. Watch where they hesitate. On the same Android phone, compare frame times during ten feeds against the baseline.
+- **Test the shareable moment:** Cut an eight-second clip from actual play showing the durian sniff followed by the delighted craving reaction. Ask viewers what they would try feeding Pelita next. If they miss the food or confuse the reactions, revise the pose and framing before producing more effects. Once the meal reads clearly, move to the watered field, then night lighting, then combat.
+
 ## 1. Pitch
 
 Your grandmother (Nenek) has passed away and left you her **rumah panggung** (stilt house) and a little farm by the river.
@@ -336,6 +367,15 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - It never reads or writes the farm save. Its own settings are in `localStorage` `littleCreature.moba`.
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
+
+### The weight of a blow, status marks and a phone fight panel (v3.54)
+Step 3 of the Astra roadmap, drafted as v3.50.0 and merged after v3.53.0.
+- **Impact:** `LC.HitFeel.impact(melee, heavy)` gives the shake, its length and the sparks: heavy 8 px / 210 ms / 10, a light close blow 2.5 / 110 / 5, a shot 1.25 / 85 / 3. Heavy is `LC.CombatArt.style(id) === 'heavy'` (kapak, gada, cangkul) or a stoned target. A smaller shake never cuts off a bigger one. Being hurt by a boss or a charging foe shakes hard too. The duel uses the same numbers: its `hit` event carries `weapon` and `heavy`.
+- **Status marks:** `LC.CombatArt.statusMark(g, kind, x, y, time)` draws a small badge over a fighter: `stone`, `trance` (Lagu) or `guard` (Bulatan Hijau in the world, guard in the duel). They replace the drifting notes and the stone ring.
+- **A charge shows its reach:** the arrow under a foe with `charge` is as long as the run it has left, cut short at walls, and its tip brightens in the last 0.18 s.
+- **Phone fight panel:** with touch controls on and `World.battleT > 0`, `UI.farmHud` hides and `UI.fightHud` (HP number and bar) shows, and the ability buttons draw 3 px larger. A menu, a cutscene, sleep or travel brings the farm panel back. Anything new in the top-left panel must be pushed to `this.farmHud`, as `UILevel.js` does.
+- **Grass and steps:** soft grass bends away from you and springs back in 440 ms (`wind.js`), with a rustle; the jetty and boardwalk knock (`footGrass`, `footWood`).
+- **Panels:** the bag and the talk box have woven bamboo corners (`UI.wovenPanel`).
 
 ### Audio (chill mix)
 Slow pads, sparse bells, a soft bass pulse and a distant gong through a generated convolution reverb, at 56 bpm by day and 46 bpm by night. A separate nature bus carries the river, koels and bulbuls by day, and crickets and frogs (*kodok*) at night. Music and nature sounds can be toggled independently.

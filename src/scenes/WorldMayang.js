@@ -70,7 +70,6 @@ window.LC = window.LC || {};
       if (!blocked) e.tranceT -= dt;
       e.spr.setAngle(Math.sin(time / 260 + (e.ph || 0)) * 12);
       if (e.light) e.light.img.setPosition(e.spr.x, e.spr.y - 8);
-      if (!blocked && (e.noteT = (e.noteT || 0) - dt) <= 0) { e.noteT = 0.55 + Math.random() * 0.3; self.note9(e.spr.x + (Math.random() - 0.5) * 10, e.spr.y - e.spr.height, 0x9ae8e0); }
       if (e.tranceT <= 0) { e.tranceT = 0; e.spr.setAngle(0); if (e.hurtT <= 0) e.spr.clearTint(); }
     });
   };

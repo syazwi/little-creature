@@ -21,6 +21,7 @@ window.LC = window.LC || {};
       this.enemies = []; this.invuln = 0; this.swingCd = 0; this.battleT = 0; this.hitStop = 0; this.groupCheck = 0;
       this.weaponShots = [];
       this.enemyMarks = this.add.graphics().setDepth(2);
+      this.statusMarks = this.add.graphics().setDepth(9502);
       this.shotTrails = this.add.graphics().setDepth(9499);
       var groups = this.areaLayout ? this.areaLayout.enemies : this.A.enemies;
       (groups || []).forEach(function (g) {
@@ -88,7 +89,7 @@ window.LC = window.LC || {};
       if (this.invuln > 0) { this.invuln -= dt; p.setAlpha(Math.floor(time / 80) % 2 ? 0.45 : 1); if (this.invuln <= 0) { p.setAlpha(1); p.clearTint(); } }
       this.swingCd = Math.max(0, this.swingCd - dt);
       if (!blocked && !this.leaving && !this.sleeping) this.updateWeaponShots(dt);
-      if (!this.enemies || !this.enemies.length) return;
+      if (!this.enemies || !this.enemies.length) { this.battleT = 0; return; }
       if ((this.groupCheck -= dt) <= 0) { this.groupCheck = 1; this.checkGroups(); }
       if (this.hitStop > 0) { this.hitStop -= dt; return; }   // a tiny freeze when a blow lands
       var fighting = false, boss = false;
@@ -198,7 +199,7 @@ window.LC = window.LC || {};
         var hx = e.spr.x - ex / (dist || 1) * 4, hy = self.enemyHitY(e);
         var spark = self.add.image(hx, hy, 'hitfx').setDepth(9600).setBlendMode(Phaser.BlendModes.ADD).setScale(0.4).setAngle(Math.random() * 90);
         self.tweens.add({ targets: spark, scale: 1.1, alpha: 0, duration: 170, onComplete: function () { spark.destroy(); } });
-        LC.HitFeel.hit(self, e, hx, hy, { dx: ex / (dist || 1), dy: ey / (dist || 1), melee: true });   // shake, stop, flash, sparks, squash
+        LC.HitFeel.hit(self, e, hx, hy, { dx: ex / (dist || 1), dy: ey / (dist || 1), melee: true, heavy: LC.CombatArt.style(sl.id, false) === 'heavy' });
         if (stone) self.fx.pebble.explode(6, hx, hy);
         self.ui.floatText(e.spr.x, e.spr.y - e.spr.height - 2, (stone ? 'CRACK! ' : stagger ? 'Stagger! ' : '') + n, stone ? '#cfd8ff' : '#fff2b0');
         if (e.hp <= 0) self.enemyDie(e);
@@ -353,7 +354,8 @@ window.LC = window.LC || {};
       this.invuln = 0.9;
       LC.Audio.sfx('hurt');
       p.setTint(0xff7070);
-      this.cameras.main.shake(140, 0.005);
+      var impact = LC.HitFeel.impact(true, !!(e.def && (e.def.boss || e.def.charge)));
+      LC.HitFeel.shake(this, impact.pixels, impact.ms);
       this.ui.hurtFlash();
       this.ui.floatText(p.x, p.y - 22, '-' + dmg, '#ff8a8a');
       var dx = p.x - e.spr.x, dy = p.y - e.spr.y, d = Math.hypot(dx, dy) || 1;

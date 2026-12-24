@@ -154,7 +154,7 @@ window.LC = window.LC || {};
       if (filt && !(start >= 0) && view.length > 9) cur = view[9];   // opened with a kind chosen: start on the first one
       var c = this.modalC(90, 0x000000, 0.45);
       var X = 120, Y = 28, Wd = 720, Hd = 584, CS = 54, GAP = 60;
-      var bg = this.add.graphics(); this.panel(bg, X, Y, Wd, Hd); c.add(bg);
+      var bg = this.add.graphics(); this.wovenPanel(bg, X, Y, Wd, Hd); c.add(bg);
       var title = this.txt(480, Y + 14, 'Bag', 28, '#ffd166', { ox: 0.5 }); c.add(title);
       this.closeX(c, X + Wd, Y, function () { if (self.modal === m) m.key('Escape'); });   // v2.7.7
       var gx0 = X + 34, gyH = Y + 70, gyB = Y + (canSort ? 195 : 178), chipY = Y + 132;

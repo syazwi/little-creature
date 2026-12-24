@@ -160,7 +160,7 @@ window.LC = window.LC || {};
         var a = list[i] || null, s = sl.s, st = a ? (a.state(W) || {}) : null;
         sl.ab = st && !st.hidden ? a : null;
         if (!sl.ab) { sl.icon.setVisible(false); sl.num.setVisible(false); sl.hit.setVisible(false); return; }
-        var x = s.x + o.x, y = s.y + o.y, r = s.r, col = st.color || a.color, pressed = now - sl.downT < 140, cd = st.left > 0 && st.full;
+        var x = s.x + o.x, y = s.y + o.y, r = s.r + (self.combatHud ? 3 : 0), col = st.color || a.color, pressed = now - sl.downT < 140, cd = st.left > 0 && st.full;
         var rd = pressed ? r - 1 : r;
         L.disc(x, y, rd, st.glow ? 0x2a3442 : 0x1e1510, pressed ? 0.95 : 0.78);
         if (cd) L.pie(x, y, rd - 2, st.left / st.full, 0x000000, 0.58);   // the cooldown sweeps round like a clock
@@ -176,7 +176,7 @@ window.LC = window.LC || {};
           .setAlpha(st.spent ? 0.45 : st.dim ? 0.55 : cd ? 0.7 : 1);
         var t = cd ? String(Math.ceil(st.left)) : '';
         if (sl.num.text !== t) sl.num.setText(t);
-        sl.num.setVisible(!!t).setPosition(x, y).setColor(st.num || '#fffdf2');
+        sl.num.setVisible(!!t).setPosition(x, y).setScale(self.combatHud ? 1.15 : 1).setColor(st.num || '#fffdf2');
         sl.hit.setVisible(true).setPosition(x, y);
       });
       // the weapon swap: where something can be fought, and you have another weapon in the hotbar

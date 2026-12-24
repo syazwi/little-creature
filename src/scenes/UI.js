@@ -126,6 +126,19 @@ window.LC = window.LC || {};
         g.fillTriangle(p[0], p[1] - 4, p[0] - 4, p[1], p[0], p[1] + 4);
       });
     }
+    wovenPanel(g, x, y, w, h) {
+      this.panel(g, x, y, w, h);
+      // Crossed bamboo strips along the outside edges leave the text inset clear.
+      for (var side of [-1, 1]) for (var edge of [-1, 1]) {
+        var cx = side > 0 ? x : x + w, cy = edge > 0 ? y : y + h;
+        for (var i = 0; i < 4; i++) {
+          var n = 12 + i * 6;
+          g.lineStyle(2, i % 2 ? 0xc19156 : 0xe0bc79, 1);
+          g.lineBetween(cx + side * n, cy + edge * 4, cx + side * (n + 4), cy + edge * 8);
+          g.lineBetween(cx + side * 4, cy + edge * n, cx + side * 8, cy + edge * (n + 4));
+        }
+      }
+    }
     // ================================================================ screen layout
     // Everything is laid out on the original 960 x 640 design, then each group is pinned to a screen edge
     // (tl, tc, tr, bl, bc, br) and shifted to wherever that edge is on the current screen size, minus the safe
@@ -242,7 +255,16 @@ window.LC = window.LC || {};
       this.tStr = this.txt(184, 119, '', 15, '#f7dd8a');
       this.tGoal = this.txt(16, 160, '', 15, '#fbecc8', { wrap: 330, stroke: 4 });
       this.gfxL = this.add.graphics();
-      this.pin('tl', [g, this.tDay, this.icTime, this.tTime, icCoin, this.tCoin, icEnergy, this.icSeason, this.tSeason, this.icStr, this.tStr, this.tGoal, this.gfxL]);
+      this.farmHud = [g, this.tDay, this.icTime, this.tTime, icCoin, this.tCoin, icEnergy, this.icSeason, this.tSeason, this.icStr, this.tStr, this.tGoal, this.gfxL];
+      this.pin('tl', this.farmHud);
+      this.combatHud = false;
+      this.healthPanel = this.add.graphics().setVisible(false);
+      this.panel(this.healthPanel, 12, 12, 222, 65);
+      var heart = this.add.image(35, 33, 'ic_hp').setScale(2).setVisible(false);
+      this.healthValue = this.txt(54, 21, '', 21, '#fff1db').setVisible(false);
+      this.healthFill = this.add.graphics().setVisible(false);
+      this.fightHud = [this.healthPanel, heart, this.healthValue, this.healthFill];
+      this.pin('tl', this.fightHud);
 
       var px = this.PX = 960 - 286, py = this.PY = 12;
       var pg = this.add.graphics();
@@ -507,7 +529,17 @@ window.LC = window.LC || {};
       var dayStr = 'Day ' + S.day + ' · ' + LC.State.weekday();
       if (dayStr !== this.lastDayStr) { this.tDay.setText(dayStr).setColor(hgn ? '#ff8a7a' : '#fbecc8'); this.lastDayStr = dayStr; }
       this.tCoin.setText(S.kepeng === Infinity ? '∞' : String(S.kepeng));
-      this.tGoal.setText(this.goalText());
+      var combat = !!(this.touchOn && this.world.battleT > 0 && !this.modal && !this.world.cutscene && !this.world.sleeping && !this.world.leaving);
+      if (combat !== this.combatHud) {
+        this.combatHud = combat;
+        if (combat) this.healthValue.setFontFamily(LC.digits(LC.FONT));   // clear digits (moba-font.js): in the pixel font 54 reads as 84
+        this.farmHud.forEach(function (obj) { obj.setVisible(!combat); });
+        this.fightHud.forEach(function (obj) { obj.setVisible(combat); });
+      }
+      if (combat) {
+        this.healthValue.setText('HP ' + S.hp + ' / ' + S.maxHp);
+        this.bar(this.healthFill.clear(), 26, 50, 194, 16, S.hp / S.maxHp, S.hp < S.maxHp * 0.3 ? 0xff9868 : 0xff6576);
+      } else this.tGoal.setText(this.goalText());
 
       gf.clear(); this.gfxL.clear();
       this.bar(this.gfxL, 60, 95, 196, 12, S.energy / S.maxEnergy, S.energy < 20 ? 0xe76f51 : 0x9be15d);
@@ -699,7 +731,7 @@ window.LC = window.LC || {};
       var boxH = Math.max.apply(null, lines.map(function (l, i) { return needH(i); }));
       top = BOT - boxH;
       bg.fillStyle(0x1e1510, 1); bg.fillRoundedRect(LX, top, BW, boxH, 8);   // (solid: nothing behind it shows through)
-      this.panel(bg, LX, top, BW, boxH);
+      this.wovenPanel(bg, LX, top, BW, boxH);
       function next() {
         idx++;
         if (idx >= lines.length) { finish(); return; }
@@ -1347,7 +1379,7 @@ window.LC = window.LC || {};
       var self = this, S = this.S, cur = S.sel, picked = -1, m;
       var c = this.modalC(90, 0x000000, 0.45);
       var X = 140, Y = 100, Wd = 680, Hd = 400;
-      var bg = this.add.graphics(); this.panel(bg, X, Y, Wd, Hd); c.add(bg);
+      var bg = this.add.graphics(); this.wovenPanel(bg, X, Y, Wd, Hd); c.add(bg);
       c.add(this.txt(480, Y + 16, 'Bag', 28, '#ffd166', { ox: 0.5 }));
       this.closeX(c, X + Wd, Y, function () { if (self.modal === m) m.key('Escape'); });   // v2.7.7
       var gx0 = 480 - (9 * 60 - 6) / 2, gy0 = Y + 84;

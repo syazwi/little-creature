@@ -46,7 +46,8 @@ window.LC = window.LC || {};
       this.paintField();
       this.pieces = this.add.container();
       this.marks = this.add.graphics();
-      this.field.add([this.marks, this.pieces]);
+      this.statusMarks = this.add.graphics();
+      this.field.add([this.marks, this.pieces, this.statusMarks]);
       this.hud = this.add.container().setDepth(20);
       this.buildHud();
       this.layout();
@@ -464,6 +465,7 @@ window.LC = window.LC || {};
 
     drawMatch(m, lerp, time) {
       var live = new Set(), g = this.marks.clear();
+      this.statusMarks.clear();
       if (m.phase === 'fight' && m.healDrop) this.drawHealDrop(g, m.healDrop, time);
       m.gates.forEach((gate, i) => {
         var at = A.gates[i], mob = gate.mob, warning = !mob && gate.warned;
@@ -629,7 +631,10 @@ window.LC = window.LC || {};
       g.fillStyle(0x433126, 0.37).fillEllipse(x, y, Math.max(20, s.displayWidth * 0.58), 8);
       g.lineStyle(1, color, 0.9).strokeEllipse(x, y, 19, 7);
       if (e.reflect > 0 || e.guard > 0) g.lineStyle(1, e.reflect > 0 ? 0xc9f8ff : 0xa9df82, 0.87).strokeCircle(x, y - 8, 12);
-      if (e.stone > 0) g.lineStyle(2, 0xa9c8dd, 0.9).strokeEllipse(x, y, 24, 9);
+      var badgeY = y - s.displayHeight - 10;
+      if (e.guard > 0 && e.hp > 0) LC.CombatArt.statusMark(this.statusMarks, 'guard', x - 9, badgeY, now);
+      if (e.stone > 0 && e.hp > 0) LC.CombatArt.statusMark(this.statusMarks, 'stone', x + 9, badgeY, now);
+      else if (e.stun > 0 && e.stunKind === 'lagu' && e.hp > 0) LC.CombatArt.statusMark(this.statusMarks, 'trance', x + 9, badgeY, now);
       else if (e.stun > 0) {
         var phase = this.time.now / 150;
         for (var i = 0; i < 3; i++) {
@@ -781,9 +786,10 @@ window.LC = window.LC || {};
       if (melee && e.from != null) ids.add(e.from);
       this.freeze = { until: Math.max(now + stop, going ? this.freeze.until : 0), ids: ids };
       var mine = this.myId();
-      if (mine != null && (e.target === mine || e.from === mine)) this.shakeField(melee ? H.SHAKE_PX : H.SHAKE_PX / 2, melee ? H.SHAKE_MS : 180);
+      var impact = H.impact(melee, e.heavy || (e.weapon && LC.CombatArt.style(e.weapon, false) === 'heavy'));
+      if (mine != null && (e.target === mine || e.from === mine)) this.shakeField(impact.pixels, impact.ms);
       var dx = from ? e.x - from.x : 0, dy = from ? e.y - from.y : 0, d = Math.hypot(dx, dy);
-      this.burstSparks(e.x - (d ? dx / d * 5 : 0), e.y - height * 0.45, d ? dx / d : 0, d ? dy / d : 0);
+      this.burstSparks(e.x - (d ? dx / d * 5 : 0), e.y - height * 0.45, d ? dx / d : 0, d ? dy / d : 0, impact.sparks);
       this.floatNumber(e.x + (e.id % 3 - 1) * 7, e.y - height - 5, '-' + e.amount, '#ffd38e');
     }
     myId() {
@@ -803,8 +809,8 @@ window.LC = window.LC || {};
       if (this.quake && now < this.quake.end && this.quake.px > px) return;
       this.quake = { px: px, start: now, end: now + ms };
     }
-    burstSparks(x, y, dx, dy) {
-      var H = LC.HitFeel, n = H.sparkCount(H.SPARKS), aim = dx || dy ? Math.atan2(dy, dx) : null;
+    burstSparks(x, y, dx, dy, count) {
+      var n = LC.HitFeel.sparkCount(count), aim = dx || dy ? Math.atan2(dy, dx) : null;
       for (var i = 0; i < n; i++) {
         var a = aim === null ? Math.random() * Math.PI * 2 : aim + (Math.random() - 0.5) * 2.4, sp = 60 + Math.random() * 120;
         var big = Math.random() < 0.4, r = this.add.rectangle(x, y, 1, 1, 0xffffff).setDepth(500).setScale(big ? 2 : 1);

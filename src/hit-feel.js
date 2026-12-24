@@ -1,13 +1,14 @@
 /* Little Creature - hit feel (v3.44)
  * Every blow that lands gets six things at once:
- *   1. screen shake: 10px for 0.25s, dying away fast
+ *   1. screen shake scaled to the blow, strongest for heavy weapons and stone
  *   2. hit stop: both fighters hold still for 0.12s (your swing holds on its strike frame)
  *   3. white flash: the monster turns pure white for 3 frames (50ms)
  *   4. damage number: pops over the monster, rises and fades (UISettings.floatText)
- *   5. spark burst: 12 hot pixel sparks fly from where the blow landed, and fall
+ *   5. a short spray of sparks, with more on a heavy impact
  *   6. squash and stretch: the monster squashes to 138% wide, 62% tall, then springs back
  * Your sword, spear and other close blows get all of it. Arrows, darts and Suria's orbs land far from you,
  * so only the monster stops, and the shake is half as big. Hits from other powers get the sparks and the squash.
+ * v3.54: impact() holds the numbers. Heavy means a heavy weapon (LC.CombatArt.style) or a target turned to stone.
  */
 (function () {
   'use strict';
@@ -15,21 +16,23 @@
   var SPARK_COLORS = [0xffffff, 0xfff4b8, 0xffc23d, 0xff7a1c, 0xd8381c];   // white hot, cooling to red
 
   var H = LC.HitFeel = {
-    SHAKE_PX: 10, SHAKE_MS: 250,
     STOP: 0.12, STOP_FAR: 0.06,
     FLASH: 0.05,            // 3 frames at 60fps
-    SPARKS: 12,
     SQUASH_W: 1.38, SQUASH_H: 0.62,
+    impact: function (melee, heavy) {
+      if (heavy) return { pixels: 8, ms: 210, sparks: 10 };
+      return melee ? { pixels: 2.5, ms: 110, sparks: 5 } : { pixels: 1.25, ms: 85, sparks: 3 };
+    },
 
     // A blow from you lands on monster e at (x, y). o: { dx, dy: which way the blow travels, melee: a close blow }
     hit: function (scene, e, x, y, o) {
       o = o || {};
-      var melee = !!o.melee;
+      var melee = !!o.melee, impact = H.impact(melee, o.heavy || e.stoneT > 0);
       H.flash(e);
-      H.sparks(scene, x, y, H.SPARKS, o.dx, o.dy);
+      H.sparks(scene, x, y, impact.sparks, o.dx, o.dy);
       H.squash(scene, e, e.stoneT > 0 ? 0.5 : 1);
       H.stop(scene, melee ? H.STOP : H.STOP_FAR, e, melee);
-      H.shake(scene, melee ? H.SHAKE_PX : H.SHAKE_PX / 2, melee ? H.SHAKE_MS : 180);
+      H.shake(scene, impact.pixels, impact.ms);
       e.hfHp = e.hp;   // so the catch-all below does not count this blow twice
     },
 
@@ -38,7 +41,7 @@
       var cam = scene.cameras && scene.cameras.main;
       if (!cam || !cam.shakeEffect) return;
       var z = cam.zoom || 1, base = px / (cam.width * z * z), fx = cam.shakeEffect;
-      if (fx.isRunning && !scene.hfShake && fx.intensity.x > base) return;   // a bigger quake is already going
+      if (fx.isRunning && fx.intensity.x > base) return;
       cam.shake(ms, base, true);
       scene.hfShake = { base: base, t: 0, dur: ms / 1000 };
     },

@@ -438,6 +438,8 @@ window.LC = window.LC || {};
     if (!A.ctx || A.ctx.state !== 'running' || !A.vol.sfx) return;
     var t = A.ctx.currentTime + 0.01, i;
     switch (name) {
+      case 'footGrass': A.noise(t, 0.09, 0.046, 'bandpass', 2250, 1150); break;
+      case 'footWood': A.tone(t, 'triangle', 175, 77, 0.085, 0.085); A.noise(t, 0.025, 0.035, 'lowpass', 1200); break;
       case 'till': A.noise(t, 0.12, 0.3, 'lowpass', 700); A.tone(t, 'sine', 110, 55, 0.12, 0.25); break;
       case 'water': A.noise(t, 0.35, 0.18, 'bandpass', 1400, 500); break;
       case 'plant': A.tone(t, 'sine', 420, 760, 0.09, 0.16); break;

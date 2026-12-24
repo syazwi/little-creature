@@ -203,7 +203,8 @@ window.LC = window.LC || {};
       event(m, 'ability', { kind: 'restu', x: target.x, y: target.y });
     }
     target.slow = Math.max(target.slow || 0, slow || 0);
-    if (damage > 0) event(m, 'hit', { target: target.id, x: target.x, y: target.y, amount: damage, from: from ? from.id : null, melee: melee ? 1 : 0 });
+    if (damage > 0) event(m, 'hit', { target: target.id, x: target.x, y: target.y, amount: damage, from: from ? from.id : null, melee: melee ? 1 : 0,
+      weapon: melee && from ? from.weapon : undefined, heavy: (target.stone || 0) > 0 || from?.kind === 'giant' });
   }
   function opponents(m, i) {
     return [m.players[1 - i], m.summons[1 - i]].concat(m.gates.map(function (g) { return g.mob; }))
@@ -262,6 +263,7 @@ window.LC = window.LC || {};
       if (d > a.range || !clear(p, e)) return;
       if (a.power) hit(m, e, a.power, 0, p);
       if (a.stun && e.hp > 0) {
+        if (a.stun >= (e.stun || 0)) e.stunKind = id;
         e.stun = Math.max(e.stun || 0, a.stun); e.wind = 0;
         if (id === 'batu') {
           e.stone = a.stun;

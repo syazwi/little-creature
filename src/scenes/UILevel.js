@@ -104,6 +104,7 @@ window.LC = window.LC || {};
     buildHUD.apply(this, arguments);
     this.tLv = this.txt(258, 25, '', 14, '#9ae8ff', { ox: 1, stroke: 3 });
     this.gfxXp = this.add.graphics();
+    this.farmHud.push(this.tLv, this.gfxXp);
     this.pin('tl', [this.tLv, this.gfxXp]);
   };
   var update = U.update;

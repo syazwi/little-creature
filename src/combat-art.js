@@ -137,5 +137,26 @@
     scene.acting = { name: 'spell', lock: false, until: scene.time.now + 278 };
     scene.player.play(pose(scene, scene.pc, 'cast')).setFlipX(scene.faceDir() === 'left');
   }
-  LC.CombatArt = { style: style, pose: pose, strike: strike, shotTrail: shotTrail, cast: cast, playerCast: playerCast };
+  function statusMark(g, kind, x, y, time) {
+    if (kind === 'trance') {
+      x += Math.cos(time / 280) * 5;
+      y += Math.sin(time / 280) * 2;
+    }
+    x = Math.round(x); y = Math.round(y);
+    g.fillStyle(0x292b32, 0.94).fillRoundedRect(x - 5, y - 5, 11, 11, 3);
+    if (kind === 'stone') {
+      g.fillStyle(0xc4d4dd).fillRoundedRect(x - 3, y - 3, 7, 7, 2);
+      g.lineStyle(1, 0x384255).lineBetween(x + 1, y - 3, x - 1, y)
+        .lineBetween(x - 1, y, x + 1, y + 1).lineBetween(x + 1, y + 1, x, y + 3);
+    } else if (kind === 'trance') {
+      g.fillStyle(0xa1f4df).fillEllipse(x - 1, y + 2, 5, 3);
+      g.lineStyle(2, 0xa1f4df).lineBetween(x + 1, y + 2, x + 1, y - 3)
+        .lineBetween(x + 1, y - 3, x + 4, y - 2);
+    } else {
+      g.fillStyle(0xb9e38b).fillTriangle(x - 3, y + 2, x + 3, y - 4, x + 3, y + 1)
+        .fillTriangle(x - 3, y + 2, x + 3, y + 1, x - 1, y + 4);
+      g.lineStyle(1, 0x508052).lineBetween(x - 3, y + 4, x + 1, y - 1);
+    }
+  }
+  LC.CombatArt = { style: style, pose: pose, strike: strike, shotTrail: shotTrail, cast: cast, playerCast: playerCast, statusMark: statusMark };
 })(window.LC);

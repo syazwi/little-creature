@@ -410,8 +410,10 @@ window.LC = window.LC || {};
         var ride = this.S.riding, mult = (ride ? LC.ITEMS[RIDE_ITEM[ride]].speed : this.A.underwater ? 0.8 : 1) * (this.wadeMult ? this.wadeMult() : 1) * (this.compSpeed ? this.compSpeed() : 1);   // (v2.6: wading through the flood; v2.8: the Kenyalang or Si Tanggang beside you)
         var len = Math.hypot(vx, vy), sp = (this.S.energy <= 0 && !ride ? 48 : 74) * mult * dt * analog;
         var nx = p.x + vx / len * sp, ny = p.y + vy / len * sp;
+        var oldX = p.x, oldY = p.y;
         if (!this.blockedAt(nx, p.y)) p.x = nx;
         if (!this.blockedAt(p.x, ny)) p.y = ny;
+        this.groundStep(p.x - oldX, p.y - oldY);
         var ax = Math.abs(vx), ay = Math.abs(vy);
         if (ax > ay * 1.25) this.dir = vx < 0 ? 'left' : 'right';
         else if (ay > ax * 1.25) this.dir = vy < 0 ? 'up' : 'down';

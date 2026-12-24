@@ -2,15 +2,18 @@
 (function (LC) {
   'use strict';
   var W = LC.WorldScene.prototype;
+  var softGrass = /^(?:gd_leaf\d+|lalang|fern|dunegrass)$/;
   function makeFrames(texture) {
     var src = texture.getSourceImage(), w = src.width, h = src.height;
-    var pad = h >= 38 ? 4 : 2, width = w + 2 * pad, strip = document.createElement('canvas');
-    strip.width = width * 4; strip.height = h;
-    var ctx = strip.getContext('2d'), frames = [-2, -1, 1, 2];
+    var grass = softGrass.test(texture.key), pad = grass ? 3 : h >= 38 ? 4 : 2;
+    var width = w + 2 * pad, strip = document.createElement('canvas');
+    var frames = grass ? [-3, -2, -1, 1, 2, 3] : [-2, -1, 1, 2];
+    strip.width = width * frames.length; strip.height = h;
+    var ctx = strip.getContext('2d');
     frames.forEach(function (bend, i) {
       for (var row = 0; row < h; row++) {
         var flex = Math.max(0, 1 - row / (h * 0.78));
-        var offset = Math.round(0.5 * bend * pad * flex * flex);
+        var offset = Math.round(bend * (grass ? 1 : pad / 2) * flex * flex);
         ctx.drawImage(src, 0, row, w, 1, i * width + pad + offset, row, w, 1);
       }
     });
@@ -23,6 +26,8 @@
   W.startWind = function () {
     this.swayingPlants = [];
     this.nextWind = 0;
+    this.strideDistance = 0;
+    this.lastGrassContact = this.lastWalk = -Infinity;
     var plants = this.swayingPlants;
     function register(obj) {
       if (obj.type === 'Image' && LC.Art.swaysInWind(obj.texture.key)) plants.push(obj);
@@ -30,6 +35,17 @@
     this.events.on('addedtoscene', register);
     this.events.once('shutdown', () => this.events.off('addedtoscene', register));
     this.time.addEvent({ delay: 100, loop: true, callback: this.animateWind, callbackScope: this });
+  };
+  W.groundStep = function (dx, dy) {
+    if ((!dx && !dy) || this.S.riding || this.A.underwater || this.A.sailing || this.A.voyage20) return;
+    var p = this.player, now = this.time.now;
+    this.lastWalk = now;
+    this.strideDistance += Math.hypot(dx, dy);
+    if (this.strideDistance < 15) return;
+    this.strideDistance %= 15;
+    var row = this.grid[Math.floor((p.y - 2) / 16)], tile = row && row[Math.floor(p.x / 16)];
+    if (tile === 'j' || tile === 'W') LC.Audio.sfx('footWood');
+    else if (now - this.lastGrassContact < 220) LC.Audio.sfx('footGrass');
   };
   W.animateWind = function () {
     var now = this.time.now, preset = LC.Display.preset();
@@ -44,7 +60,17 @@
       var phase = secs * 2.3 - im.x * 0.019 - im.y * 0.009;
       var gust = 0.64 + 0.36 * Math.sin(secs * 0.85 - im.x * 0.006);
       var wave = (Math.sin(phase) * 1.8 + 0.42 * Math.sin(phase * 2.2 + im.y * 0.019)) * gust * strength;
-      var bend = Phaser.Math.Clamp(Math.round(wave), -2, 2) * (im.flipX ? -1 : 1);
+      var bend = Phaser.Math.Clamp(Math.round(wave), -2, 2);
+      if (softGrass.test(im.texture.key)) {
+        var p = this.player, dx = im.x - p.x;
+        if (now - this.lastWalk < 110 && Math.abs(dx) < 11 && Math.abs(im.y - p.y) < 8) {
+          im.brushAt = this.lastGrassContact = now;
+          im.brushDir = dx === 0 ? (p.flipX ? -1 : 1) : Math.sign(dx);
+        }
+        var recover = (now - im.brushAt) / 440;
+        if (recover < 1) bend = Math.round(bend * recover + im.brushDir * 3 * (1 - recover));
+      }
+      bend *= im.flipX ? -1 : 1;
       var frame = bend ? 'wind' + bend : '__BASE';
       if (im.frame.name === frame) continue;
       if (!im.texture.has('wind1')) makeFrames(im.texture);

@@ -118,14 +118,7 @@ window.LC = window.LC || {};
     var self = this, p = this.player, uw = this.A.underwater;
     (this.enemies || []).forEach(function (e, i) {
       if (before[i] === undefined || !(e.hp < before[i])) return;
-      var s = e.spr, ex = s.x, ey = s.y - s.height / 2, ang = Math.atan2(ey - (p.y - 8), ex - p.x);
-      var g = self.add.graphics().setDepth(9601).setBlendMode(ADD());
-      for (var k = 0; k < 6; k++) {   // streaks flying out from the blow
-        var a = ang + (Math.random() - 0.5) * 1.7, r0 = 3 + Math.random() * 3, r1 = r0 + 6 + Math.random() * 9;
-        g.lineStyle(k % 2 ? 1 : 2, k % 2 ? 0xffffff : 0xfff2b0, 0.95);
-        g.lineBetween(ex + Math.cos(a) * r0, ey + Math.sin(a) * r0, ex + Math.cos(a) * r1, ey + Math.sin(a) * r1);
-      }
-      self.tweens.add({ targets: g, alpha: 0, duration: 170, onComplete: function () { g.destroy(); } });
+      var s = e.spr, ex = s.x, ey = s.y - s.height / 2;
       if (uw) self.fx.bubble.explode(4, ex, ey); else self.fx.dirt.explode(3, s.x, s.y - 2);
       if (e.dead) {   // beaten: a ring, and a little light rising
         self.shockwave(ex, ey, e.def.boss ? 70 : 32, 0xffe8a0);
@@ -145,17 +138,38 @@ window.LC = window.LC || {};
   };
   // a "!" over every foe that winds up to strike
   proto.updateFightFx = function () {
-    var self = this, marks = this.enemyMarks.clear();
+    var self = this, marks = this.enemyMarks.clear(), statuses = this.statusMarks.clear(), now = this.time.now;
+    var p = this.player;
+    if (this.inNekCircle(p.x, p.y)) LC.CombatArt.statusMark(statuses, 'guard', p.x + 8, p.y - 23, now);
     (this.enemies || []).forEach(function (e) {
       if (e.dead || e.away) { e.warned = false; return; }
+      if (e.spr.visible && (e.stoneT > 0 || e.tranceT > 0)) {
+        LC.CombatArt.statusMark(statuses, e.stoneT > 0 ? 'stone' : 'trance',
+          e.spr.x + e.def.w + 5, e.spr.y - e.spr.displayHeight - 3, now);
+      }
       if (e.windT > 0 || e.strikeT > 0) {
         var s = e.spr, dx = self.player.x - s.x, dy = self.player.y - s.y;
         var face = e.windT > 0 ? Math.atan2(dy, dx) : Math.atan2(e.sdy, e.sdx);
-        var length = e.def.charge ? 34 : e.def.w + 12, vx = Math.cos(face), vy = Math.sin(face);
+        var vx = Math.cos(face), vy = Math.sin(face), length = e.def.w + 12;
+        if (e.def.charge) {
+          // Trace the boar's remaining travel, shortened wherever its footprint meets a wall.
+          var reach = e.def.speed * 5.2 * (e.windT > 0 ? 0.5 : Math.max(0, e.strikeT));
+          length = 0;
+          for (var step = 4; step <= reach; step += 4) {
+            var xx = s.x + vx * step, yy = s.y + vy * step - 2;
+            if (self.solidPx(xx - e.def.w, yy) || self.solidPx(xx + e.def.w, yy)) break;
+            length = step;
+          }
+        }
         var tipX = s.x + vx * length, tipY = s.y + vy * length, width = e.strikeT > 0 ? 1 : 4;
         marks.fillStyle(e.strikeT > 0 ? 0xffe5a1 : 0xf78d69, e.strikeT > 0 ? 0.8 : 0.45)
           .fillTriangle(s.x - vy * width, s.y + vx * width, s.x + vy * width, s.y - vx * width, tipX, tipY);
-        marks.lineStyle(1, 0xffdda3, 0.9).lineBetween(tipX, tipY, tipX - vx * 4 - vy * 2, tipY - vy * 4 + vx * 2);
+        if (length >= 4) {
+          var nearStrike = e.windT > 0 && e.windT <= 0.18, back = nearStrike ? 7 : 4;
+          marks.lineStyle(nearStrike ? 2 : 1, nearStrike ? 0xfff7cf : 0xffc182, 1);
+          marks.lineBetween(tipX, tipY, tipX - vx * back - vy * 3, tipY - vy * back + vx * 3);
+          marks.lineBetween(tipX, tipY, tipX - vx * back + vy * 3, tipY - vy * back - vx * 3);
+        }
       }
       if (e.windT > 0 && !e.warned) {
         e.warned = true;
