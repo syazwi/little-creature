@@ -2,7 +2,7 @@
 
 The plan is `docs/gelanggang-moba.md`. Read this note first, and update it last.
 
-**Working now:** nobody. Phase 1 was finished by Claude Code on 2026-12-24 and waits for the owner to play it.
+**Working now:** Claude Code, Phase 2A, since 2026-12-24. Phase 1 is finished.
 
 ## Finished
 
