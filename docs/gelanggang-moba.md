@@ -1,0 +1,839 @@
+# Lima Pendekar: a 5v5 MOBA mode for Gelanggang Rimba
+
+You are the game developer and UI/UX designer for this feature. Build a small, original MOBA inside Little Creature: two teams of five heroes, three lanes with a jungle between them, a gelanggang at the centre, towers, waves of soldiers, and a core to destroy. It is made for **computers and phones equally**, and a match lasts 8 to 11 minutes on either.
+
+**This file is for whichever tool is building: Codex or Claude Code.** The same rules apply to both.
+
+**Your task now: build Phase 1 only (section 11), then stop and report.** Later phases are described so that Phase 1 does not block them. The owner will start each one with "Build Phase 2A of docs/gelanggang-moba.md". If the progress file below says Phase 1 is finished, ask which phase to build.
+
+This replaces two earlier drafts: a 3v3 mode called Tiga Pendekar, and a 5v5 map with a river in the middle. If you already started on one, keep what fits and move it to this plan.
+
+Working rules:
+
+- Read `AGENTS.md` first. The main checkout holds another session's uncommitted combat work in `src/arena.js`, `src/scenes/Arena.js`, `src/hit-feel.js`, `src/combat-art.js`, `src/audio.js` and others. Do not edit, stage, stash or clean anything there.
+- Commit to the feature branch. **Do not push to `main`, bump the version or build a release until the owner says so.** This overrides the publishing rule in `AGENTS.md` for this feature.
+- Numbers here are starting values. Map positions, screen positions, fight lengths and income were checked with scripts, so change them only with a reason, and write the new value back into this file.
+- When something is undecided, pick the simplest option that fits section 1, note it in the progress file, and keep going.
+
+### Codex and Claude Code on the same feature
+
+Both tools will work on this, so leave the work in a state the other can pick up.
+
+- **One branch, one folder.** The branch is `feature/lima-pendekar` and its worktree is `.claude/worktrees/lima-pendekar`. Run `git worktree list` first. If it exists, continue there. If not, create it from a freshly fetched `origin/main`.
+- **This file on the branch is the one to follow and update.** If it is missing there, copy it from `docs/` in the main checkout, or save the text you were given, and commit it first. If the copy in the main checkout has newer instructions from the owner, bring them over.
+- **One builder at a time.** Keep `docs/gelanggang-moba-progress.md` on the branch with: who is working now, what is finished, the exact next step, decisions made, and known problems. Read it before you start and write your name in it. If the other tool's name is still there, stop and ask the owner.
+- **Handing over.** Commit everything, even unfinished work, with a message that says what does not work yet. Update the progress file and take your name out.
+- **Do not rebuild what works.** Follow the style already on the branch, and run both test tools before changing the other tool's code.
+
+**Both at once, only if the owner asks.** First agree on `src/moba-data.js` and the match state in section 8, and commit them. Then split the files, each on its own branch and worktree, and merge into `feature/lima-pendekar`:
+
+| Part | Files | Branch |
+|---|---|---|
+| Rules | `moba-data.js`, `moba-map.js`, `moba-sim.js`, `moba-bots.js`, both test tools | `feature/lima-pendekar-rules` |
+| Screen | `moba-art.js`, `moba-ui.js`, `scenes/Moba.js`, the entrance, `index.html` | `feature/lima-pendekar-screen` |
+
+The screen half can start on a made-up match state while the rules half is unfinished.
+
+---
+
+## 1. What we are making
+
+**One line:** five Nusantara heroes push three lantern-lit lanes through the rimba, fight before a cheering crowd in the gelanggang at its heart, and bring down the enemy's Tiang Seri, the main pillar of the house.
+
+**A match should feel like this**
+
+1. You pick a hero in under 20 seconds and are fighting within 40 seconds of the start.
+2. You can always tell who is hitting you, and why you lost a fight.
+3. Every minute offers a choice: farm your lane, help another lane, clear the jungle, or fight for the giant in the gelanggang.
+4. Losing costs nothing on your farm, and you want one more match.
+
+**Rules that must not be broken**
+
+- **Computer and phone are equal.** Every action, screen and hint works with mouse and keyboard alone, and with touch alone. Nothing is finished until it works on both.
+- **Original work.** Use the genre's common ideas (lanes, towers, minions, jungle). Do not copy names, heroes, skills, map art, icons, interface art or sounds from Mobile Legends, League of Legends or any other game.
+- **Keep the 1v1 duel.** It stays playable and unchanged, beside the new mode.
+- **Separate from the farm.** No farm items, kepeng, energy or story progress go in or come out. This matches how duels work today.
+- **Fair and free.** Every hero is unlocked for everyone. No purchases, random draws, daily chores or paid power.
+- **Works offline.** The full mode is playable against bots with no internet, from `file://`, in a computer browser, in the Android app, and on an iPhone as the Home Screen app.
+- **Family friendly.** Heroes are "knocked out" and return; nobody dies. Pelita "goes dim" and lights up again. No blood.
+- **Respect the sources.** Awang Semaun and Badang are heroes of legend, and silat is a living art: dignified, never the joke. No national flags, no religious items, no talismans (azimat, tangkal) as equipment, and no Garuda. Do not name the mode "Kubu": "Orang Kubu" is an unwelcome outside name for a real people, the Orang Rimba.
+
+**Not in this feature:** ranked play, public matchmaking, accounts, chat, fog of war, skins, gamepads, click-to-move, and a dedicated server.
+
+**Words used in the game**
+
+| In the game | Meaning | In code |
+|---|---|---|
+| Lima Pendekar | the mode ("five warriors") | `moba` |
+| Pasukan Sungai / Pasukan Rimba | River team (left, teal) / Forest team (right, coral) | team `0` / `1` |
+| Tiang Seri | the core you must destroy | `core` |
+| Menara | tower | `tower` |
+| Laskar | lane soldiers | `laskar` |
+| Manik | match money (beads), gone after the match | `manik` |
+| Gelanggang Tengah | the arena at the centre of the map | `court` |
+| Gergasi | the sleeping giant in the gelanggang | `giant` |
+| Sorakan | the crowd's cheer: a short bonus for a team | `cheer` |
+
+---
+
+## 2. What already exists, and how to use it
+
+| Need | Reuse | Notes |
+|---|---|---|
+| Rules engine pattern | `src/arena.js` (`LC.Arena`) | Host-run simulation with no Phaser inside. Copy the shape: `create`, `step(m, inputs, dt)`, an event list with ids, `blocked`/`move`/`clear`. Do not extend this file |
+| Scene pattern | `src/scenes/Arena.js` | Fixed 1/30 s step with an accumulator, smoothing between steps, event playback by id |
+| Entry screen | `src/arena-lobby.js` (`LC.ArenaLobby.open(from)`) | Opened from `TitleLobby.js` (`playMode`) and `WorldLife.js`. Add the new mode here |
+| Touch stick | `LC.TouchHUD` in `src/scenes/UI.js` | `drag`, `vector`, `enabled`. Positions for this mode are in section 7 |
+| Round buttons, cooldown sweep | `circTex`, `circLayer`, `panel`, `bar` in `src/scenes/UI.js` | Borrow them as the last lines of `src/scenes/Arena.js` do (`Object.assign(LC.ArenaScene.prototype, ...)`). Smooth circles. HUD circles must never be pixelated: the owner asked for this |
+| The gelanggang's look | `paintField`, `fillStands`, `updateStands` in `src/scenes/Arena.js` | Clay, bamboo edging, torches, banners, stands. The villagers are `arena_villager_<0 to LC.Art.arenaSpectators - 1>_<0 to 3>`, 16 x 17. Sounds `cheer` and `arenaGong` exist. Copy the look, do not change that file |
+| Monsters | `grave_zombie_*`, `siren20_*`, `wild_raptor_*`, `dune_giant_*`, `dune_giant_sleep_*` | Already animated |
+| Drawing people | `Art.make`, `Art.chibi` (`src/art-folk.js`), limb poses in `src/art-silat.js` | Heroes need new frames, see section 9. Kesuma already has eight silat poses there (`silat_kesuma_<pose>`, made by `LC.silatArt`) |
+| Hit effects | `LC.HitFeel`, `LC.CombatArt` | Presentation only, see section 9 |
+| Graphics levels | `LC.Display.preset()` (`density`, `flicker`), `LC.Display.effectCount(n)` | Low, Medium, High |
+| Screen shape | `LC.viewSize()` in `src/main.js` | Already fills any screen from square to 2.6:1. The game is 640 high and gets wider, or 960 wide and gets taller |
+| Touch or not | `LC.TouchHUD.enabled(scene)` | Reads the player's own choice in `littleCreature.touch` first, then the device |
+| Full screen | `LC.canFullscreen()`, `LC.toggleFullscreen()` | **F** is full screen everywhere in the game: keep it free |
+| Several fingers | `activePointers: 3` in `src/main.js` | Enough for stick, attack and one skill together |
+| Safe area, back button | `LC.safeArea()`, the `lc-safearea` event, `LC.onBack` in `src/main.js` | Add the new scene to `LC.onBack` and to the scene list |
+| Rooms | `src/arena-room.js` | Pattern for Phase 3 |
+| Tests | `tools/test-arena.mjs` | Loads source files with `node:vm`, no packages |
+
+**Code style:** plain `<script>` files on the `LC` namespace. No modules, no bundler, no `package.json`. New scripts go in `index.html` after `src/scenes/Arena.js`; `tools/build-web.mjs` and the service worker list pick them up from there. The files use CRLF line endings.
+
+**Fix while you are in the lobby:** Pixelify Sans joins "fi" into a shape that reads as "A", so the duel screen says "Prepare to Aght AI". Add this rule to `index.html` (tested, it works):
+
+```css
+:is(#lobby,#arena-lobby,#friends) { font-variant-ligatures: none; }
+```
+
+---
+
+## 3. Libraries
+
+Use what is already in `lib/`. Phases 1 and 2 need nothing new.
+
+| Library | Decision | Why |
+|---|---|---|
+| Phaser 3.80.1 (`lib/phaser.min.js`) | Keep, do not upgrade | Drawing, input, camera, sound unlock |
+| PeerJS (`lib/peerjs.min.js`) | Keep, Phase 3 | Rooms with friends, no server of our own |
+| Virtual joystick plugin | No | `LC.TouchHUD` already does it |
+| Path-finding library | No | The map never changes. Build one direction grid per goal at load (100 x 60 cells) with a breadth-first search |
+| Physics engine | No | Circles against rectangles is enough, and it must run in Node for tests |
+| Colyseus, Nakama or another server | Not now | Only needed for public matchmaking or ranked. It costs money to run, so it is the owner's decision |
+
+If you become convinced a library is needed, it must be MIT, BSD or Apache licensed, stored in `lib/`, work from `file://`, be under 100 KB, and be credited in `README.md`. Explain the reason in your report.
+
+---
+
+## 4. The battlefield
+
+World size **1600 x 960** pixels (100 x 60 tiles of 16). Origin at the top left. The right half mirrors the left: a point at `x` has a twin at `1600 - x`, and a rectangle `[x, y, w, h]` has a twin at `[1600 - x - w, y, w, h]`.
+
+```
+################################################################################
+
+              T            T                        T            T
+         ..............................................................
+         .           ########bbbSSSSS      SSSSSbbb########           .
+        .. ######    ########   SS::::::::::::SS   ########    ###### ..
+        .  ######            bb SS::::::::::::SS bb            ######  .
+       ..                R   bb  ::::GHOSTS::::  bb   R                ..
+       .      Z                 SS::::::::::::SS                 Z      .
+      ..             ######  bbbSS::::::::::::SSbbb  ######             ..
+      ...........T..........T....::::::::::::::....T..........T...........
+  F   C..........................::::::<>::::::..........................C   F
+      ..             ######  bbbSS::::::::::::SSbbb  ######             ..
+       .      R                 SS::::::::::::SS                 R      .
+       ..                Z   bb  :::::GIANT::::  bb   Z                ..
+        .  ######            bb SS::::::::::::SS bb            ######  .
+        .. ######    ########   SS::::::::::::SS   ########    ###### ..
+         .           ########bbbSSSSS      SSSSSbbb########           .
+         ..............................................................
+              T            T                        T            T
+
+################################################################################
+```
+
+`F` fountain, `C` core, `T` tower, `.` lane, `:` clay court, `S` stands, `<>` centre ring, `#` trees and cliffs, `b` bush, `R` raptor, `Z` zombies. Drawn from the numbers below, one letter for 20 x 40 pixels. The four small pillars in the court are too small to show.
+
+**Positions, left side (mirror them for the right side)**
+
+| Thing | Position | Size |
+|---|---|---|
+| Fountain (start, heals) | 40, 480 | radius 20 |
+| Tiang Seri | 128, 480 | radius 22 |
+| Top towers, inner and outer | 288, 144 and 544, 144 | radius 12 |
+| Middle towers, inner and outer | 352, 448 and 560, 448 | radius 12 |
+| Bottom towers, inner and outer | 288, 816 and 544, 816 | radius 12 |
+| Upper jungle: raptor, zombies | 504, 324 and 288, 376 | |
+| Lower jungle: zombies, raptor | 504, 636 and 288, 584 | |
+
+**Shared:** the sea ghosts at 800, 328 and the Gergasi at 800, 632. Each needs a clear circle of 56.
+
+**Walls `[x, y, w, h]`**
+
+- Full width, used as written: `[0,0,1600,64]`, `[0,896,1600,64]`
+- Used four times each (as written, mirrored left to right, mirrored top to bottom, and both): `[232,248,112,72]`, `[424,224,160,32]`, `[424,392,120,32]`, and for the gelanggang: stands `[640,216,88,32]`, `[640,248,32,48]`, `[640,360,32,56]`, pillar `[720,396,20,16]`
+
+Mirrored top to bottom means `y` becomes `960 - y - h`. Walls stop walking and dashes. Shots and skills pass over them, unless a skill says otherwise.
+
+**Bushes, also used four times each:** `[592,216,40,24]`, `[592,392,40,24]`, `[592,296,32,64]`
+
+**Lane paths**
+
+- Top: (128,480) (200,176) (1400,176) (1472,480)
+- Middle: (128,480) (1472,480)
+- Bottom: the top lane with `y = 960 - y`
+- The painted path is 56 wide
+
+Checked with these numbers: every camp, tower and core can be reached by a hero of radius 8, with no closed-off pockets, also on the 16 px direction grid; all three lanes are clear; laskar meet after about 16 seconds in the middle and 22 seconds in the side lanes; a hero walks from core to the centre in about 8 seconds; no tower can shoot into the court.
+
+### Gelanggang Tengah, the arena at the centre
+
+A long clay court like the one in the duel, with the village watching from the stands. The middle lane runs straight through it. The top and bottom lanes pass its north and south gates, and the jungle on each side has two doors into it. There is no river on this map.
+
+| Part | Where | Notes |
+|---|---|---|
+| Clay floor | `[672,248,256,464]` | Drawn only: it slows nobody. The clay also fills the gates and doors |
+| West and east gates | y 416 to 544 | 128 wide. The middle lane passes here |
+| North and south gates | x 728 to 872 | 144 wide, facing the side lanes |
+| Four jungle doors | y 296 to 360 and 600 to 664 | 64 wide |
+| Centre ring | 800, 480, radius 56 | The duel's circles and diamond. The middle laskar meet here |
+| Upper ring | 800, 328, radius 56 | The sea ghosts |
+| Lower ring | 800, 632, radius 56 | The Gergasi |
+| Stands | the three stand walls, four times each | About 100 villagers |
+| Four stone pillars | the pillar wall, four times | Something to dodge around |
+
+- **Neutral ground.** No tower reaches the court and no bush grows in it, so a fight here is open and fair for both teams.
+- **Warning before a monster.** 10 seconds before one appears, play `arenaGong` and light its ring on the floor and on the minimap.
+- **The crowd reacts.** They cheer when the match starts, when any hero is knocked out in the court, and when a monster there is beaten. Everyone hears the opening cheer. After that, play one cheer at most every 4 s, and only when your hero is within 300 px of the court. The crowd is only for show: it cannot be hurt and changes no rule.
+
+**How it looks.** Use the duel's colours: clay `#d0a468` with an edge of `#bf8d57`, woven bamboo along the sides, and torches at every gate. Hang teal banners with a diamond on the west stands and coral banners with a circle on the east. Villagers in the upper stands use the existing pictures. Those in the side stands use them too, flipped to face the court. The lower stands are seen from behind, so draw one back view for each villager: hat or hair, and shoulders, in two poses. Animate only the villagers on screen. On Low, paint them still into the ground.
+
+The court with its stands is 320 wide, so all of it fits across the screen on both phone and computer.
+
+**Camera:** zoom 2.5, following your hero, clamped to the map. That shows about 568 x 256 world pixels on a phone and 455 x 256 on a 16:9 computer screen. **No attack, skill or tower may reach further than 120,** so anything that can hurt you is on your screen.
+
+**Look:** a clearing in the rimba at dusk. Packed-earth lanes, tall trees as walls, lanterns on the towers, and the torchlit gelanggang in the middle. River team's base is a landing on a riverbank and Forest team's stands among great trees: painted at the edges only, with no effect on walking. Use the farm's palette and grass details. Bake the still ground into one 1600 x 960 texture when the match loads. The court and the lanes must be the lightest ground, and walls the darkest, so the map reads at a glance. Give each lane its own small landmark (a well at the top, the gelanggang in the middle, a rice barn at the bottom), so players know where they are without the minimap.
+
+---
+
+## 5. Rules of a match
+
+### Flow
+
+| Time | What happens |
+|---|---|
+| 0:00 | Heroes appear at the fountain with 300 manik |
+| 0:15 | First laskar, then a wave in all three lanes every 30 s |
+| 0:45 | The eight jungle camps appear. Each returns 75 s after being cleared |
+| 1:30 | The sea ghosts fly in to the upper ring of the gelanggang. They return after 120 s |
+| 4:00 | The Gergasi appears in the lower ring, asleep. It returns after 150 s |
+| 10:00 | **Senja akhir (last dusk):** laskar hit twice as hard, towers and cores lose half their defence |
+| 13:00 | Time is up. The winner has more towers standing, then more knockouts, then more core health. Otherwise a draw |
+
+You win at once when the enemy Tiang Seri falls.
+
+### Damage
+
+There is one kind of damage and one attack stat, **Power**.
+
+```
+damage taken = amount x 100 / (100 + defence)
+```
+
+Skills have no mana, only cooldowns. After 5 s without fighting, a hero regains 1.5% of full health each second. The fountain heals 15% each second.
+
+### Attacking
+
+Holding Attack picks a target within range in this order: your locked target, the enemy hero with the least health, a laskar this hit would finish, the weakest laskar, a monster, a tower, the core. With nothing in range, the hero steps toward the nearest enemy within range + 40. Moving cancels the wind-up but not the cooldown.
+
+### Laskar
+
+A wave has 3 spears and 1 blowpipe in each lane, so 12 for each team. Never have more than 72 alive: hold back the next wave instead.
+
+| | Health | Power | Defence | Attacks per second | Range | Speed |
+|---|---|---|---|---|---|---|
+| Spear | 320 | 14 | 0 | 1.0 | 18 | 42 |
+| Blowpipe | 210 | 20 | 0 | 0.9 | 80 | 42 |
+
+Each minute they gain 8% health and 6% power. They fight the nearest enemy laskar, then towers, and turn on a hero who hits an allied hero near them.
+
+### Towers and core
+
+| | Health | Defence | Damage | Range |
+|---|---|---|---|---|
+| Outer tower | 2000 | 40 | 110 + 8 per minute | 110 |
+| Inner tower | 2500 | 50 | 110 + 8 per minute | 110 |
+| Tiang Seri | 4000 | 40 | 90 + 8 per minute | 110 |
+
+- One shot a second. Each shot in a row at the same hero does 25% more, up to +150%. A level 1 hero survives 5 to 7 shots.
+- Towers shoot laskar first. They switch to an enemy hero who hurts an allied hero inside their range.
+- An inner tower cannot be hurt while the outer tower in its lane stands. The core cannot be hurt until one inner tower has fallen.
+- Heroes do only 35% damage to a tower or core when no allied laskar or giant is within its range.
+
+### Experience and manik
+
+- Levels 1 to 10. Total experience needed: 0, 80, 190, 330, 510, 730, 990, 1290, 1630, 2000.
+- Skill 1 opens at level 1, Skill 2 at level 2, the ultimate at level 4. Skills grow with your level by themselves, so there is no upgrade button.
+- Income: 1.6 manik a second from 0:20.
+- Laskar: 22 experience and 12 manik to a hero within 140 px, plus 8 manik for the last hit. If two or more heroes share, each gets 80% of the experience and manik.
+- Knockout: 200 manik to the finisher, 200 split between everyone who helped in the last 8 s, and 60 + 20 x (their level) experience split between all of them.
+- Catching up: a hero on a streak of 3 or more is worth 100 extra. Each knockout in a row without scoring makes a hero worth 25% less, down to half.
+- Tower: 100 manik to everyone on the team.
+- Expected pace: level 4 between 2:15 and 2:35, first item (600 manik) near 1:45, three items between 6:10 and 7:20, level 10 between 9:15 and 10:20. The later times are the two heroes sharing the bottom lane.
+
+### Camps
+
+| Camp | Health | Power | Reward |
+|---|---|---|---|
+| Pemburu Purba (1 raptor) | 700 | 40 | 60 manik, 60 experience |
+| Graveyard zombies (2) | 420 each | 26 | 60 manik, 60 experience |
+| Sea ghosts (2 sirens) | 1100 each | 45 | 50 manik each, and **Sorakan**, the crowd's cheer: 20% faster while out of combat for 45 s, for the team |
+| Gergasi | 6500 + 400 per minute after 4:00 | 140, all within 56 px, 1 s warning | 150 manik each, and the giant marches for you |
+
+A camp walks home and heals if dragged more than 120 px away. The Gergasi sleeps until it is hit. When beaten, a friendly giant (3000 health, 160 damage to towers every 2 s) walks from your core down the lane where the enemy has fewer towers left. On a tie it takes the middle lane.
+
+### Knocked out, going home
+
+- You return after 4 + 1.6 x level seconds. You can shop and watch teammates while waiting.
+- **Balik (recall):** stand still for 4 s to return to the fountain. Being hit or moving cancels it.
+- **Bushes (Phase 2A):** a hero in a bush cannot be seen or targeted by enemies unless they are in the same bush, within 40 px, or the hero attacked in the last 1 s.
+
+### Battle spell (Phase 2B)
+
+Choose one before the match:
+
+- **Langkah:** a 60 px dash that cannot pass through walls. 90 s.
+- **Penawar:** heal 90 + 25 per level. 75 s.
+- **Lari:** 35% faster for 6 s. 70 s.
+
+### Items (Phase 2B)
+
+Three slots. Each item is one purchase with no parts to combine. You can buy anywhere while alive or waiting. Selling returns 60%.
+
+| Item | Cost | Gives |
+|---|---|---|
+| Selendang Angin | 500 | +10 speed, +15% attack speed |
+| Gelang Rotan | 550 | +250 health, +10 defence |
+| Keris Pusaka | 650 | +35 Power |
+| Perisai Belulang | 650 | +150 health, +30 defence |
+| Busur Nibong | 700 | +15 Power, +25% attack speed |
+| Rantai Mutiara | 700 | +15 Power, heals 12% of damage dealt to heroes |
+| Kitab Mantera | 750 | +25 Power, skills return 15% sooner |
+| Loket Fajar | 800 | +200 health. Below 30% health, a 200 shield, once every 60 s |
+
+---
+
+## 6. Heroes
+
+One health bar, one Power stat, a passive, two skills and an ultimate. Damage is written **base + per level + share of Power**, so `70 + 10/lv + 60%` at level 3 is `70 + 20 + 0.6 x Power`.
+
+| Hero | Role | Health | Power | Defence | Attacks per second | Range | Speed | Difficulty | Phase |
+|---|---|---|---|---|---|---|---|---|---|
+| Badang | Tank | 900 +110 | 48 +5 | 30 +4 | 0.80 | 22 | 76 | Easy | 1 |
+| Belalang | Marksman | 570 +65 | 58 +7 | 14 +2 | 1.00 | 105 | 78 | Easy | 1 |
+| Nek Lampai | Mage | 590 +65 | 56 +8 | 14 +2 | 0.75 | 90 | 76 | Medium | 1 |
+| Awang Semaun | Fighter | 760 +90 | 58 +7 | 24 +3 | 0.95 | 22 | 82 | Easy | 2A |
+| Pelita | Support | 640 +70 | 44 +5 | 18 +2 | 0.80 | 85 | 79 | Medium | 2A |
+| Sang Kancil | Trickster | 620 +70 | 60 +8 | 16 +2 | 1.05 | 20 | 90 | Hard | 2A |
+| Kesuma | Fighter | 700 +82 | 60 +7 | 20 +3 | 1.00 | 20 | 85 | Medium | 2A |
+| Sang Bualang | Mage | 600 +66 | 52 +7 | 15 +2 | 0.80 | 88 | 80 | Medium | 2A |
+
+**Badang**, the strongman of the river
+- Passive, *Kulit Batu:* after 6 s without being hit, the next hit does half damage.
+- Skill 1, *Lontar Batu* (9 s): throw a boulder 110 px. The first enemy hit takes 70 + 10/lv + 60% and is stunned for 0.8 s.
+- Skill 2, *Bahu Besi* (14 s): a shield of 120 + 25/lv for 3 s, and he cannot be slowed.
+- Ultimate, *Angkat Bumi* (45 s): after 0.5 s, slam the ground 60 px around him: 150 + 25/lv + 80%, tossed for 0.9 s.
+
+**Belalang**, the blowpipe hunter
+- Passive, *Damak Berbisa:* every third attack slows by 25% for 1 s.
+- Skill 1, *Sumpit Tembus* (7 s): a dart that passes through everyone for 120 px: 75 + 11/lv + 80%.
+- Skill 2, *Undur* (10 s): hop back 55 px and leave a thorn trap: 30 + 5/lv + 30% and a 40% slow for 1.5 s.
+- Ultimate, *Hujan Damak* (50 s): darts rain on a circle of radius 45 within 120 px for 1.5 s: 150 + 24/lv + 90% in total.
+
+**Nek Lampai**, the witch of Pulau Kelam
+- Passive, *Pedas:* skills leave pepper that does 4% of the target's health over 3 s. Heroes only.
+- Skill 1, *Serbuk Lada* (7 s): a cone 85 px long: 75 + 11/lv + 70% and a 35% slow for 1.2 s.
+- Skill 2, *Bulatan Hijau* (11 s): a green circle of radius 38 within 100 px for 3 s: 80 + 10/lv + 70% in total.
+- Ultimate, *Kawah Mendidih* (50 s): a cauldron tips over a circle of radius 50 within 115 px after 0.7 s: 140 + 22/lv + 90%, stunned for 0.7 s.
+
+**Awang Semaun**, the swift warrior
+- Passive, *Semangat:* each hit on a hero gives 5% attack speed for 4 s, up to 25%.
+- Skill 1, *Langkah Semaun* (8 s): dash 70 px and cut everyone passed: 60 + 10/lv + 60%.
+- Skill 2, *Libas* (7 s): a spin 38 px around him: 70 + 10/lv + 70%.
+- Ultimate, *Janji Pendekar* (50 s): for 6 s, 40% attack speed and he heals for 25% of the damage he deals.
+
+**Pelita**, your little lantern
+- Passive, *Hangat:* allies within 70 px regain 1% health a second.
+- Skill 1, *Percik* (8 s): a spark flies 100 px: 60 + 8/lv + 50%, and enemies hit are shown through bushes for 3 s.
+- Skill 2, *Suluh* (11 s): heal the most hurt ally within 100 px, or itself: 70 + 14/lv + 50%.
+- Ultimate, *Pelita Purnama* (55 s): allies within 110 px get a shield of 140 + 30/lv for 4 s, and slows and stuns end.
+
+**Sang Kancil**, the clever mousedeer
+- Passive, *Helah:* 15% faster for 2 s after using a skill.
+- Skill 1, *Lompat* (8 s): leap 65 px over walls: 70 + 10/lv + 60% where he lands. Cannot be hit for 0.3 s.
+- Skill 2, *Bayang Kancil* (12 s): leave a running copy for 3 s while he is unseen for 1 s. The copy bursts for 40 + 6/lv + 40%.
+- Ultimate, *Hitung Buaya* (45 s): crocodile backs surface in a line 120 x 36: 130 + 22/lv + 90%, held for 0.8 s. He may run along them.
+
+**Kesuma**, the silat master of the hidden village
+- Passive, *Rentak:* every third hit in a row does 30% more.
+- Skill 1, *Tumbuk* (6 s): step in 40 px and strike: 65 + 10/lv + 60%.
+- Skill 2, *Sapu* (9 s): a low sweep 40 px around him: 50 + 8/lv + 50% and a 30% slow for 1.2 s.
+- Ultimate, *Kunci* (45 s): lock one hero within 30 px: 120 + 22/lv + 80%, held for 1 s. Both stand still while it lasts.
+
+**Sang Bualang**, the wind that rides a kite
+- Passive, *Angin Belakang:* allies within 80 px move 6% faster.
+- Skill 1, *Tiupan* (8 s): a gust 110 px long: 60 + 9/lv + 60%, and pushes everyone 25 px.
+- Skill 2, *Pusaran* (12 s): a whirlwind drifts 100 px over 2 s: 70 + 9/lv + 60% in total and a 25% slow.
+- Ultimate, *Ribut* (55 s): a storm of radius 55 within 110 px for 2 s: 120 + 20/lv + 80% in total and a 40% slow.
+
+**How long fights should last** (one hero against one, all skills landing, equal level): one light hero (Belalang, Nek Lampai, Sang Kancil, Sang Bualang) beats another in 7 to 13 s at level 1 and 4 to 9 s from level 5. Badang lasts 11 to 24 s against anyone. If a single hero can remove another from full health in under 3 s before level 10, lower the damage.
+
+**Bots choose items in this order**
+
+- Badang: Gelang Rotan, Perisai Belulang, Loket Fajar
+- Belalang: Busur Nibong, Keris Pusaka, Rantai Mutiara
+- Nek Lampai: Kitab Mantera, Keris Pusaka, Loket Fajar
+- Awang Semaun: Keris Pusaka, Rantai Mutiara, Perisai Belulang
+- Pelita: Kitab Mantera, Gelang Rotan, Loket Fajar
+- Sang Kancil: Keris Pusaka, Selendang Angin, Kitab Mantera
+- Kesuma: Keris Pusaka, Rantai Mutiara, Gelang Rotan
+- Sang Bualang: Kitab Mantera, Gelang Rotan, Keris Pusaka
+
+The same order is the suggestion shown to the player.
+
+### Bots
+
+Every empty place is filled by a bot, so a match is always 5v5. Offline you play with four and against five. A bot thinks every 0.2 s, not all in the same step, and picks the best-scoring plan: retreat, fight, push a lane, defend, take a camp, take the giant, go home to heal. It uses the same inputs as a player and never sees more than a player would.
+
+| | Reaction | Aim error | Behaviour |
+|---|---|---|---|
+| Easy | 450 ms | large | Rarely uses its ultimate, retreats late, never dives a tower |
+| Normal | 300 ms | medium | Uses skills together, retreats below 30% health, joins fights nearby |
+| Hard | 180 ms | small | Finishes laskar, takes the giant, focuses the weakest hero |
+
+**Jobs.** Each team has one hero at the top, one in the middle, two at the bottom, and one who roams.
+
+| Job | Suits | What the bot does |
+|---|---|---|
+| Top | Badang, Awang Semaun, Kesuma | Holds the lane alone, joins fights after level 4 |
+| Middle | Nek Lampai, Sang Bualang | Clears waves, helps the nearest lane |
+| Bottom (2) | Belalang with Pelita or Badang | Farms safely, then pushes together |
+| Roam | Sang Kancil, Kesuma | Phase 1: helps whichever lane is losing. From Phase 2A: clears the jungle and leads the team to the giant |
+
+The player picks a job before the match and the bots take the rest. After the first two outer towers fall, or at 6:00, bots stop holding lanes and group up in threes to fives. Teammate bots follow pings.
+
+---
+
+## 7. UI and UX
+
+### Principles
+
+1. **Hands first.** On a phone, everything used in a fight sits under a thumb. On a computer, it is all within reach of WASD and the mouse. Everything else sits at the top.
+2. **The middle belongs to the fight.** Nothing is drawn there except short announcements near the top.
+3. **Never rely on colour alone.** River is teal with a **diamond**. Forest is coral with a **circle**. The mark shows on bars, the minimap and the score.
+4. **One loud thing at a time.** Announcements wait in line.
+5. **Every press answers within 100 ms,** even when the answer is "not ready".
+
+### Computer and phone
+
+One game with two layouts, **Touch** and **Keyboard and mouse**. The rules, heroes, map, camera height, art and screens are the same. Only the fight controls and a few details differ.
+
+| | Touch: Android, iPhone, tablet | Keyboard and mouse: Windows, Mac, Linux |
+|---|---|---|
+| Moving | Stick under the left thumb | WASD or arrows |
+| Aiming | Drag from the skill button, or tap for automatic | Toward the mouse pointer |
+| Fight buttons | Large, bottom right | One slim row at the bottom, with key names |
+| More information | Press and hold | Point at it |
+| Menus | Tap. Targets at least 48 px on the screen | Click, or arrows, Enter and Esc. A clear outline on the chosen item |
+| Screen | Landscape, clear of the notch and home bar. The game's own "turn your phone" message already covers portrait | Any window size, changed at any time during a match. F for full screen |
+| Interrupted | Call or app switch: an offline match pauses | Tab hidden: an offline match pauses. Another window clicked: let go of every key |
+
+**Choosing the layout**
+
+- Start with `LC.TouchHUD.enabled(scene)`.
+- If the player has not chosen one in the settings, follow what they use: the first touch shows the Touch layout, and the first key or real mouse press shows the other. This matters on laptops with touch screens and tablets with keyboards. Check `pointer.wasTouch`, and never switch while a finger is down.
+- Build both layouts from one list of buttons, with a position and size for each layout. Do not write two HUDs.
+
+**On a computer, also**
+
+- Stop the browser's right-click menu on the game canvas while this mode is open, and remove that listener on the way out.
+- Capture Tab, Space and the arrow keys so the page does not scroll or lose focus.
+- A click on a button must never also attack.
+- The pointer is a small gold cross over the battlefield and normal over buttons.
+- Read keys by position (`event.code`), so other keyboard layouts work.
+
+**Fair together.** Both layouts send the same inputs (section 8), so neither gets faster attacks or longer range. Phones and computers can share a room in Phase 3.
+
+### Style
+
+Match the home screen in `TitleLobby.js`.
+
+| Use | Colour |
+|---|---|
+| Panel / row / selected row | `#211a2c` at 92% / `#2d2339` / `#55394b` |
+| Border / inner line / highlight | `#a47a62` / `#6b4c5a` / `#ffd694` |
+| Text / quiet text | `#fbecc8` / `#c9b48e` |
+| River team / Forest team | `#79e6da` / `#ff9276` |
+| You | `#ffd694` outline |
+| Heal / shield / danger | `#8fe388` / `#dfe9ff` / `#e76f51` |
+
+- Font: the game's own. The smallest text in this mode is **22** game pixels, which is about 12 px on a small phone. Many older screens use 13 to 15: do not copy those sizes here.
+- Panels have 12 px corners and a 2 px border. Round buttons are smooth circles.
+- Panels open in 160 ms and close in 100 ms.
+
+### Screens
+
+```
+Home > GELANGGANG RIMBA > [ Duel 1v1 ]  [ Lima Pendekar 5v5 ]
+                                             |
+                    Play with bots / Host room / Join room (Phase 3)
+                                             |
+                              Hero pick > Match > Result > Again / Leave
+```
+
+**Entrance.** The current lobby card gains two large choices at the top: "Duel 1v1" and "Lima Pendekar 5v5". Remember the last choice. Until Phase 3, choosing 5v5 goes straight to the hero pick, because bots are the only opponents. A "Beta" tag stays on the new mode until the owner removes it.
+
+**Hero pick** (drawn in Phaser)
+
+```
++----------------------------------------------------------------------+
+| <  Choose your hero          You [Bot] [Bot] [Bot] [Bot]    Normal v |
+| +------+ +------+ +------+ +------+  +------------------------------+|
+| |Badang| |Belal.| |Lampai| |Semaun|  |  (hero, large, moving)       ||
+| | Tank | |Marks.| | Mage | |Fight.|  |  Nek Lampai   Mage   Medium  ||
+| +------+ +------+ +------+ +------+  |  (o) Serbuk Lada    slows    ||
+| |Pelita| |Kancil| |Kesuma| |Bualng|  |  (o) Bulatan Hijau  area     ||
+| |Suppt.| |Trick.| |Fight.| | Mage |  |  (O) Kawah Mendidih stun     ||
+| +------+ +------+ +------+ +------+  +------------------------------+|
+| Job: [Top] [Middle] [Bottom] [Roam]  [         START MATCH          ]|
++----------------------------------------------------------------------+
+```
+
+- Cards take 54% of the width in two rows of four, and the details 40%. Cards use the short name (Semaun, Lampai, Kancil, Bualang). Tapping a card shows the hero moving and using Skill 1.
+- One short sentence per skill. Hold a skill icon, or point at it with the mouse, for the numbers.
+- On a computer, the arrows choose a hero, 1 to 4 choose a job, Enter starts and Esc goes back.
+- The last hero and job you played are already chosen, so START works with one tap. Picking a hero suggests a job that suits it.
+- Both teams may have the same hero. One team may not have two, **except in Phase 1**, where only three heroes exist: then allow repeats, and spread them so no team has more than two of one hero.
+- Phase 1 shows three heroes, and the other five as "Coming soon".
+
+### Match screen
+
+Positions are in game pixels. The game is always 640 high or more, and `w` is the current width: 1421 on a 915 x 412 phone. Measure from the edge given, and add `LC.safeArea()` on each side.
+
+**Touch layout**
+
+| Element | Centre or box | Size | Shows |
+|---|---|---|---|
+| Minimap | box at left 16, top 16 | 224 x 134 | Lanes, towers, heroes, camps, camera frame |
+| Quick buy (Phase 2B) | box at left 16, top 158 | 224 x 76 | Manik, next item. Glows when affordable. One tap buys |
+| Score | box centred, top 8 | 300 x 48 | Knockouts, time, towers left |
+| Announcement | box centred, top 104 | 420 x 48 | One line, 1.6 s |
+| Your record | box at `w-350`, top 16 | 150 x 56 | Knockouts / falls / helps, manik |
+| Scoreboard button | `w-146`, 48 | draw r 26, touch r 43 | |
+| Menu button | `w-52`, 48 | draw r 26, touch r 43 | |
+| Stick (resting) | 176, `h-150` | r 84 | Appears where the thumb lands: x < 40% of `w`, y > 240 |
+| Attack | `w-104`, `h-104` | r 62 | |
+| Skill 1 | `w-262`, `h-93` | r 44 | |
+| Skill 2 | `w-221`, `h-210` | r 44 | |
+| Ultimate | `w-101`, `h-266` | r 48 | Gold ring when ready |
+| Battle spell (Phase 2B) | `w-349`, `h-184` | r 43 | |
+| Balik (recall) | `w-367`, `h-62` | r 43 | |
+| Cancel aim | `w-104`, `h-418` | r 40 | Only while aiming |
+| Your health, level, shield | box centred, top `h-60` | up to 340 x 48 | Fits between x 268 and `w-418`: shift or shrink it on narrow screens |
+
+**Keyboard and mouse layout.** The minimap, quick buy, score, announcement, record, scoreboard and menu stay where they are. The stick, Attack and Cancel buttons are gone. The rest becomes one row at the bottom centre:
+
+| Element | Centre or box | Size | Key |
+|---|---|---|---|
+| Your health, level, shield | box at `w/2-330`, top `h-58` | 300 x 48 | |
+| Skill 1 | `w/2+8`, `h-34` | r 26 | Q |
+| Skill 2 | `w/2+72`, `h-34` | r 26 | E |
+| Ultimate | `w/2+138`, `h-34` | r 28 | R |
+| Battle spell (Phase 2B) | `w/2+206`, `h-34` | r 26 | C |
+| Balik (recall) | `w/2+268`, `h-34` | r 24 | B |
+
+The key name sits in a small badge on the top edge of each button. When an enemy hero stands behind the row, fade the row to 40%.
+
+**Both layouts**
+
+- When `w` is under 1150, your record moves to a 184 x 44 box at `w-200`, top 100.
+- Checked for overlaps. Touch: 1421, 1387, 1315, 1138 and 960 wide by 640, and 960 x 720. Keyboard and mouse: 1664, 1517, 1365, 1138, 1024 and 960 wide by 640, and 960 x 720, 768 and 960. Every touch fight button is at least 48 px across on a 740 x 360 phone.
+- On the minimap, the gelanggang is a clay-coloured block, heroes are small faces (at least 14 px), laskar are single dots, and your own hero has a gold ring. Ten heroes must stay readable there.
+- **Ten heroes in one fight.** Draw your hero on top. Fade allied skill effects to 50%, and never fade enemy ones. Show at most 12 damage numbers at once. When hero bars would overlap, stack them upward.
+
+### Controls
+
+| Action | Touch | Keyboard and mouse |
+|---|---|---|
+| Move | Left thumb | WASD or arrows |
+| Attack | Hold Attack | Hold the left mouse button or Space |
+| Skill 1, Skill 2, ultimate | Tap to aim automatically, drag to aim | Q, E, R (or 1, 2, 3) toward the mouse |
+| Cancel aiming | Drag to Cancel or back to the button | Right click or Esc, before letting go of the key |
+| Battle spell | Tap | C |
+| Balik | Tap | B |
+| Lock a target | Tap an enemy, tap again to clear | Right click an enemy, right click the ground to clear |
+| Scoreboard / shop | Buttons | Hold Tab / P |
+| Menu | Button or Android back | Esc |
+| Full screen | Automatic, as in the rest of the game | F |
+
+In full screen, browsers use Esc to leave it, so the Menu button must always be visible.
+
+E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. The key names on the buttons and the first match help make that clear.
+
+**Aiming with the mouse.** Holding a skill key shows the skill's shape from your hero toward the pointer, and letting go casts it. A quick press does both at once. A pointer beyond the range aims at the furthest point the skill can reach. Skills that need no aim ignore the pointer.
+
+**Aiming by drag.** Dragging from a skill button draws its real shape on the ground from your hero: a line, cone or circle, at true size. The shape is white, and gold when it would hit a hero. Releasing casts. Dragging onto Cancel, or back to the button's centre, cancels it and does not use the cooldown.
+
+**Button states**
+
+| State | Looks like |
+|---|---|
+| Ready | Full colour. A short glow the moment it returns |
+| Cooling down | Dark sweep and the seconds left, in 26 px |
+| Locked | Grey, with the level that opens it ("Lv 4") |
+| Pressed while not ready | Small shake and a soft click |
+| Stunned | All skills dim, with a chain mark |
+
+**Above each hero:** level, health bar with a mark every 250 health, shield in white, and the team mark. Yours is wider with a gold outline. Teammates show a name. Laskar show a thin bar only after being hurt.
+
+**Danger the player must notice**
+
+- Entering tower range: the range circle appears, and turns red when the tower aims at you.
+- Low health, under 30%: a soft red edge that pulses once a second.
+- Enemy skills with a delay: the exact area shows on the ground, filling up until it lands.
+
+**Announcements:** first knockout, hero knocked out (with both faces), tower fallen, Gergasi awake, Gergasi won, last dusk. No voice.
+
+**Pings (Phase 2B):** hold the minimap, with a finger or the mouse, to choose Attack, Defend, Help or Gergasi. There is no text chat, which keeps play safe for children.
+
+**Knocked out:** the scene fades to grey. Show the time left, who knocked you out and with what (three lines at most), and the shop. Choose one of your four teammates' faces to watch them.
+
+**Shop (Phase 2B):** a panel from the left covering 60% of the screen, so you can still see your hero. Suggested items come first with one large Buy button. All eight items sit below with one line each.
+
+**Scoreboard:** both teams side by side, five rows each: hero, level, knockouts / falls / helps, manik, items. The match keeps running.
+
+**Result:** Victory or Defeat, the score, one highlight for the player ("Most towers", "Best healer", "Longest streak"), a table, then **Play again** and **Leave**. Play again keeps the hero and settings and starts within 3 seconds.
+
+**First match help.** Five short hints, each shown when it matters, each gone once you do it, with "Skip hints": move, attack a laskar, use Skill 1, stay behind your laskar near a tower, return home to heal. The words match the layout in use: "Hold Attack" or "Hold the left mouse button". The map also marks your lane with a gold arrow for the first 30 seconds.
+
+**Menu:** Resume, Sound, Controls (Automatic / Touch / Keyboard and mouse), Aim (Tap only / Drag / Both, for touch), Left-handed layout, Full screen, Screen shake, Damage numbers, Leave match. Offline, the menu pauses the game. Online it does not.
+
+**Accessibility:** left-handed layout mirrors the touch fight controls. Changing the keys comes in Phase 2B. Respect `prefers-reduced-motion`: no shake and no flashes. Never more than 3 large flashes a second.
+
+---
+
+## 8. Code structure
+
+```
+src/moba-data.js     heroes, laskar, towers, items, times (numbers only)
+src/moba-map.js      walls, bushes, lanes, positions, direction grids, blocked/move/clear
+src/moba-sim.js      LC.Moba: create, step, snapshot. No Phaser, no DOM, no audio
+src/moba-bots.js     LC.MobaBots.think(m, i, level) returns an input
+src/moba-art.js      hero frames, laskar, towers, ground, icons
+src/moba-ui.js       HUD, hero pick, shop, scoreboard, result
+src/scenes/Moba.js   LC.MobaScene: input, camera, drawing, sound, local match loop
+src/moba-net.js      Phase 3: rooms and snapshots
+tools/test-moba.mjs  rule tests
+tools/sim-moba.mjs   bot against bot, for balance
+```
+
+**The simulation**
+
+- Fixed step of 1/30 s, at most 5 steps a frame.
+- The whole state is plain data that survives `JSON.stringify`. No functions, sprites or class instances.
+- No `Math.random` or `Date`. Use a small seeded generator stored in the state, so a seed and the inputs always give the same match.
+- One input per hero per step:
+
+```js
+{ x, y,                         // -1..1
+  attack: bool, target: id,     // target 0 = automatic
+  cast: { slot, ax, ay },       // slot 0..2, aim -1..1 as a share of the range; null when unused
+  spell: bool, recall: bool, buy: itemId }
+```
+
+- The match state has this shape. Both builders rely on these names, so change one only in a commit of its own that updates this file:
+
+```js
+m = { v, seed, rng, t, phase,            // phase 'play' or 'done'
+  winner, reason,                        // winner 0, 1 or -1 for a draw
+  heroes: [{ id, team, kind, job, bot, x, y, fx, fy, hp, max, shield, level, xp, manik,
+             act, actT, aimX, aimY,      // act: stand walk attack cast ult hurt ko
+             cds: [0, 0, 0], atkCd, effects: [{ kind, left, amount }],
+             recall, back, kos, falls, helps, items: [] }],
+  laskar: [{ id, team, kind, lane, x, y, fx, hp, max, act, actT }],
+  towers: [{ id, team, lane, tier, x, y, hp, max, target }],  // tier: outer inner core
+  camps:  [{ id, kind, x, y, fx, hp, max, act, actT, asleep, back }],
+  shots:  [{ id, kind, team, x, y, tx, ty }],
+  zones:  [{ id, kind, team, shape, x, y, ax, ay, r, len, wait, left }],  // delayed and lasting areas
+  events: [{ id, type }] }               // plus what each type needs
+
+LC.Moba.create({ seed, heroes: [{ kind, team, job, bot }] })   // returns m
+LC.Moba.step(m, inputs, 1 / 30)                                // inputs by hero position
+```
+
+- Check every field of an input: finite, in range, allowed now. In Phase 3 these come from other people's devices.
+- Things that happen are events with a rising id (`hit`, `cast`, `ko`, `tower`, `level`, `buy`, `giant`, `end`). The scene turns them into effects and sound, and plays each once.
+- One shared `hurt(m, target, amount, source)` applies defence, shields, rewards and knockouts. Nothing else changes health downward.
+- Skills are data plus a few shared shapes (line, cone, circle, dash, self, lob). Avoid one large `switch` for each hero.
+
+**Saved on the device:** `littleCreature.moba` with `v: 1`, last hero and job, battle spell, bot level, controls and aim settings, left-handed, hints seen, matches played and won. Never write to the farm save.
+
+**Entry and exit.** Leaving returns to where you came from, as the duel does with `returnTo`. Stop timers, listeners and sounds on shutdown. Running ten matches in a row must not grow the number of sprites or textures.
+
+---
+
+## 9. Art, effects and sound
+
+**Style:** the game's own pixel art. Dark `#181425` outline, big head, small body, facing right and flipped for left.
+
+**Hero frames.** The existing characters have only two or three frames, which is not enough. Draw new ones in code with `Art.make`, in the manner of `src/art-silat.js`.
+
+| Action | Frames | Speed |
+|---|---|---|
+| Stand | 2 | 3 per second |
+| Walk | 4 | 9 per second |
+| Attack | 3: wind up, strike, recover | the strike frame lands on the damage |
+| Cast | 2 | |
+| Ultimate | 3 | |
+| Hurt / knocked out | 1 / 2 | |
+
+- Each hero must be recognisable from the shape alone, filled in black, at 32 px high. Badang is wide, Belalang is thin with a long pipe, Nek Lampai has a wide sleeve and ladle, Semaun carries a raised blade, Kesuma stands low in a silat stance, Kancil is on four legs, Pelita floats, and Bualang trails a kite.
+- Give each a coloured ring on the ground in the team colour, with the team mark. Do not recolour the hero.
+- Each skill needs its own icon, readable at 44 px.
+- Laskar are small lantern bearers. Both teams share the body, with a different head shape and lantern colour.
+- Towers are timber posts with a lantern: bright, then cracked below 50%, then dark rubble.
+- The Sunnyside pack's licence covers use inside the game's code only. Never commit its files.
+
+**Hit effects.** Use `LC.HitFeel` for flash, sparks and squash. Never pause the simulation: hold only the two sprites, for 50 ms. Shake the screen only when your own hero takes more than 12% of its health in one hit (4 px) or when a tower falls near you (6 px). Damage numbers show only for damage you deal or take, and numbers landing within 200 ms are added together.
+
+**Sound.** Made in code with the helpers in `src/audio.js`, as elsewhere in the game. Use the battle music through `LC.Audio.setBattle`. At most 6 new sounds in 100 ms, choosing your own hero first, then hits on you, then teammates, then laskar. Sounds from off screen are silent, except towers, knockouts and the giant.
+
+---
+
+## 10. Speed and testing
+
+**Speed targets** with 10 heroes, 72 laskar, 12 towers and every camp active:
+
+- Simulation step, with nine bots thinking: under 2 ms on average on a computer, and under 8 ms on a mid-range phone. The phone runs the whole match offline, so this matters most.
+- Find neighbours with a simple grid of 64 px cells. Never compare every unit with every other.
+- Do not draw or animate what is outside the camera.
+- Phone: 60 frames a second on a mid-range Android phone on Medium, and a steady 30 on Low.
+- Computer: 60 frames a second at 1920 x 1080 on High, on an ordinary laptop with built-in graphics. On 120 and 144 Hz screens the match runs at the same speed and only looks smoother.
+- No new objects each frame for shots, numbers or laskar: reuse them.
+- Only look for targets every third step for laskar, spread across steps.
+
+**`node tools/test-moba.mjs` must cover**
+
+- The map: every camp, tower and core reachable from both fountains; lanes clear; the two halves match; no tower reaches the court and no bush is in it.
+- The same seed and inputs give the same final state.
+- The damage formula, shields, tower order, inner tower and core protection, the 35% rule.
+- Rewards: sharing, last hit, helpers, streaks and the lower limit.
+- Skills: range, cooldown, cancel, nothing while stunned or knocked out.
+- Bad input (`NaN`, huge numbers, unknown items, wrong types) changes nothing and throws nothing.
+- Every ending: core destroyed, 13:00 by towers, by knockouts, by core health, and a draw.
+
+**`node tools/sim-moba.mjs 200`** plays ten Normal bots, five against five, and prints a table. Targets:
+
+- Average length 8 to 11 minutes, and under 10% reaching 13:00.
+- Each side wins 45 to 55%.
+- Each hero wins 43 to 57% (from Phase 2A), and every hero is picked by the bots at least 5% of the time.
+- Experience at 6:00: the lowest hero on a team has at least 65% of the highest.
+- The team with the first tower wins 55 to 70%. Higher means comebacks are too hard.
+
+**Look at it yourself, on both layouts**
+
+| Layout | Screen sizes |
+|---|---|
+| Touch | 915 x 412, 740 x 360, 844 x 390 (iPhone), 1024 x 768 (tablet) |
+| Keyboard and mouse | 1280 x 720, 1366 x 768, 1920 x 1080, 2560 x 1080, and a window resized during a fight |
+
+- Take screenshots of hero pick, a lane fight, a tower fight, the gelanggang with its crowd, a fight there with all ten heroes, being knocked out, and the result. Check for overlaps, unreadable text and hidden enemies before you report.
+- Play one full match with touch only and one with keyboard and mouse only.
+- With touch, hold the stick and Attack, and cast a skill with a third finger.
+- With keyboard and mouse: click another window while holding a key, right click, press Tab, and go in and out of full screen. No key may stay stuck.
+- Switch from touch to mouse and back in the middle of a match.
+- Try Chrome, Edge and Firefox on a computer, and the Android app. Safari and iPhone if you can. Say plainly which real devices were not tried.
+
+**Also run** `node tools/test-arena.mjs` and play one duel: the old mode must still work.
+
+---
+
+## 11. Phases
+
+### Phase 1: one good offline match (do this now)
+
+Build: the full three-lane map with the gelanggang, its stands and its crowd; laskar, towers and cores; Badang, Belalang and Nek Lampai with all skills; levels; manik shown but no shop; nine Normal bots with jobs; the entrance, hero pick, match screen, result; both layouts, with drag, tap and mouse aiming, and switching between them; knocked-out screen; recall; first match help; the ligature fix; both tools.
+
+Leave out: items, camps, the giant, bushes, battle spells, pings, the other heroes, online play. Do not draw buttons for them. The jungle can be walked through but is empty, and the upper and lower rings in the gelanggang are painted but quiet.
+
+Work in this order, and check each step on both layouts before the next: map and walking, laskar and towers, one hero, bots, the other two heroes, then the interface. Test with ten heroes early: if the phone speed target fails, fix that before adding more.
+
+Done when:
+
+- [ ] From the home screen, a new player reaches a fight in four taps or clicks or fewer.
+- [ ] A full match can be played with touch alone, and with keyboard and mouse alone.
+- [ ] A match against bots always ends properly, 20 out of 20 times, with no console errors.
+- [ ] Bots cover all three lanes, retreat, use skills, group up later in the match, and never stand stuck for more than 2 s.
+- [ ] The speed targets are met with all ten heroes in one fight. Say which phone and which computer you measured on.
+- [ ] All tests pass, and the length and side targets from section 10 are met.
+- [ ] No overlaps at any screen size in section 10, on either layout.
+- [ ] The gelanggang is recognisable at a glance as the one from the duel, and the crowd reacts to a knockout.
+- [ ] The progress file is up to date, so the other tool could continue from it.
+- [ ] Works from `file://` with the network off, and in the single-file build from `node tools/build-web.mjs`.
+- [ ] Ten matches in a row leave no extra sprites, textures or listeners.
+- [ ] The farm save is identical before and after a match.
+- [ ] The duel still works.
+
+### Phase 2A: heroes and jungle
+
+Awang Semaun, Pelita, Sang Kancil, Kesuma and Sang Bualang; no repeated heroes on a team; jungle camps; the sea ghosts and the Gergasi in the gelanggang, with the gong and Sorakan; bushes; bots that clear the jungle; the scoreboard.
+
+Done when the hero targets in section 10 are met, and both teams contest the giant in at least 60% of bot matches that reach 5:00.
+
+### Phase 2B: choices
+
+Items and shop; battle spells; pings; Easy and Hard bots; the rest of the settings, with the left-handed layout and changing the keys; more kinds of highlight on the result screen.
+
+Done when all targets still hold with items, Hard bots beat Easy bots at least 85% of the time, and at least five different heroes can earn a highlight.
+
+### Phase 3: with friends
+
+- 1 to 10 people in a private room by code, on phones and computers together. Empty places become bots.
+- The host chooses **Friends together against bots** (the default, best for 2 to 5 people) or **Split into two teams**, and can move people between teams.
+- Follow `src/arena-room.js`, with the prefix `littlecreature-moba-` and its own version number. Do not change the duel's or the farm's protocol.
+- The host runs the simulation. Guests send inputs 20 times a second and receive snapshots 15 times a second.
+- **Snapshots must be binary, and each guest gets only what they need.** Ten players is heavy for a phone host. Estimates for nine guests:
+
+| Way of sending | Host upload |
+|---|---|
+| Everything as JSON | about 8 Mbps: impossible |
+| Everything in binary, 12 bytes a unit | 0.9 to 1.2 Mbps: too risky |
+| **Only what is near, in binary** | **about 0.4 Mbps with overhead: use this** |
+
+- "Only what is near" means: all ten heroes 15 times a second; laskar and monsters within 400 px of that guest's hero 5 times a second; the rest as 3-byte minimap dots 2 times a second; towers and cores only when they change.
+- **A computer makes the best host**, because it does the work for everyone. On the Host screen, a phone shows: "Playing with someone on a computer? Let them host." When more than four guests join, also show: "Use Wi-Fi for the smoothest match."
+- Use two PeerJS connections for each guest: one reliable JSON channel for the lobby, events and purchases, and one for snapshots with `serialization: 'raw'`. In this PeerJS version `reliable: false` only turns off ordering and still resends, so put a number on each snapshot, drop old ones, and skip sending when the connection's `dataChannel.bufferedAmount` is above 16 KB.
+- Guests show others 120 ms in the past, smoothly. A guest's own movement is predicted and corrected gently.
+- If a guest is silent for 5 s, a bot takes over. They can return within 90 s. If the host leaves, the match ends without a result and says why.
+- Browsers and phones stop a game that is hidden. If the host switches tab or app, everyone sees "Waiting for the host" and the match continues when they return. After 60 s it ends without a result.
+- Add the invite kind `moba` to `friends.js` and `friends-ui.js`. Older versions turn unknown kinds into `null`: make sure they show a harmless message.
+
+Build it for two people first, then five, then ten. Done when ten browser windows finish a match with 150 ms delay and 2% loss, the screens agree on the result, and the measured host upload stays under 0.6 Mbps. Test a computer hosting phones and a phone hosting a computer. If ten is not stable on real phones, limit rooms to the number that is, fill the rest with bots, and say so in the report.
+
+### Phase 4: ready to release
+
+Testing on real phones and computers, sound balance, final icons, balance from real matches, `README.md` and `plan.md`, a What's New note, and removing the Beta tag. Release only when the owner asks, using the next free version code.
+
+---
+
+## 12. Report after each phase
+
+Update the progress file first, then tell the owner. Keep it short:
+
+1. What works now, and how to try it.
+2. Results of the tests and the bot simulation, with the numbers.
+3. Screenshots of the screens listed in section 10.
+4. Anything you decided or changed from this document.
+5. What is unfinished, untested or not good enough yet. Say so plainly, including what was not tried on a real phone or a real computer.
