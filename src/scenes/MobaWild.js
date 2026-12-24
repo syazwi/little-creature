@@ -1,4 +1,4 @@
-/* Lima Pendekar, on screen: what Phase 2A added to scenes/Moba.js. The monsters of the jungle and the court, the lit
+/* Lima Pendekar, on screen: what Phases 2A and 2B added to scenes/Moba.js. The monsters of the jungle and the court, the lit
  * rings, the bushes and who can be seen in them, Kancil's running copy, and the look of the five new heroes' skills. */
 window.LC = window.LC || {};
 (function (LC) {
@@ -34,7 +34,7 @@ window.LC = window.LC || {};
       this.bushes.forEach(function (b, i) {
         var on = self.sees(b.x, b.y, 60), mine = !!watched && watched.hp > 0 && watched.bush === i + 1, k = Math.min(1, dt * 9);
         b.alpha = ease(b.alpha, mine ? 0.62 : 1, k);
-        var stir = !!m && on && m.heroes.some(function (h) { return h.bush === i + 1 && h.hp > 0 && h.act === 'walk' && (h.team === 0 || h.seen); });
+        var stir = !!m && on && m.heroes.some(function (h) { return h.bush === i + 1 && h.hp > 0 && h.act === 'walk' && (h.team === self.side || h.seen); });
         b.stir = ease(b.stir, stir ? 1 : 0, k);
         b.rows.forEach(function (r, n) { r.setVisible(on); if (on) r.setAlpha(b.alpha).setX(b.x + (b.stir > 0.03 ? Math.sin(time / 55 + n * 1.7) * 1.4 * b.stir : 0)); });
       });
@@ -143,7 +143,7 @@ window.LC = window.LC || {};
       var self = this, m = this.m;
       this.copies.length = 0;
       this.decals.forEach(function (d) {
-        var z = d.z, ours = z.team === 0, k = ours && z.by !== self.me + 1 ? 0.6 : 1, x = ease(d.px, d.x, a), y = ease(d.py, d.y, a);
+        var z = d.z, ours = z.team === self.side, k = ours && z.by !== self.me + 1 ? 0.6 : 1, x = ease(d.px, d.x, a), y = ease(d.py, d.y, a);
         if (z.copy) {   // to the other team it looks exactly like him; his own team sees through it
           var im = d.ims[0], owner = S.find(m, z.by), on = self.sees(x, y, 40), T = D.teams[z.team];
           im.setVisible(on).setPosition(x, y + 2).setDepth(y + 0.2).setFlipX(z.vx < 0).setFrame('kancil_walk' + Math.floor(time / 110) % 4).setAlpha(ours ? 0.55 : 1);
@@ -191,7 +191,8 @@ window.LC = window.LC || {};
         g.fillStyle(0xf2802f, 0.32).fillEllipse(x, y + 1, 38, 17); g.lineStyle(2.4, 0xffc94a, 0.75 + Math.sin(time / 70) * 0.25).strokeEllipse(x, y + 1, 38, 17);
         for (var f = 0; f < 2; f++) this.part(x + (Math.random() - 0.5) * 22, y - Math.random() * 6, 0, -44, 0, 0.45, Math.random() < 0.5 ? 0xffd166 : 0xf2802f, Math.random() < 0.4 ? 2 : 1);
       }
-      if (S.effect(h, 'shown') && h.team === 1) o.lineStyle(1.6, 0xffd166, 0.9).strokeCircle(x, y - LC.MobaArt.height[h.kind] - 2, 4 + Math.sin(time / 120));
+      if (S.effect(h, 'shown') && h.team !== this.side) o.lineStyle(1.6, 0xffd166, 0.9).strokeCircle(x, y - LC.MobaArt.height[h.kind] - 2, 4 + Math.sin(time / 120));
+      if (S.effect(h, 'run') && h.act === 'walk' && Math.random() < 0.5) this.part(x - h.fx * 8, y - 3 - Math.random() * 14, -h.fx * 60, -h.fy * 40, 0, 0.25, 0xffe08a, 1);
       if (h.act === 'walk' && m.t < m.cheer[h.team] && Math.random() < 0.16) this.part(x - h.fx * 8, y - 2, -h.fx * 20, -14, 0, 0.4, 0xffd166, 1);
       if (h.hold && h.root > 0) {   // Kunci: a chain between the two
         var u = S.find(m, h.hold), w = u && u.type === 'hero' ? this.heroViews[u.id - 1] : null;
@@ -257,6 +258,19 @@ window.LC = window.LC || {};
       return true;
     },
 
+    // ------------------------------------------------------------------ a teammate's ping, on the ground
+    drawPings: function (g, time) {
+      var self = this, m = this.m, n = 0, U = LC.MobaUIScene;
+      m.pings.forEach(function (p) {
+        var age = m.t - p.t;
+        if (p.team !== self.side || age > D.ping.last || !self.sees(p.x, p.y, 40)) return;
+        var c = U.PING[p.kind], w = (time / 800) % 1, fade = Math.min(1, D.ping.last - age), im = self.pingIms[n++] || (self.pingIms[n - 1] = self.add.image(0, 0, 'moba', 'ic_ping_attack').setDepth(1700));
+        g.lineStyle(2.4, c, fade * (1 - w)).strokeEllipse(p.x, p.y, 20 + w * 50, (20 + w * 50) * 0.7); g.lineStyle(2, c, fade).strokeEllipse(p.x, p.y, 24, 17);
+        im.setFrame(U.PING_ICON[p.kind]).setPosition(p.x, p.y - 46 + Math.sin(time / 180) * 3 - (age < 0.2 ? (0.2 - age) * 90 : 0)).setAlpha(fade).setVisible(true);
+      });
+      for (; n < this.pingIms.length; n++) this.pingIms[n].setVisible(false);
+    },
+
     // ------------------------------------------------------------------ what the wild does, each thing once. true when it was one of these
     playMore: function (e, who, me, mine) {
       var ui = this.ui, close = Math.hypot(me.x - 800, me.y - 480) < 300 + 128, lane, ours;
@@ -266,6 +280,20 @@ window.LC = window.LC || {};
           if (mine || e.by === me.id) ui.number('heal' + e.who, e.x, e.y - 34, e.amount, 'heal');
           break;
         case 'none': if (mine) ui.refuse(e.slot); break;
+        case 'buy': case 'sell':
+          if (!mine) break;
+          ui.bought(); this.say(e.type, 0, 0, 0, true);
+          if (e.type === 'buy') { ui.number('item' + e.id, me.x, me.y - 48, D.items[e.item].name, 'gold'); this.ring(me.x, me.y - 10, 8, 26, 0.45, 0xffd166, 3); }
+          break;
+        case 'ping': if (e.team !== this.side) break; this.say('ping', 0, 0, 0, true); ui.announce((mine ? 'You' : who.name) + ': ' + D.pings[e.kind].say, null, e.team); break;
+        case 'spell':
+          if (!this.sees(e.x, e.y, 60) || !who.seen && who.team !== this.side) break;
+          this.say('sp_' + e.spell, mine ? 0 : 2, e.x, e.y);
+          if (e.spell === 'langkah') for (var j = 0; j < 14; j++) this.part(e.x - e.ax * j * 1.5 + (Math.random() - 0.5) * 12, e.y - 4 - Math.random() * 20, -e.ax * 60, -e.ay * 60, 0, 0.35, j % 2 ? 0xffd694 : 0xffffff, j % 3 ? 1 : 2);
+          else if (e.spell === 'penawar') { this.ring(e.x, e.y - 12, 6, 30, 0.45, 0x8fe388, 4, 0.35); this.burst(e.x, e.y - 12, 14, [0x8fe388, 0xd9ffc4], 60); }
+          else this.ring(e.x, e.y, 10, 32, 0.35, 0xffe08a, 3);
+          break;
+        case 'guard': if (this.sees(e.x, e.y, 40)) { this.say('besi', mine ? 0 : 3, e.x, e.y); this.ring(e.x, e.y - 14, 8, 32, 0.45, 0xffd166, 5, 0.3); this.burst(e.x, e.y - 14, 14, [0xffd166, 0xfff2c8], 70); } if (mine) ui.number('guard', e.x, e.y - 48, 'Loket Fajar!', 'gold'); break;
         case 'soon': this.say('arenaGong', 0, 0, 0, true); ui.announce(e.kind === 'siren' ? 'Sea ghosts are coming' : 'The Gergasi is coming', null, 2); break;
         case 'rise':
           if (!this.sees(e.x, e.y, 60)) break;
@@ -282,10 +310,10 @@ window.LC = window.LC || {};
           if (this.sees(e.x, e.y, 40)) this.burst(e.x, e.y - 10, 16, [0xfff0c8, 0xe0b45c, 0x8fe388], 80);
           if (!e.court) break;
           this.cheer(!close);
-          if (e.kind === 'siren' && e.team >= 0) ui.announce(e.team ? 'The crowd cheers for the enemy' : 'The crowd cheers for you! Walk faster', null, e.team);
+          if (e.kind === 'siren' && e.team >= 0) ui.announce(e.team !== this.side ? 'The crowd cheers for the enemy' : 'The crowd cheers for you! Walk faster', null, e.team);
           break;
         case 'giant':
-          lane = ['top', 'middle', 'bottom'][e.lane]; ours = e.team === 0;
+          lane = ['top', 'middle', 'bottom'][e.lane]; ours = e.team === this.side;
           this.say('roar', 1, 0, 0, true); ui.announce(ours ? 'Gergasi won! It takes the ' + lane + ' lane' : 'Enemy Gergasi in the ' + lane + ' lane!', null, e.team);
           break;
         case 'stomp': if (this.sees(e.x, e.y, 30)) { this.say('stamp', 3, e.x, e.y); this.ring(e.x, e.y, 6, 26, 0.3, 0xe6c583, 4); this.burst(e.x, e.y, 10, [0xb98757, 0xe6c583], 70); } break;

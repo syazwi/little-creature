@@ -23,9 +23,9 @@ window.LC = window.LC || {};
   }
   function at(pair, level) { return pair[0] + pair[1] * (level - 1); }
   function spec(h) { return D.heroes[h.kind]; }
-  function powerOf(e) { return e.type === 'hero' ? at(spec(e).power, e.level) : e.power; }
+  function powerOf(e) { return e.type === 'hero' ? at(spec(e).power, e.level) + e.gear.power : e.power; }
   function defenceOf(m, e) {
-    if (e.type === 'hero') return at(spec(e).def, e.level);
+    if (e.type === 'hero') return at(spec(e).def, e.level) + e.gear.def;
     if (e.type === 'tower') return D.towers[e.tier].def * (m.dusk ? D.dusk.def : 1);
     return e.type === 'beast' ? 0 : D.laskar[e.kind].def;
   }
@@ -53,6 +53,7 @@ window.LC = window.LC || {};
   function heavy(e) { return e.type === 'beast' && !!D.camps[e.kind].heavy || e.kind === 'giant'; }   // too big to stop or push
   function skillOf(h, slot) { return h.type === 'beast' ? D.camps[h.kind].slam : spec(h).skills[slot]; }
   function opened(h, slot) { return h.level >= D.unlock[slot]; }
+  function cooldown(h, slot) { return slot === 3 ? D.spells[h.spell].cd : skillOf(h, slot).cd * (1 - h.gear.sooner); }   // 3 is the battle spell
   function damage(h, sk) { return h.type === 'beast' ? h.power : sk.dmg ? sk.dmg[0] + sk.dmg[1] * (h.level - 1) + sk.dmg[2] * powerOf(h) : 0; }
 
   // ------------------------------------------------------------------ who is near: a grid of 64 px cells, filled each step
@@ -110,8 +111,8 @@ window.LC = window.LC || {};
   function create(options) {
     var o = options || {}, seed = (o.seed || 1) | 0;
     var m = { v: 1, seed: seed, rng: seed, t: 0, n: 0, phase: 'play', winner: -1, reason: '', dusk: false,
-      nextWave: D.times.wave, waves: 0, lastId: 99, lastEvent: 0, firstKo: false, cheer: [0, 0],
-      heroes: [], laskar: [], towers: [], camps: [], shots: [], zones: [], events: [] };
+      nextWave: D.times.wave, waves: 0, lastId: 99, lastEvent: 0, firstKo: false, cheer: [0, 0], behind: [0, 0],
+      heroes: [], laskar: [], towers: [], camps: [], shots: [], zones: [], pings: [], events: [] };
     var count = [0, 0];
     (o.heroes || []).slice(0, 10).forEach(function (p, i) {
       var kind = D.heroes[p.kind] && D.heroes[p.kind].hp ? p.kind : 'badang', team = p.team ? 1 : 0;
@@ -120,7 +121,8 @@ window.LC = window.LC || {};
         hp: D.heroes[kind].hp[0], max: D.heroes[kind].hp[0], shield: 0, shieldLeft: 0, level: 1, xp: 0, manik: D.start,
         act: 'stand', actT: 0, aimX: 0, aimY: 0, cds: [0, 0, 0], atkCd: 0, wind: 0, windOn: 0, count: 0, root: 0, dash: null, lock: 0,
         effects: [], recall: 0, back: 0, kos: 0, falls: 0, helps: 0, items: [], streak: 0, best: 0, slump: 0, razed: 0, dealt: 0,
-        fightT: -99, hurtT: -99, hitHeroT: -99, hitHero: 0, hurtBy: {}, recap: {}, loud: -99, bush: 0, seen: true, aid: {}, mended: 0 });
+        fightT: -99, hurtT: -99, hitHeroT: -99, hitHero: 0, hurtBy: {}, recap: {}, loud: -99, bush: 0, seen: true, aid: {}, mended: 0,
+        spell: D.spellOrder.indexOf(p.spell) >= 0 ? p.spell : D.heroes[kind].spell, spellCd: 0, gear: gearOf([]), guardT: 0, pingT: 0, taken: 0, held: 0, lasts: 0, camps: 0 });
       home(m.heroes[i]);
     });
     [0, 1].forEach(function (team) {
@@ -141,6 +143,45 @@ window.LC = window.LC || {};
     fill(m);
     return m;
   }
+  // ------------------------------------------------------------------ items, battle spells and pings
+  function gearOf(items) {   // what a hero's items add up to
+    var g = { hp: 0, power: 0, def: 0, speed: 0, rate: 0, drain: 0, sooner: 0 };
+    items.forEach(function (id) { var q = D.items[id].gear; for (var k in q) g[k] += q[k]; });
+    return g;
+  }
+  function refit(h) {
+    var before = h.max;
+    h.gear = gearOf(h.items);
+    h.max = at(spec(h).hp, h.level) + h.gear.hp;
+    if (h.hp > 0) h.hp = Math.min(h.max, h.hp + Math.max(0, h.max - before));
+  }
+  function canBuy(h, id) { return D.itemOrder.indexOf(id) >= 0 && h.items.indexOf(id) < 0 && h.items.length < D.slots && h.manik >= D.items[id].cost; }
+  function nextItem(h) { return h.items.length < D.slots && spec(h).build.concat(D.itemOrder).find(function (id) { return h.items.indexOf(id) < 0; }) || ''; }   // the suggestion
+  function worth(id) { return Math.round(D.items[id].cost * D.sellBack); }
+  function shop(m, h, input) {   // anywhere, alive or waiting
+    var n = h.items.indexOf(input.sell);
+    if (input.sell && n >= 0) { h.items.splice(n, 1); h.manik += worth(input.sell); refit(h); emit(m, 'sell', { who: h.id, item: input.sell }); }
+    if (input.buy && canBuy(h, input.buy)) { h.manik -= D.items[input.buy].cost; h.items.push(input.buy); refit(h); emit(m, 'buy', { who: h.id, item: input.buy }); }
+  }
+  function ping(m, h, p) {
+    if (m.t < h.pingT) return;
+    var ring = M.court.rings[2], x = p.kind === 'giant' ? ring.x : p.kind === 'help' && h.hp > 0 ? h.x : p.x, y = p.kind === 'giant' ? ring.y : p.kind === 'help' && h.hp > 0 ? h.y : p.y;
+    h.pingT = m.t + D.ping.every;
+    m.pings = m.pings.filter(function (q) { return q.by !== h.id; });   // a new one takes the place of your last
+    m.pings.push({ id: ++m.lastId, kind: p.kind, team: h.team, by: h.id, x: Math.round(x), y: Math.round(y), t: m.t });
+    emit(m, 'ping', { who: h.id, team: h.team, kind: p.kind, x: Math.round(x), y: Math.round(y) });
+  }
+  function useSpell(m, h, input) {
+    var sp = D.spells[h.spell];
+    if (sp.heal && h.hp >= h.max) { emit(m, 'none', { who: h.id, slot: 3 }); return; }   // nothing to heal: not spent
+    var x = input.x || input.y ? input.x : h.fx, y = input.x || input.y ? input.y : h.fy, d = Math.hypot(x, y) || 1;
+    h.spellCd = sp.cd; h.recall = 0;
+    emit(m, 'spell', { who: h.id, spell: h.spell, x: Math.round(h.x), y: Math.round(h.y), ax: x / d, ay: y / d });
+    if (sp.heal) mend(m, h, at(sp.heal, h.level), null);
+    if (sp.fast) afflict(m, h, 'run', sp.last, sp.fast);
+    if (sp.dash) { h.wind = 0; h.fx = x / d; h.fy = y / d; h.dash = { x: x / d * sp.dash / sp.time, y: y / d * sp.dash / sp.time, left: sp.time }; }
+  }
+
   function home(h) {
     var f = M.mirror(M.spots.fountain, h.team);
     h.x = f.x + (h.team ? -1 : 1) * ((h.seat % 2) * 16 - 4);
@@ -177,11 +218,18 @@ window.LC = window.LC || {};
         e.hurtBy[from.id] = m.t;
         from.hitHeroT = m.t; from.hitHero = e.id;
         from.dealt += full;
+        if (from.gear.drain) mend(m, from, full * from.gear.drain, null);
       }
       var drain = effect(from, 'drain');
       if (drain) mend(m, from, full * drain.amount, null);
     }
     if (hero) {
+      e.taken += full;
+      var guard = e.items.length && e.hp > 0 && m.t >= e.guardT && e.items.map(function (id) { return D.items[id].guard; }).find(Boolean);
+      if (guard && e.hp < e.max * guard.below) {
+        e.guardT = m.t + guard.every; e.shield = Math.max(e.shield, guard.shield); e.shieldLeft = Math.max(e.shieldLeft, guard.last);
+        emit(m, 'guard', { who: e.id, x: Math.round(e.x), y: Math.round(e.y) });
+      }
       var key = (from ? from.type === 'hero' ? from.id : from.type === 'beast' || from.kind === 'giant' ? from.kind : from.type : 0) + ':' + what, r = e.recap[key] || (e.recap[key] = { amount: 0, t: 0 });
       if (m.t - r.t > D.times.assist) r.amount = 0;
       r.amount += full; r.t = m.t;
@@ -209,7 +257,7 @@ window.LC = window.LC || {};
     while (h.level < 10 && h.xp >= D.xp[h.level]) {
       var before = h.max;
       h.level++;
-      h.max = at(spec(h).hp, h.level);
+      h.max = at(spec(h).hp, h.level) + h.gear.hp;
       if (h.hp > 0) h.hp += h.max - before;
       emit(m, 'level', { who: h.id, level: h.level });
     }
@@ -221,7 +269,7 @@ window.LC = window.LC || {};
       var part = sharers.length > 1 ? D.sharePart : 1;
       sharers.forEach(function (h) { gain(m, h, D.laskarPay.xp * part, D.laskarPay.manik * part); });
       if (from && from.type === 'hero') {
-        from.manik += D.laskarPay.last;
+        from.manik += D.laskarPay.last; from.lasts++;
         emit(m, 'last', { who: from.id, x: Math.round(e.x), y: Math.round(e.y), manik: D.laskarPay.last + (sharers.includes(from) ? D.laskarPay.manik * part : 0) });
       }
       return;
@@ -274,17 +322,19 @@ window.LC = window.LC || {};
 
   // ------------------------------------------------------------------ what a player may ask for
   function num(v) { return Number.isFinite(v) ? clamp(v, -1, 1) : 0; }
-  var IDLE = { x: 0, y: 0, attack: false, target: 0, cast: null, recall: false };
+  var IDLE = { x: 0, y: 0, attack: false, target: 0, cast: null, recall: false, spell: false, buy: '', sell: '', ping: null };
   function clean(raw) {
     if (!raw || typeof raw !== 'object') return IDLE;
-    var x = num(raw.x), y = num(raw.y), d = Math.hypot(x, y), c = raw.cast, cast = null;
+    var x = num(raw.x), y = num(raw.y), d = Math.hypot(x, y), c = raw.cast, cast = null, p = raw.ping, ping = null;
     if (d > 1) { x /= d; y /= d; }
     if (c && typeof c === 'object' && (c.slot === 0 || c.slot === 1 || c.slot === 2)) {
       var ax = num(c.ax), ay = num(c.ay), n = Math.hypot(ax, ay);
       if (n > 1) { ax /= n; ay /= n; }
       cast = { slot: c.slot, ax: ax, ay: ay };
     }
-    return { x: d < 0.12 ? 0 : x, y: d < 0.12 ? 0 : y, attack: raw.attack === true, cast: cast, recall: raw.recall === true,
+    if (p && typeof p === 'object' && D.pingOrder.indexOf(p.kind) >= 0 && Number.isFinite(p.x) && Number.isFinite(p.y)) ping = { kind: p.kind, x: clamp(p.x, 0, D.w), y: clamp(p.y, 0, D.h) };
+    return { x: d < 0.12 ? 0 : x, y: d < 0.12 ? 0 : y, attack: raw.attack === true, cast: cast, recall: raw.recall === true, spell: raw.spell === true, ping: ping,
+      buy: typeof raw.buy === 'string' ? raw.buy : '', sell: typeof raw.sell === 'string' ? raw.sell : '',
       target: Number.isInteger(raw.target) && raw.target > 0 ? raw.target : 0 };
   }
 
@@ -328,13 +378,13 @@ window.LC = window.LC || {};
   }
   function rateOf(h) {   // attacks a second
     var zeal = effect(h, 'zeal'), fury = effect(h, 'fury');
-    return spec(h).rate * (1 + (zeal ? zeal.amount : 0) + (fury ? fury.amount : 0));
+    return spec(h).rate * (1 + (zeal ? zeal.amount : 0) + (fury ? fury.amount : 0) + h.gear.rate);
   }
 
   // ------------------------------------------------------------------ skills
   function harm(m, h, sk, target) {   // what a landed skill does to one enemy
     hurt(m, target, damage(h, sk), h, sk.id);
-    if (sk.stun) afflict(m, target, 'stun', sk.stun);
+    if (sk.stun) { afflict(m, target, 'stun', sk.stun); if (target.type === 'hero' && h.type === 'hero') h.held += sk.stun; }
     if (sk.slow) afflict(m, target, 'slow', sk.slowFor, sk.slow);
     if (sk.show) afflict(m, target, 'shown', sk.show);
     pepper(m, h, target);
@@ -394,7 +444,7 @@ window.LC = window.LC || {};
     ux /= k; uy /= k;
     if (held) { ux = held.x - h.x; uy = held.y - h.y; k = Math.hypot(ux, uy) || 1; ux /= k; uy /= k; }
     if (d <= 0.05 && (sk.shape === 'lob' || sk.shape === 'leap')) { ax = ux * 0.6; ay = uy * 0.6; }
-    h.cds[slot] = sk.cd; h.wind = 0; h.recall = 0;
+    h.cds[slot] = cooldown(h, slot); h.wind = 0; h.recall = 0;
     h.act = slot === 2 ? 'ult' : 'cast'; h.actT = 0; h.aimX = ux; h.aimY = uy;
     if (sk.shape !== 'decoy') h.loud = m.t;
     if (!/self|slam|heal|ward/.test(sk.shape)) { h.fx = ux; h.fy = uy; }
@@ -554,9 +604,9 @@ window.LC = window.LC || {};
 
   // ------------------------------------------------------------------ one hero, one step
   function speedOf(m, h) {
-    var slow = effect(h, 'slow'), fast = effect(h, 'haste'), wind = effect(h, 'breeze');
-    var up = (fast ? fast.amount : 0) + (wind ? wind.amount : 0) + (m.t < m.cheer[h.team] && m.t - h.fightT > D.times.fight ? D.cheer.fast : 0);
-    return spec(h).speed * (1 + up) * (1 - (slow ? slow.amount : 0));
+    var slow = effect(h, 'slow'), fast = effect(h, 'haste'), wind = effect(h, 'breeze'), run = effect(h, 'run');
+    var up = (fast ? fast.amount : 0) + (run ? run.amount : 0) + (wind ? wind.amount : 0) + (m.t < m.cheer[h.team] && m.t - h.fightT > D.times.fight ? D.cheer.fast : 0);
+    return (spec(h).speed + h.gear.speed) * (1 + up) * (1 - (slow ? slow.amount : 0));
   }
   // who can be seen by the other team. A bush hides you from anyone outside it who is not very close
   function sight(m) {
@@ -592,7 +642,10 @@ window.LC = window.LC || {};
     }
   }
   function stepHero(m, h, raw, dt) {
-    var i;
+    var i, input = clean(raw);
+    h.spellCd = Math.max(0, h.spellCd - dt);
+    if (input.buy || input.sell) shop(m, h, input);
+    if (input.ping) ping(m, h, input.ping);
     if (h.hp <= 0) {
       h.actT += dt;
       if (m.t >= h.back) {
@@ -602,7 +655,7 @@ window.LC = window.LC || {};
       }
       return;
     }
-    var input = clean(raw), stun = effect(h, 'stun'), wasX = h.x, wasY = h.y;
+    var stun = effect(h, 'stun'), wasX = h.x, wasY = h.y;
     h.actT += dt;
     h.atkCd = Math.max(0, h.atkCd - dt);
     for (i = 0; i < 3; i++) h.cds[i] = Math.max(0, h.cds[i] - dt);
@@ -625,7 +678,7 @@ window.LC = window.LC || {};
       if (athome) h.hp = Math.min(h.max, h.hp + h.max * 0.15 * dt);
       else if (m.t - h.fightT > D.times.fight) h.hp = Math.min(h.max, h.hp + h.max * 0.015 * dt);
     }
-    if (m.t >= D.times.income) h.manik += D.income * dt;
+    if (m.t >= D.times.income) h.manik += (D.income + D.behind * m.behind[h.team]) * dt;   // a little more for each tower your team is behind
     aura(m, h);
 
     var moving = (input.x || input.y) && !stun && !h.root && !h.dash;
@@ -640,6 +693,10 @@ window.LC = window.LC || {};
     if (input.cast && !stun && !h.root && opened(h, input.cast.slot) && h.cds[input.cast.slot] <= 0) {
       cast(m, h, input.cast.slot, input.cast.ax, input.cast.ay);
       moving = moving && !h.root && !h.dash;
+    }
+    if (input.spell && !stun && !h.root && !h.dash && h.spellCd <= 0) {
+      useSpell(m, h, input);
+      moving = moving && !h.dash;
     }
     // Attack: hold it and you stand still only for the wind-up, so moving and attacking together works.
     // Moving without holding it breaks off the blow. The cooldown is spent either way.
@@ -778,6 +835,7 @@ window.LC = window.LC || {};
   function cleared(m, b, by) {
     var C = D.camps[b.kind], team = by ? by.team : -1;
     b.act = 'ko'; b.actT = 0; b.target = 0; b.wind = 0; b.effects = []; b.homeward = false; b.back = 1e9;
+    if (by) by.camps++;
     if (C.pay && by) {
       var here = m.heroes.filter(function (h) { return h.team === team && h.hp > 0 && (h === by || dist(h, b) <= D.share); });
       here.forEach(function (h) { gain(m, h, C.pay.xp / C.count / here.length, C.pay.manik / C.count / here.length); });
@@ -911,6 +969,7 @@ window.LC = window.LC || {};
     m.t += dt; m.n++;
     var i, n, back = m.n & 1;   // teams take turns at going first
     keep(m.events, function (e) { return m.t - e.t < 2; });
+    if (m.pings.length) keep(m.pings, function (p) { return m.t - p.t < D.ping.answer; });
     if (!m.dusk && m.t >= D.times.dusk) { m.dusk = true; emit(m, 'dusk', {}); }
     wave(m);
     fill(m);
@@ -921,6 +980,7 @@ window.LC = window.LC || {};
     for (i = 0; i < n; i++) { var l = m.laskar[back ? n - 1 - i : i]; if (l.hp > 0) stepLaskar(m, l, dt, (l.id + m.n) % 3 === 0); }
     for (i = 0; i < m.camps.length; i++) stepBeast(m, m.camps[i], dt);
     n = m.towers.length;
+    if (m.n % 15 === 0) { var up = [0, 0]; m.towers.forEach(function (o) { if (o.hp > 0) up[o.team]++; }); m.behind = [Math.max(0, up[1] - up[0]), Math.max(0, up[0] - up[1])]; }
     for (i = 0; i < n; i++) { var t = m.towers[back ? n - 1 - i : i]; if (t.hp > 0) stepTower(m, t, dt); }
     keep(m.shots, function (s) { return stepShot(m, s, dt); });
     keep(m.zones, function (z) { return stepZone(m, z, dt); });
@@ -966,7 +1026,22 @@ window.LC = window.LC || {};
     });
   }
 
-  LC.Moba = { create: create, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill,
+  // ------------------------------------------------------------------ what each hero did better than anyone: { hero id: [names, best first] }
+  var HONOURS = [['Most knockouts', function (h) { return h.kos; }], ['Longest streak', function (h) { return h.best >= 3 ? h.best : 0; }], ['Most towers', function (h) { return h.razed; }],
+    ['Best healer', function (h) { return h.mended >= 300 ? h.mended : 0; }], ['Best helper', function (h) { return h.helps; }], ['Hardest hitter', function (h) { return h.dealt; }],
+    ['Toughest', function (h) { return h.taken / (1 + h.falls); }], ['Best hunter', function (h) { return h.camps; }], ['Firmest grip', function (h) { return h.held; }],
+    ['Laskar sweeper', function (h) { return h.lasts; }], ['Richest', function (h) { return h.manik + h.items.reduce(function (n, id) { return n + D.items[id].cost; }, 0); }]];
+  function honours(m) {
+    var out = {};
+    m.heroes.forEach(function (h) { out[h.id] = []; });
+    HONOURS.forEach(function (q) {
+      var top = Math.max.apply(null, m.heroes.map(q[1]));
+      if (top > 0) m.heroes.forEach(function (h) { if (q[1](h) === top) out[h.id].push(q[0]); });
+    });
+    return out;
+  }
+
+  LC.Moba = { create: create, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, nextItem: nextItem, worth: worth, honours: honours, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill,
     guarded: guarded, standing: standing, targetable: targetable, power: powerOf, defence: defenceOf, damage: damage, speed: speedOf,
     skill: skillOf, opened: opened, effect: effect, form: form, inZone: inZone, sight: sight, rate: rateOf, mend: mend, heavy: heavy, landing: landing, dist: dist, clean: clean, hurt: hurt, gain: gain, random: random,
     xpPart: function (h) { return h.level >= 10 ? 1 : (h.xp - D.xp[h.level - 1]) / (D.xp[h.level] - D.xp[h.level - 1]); } };

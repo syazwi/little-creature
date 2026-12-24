@@ -5,11 +5,12 @@ window.LC = window.LC || {};
   'use strict';
   var D = LC.MobaData, M = LC.MobaMap, S = LC.Moba, EVERY = 6;   // steps between thoughts: 0.2 s
   // react: seconds before using a skill. miss: aim error in pixels. low: go home below this health.
-  // nerve: how good a fight must look. dodge: chance to step out of a marked area. ult: how freely the ultimate is used
+  // nerve: how good a fight must look. dodge: chance to step out of a marked area. ult: how freely the ultimate is used.
+  // last: chance to pick out the laskar a blow would finish. spell: how freely the battle spell is used
   var LEVELS = {
-    easy: { react: 0.45, miss: 26, low: 0.2, nerve: 0.7, dodge: 0.2, wave: 0.25, ult: 0.4 },
-    normal: { react: 0.30, miss: 13, low: 0.3, nerve: 0.88, dodge: 0.55, wave: 0.6, ult: 1 },
-    hard: { react: 0.18, miss: 5, low: 0.33, nerve: 0.95, dodge: 0.85, wave: 0.8, ult: 1 }
+    easy: { react: 0.45, miss: 36, low: 0.13, nerve: 0.6, dodge: 0.06, wave: 0.15, ult: 0.2, last: 0.2, spell: 0.06 },
+    normal: { react: 0.30, miss: 13, low: 0.3, nerve: 0.88, dodge: 0.55, wave: 0.6, ult: 1, last: 1, spell: 0.4 },
+    hard: { react: 0.18, miss: 5, low: 0.33, nerve: 0.95, dodge: 0.85, wave: 0.8, ult: 1, last: 1, spell: 0.7 }
   };
 
   function chance(ai) {
@@ -17,7 +18,7 @@ window.LC = window.LC || {};
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   }
-  function still() { return { x: 0, y: 0, attack: false, target: 0, cast: null, recall: false }; }
+  function still() { return { x: 0, y: 0, attack: false, target: 0, cast: null, recall: false, spell: false, buy: '' }; }
   function notes(m, i) {
     return { rng: (m.seed * 31 + (i + 1) * 7919) | 0, home: false, lane: 1, laneT: -99, input: still(), want: -1, wantT: 0, castT: 0,
       zone: 0, dodge: false, x: 0, y: 0, stuck: 0, nudge: 0, nx: 0, ny: 0 };
@@ -241,6 +242,26 @@ window.LC = window.LC || {};
     return null;
   }
 
+  // the battle spell, when running away or chasing. go: where it is walking
+  function trick(m, h, ai, L, flee, foes, target, go) {
+    if (h.spellCd > 0 || chance(ai) > L.spell) return false;
+    var hp = h.hp / h.max, sp = D.spells[h.spell], d = target ? S.dist(target, h) : 999, range = D.heroes[h.kind].range, walks = !!(go && (go.x || go.y));
+    if (sp.heal) return hp < (flee ? 0.4 : 0.45) && m.t - h.hurtT < 2;
+    if (flee) return walks && foes.some(function (f) { return S.dist(f, h) < (sp.dash ? 95 : 130); });
+    return walks && range < 50 && hp > 0.35 && d > range + 14 && d < range + (sp.dash ? 62 : 110) && target.hp < target.max * (sp.dash ? 0.4 : 0.6);
+  }
+  // A teammate's ping this bot should answer. Who comes is decided once, by whoever sees it first: the nearest who are well enough
+  function called(m, h, view) {
+    for (var i = m.pings.length - 1; i >= 0; i--) {
+      var p = m.pings[i];
+      if (p.team !== h.team) continue;
+      if (!p.crew) p.crew = m.heroes.filter(function (o) { return o.team === p.team && o.bot && o.id !== p.by && o.hp > o.max * 0.4 && !(o.ai && o.ai.home); })
+        .sort(function (a, b) { return S.dist(a, p) - S.dist(b, p) || a.id - b.id; }).slice(0, p.kind === 'giant' || view.group[p.team] ? 9 : D.ping.crew).map(function (o) { return o.id; });
+      if (p.crew.indexOf(h.id) >= 0) return p;
+    }
+    return null;
+  }
+
   // ------------------------------------------------------------------ one thought
   function decide(m, h, ai, L) {
     var out = still(), hp = h.hp / h.max, foe = 1 - h.team, view = survey(m);
@@ -267,7 +288,7 @@ window.LC = window.LC || {};
       if (quiet && Math.hypot(h.x - base.x, h.y - base.y) > 260) { out.recall = true; return out; }
       var flee = toward(h, base.x, base.y);
       out.x = flee.x; out.y = flee.y;
-      if (chased) out.cast = support(m, h) || choose(m, h, ai, L, 'flee', foes, null, flee);
+      if (chased) { out.cast = support(m, h) || choose(m, h, ai, L, 'flee', foes, null, flee); out.spell = !out.cast && trick(m, h, ai, L, true, foes, null, flee); }
       return out;
     }
     if (zone && ai.dodge) {
@@ -310,6 +331,7 @@ window.LC = window.LC || {};
         brave = weak && !!cover;
         go = careful(m, h, go, brave);
         out.x = go.x; out.y = go.y;
+        out.spell = !out.cast && trick(m, h, ai, L, false, foes, target, go);
         return out;
       }
       if (ratio < L.nerve && d < 150) {   // not now: fall back toward cover, still throwing what reaches
@@ -317,11 +339,23 @@ window.LC = window.LC || {};
         out.x = fall.x; out.y = fall.y;
         if (d < range && ratio > 0.55) { out.attack = true; out.target = target.id; }
         if (d < 120) out.cast = support(m, h) || choose(m, h, ai, L, ratio < 0.55 ? 'flee' : 'fight', foes, target, fall);
+        out.spell = !out.cast && ratio < 0.7 && trick(m, h, ai, L, true, foes, target, fall);
         return out;
       }
     }
 
-    var camp = quarry(m, h, ai, view);
+    var call = called(m, h, view), post = call && (call.kind === 'defend' || call.kind === 'help') ? call : null;
+    if (call && call.kind !== 'giant') {   // go there first; then an attack pushes that lane, and a defence stays by the spot
+      var near = [0, 1, 2].map(function (k) { return M.along(k, call.x, call.y).off; });
+      lane = ai.lane = near.indexOf(Math.min.apply(null, near));
+      if (S.dist(call, h) > 120) {
+        go = careful(m, h, toward(h, call.x, call.y, 10), false);
+        out.x = go.x; out.y = go.y;
+        if (S.pickTarget(m, h, 0)) { out.cast = support(m, h); out.attack = ranged; }
+        return out;
+      }
+    }
+    var camp = call ? call.kind === 'giant' && up(m, 'gergasi', 15) ? m.camps.filter(function (b) { return b.kind === 'gergasi'; }) : null : quarry(m, h, ai, view);
     if (camp) return take(m, h, ai, L, out, camp, foes, friends, ranged);
 
     // the lane: stand behind the front laskar, hit what is there, take the tower
@@ -333,7 +367,7 @@ window.LC = window.LC || {};
     if (view.group[h.team] && lane === view.goal[h.team] && friends.length < 2 && !m.laskar.some(function (l) { return l.kind === 'giant' && l.team === h.team; }) && want > M.laneLen[lane] * 0.52) want = Math.max(hold + 20, M.laneLen[lane] * 0.46);
     var next = press && lane === view.goal[h.team] && friends.length > 1 && (S.standing(m, foe, 'outer', lane) || S.standing(m, foe, 'inner', lane) || S.standing(m, foe, 'core', -1));
     if (next && !S.guarded(m, next)) want = Math.max(want, progress(h.team, lane, next.x, next.y) - (ranged ? range * 0.9 : 20)); else press = false;
-    var spot = point(h.team, lane, want), side = (h.seat - 2) * 11, off = Math.abs(me - want);
+    var spot = post ? { x: post.x, y: post.y } : point(h.team, lane, want), side = (h.seat - 2) * 11, off = post ? S.dist(post, h) : Math.abs(me - want);
     var here = S.pickTarget(m, h, 0), close = here || S.pickTarget(m, h, ranged ? 12 : 60);
     if (close && close.type === 'beast') here = close = null;   // not our business now
     out.cast = support(m, h);
@@ -341,7 +375,7 @@ window.LC = window.LC || {};
     if (close && off < 130) {
       out.attack = true;
       // take the laskar this blow would finish before anything else: that is where the money is
-      if (!view.group[h.team] || !foes.length) {
+      if ((!view.group[h.team] || !foes.length) && (L.last >= 1 || chance(ai) < L.last)) {
         var hit = S.power(h) * 0.98, last = null;
         S.near(h.x, h.y, range, foe).forEach(function (u) { if (u.type === 'laskar' && u.hp <= hit && (!last || u.hp > last.hp)) last = u; });
         if (last) out.target = last.id;
@@ -397,9 +431,11 @@ window.LC = window.LC || {};
 
   function think(m, i, level) {
     var h = m.heroes[i], ai = h.ai || (h.ai = notes(m, i)), L = LEVELS[level] || LEVELS.normal, last = ai.input;
-    if (h.hp <= 0) { ai.home = false; ai.want = -1; ai.stuck = 0; return ai.input = still(); }
-    if ((m.n + i * 3) % EVERY) { last.cast = null; last.recall = false; return last; }
+    var item = S.nextItem(h), buy = item && S.canBuy(h, item) ? item : '';
+    if (h.hp <= 0) { ai.home = false; ai.want = -1; ai.stuck = 0; ai.input = still(); ai.input.buy = buy; return ai.input; }
+    if ((m.n + i * 3) % EVERY) { last.cast = null; last.recall = last.spell = false; last.buy = ''; return last; }
     var out = decide(m, h, ai, L), want = out.cast;
+    out.buy = buy;
     // people need a moment to react
     if (want) {
       if (ai.want !== want.slot) { ai.want = want.slot; ai.wantT = m.t; }
@@ -417,15 +453,23 @@ window.LC = window.LC || {};
     if (m.t < ai.nudge) { out.x = ai.nx; out.y = ai.ny; }
     return ai.input = out;
   }
-  // Ten heroes: the player with the hero and job they chose, and nine bots. Nobody appears twice in a team.
-  // The same seed always gives the same teams.
-  var NAMES = ['Awan', 'Melur', 'Jati', 'Suri', 'Damar', 'Kenanga', 'Rimau', 'Seroja', 'Tuah'];
-  function lineup(kind, job, seed) {
-    var pick = { rng: seed | 0 }, ready = D.order.filter(function (k) { return D.heroes[k].hp; }), names = NAMES.slice(), list = [];
+  // Ten heroes: the people, with the heroes and jobs they chose, and a bot in every empty place. Nobody appears twice in
+  // a team. The River team comes first, people before bots. The same seed always gives the same teams.
+  var NAMES = ['Awan', 'Melur', 'Jati', 'Suri', 'Damar', 'Kenanga', 'Rimau', 'Seroja', 'Tuah'], MORE = ['Sekar', 'Kasturi', 'Indera', 'Bayu', 'Cempaka', 'Lela', 'Wira', 'Puteri', 'Teja'];
+  function roster(people, seed) {
+    var pick = { rng: seed | 0 }, ready = D.order.filter(function (k) { return D.heroes[k].hp; }), list = [];
+    var taken = people.map(function (p) { return String(p.name).toLowerCase(); }), names = NAMES.filter(function (n) { return taken.indexOf(n.toLowerCase()) < 0; });
+    MORE.forEach(function (n) { if (names.length < 10 - people.length && taken.indexOf(n.toLowerCase()) < 0) names.push(n); });
     function random() { return S.random(pick); }
     [0, 1].forEach(function (team) {
-      var pool = ready.length < 5 ? ready.concat(ready) : ready.slice(), open = D.jobOrder.filter(function (j) { return team || j !== job; });
-      if (!team) { pool.splice(pool.indexOf(kind), 1); list.push({ kind: kind, team: 0, job: job, name: 'You' }); }
+      var pool = ready.slice(), open = D.jobOrder.slice(), mine = people.filter(function (p) { return p.team === team; }).slice(0, 5);
+      mine.forEach(function (p) {
+        var kind = pool.indexOf(p.kind) >= 0 ? p.kind : pool[0], j = open.indexOf(p.job) < 0 && p.job === 'bottom' && open.indexOf('bottom2') >= 0 ? 'bottom2' : p.job;
+        pool.splice(pool.indexOf(kind), 1);
+        if (open.indexOf(j) >= 0) open.splice(open.indexOf(j), 1);
+        list.push(Object.assign({}, p, { kind: kind, team: team, job: j, bot: false }));
+      });
+      ['bottom2', 'roam', 'top', 'bottom', 'mid'].forEach(function (j) { if (open.length > 5 - mine.length && open.indexOf(j) >= 0) open.splice(open.indexOf(j), 1); });   // two people chose the same lane: a bot fewer elsewhere
       function fits(j) { return pool.filter(function (k) { return D.jobs[j].suits.indexOf(k) >= 0; }); }
       while (open.length) {   // the job with the fewest heroes left for it chooses first
         open.sort(function (a, b) { return fits(a).length - fits(b).length || D.jobOrder.indexOf(a) - D.jobOrder.indexOf(b); });
@@ -438,10 +482,11 @@ window.LC = window.LC || {};
     });
     return list;
   }
-  LC.MobaBots = { think: think, lineup: lineup, levels: Object.keys(LEVELS),
-    // fills in for every bot: inputs[i] stays as it is for the people
+  function lineup(kind, job, seed) { return roster([{ kind: kind, team: 0, job: job, name: 'You' }], seed); }   // one player and nine bots
+  LC.MobaBots = { think: think, lineup: lineup, roster: roster, levels: Object.keys(LEVELS),
+    // fills in for every bot: inputs[i] stays as it is for the people. level: one for all, or [River's, Forest's]
     fill: function (m, inputs, level) {
-      for (var i = 0; i < m.heroes.length; i++) if (m.heroes[i].bot) inputs[i] = think(m, i, level);
+      for (var i = 0; i < m.heroes.length; i++) if (m.heroes[i].bot) inputs[i] = think(m, i, Array.isArray(level) ? level[m.heroes[i].team] : level);
       return inputs;
     } };
 })(window.LC);

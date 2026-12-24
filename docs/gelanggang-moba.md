@@ -263,9 +263,11 @@ Each minute they gain 8% health and 6% power. They do three times their damage t
 
 | | Health | Defence | Damage | Range |
 |---|---|---|---|---|
-| Outer tower | 1600 | 40 | 110 + 8 per minute | 110 |
-| Inner tower | 2100 | 50 | 110 + 8 per minute | 110 |
-| Tiang Seri | 2700 | 40 | 90 + 8 per minute | 110 |
+| Outer tower | 1900 | 60 | 110 + 8 per minute | 110 |
+| Inner tower | 2500 | 75 | 110 + 8 per minute | 110 |
+| Tiang Seri | 3300 | 60 | 90 + 8 per minute | 110 |
+
+Before there were items these were 1600, 2100 and 2700 health with 40, 50 and 40 defence.
 
 - One shot a second. Each shot in a row at the same hero does 25% more, up to +150%. A level 1 hero survives 5 to 7 shots.
 - Towers shoot laskar first. They switch to an enemy hero who hurts an allied hero inside their range.
@@ -276,7 +278,7 @@ Each minute they gain 8% health and 6% power. They do three times their damage t
 
 - Levels 1 to 10. Total experience needed: 0, 80, 190, 330, 510, 730, 990, 1290, 1630, 2000.
 - Skill 1 opens at level 1, Skill 2 at level 2, the ultimate at level 4. Skills grow with your level by themselves, so there is no upgrade button.
-- Income: 1.6 manik a second from 0:20.
+- Income: 1.6 manik a second from 0:20, and 0.5 more for each tower your team is behind.
 - Laskar: 30 experience and 12 manik to a hero within 140 px, plus 8 manik for the last hit. If two or more heroes share, each gets 80% of the experience and manik.
 - Knockout: 200 manik to the finisher, 200 split between everyone who helped in the last 8 s, and 40 + 14 x (their level) experience split between all of them.
 - Catching up: a hero on a streak of 3 or more is worth 100 extra. Each knockout in a row without scoring makes a hero worth 25% less, down to half.
@@ -305,12 +307,12 @@ A camp walks home and heals if dragged more than 120 px away. The Gergasi sleeps
 Choose one before the match:
 
 - **Langkah:** a 60 px dash that cannot pass through walls. 90 s.
-- **Penawar:** heal 90 + 25 per level. 75 s.
+- **Penawar:** heal 90 + 25 per level. 75 s. Not spent at full health.
 - **Lari:** 35% faster for 6 s. 70 s.
 
 ### Items (Phase 2B)
 
-Three slots. Each item is one purchase with no parts to combine. You can buy anywhere while alive or waiting. Selling returns 60%.
+Three slots, one of each item. Each item is one purchase with no parts to combine. You can buy anywhere while alive or waiting. Selling returns 60%.
 
 | Item | Cost | Gives |
 |---|---|---|
@@ -527,7 +529,7 @@ Positions are in game pixels. The game is always 640 high or more, and `w` is th
 | Element | Centre or box | Size | Shows |
 |---|---|---|---|
 | Minimap | box at left 16, top 16 | 224 x 134 | Lanes, towers, heroes, camps, camera frame |
-| Quick buy (Phase 2B) | box at left 16, top 158 | 224 x 76 | Manik, next item. Glows when affordable. One tap buys |
+| Quick buy | box at left 16, top 158 | 224 x 76 | Next item and its cost. Glows when affordable. One tap on the left 148 px buys. The basket on the right opens the shop |
 | Score | box centred, top 8 | 300 x 48 | Knockouts, time, towers left |
 | Announcement | box centred, top 104 | 420 x 48 | One line, 1.6 s |
 | Your record | box at `w-350`, top 16 | 150 x 56 | Knockouts / falls / helps, manik |
@@ -552,13 +554,13 @@ Positions are in game pixels. The game is always 640 high or more, and `w` is th
 | Skill 2 | `w/2+72`, `h-34` | r 26 | E |
 | Ultimate | `w/2+138`, `h-34` | r 28 | R |
 | Battle spell (Phase 2B) | `w/2+206`, `h-34` | r 26 | C |
-| Balik (recall) | `w/2+268`, `h-34` (`w/2+206` until there are battle spells) | r 24 | B |
+| Balik (recall) | `w/2+268`, `h-34` | r 24 | B |
 
 The key name sits in a small badge on the top edge of each button. When an enemy hero stands behind the row, fade the row to 40%.
 
 **Both layouts**
 
-- When `w` is under 1150, your record moves to a 184 x 44 box at `w-200`, top 100.
+- When `w` is under 1150, your record moves to `w-166`, top 96, the same size.
 - Checked for overlaps. Touch: 1421, 1387, 1315, 1138 and 960 wide by 640, and 960 x 720. Keyboard and mouse: 1664, 1517, 1365, 1138, 1024 and 960 wide by 640, and 960 x 720, 768 and 960. Every touch fight button is at least 48 px across on a 740 x 360 phone.
 - On the minimap, the gelanggang is a clay-coloured block, heroes are small faces (at least 14 px), laskar are single dots, and your own hero has a gold ring. Ten heroes must stay readable there.
 - **Ten heroes in one fight.** Draw your hero on top. Fade allied skill effects to 50%, and never fade enemy ones. Show at most 12 damage numbers at once. When hero bars would overlap, stack them upward.
@@ -606,11 +608,11 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 
 **Announcements:** first knockout, hero knocked out (with both faces), tower fallen, Gergasi awake, Gergasi won, last dusk. No voice.
 
-**Pings (Phase 2B):** hold the minimap, with a finger or the mouse, to choose Attack, Defend, Help or Gergasi. There is no text chat, which keeps play safe for children.
+**Pings:** hold the minimap, with a finger or the mouse, and slide to Attack, Defend, Help or Gergasi beside it. A tap on the map keeps the four open for 3.5 s, to tap one. Help marks where you stand, and Gergasi the lower ring. One ping in 1.5 s. The three nearest bots that are free answer for up to 16 s. There is no text chat, which keeps play safe for children.
 
 **Knocked out:** the scene fades to grey. Show the time left, who knocked you out and with what (three lines at most), and the shop. Choose one of your four teammates' faces to watch them.
 
-**Shop (Phase 2B):** a panel from the left covering 60% of the screen, so you can still see your hero. Suggested items come first with one large Buy button. All eight items sit below with one line each.
+**Shop:** a panel from the left covering 60% of the screen, so you can still see your hero. In the left-handed touch layout it comes from the right, so the fight buttons stay free. The match keeps running. Suggested items come first with one large Buy button. All eight items sit below with one line each, then your three places: press one to sell it. Keys: P opens and closes it, 1 to 8 buy, the arrows and Enter choose.
 
 **Scoreboard:** both teams side by side, five rows each: hero, level, knockouts / falls / helps, manik, items. The match keeps running.
 
@@ -620,7 +622,7 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 
 **Menu:** Resume, Sound, Controls (Automatic / Touch / Keyboard and mouse), Aim (Tap only / Drag / Both, for touch), Left-handed layout, Full screen, Screen shake, Damage numbers, Leave match. Offline, the menu pauses the game. Online it does not.
 
-**Accessibility:** left-handed layout mirrors the touch fight controls. Changing the keys comes in Phase 2B. Respect `prefers-reduced-motion`: no shake and no flashes. Never more than 3 large flashes a second.
+**Accessibility:** left-handed layout mirrors the touch fight controls. On the keyboard layout the menu has **Change the keys** instead: choose an action, press the new key, and two actions on one key change places. F and Esc stay as they are. Respect `prefers-reduced-motion`: no shake and no flashes. Never more than 3 large flashes a second.
 
 ---
 
@@ -634,8 +636,11 @@ src/moba-bots.js     LC.MobaBots.think(m, i, level) returns an input; fill for e
 src/moba-art.js      Phase 1 hero frames, laskar, towers, ground, icons; quick() for cheap circles
 src/moba-art-more.js the five Phase 2A heroes, bushes, skill pictures and icons, added to the same atlas
 src/moba-sound.js    LC.MobaSound.play(name): the sounds of this mode
+src/moba-art-items.js  icons for items, battle spells, pings and the shop, added to the same atlas
+src/moba-font.js     a tiny font with a clear 2, 5 and 7, used before Pixelify Sans (made by tools/make-digits.mjs)
 src/moba-ui.js       LC.MobaUIScene (key 'MobaUI'), on top of the match: all input, HUD, hero pick, shop, scoreboard, result.
                      LC.MobaStore: what is saved on the device
+src/moba-ui-more.js  more of the same scene: quick buy, shop, pings, battle spell, menu, changing the keys
 src/scenes/Moba.js   LC.MobaScene (key 'Moba'): the battlefield at zoom 2.5, camera, effects, local match loop
 src/scenes/MobaWild.js  more of the same scene: bushes, camp monsters, lit rings, the Phase 2A skill effects
 src/moba-net.js      Phase 3: rooms and snapshots
@@ -654,7 +659,8 @@ tools/sim-moba.mjs   bot against bot, for balance
 { x, y,                         // -1..1
   attack: bool, target: id,     // target 0 = automatic
   cast: { slot, ax, ay },       // slot 0..2, aim -1..1 as a share of the range; null when unused
-  spell: bool, recall: bool, buy: itemId }
+  spell: bool, recall: bool, buy: itemId, sell: itemId,
+  ping: { kind, x, y } }        // attack defend help giant, in world pixels
 ```
 
 - The match state has this shape. Both builders rely on these names, so change one only in a commit of its own that updates this file:
@@ -663,10 +669,11 @@ tools/sim-moba.mjs   bot against bot, for balance
 m = { v, seed, rng, t, phase,            // phase 'play' or 'done'
   winner, reason,                        // winner 0, 1 or -1 for a draw
   cheer: [0, 0],                         // match time when each team's Sorakan ends
+  pings: [{ id, kind, team, by, x, y, t, crew }],  // the last one of each player. crew: ids of the bots that answer
   heroes: [{ id, team, kind, job, bot, x, y, fx, fy, hp, max, shield, level, xp, manik,
              act, actT, aimX, aimY,      // act: stand walk attack cast ult hurt ko
              cds: [0, 0, 0], atkCd, effects: [{ kind, left, amount }],
-             recall, back, kos, falls, helps, items: [],
+             recall, back, kos, falls, helps, items: [], gear, spell, spellCd,   // gear: what the items add up to
              bush, seen }],              // bush: which one, counted from 1, or 0. seen: whether the enemy can see this hero
   laskar: [{ id, team, kind, lane, x, y, fx, hp, max, act, actT }],
   towers: [{ id, team, lane, tier, x, y, hp, max, target }],  // tier: outer inner core
@@ -675,7 +682,7 @@ m = { v, seed, rng, t, phase,            // phase 'play' or 'done'
   zones:  [{ id, kind, team, shape, x, y, ax, ay, r, len, wait, left }],  // delayed and lasting areas
   events: [{ id, type }] }               // plus what each type needs
 
-LC.Moba.create({ seed, heroes: [{ kind, team, job, bot, name }] })   // returns m
+LC.Moba.create({ seed, heroes: [{ kind, team, job, bot, name, spell }] })   // returns m
 LC.Moba.step(m, inputs, 1 / 30)                                // inputs by hero position
 ```
 
@@ -683,11 +690,11 @@ LC.Moba.step(m, inputs, 1 / 30)                                // inputs by hero
 - `Moba.js` steps the match, then calls `MobaUI.tick()`. Do not give `MobaUI` an `update`: Phaser runs the top scene first, and the bars would trail the heroes by a frame.
 - Make every Graphics of this mode with `LC.MobaArt.quick(...)`. Plain Phaser arcs cost ten times more.
 - Check every field of an input: finite, in range, allowed now. In Phase 3 these come from other people's devices.
-- Things that happen are events with a rising id (`hit`, `cast`, `burst`, `ko`, `tower`, `level`, `wave`, `recall`, `home`, `back`, `dusk`, `end`, and for the wild `soon`, `rise`, `wake`, `stomp`, `cleared`, `giant`, `heal` and a few more; later `buy`). The scene turns them into effects and sound, and plays each once.
+- Things that happen are events with a rising id (`hit`, `cast`, `burst`, `ko`, `tower`, `level`, `wave`, `recall`, `home`, `back`, `dusk`, `end`, and for the wild `soon`, `rise`, `wake`, `stomp`, `cleared`, `giant`, `heal` and a few more, then `buy`, `sell`, `spell`, `guard`, `ping`). The scene turns them into effects and sound, and plays each once.
 - One shared `hurt(m, target, amount, source)` applies defence, shields, rewards and knockouts. Nothing else changes health downward.
 - Skills are data plus a few shared shapes (`shape` in `moba-data.js`; the comment above the heroes explains each one). Avoid one large `switch` for each hero.
 
-**Saved on the device:** `littleCreature.arenaMode` (the last choice in the arena card) and `littleCreature.moba` with `v: 1`, last hero and job, battle spell, bot level, controls and aim settings, left-handed, hints seen, matches played and won. Never write to the farm save.
+**Saved on the device:** `littleCreature.arenaMode` (the last choice in the arena card) and `littleCreature.moba` with `v: 1`, last hero and job, battle spell, bot level, controls and aim settings, left-handed, damage numbers, changed keys, hints seen, matches played and won. Never write to the farm save.
 
 **Entry and exit.** Leaving returns to where you came from, as the duel does with `returnTo`. Stop timers, listeners and sounds on shutdown. Running ten matches in a row must not grow the number of sprites or textures.
 

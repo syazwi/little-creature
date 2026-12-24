@@ -20,7 +20,8 @@ window.LC = window.LC || {};
       try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* unreadable: start again */ }
       s = s && s.v === 1 ? s : {};
       return { v: 1, hero: D.heroes[s.hero] && D.heroes[s.hero].hp ? s.hero : 'badang', job: D.jobs[s.job] ? s.job : 'top', controls: ['auto', 'touch', 'keys'].includes(s.controls) ? s.controls : 'auto',
-        sound: s.sound !== false, shake: s.shake !== false, hints: s.hints && typeof s.hints === 'object' ? s.hints : {}, played: s.played | 0, won: s.won | 0 };
+        spell: D.spells[s.spell] ? s.spell : '', bots: ['easy', 'normal', 'hard'].includes(s.bots) ? s.bots : 'normal', aim: ['both', 'tap', 'drag'].includes(s.aim) ? s.aim : 'both', left: s.left === true, numbers: s.numbers !== false,
+        keys: s.keys && typeof s.keys === 'object' ? s.keys : {}, sound: s.sound !== false, shake: s.shake !== false, hints: s.hints && typeof s.hints === 'object' ? s.hints : {}, played: s.played | 0, won: s.won | 0 };
     },
     save: function (s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* this session only */ } }
   };
@@ -28,12 +29,13 @@ window.LC = window.LC || {};
   // Every fight button: where it is on each layout. A layout without the button has no entry.
   var BUTTONS = [
     { id: 'attack', touch: function (w, h) { return [w - 104, h - 104, 62]; } },
-    { id: 's0', slot: 0, key: 'Q', touch: function (w, h) { return [w - 262, h - 93, 44]; }, keys: function (w, h) { return [w / 2 + 8, h - 34, 26]; } },
-    { id: 's1', slot: 1, key: 'E', touch: function (w, h) { return [w - 221, h - 210, 44]; }, keys: function (w, h) { return [w / 2 + 72, h - 34, 26]; } },
-    { id: 's2', slot: 2, key: 'R', touch: function (w, h) { return [w - 101, h - 266, 48]; }, keys: function (w, h) { return [w / 2 + 138, h - 34, 28]; } },
-    { id: 'recall', key: 'B', touch: function (w, h) { return [w - 367, h - 62, 43]; }, keys: function (w, h) { return [w / 2 + 206, h - 34, 24]; } },
-    { id: 'cancel', aim: true, touch: function (w, h) { return [w - 104, h - 418, 40]; } },
-    { id: 'board', key: 'Tab', top: true, touch: function (w) { return [w - 146, 48, 26, 43]; }, keys: function (w) { return [w - 146, 48, 26]; } },
+    { id: 's0', slot: 0, key: 'skill1', touch: function (w, h) { return [w - 262, h - 93, 44]; }, keys: function (w, h) { return [w / 2 + 8, h - 34, 26]; } },
+    { id: 's1', slot: 1, key: 'skill2', touch: function (w, h) { return [w - 221, h - 210, 44]; }, keys: function (w, h) { return [w / 2 + 72, h - 34, 26]; } },
+    { id: 's2', slot: 2, key: 'ult', touch: function (w, h) { return [w - 101, h - 266, 48]; }, keys: function (w, h) { return [w / 2 + 138, h - 34, 28]; } },
+    { id: 'spell', key: 'spell', touch: function (w, h) { return [w - 349, h - 184, 43]; }, keys: function (w, h) { return [w / 2 + 206, h - 34, 26]; } },
+    { id: 'recall', key: 'recall', touch: function (w, h) { return [w - 367, h - 62, 43]; }, keys: function (w, h) { return [w / 2 + 268, h - 34, 24]; } },
+    { id: 'cancel', aim: true, touch: function (w, h) { return [w - 104, h - 418, 40]; }, left: function (w, h) { return [250, h - 330, 40]; } },   // left-handed, the corner belongs to the quick buy box
+    { id: 'board', key: 'board', top: true, touch: function (w) { return [w - 146, 48, 26, 43]; }, keys: function (w) { return [w - 146, 48, 26]; } },
     { id: 'menu', top: true, touch: function (w) { return [w - 52, 48, 26, 43]; }, keys: function (w) { return [w - 52, 48, 26]; } }
   ];
   // who knocked you out, when it was not a hero
@@ -41,13 +43,15 @@ window.LC = window.LC || {};
   var SOURCE = { tower: 'Tower', raptor: 'Pemburu Purba', zombie: 'Zombie', siren: 'Sea ghost', gergasi: 'Gergasi', giant: 'Gergasi' };
   // the help of a first match: shown when it matters, gone once done
   var HINTS = [
-    { id: 'move', touch: 'Slide your left thumb to walk. Follow the gold arrow', keys: 'Walk with W A S D. Follow the gold arrow', when: function () { return true; } },
-    { id: 'attack', touch: 'Hold the big button to attack the enemy laskar', keys: 'Hold the left mouse button to attack the enemy laskar', when: function (m, h) { return S.near(h.x, h.y, 150, 1).length > 0; } },
-    { id: 'skill0', touch: 'Tap a skill to use it, or drag from it to aim', keys: 'Press Q to use a skill. It goes toward the mouse', when: function (m, h, s) { return s.attack && h.cds[0] <= 0 && S.near(h.x, h.y, 110, 1).length > 0; } },
+    { id: 'move', touch: 'Slide your left thumb to walk. Follow the gold arrow', keys: 'Walk with {up} {left} {down} {right}. Follow the gold arrow', when: function () { return true; } },
+    { id: 'attack', touch: 'Hold the big button to attack the enemy laskar', keys: 'Hold the left mouse button to attack the enemy laskar', when: function (m, h) { return S.near(h.x, h.y, 150, 1 - h.team).length > 0; } },
+    { id: 'skill0', touch: 'Tap a skill to use it, or drag from it to aim', keys: 'Press {skill1} to use a skill. It goes toward the mouse', when: function (m, h, s) { return s.attack && h.cds[0] <= 0 && S.near(h.x, h.y, 110, 1 - h.team).length > 0; } },
     { id: 'tower', touch: 'Towers shoot laskar first. Let yours walk in before you', keys: 'Towers shoot laskar first. Let yours walk in before you', last: 7,
-      when: function (m, h) { return m.towers.some(function (t) { return t.team === 1 && t.hp > 0 && S.dist(t, h) < 165; }); } },
-    { id: 'home', touch: 'Hurt? Step back, tap the house and stand still to go home', keys: 'Hurt? Step back, press B and stand still to go home',
-      when: function (m, h) { return h.hp > 0 && h.hp < h.max * 0.42; } }
+      when: function (m, h) { return m.towers.some(function (t) { return t.team !== h.team && t.hp > 0 && S.dist(t, h) < 165; }); } },
+    { id: 'home', touch: 'Hurt? Step back, tap the house and stand still to go home', keys: 'Hurt? Step back, press {recall} and stand still to go home',
+      when: function (m, h) { return h.hp > 0 && h.hp < h.max * 0.42; } },
+    { id: 'buy', touch: 'You can afford an item. Tap it under the map', keys: 'You can afford an item. Click it under the map, or press {shop}',
+      when: function (m, h) { return !h.items.length && !!S.nextItem(h) && S.canBuy(h, S.nextItem(h)); } }
   ];
 
   LC.MobaUIScene = class extends Phaser.Scene {
@@ -58,7 +62,7 @@ window.LC = window.LC || {};
       this.world = this.scene.get('Moba');
       this.store = LC.MobaStore.load();
       this.device = LC.TouchHUD.enabled(this) ? 'touch' : 'keys';
-      this.kind = this.store.hero; this.job = this.store.job;
+      this.kind = this.store.hero; this.job = this.store.job; this.spell = this.store.spell || D.heroes[this.kind].spell;
       this.safe = LC.safeArea();
       this.down = new Set(); this.zones = []; this.focus = -1; this.hover = -1; this.lock = 0;
       this.stick = this.attackBy = this.aimBy = this.tipBy = null; this.cast = null; this.wantRecall = false; this.aimKey = -1;
@@ -72,6 +76,7 @@ window.LC = window.LC || {};
       this.dots = LC.MobaArt.quick(this.add.graphics()).setDepth(22);
       this.round = this.circLayer(30); this.pies = this.circLayer(33);
       this.live = LC.MobaArt.quick(this.add.graphics()).setDepth(24);
+      this.setKeys();
       this.build();
       this.layout();
       var room = 6 - this.input.manager.pointersTotal;   // the mouse and five fingers: stick, Attack and a skill together
@@ -97,7 +102,7 @@ window.LC = window.LC || {};
     setMute(on) { var A = LC.Audio; if (A.master && A.ctx) A.master.gain.setTargetAtTime(on ? 0 : 0.75, A.ctx.currentTime, 0.03); }
     text(x, y, s, size, color, o) {
       o = o || {};
-      var t = this.add.text(x, y, s, { fontFamily: LC.FONT, fontSize: Math.max(SMALL, size || SMALL) + 'px', color: color || TXT, stroke: '#181425', strokeThickness: o.stroke === undefined ? 0 : o.stroke, align: o.align || 'left',
+      var t = this.add.text(x, y, s, { fontFamily: LC.digits(LC.FONT), fontSize: Math.max(SMALL, size || SMALL) + 'px', color: color || TXT, stroke: '#181425', strokeThickness: o.stroke === undefined ? 0 : o.stroke, align: o.align || 'left',
         wordWrap: o.wrap ? { width: o.wrap, useAdvancedWrap: true } : undefined, lineSpacing: -2 }).setOrigin(o.ox === undefined ? 0 : o.ox, o.oy === undefined ? 0.5 : o.oy);
       return t.setDepth(o.depth || 40);
     }
@@ -116,7 +121,7 @@ window.LC = window.LC || {};
         var q = { d: b, id: b.id, slot: b.slot, x: 0, y: 0, r: 0, hit: 0, on: false, glow: 0, was: 0 };
         q.icon = self.add.image(0, 0, 'moba', b.id === 'menu' ? 'ic_menu' : b.id === 'board' ? 'ic_board' : b.id === 'cancel' ? 'ic_cancel' : 'ic_recall').setDepth(32);
         q.label = self.text(0, 0, '', 26, '#ffffff', { ox: 0.5, stroke: 4, depth: 35 });
-        q.badge = self.text(0, 0, b.key || '', 22, GOLD, { ox: 0.5, stroke: 5, depth: 36 });
+        q.badge = self.text(0, 0, b.key ? self.keyName(self.keys[b.key]) : '', 22, GOLD, { ox: 0.5, stroke: 5, depth: 36 });
         return q;
       });
       this.tScore = [0, 1].map(function (t) { return self.text(0, 0, '0', 30, D.teams[t].css, { ox: 0.5, stroke: 3 }); });
@@ -133,10 +138,11 @@ window.LC = window.LC || {};
       this.courtIcons = { siren: this.add.image(0, 0, 'moba', 'ic_siren').setDepth(22.5).setScale(0.75), gergasi: this.add.image(0, 0, 'moba', 'ic_gergasi').setDepth(22.5).setScale(0.75) };
       this.tCheer = this.text(0, 0, '', 22, '#ffd166', { ox: 0.5, stroke: 3 });
       this.buildBoard();
+      this.buildChoices();
       this.sayT = this.text(0, 0, '', 26, TXT, { ox: 0.5, depth: 52 }); this.sayFaces = [0, 1].map(function () { return self.add.image(0, 0, 'moba', 'badang_face').setDepth(52); });
       this.sayG = LC.MobaArt.quick(this.add.graphics()).setDepth(51);
       this.hintT = this.text(0, 0, '', 22, TXT, { ox: 0, depth: 46 }); this.hintSkip = this.text(0, 0, 'Skip hints', 22, QUIET, { ox: 0.5, depth: 46 }); this.hintG = LC.MobaArt.quick(this.add.graphics()).setDepth(45);
-      this.matchParts = [this.map, this.tTime, this.tRecord, this.tManik, this.tHealth, this.tLevel, this.tCheer, this.courtIcons.siren, this.courtIcons.gergasi].concat(this.tScore, this.faces);
+      this.matchParts = [this.map, this.tTime, this.tRecord, this.tManik, this.tHealth, this.tLevel, this.tCheer, this.courtIcons.siren, this.courtIcons.gergasi].concat(this.tScore, this.faces, this.quickParts);
       this.screen = null; this.focusG = LC.MobaArt.quick(this.add.graphics()).setDepth(95); this.tipBox = this.add.container(0, 0).setDepth(97).setVisible(false);
     }
     playing() { return this.world.mode === 'play' && !this.panel; }
@@ -144,26 +150,29 @@ window.LC = window.LC || {};
     // ------------------------------------------------------------------ places
     layout() {
       this.safe = LC.safeArea();
-      var w = this.scale.width, h = this.scale.height, s = this.safe, self = this, touch = this.device === 'touch';
+      var w = this.scale.width, h = this.scale.height, s = this.safe, self = this, touch = this.device === 'touch', left = this.left = touch && this.store.left;
       this.W = w; this.H = h;
       this.btns.forEach(function (b) {
-        var at = b.d[self.device] ? b.d[self.device](w, h) : null;
+        var at = b.d[self.device] ? b.d[self.device](w, h) : null, flip = left && !b.d.top;
+        if (flip) { at = b.d.left ? b.d.left(w, h) : at; if (!b.d.left) at = [w - at[0], at[1], at[2], at[3]]; }
         b.on = !!at;
         if (!at) return;
         var right = touch || b.d.top;
-        b.x = Math.round(at[0] - (right ? s.r : 0)); b.y = Math.round(at[1] - (b.d.top ? -s.t : s.b)); b.r = at[2]; b.hit = at[3] || at[2];
+        b.x = Math.round(at[0] + (flip ? s.l : right ? -s.r : 0)); b.y = Math.round(at[1] - (b.d.top ? -s.t : s.b)); b.r = at[2]; b.hit = at[3] || at[2];
         b.icon.setPosition(b.x, b.y).setScale(b.r >= 60 ? 4 : b.r >= 40 ? 3 : b.d.top ? 1.5 : 2);
         b.label.setPosition(b.x, b.y); b.badge.setPosition(b.x, b.y - b.r - 1);
       });
       this.box = { map: { x: 16 + s.l, y: 16 + s.t, w: 224, h: 134 }, score: { x: Math.round(w / 2 - 150), y: 8 + s.t, w: 300, h: 48 }, say: { x: Math.round(w / 2 - 210), y: 104 + s.t, w: 420, h: 48 } };
-      this.box.record = w < 1150 ? { x: w - 200 - s.r, y: 100 + s.t, w: 184, h: 44 } : { x: w - 350 - s.r, y: 16 + s.t, w: 150, h: 56 };
-      if (touch) { var L = 268 + s.l, R = w - 418 - s.r, hw = Math.min(340, R - L); this.box.health = { x: Math.round(Math.max(L, Math.min(R - hw, w / 2 - hw / 2))), y: h - 60 - s.b, w: hw, h: 48 }; }
+      this.box.record = w < 1150 ? { x: w - 166 - s.r, y: 96 + s.t, w: 150, h: 56 } : { x: w - 350 - s.r, y: 16 + s.t, w: 150, h: 56 };
+      this.box.quick = { x: 16 + s.l, y: 158 + s.t, w: 224, h: 76 };
+      if (touch) { var L = left ? 418 + s.l : 268 + s.l, R = left ? w - 268 - s.r : w - 418 - s.r, hw = Math.min(340, R - L); this.box.health = { x: Math.round(Math.max(L, Math.min(R - hw, w / 2 - hw / 2))), y: h - 60 - s.b, w: hw, h: 48 }; }
       else this.box.health = { x: Math.round(w / 2 - 330), y: h - 58 - s.b, w: 300, h: 48 };
-      this.box.hint = { x: Math.round(w / 2 - 260), y: this.box.say.y + 52, w: 520, h: 62 };
+      this.box.hint = { x: Math.max(Math.round(w / 2 - 260), this.box.quick.x + this.box.quick.w + 10), y: this.box.say.y + 52, w: 520, h: 62 };
       var bw = 780, bx = Math.round(w / 2 - bw / 2);
-      this.box.board = { x: touch ? Math.min(bx, w - 160 - s.r - bw) : bx, y: 84 + s.t, w: bw, h: 272 };   // on a phone it leaves the ultimate free
+      this.box.board = { x: left ? Math.max(bx, 160 + s.l) : touch ? Math.min(bx, w - 160 - s.r - bw) : bx, y: 64 + s.t, w: bw, h: 326 };   // on a phone it leaves the ultimate free
       this.placeBoard();
-      this.stickHome = { x: 176 + s.l, y: h - 150 - s.b };
+      this.stickHome = { x: left ? w - 176 - s.r : 176 + s.l, y: h - 150 - s.b };
+      this.placeChoices();
       this.map.setPosition(this.box.map.x, this.box.map.y);
       this.drawFrames();
       this.showMatchParts();
@@ -172,7 +181,7 @@ window.LC = window.LC || {};
     }
     frame(g, b, fill, edge) { g.fillStyle(fill === undefined ? C.panel : fill, 0.92).fillRoundedRect(b.x, b.y, b.w, b.h, 12); g.lineStyle(2, edge || C.edge, 1).strokeRoundedRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, 12); }
     drawFrames() {
-      var g = this.hud, B = this.box, under = this.boardOn && B.record.w > 160;   // on a narrow screen the scoreboard lies over your own numbers
+      var g = this.hud, B = this.box, under = this.boardOn && this.W < 1150;   // on a narrow screen the scoreboard lies over your own numbers
       g.clear();
       if (this.world.mode === 'pick' || !this.world.m) return;
       g.fillStyle(0x181425, 1).fillRoundedRect(B.map.x - 5, B.map.y - 5, B.map.w + 10, B.map.h + 10, 8); g.lineStyle(2, C.edge, 1).strokeRoundedRect(B.map.x - 4, B.map.y - 4, B.map.w + 8, B.map.h + 8, 8);
@@ -180,8 +189,7 @@ window.LC = window.LC || {};
       var y = B.score.y + 20, x = B.score.x;
       this.mark(g, 0, x + 26, y, 9); this.mark(g, 1, x + B.score.w - 26, y, 9);
       this.tScore[0].setPosition(x + 66, y); this.tScore[1].setPosition(x + B.score.w - 66, y); this.tTime.setPosition(x + 150, y);
-      if (B.record.w < 160) { this.tRecord.setPosition(B.record.x + 75, B.record.y + 17); this.tManik.setPosition(B.record.x + 75, B.record.y + 39); }
-      else { this.tRecord.setPosition(B.record.x + 56, B.record.y + 22); this.tManik.setPosition(B.record.x + 136, B.record.y + 22); }
+      this.tRecord.setPosition(B.record.x + 75, B.record.y + 17); this.tManik.setPosition(B.record.x + 75, B.record.y + 39);
       this.tLevel.setPosition(B.health.x + 26, B.health.y + 23); this.tHealth.setPosition(B.health.x + 48 + (B.health.w - 60) / 2, B.health.y + 20);
     }
     mark(g, team, x, y, r, rim) {   // the team's own shape, never colour alone
@@ -196,7 +204,7 @@ window.LC = window.LC || {};
       this.matchParts.forEach(function (o) { o.setVisible(on); });
       this.tags.forEach(function (t) { t.lv.setVisible(false); t.name.setVisible(false); });
       this.btns.forEach(function (b) { b.icon.setVisible(false); b.label.setVisible(false); b.badge.setVisible(false); });
-      if (!on) { this.showBoard(false); this.bars.clear(); this.dots.clear(); this.live.clear(); this.edge.clear(); this.round.begin(); this.round.end(); this.pies.begin(); this.pies.end(); this.hud.clear(); this.numbers.forEach(function (n) { n.t.setVisible(false); n.life = 0; }); self.hideSay(); self.hideHint(); }
+      if (!on) { this.showBoard(false); this.closeShop(); this.closePing(); this.bars.clear(); this.dots.clear(); this.live.clear(); this.edge.clear(); this.round.begin(); this.round.end(); this.pies.begin(); this.pies.end(); this.hud.clear(); this.numbers.forEach(function (n) { n.t.setVisible(false); n.life = 0; }); self.hideSay(); self.hideHint(); }
     }
     setDevice(d) {   // follow what the player uses, never while a finger is down
       if (this.store.controls !== 'auto') d = this.store.controls;
@@ -206,14 +214,14 @@ window.LC = window.LC || {};
       this.layout();
     }
     cursor() {
-      var p = this.mouse, over = this.panel || this.world.mode !== 'play' || this.buttonAt(p.x, p.y) || this.hintHit(p.x, p.y);
-      var want = this.device === 'keys' && !over ? CURSOR : this.panel && this.hover >= 0 ? 'pointer' : '';
+      var p = this.mouse, over = this.panel || this.world.mode !== 'play' || this.buttonAt(p.x, p.y) || this.hintHit(p.x, p.y) || this.choiceAt(p.x, p.y);
+      var want = this.device === 'keys' && !over ? CURSOR : this.panel && this.hover >= 0 || over && !this.panel ? 'pointer' : '';
       if (want !== this.cursorIs) { this.cursorIs = want; this.game.canvas.style.cursor = want; }
     }
 
     // ------------------------------------------------------------------ inputs
     letGo() {   // nothing stays held: another window, the menu, being knocked out
-      this.boardHeld = false; this.down.clear(); this.stick = this.attackBy = this.aimBy = null; this.aimKey = -1; this.cast = null; this.wantRecall = false;
+      this.boardHeld = false; this.down.clear(); this.stick = this.attackBy = this.aimBy = null; this.aimKey = -1; this.cast = null; this.wantRecall = false; this.wantSpell = 0; this.closePing();
       this.world.aiming = null;
     }
     buttonAt(x, y) {
@@ -230,6 +238,7 @@ window.LC = window.LC || {};
     press(p) {
       this.mouse.x = p.x; this.mouse.y = p.y;
       this.setDevice(p.wasTouch ? 'touch' : 'keys');
+      if (!this.panel && this.world.mode === 'play' && this.pressChoice(p)) return;
       if (this.panel || this.dead) {
         var i = this.zoneAt(p.x, p.y);
         if (i >= 0 && !(p.button > 0)) { var z = this.zones[i]; if (z.tip && p.wasTouch) { this.tipBy = p.id; this.showTip(z); } if (z.fn) { LC.Audio.sfx('click'); z.fn(); } }
@@ -245,6 +254,7 @@ window.LC = window.LC || {};
         else if (h.hp <= 0) return;
         else if (b.id === 'attack') this.attackBy = { id: p.id };
         else if (b.id === 'recall') this.tryRecall(b);
+        else if (b.id === 'spell') this.trySpell(b);
         else if (b.slot !== undefined) {
           if (!this.canCast(b.slot, b)) return;
           if (touch) this.aimBy = { id: p.id, slot: b.slot, x0: b.x, y0: b.y, x: p.x, y: p.y, drag: false };
@@ -254,7 +264,7 @@ window.LC = window.LC || {};
       }
       if (h.hp <= 0) return;
       if (touch) {
-        if (!this.stick && p.x < this.W * 0.4 && p.y > 240) { this.stick = { id: p.id, bx: p.x, by: p.y, x: p.x, y: p.y }; return; }
+        if (!this.stick && (this.left ? p.x > this.W * 0.6 : p.x < this.W * 0.4) && p.y > 240) { this.stick = { id: p.id, bx: p.x, by: p.y, x: p.x, y: p.y }; return; }
         this.tapLock(p.x, p.y, 58);
       } else if (p.button === 2 || p.rightButtonDown && p.rightButtonDown() && !p.leftButtonDown()) {
         if (this.aimKey >= 0) { this.aimKey = -1; this.world.aiming = null; } else this.tapLock(p.x, p.y, 58, true);
@@ -263,7 +273,7 @@ window.LC = window.LC || {};
     tapLock(x, y, r, clear) {   // tap an enemy hero or a monster to keep attacking them, tap again to stop
       var best = 0, d = r, self = this, m = this.world.m;
       m.heroes.concat(m.camps).forEach(function (u) {
-        if (u.team === 0 || u.hp <= 0 || u.seen === false) return;
+        if (u.team === self.world.side || u.hp <= 0 || u.seen === false) return;
         var big = u.kind === 'gergasi', q = self.world.toScreen(u.x, u.y - (big ? 34 : 16)), n = Math.hypot(q.x - x, q.y - y) - (big ? 50 : 0) + (u.type === 'beast' ? 12 : 0);   // a hero first, when both are close
         if (n < d) { d = n; best = u.id; }
       });
@@ -276,7 +286,8 @@ window.LC = window.LC || {};
         s.x = p.x; s.y = p.y;
         if (d > R) { s.bx = p.x - dx / d * R; s.by = p.y - dy / d * R; }
       }
-      if (this.aimBy && this.aimBy.id === p.id) { this.aimBy.x = p.x; this.aimBy.y = p.y; if (Math.hypot(p.x - this.aimBy.x0, p.y - this.aimBy.y0) > 26) this.aimBy.drag = true; }
+      this.dragChoice(p);
+      if (this.aimBy && this.aimBy.id === p.id) { this.aimBy.x = p.x; this.aimBy.y = p.y; if (this.store.aim !== 'tap' && Math.hypot(p.x - this.aimBy.x0, p.y - this.aimBy.y0) > 26) this.aimBy.drag = true; }
       if (this.panel || this.dead) { var i = this.zoneAt(p.x, p.y); if (!p.wasTouch && i !== this.hover) { this.hover = i; this.drawFocus(); if (i >= 0 && this.zones[i].tip) this.showTip(this.zones[i]); else this.hideTip(); } }
       if (!p.wasTouch && !p.isDown) this.cursor();
     }
@@ -284,12 +295,14 @@ window.LC = window.LC || {};
       if (this.stick && this.stick.id === p.id) this.stick = null;
       if (this.attackBy && this.attackBy.id === p.id) this.attackBy = null;
       if (this.tipBy === p.id) { this.tipBy = null; this.hideTip(); }
+      this.releaseChoice(p);
       var a = this.aimBy;
       if (!a || a.id !== p.id) return;
       this.aimBy = null; this.world.aiming = null;
       if (!this.playing() || this.hero().hp <= 0) return;
       var c = this.btns.find(function (b) { return b.id === 'cancel'; });
       if (a.drag && (Math.hypot(p.x - c.x, p.y - c.y) < c.r + 8 || Math.hypot(p.x - a.x0, p.y - a.y0) < 26)) return;   // cancelled, no cooldown used
+      if (!a.drag && this.store.aim === 'drag' && !/none|ring/.test(S.form(S.skill(this.hero(), a.slot)).kind)) return;   // this player always aims by hand
       this.castAt(a.slot, a.drag ? this.dragAim(a) : S.aim(this.world.m, this.hero(), a.slot));
     }
     dragAim(a) { var dx = a.x - a.x0, dy = a.y - a.y0, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 110) / d; return { ax: dx * k, ay: dy * k }; }
@@ -299,7 +312,7 @@ window.LC = window.LC || {};
       if (d > 1) { dx /= d; dy /= d; }
       return { ax: dx, ay: dy };
     }
-    refuse(slot) { var b = this.btns.find(function (q) { return q.slot === slot; }); this.shakeBtn[b.id] = this.time.now; LC.MobaSound.play('no'); }
+    refuse(slot) { var b = this.btns.find(function (q) { return slot === 3 ? q.id === 'spell' : q.slot === slot; }); this.shakeBtn[b.id] = this.time.now; LC.MobaSound.play('no'); }
     canCast(slot, b) {   // every press answers at once, even when the answer is no
       var h = this.hero();
       if (S.opened(h, slot) && h.cds[slot] <= 0.25 && h.hp > 0) return true;
@@ -314,27 +327,31 @@ window.LC = window.LC || {};
       this.wantRecall = true;
       if (b) b.glow = 1;
     }
-    pressable(code) { return { KeyQ: 0, Digit1: 0, Numpad1: 0, KeyE: 1, Digit2: 1, Numpad2: 1, KeyR: 2, Digit3: 2, Numpad3: 2 }[code]; }
+    pressable(code) { return { skill1: 0, skill2: 1, ult: 2 }[this.actOf(code)]; }
     keyDown(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       var c = e.code;
-      if (/^(Tab|Space|Arrow)/.test(c)) e.preventDefault();
+      if (/^(Tab|Space|Arrow|Backspace|Quote|Slash)/.test(c)) e.preventDefault();
       if (e.repeat) return;
+      if (this.asking) { this.takeKey(c); return; }   // changing the keys: this press is the answer
       if (c === 'KeyF') { if (LC.canFullscreen()) LC.toggleFullscreen(); return; }
       if (this.panel) { if (!/^(Shift|Control|Alt|Meta)/.test(c)) { if (this.world.mode === 'pick') this.setDevice('keys'); this.panelKey(c); } return; }
       if (this.world.mode !== 'play') return;
       this.setDevice('keys');
-      if (c === 'Tab') { this.boardHeld = true; return; }
-      if (c === 'Escape') { if (this.aimKey >= 0) { this.aimKey = -1; this.world.aiming = null; } else this.openMenu(); return; }
-      if (this.dead) { if (/^(Digit|Numpad)[1-4]$/.test(c)) this.watchMate(+c.slice(-1)); this.down.add(c); return; }
+      var act = this.actOf(c);
+      if (this.shopKey(c, act)) return;
+      if (act === 'board') { this.boardHeld = true; return; }
+      if (c === 'Escape') { if (this.pinging) this.closePing(); else if (this.aimKey >= 0) { this.aimKey = -1; this.world.aiming = null; } else this.openMenu(); return; }
+      if (this.dead) { if (/^(Digit|Numpad)[1-9]$/.test(c)) this.watchMate(+c.slice(-1)); this.down.add(c); return; }
       this.down.add(c);
       var slot = this.pressable(c);
       if (slot !== undefined) { if (this.canCast(slot)) this.aimKey = slot; }
-      else if (c === 'KeyB') this.tryRecall();
+      else if (act === 'recall') this.tryRecall();
+      else if (act === 'spell') this.trySpell();
     }
     keyUp(e) {
       this.down.delete(e.code);
-      if (e.code === 'Tab') this.boardHeld = false;
+      if (this.actOf(e.code) === 'board') this.boardHeld = false;
       var slot = this.pressable(e.code);
       if (slot === undefined || slot !== this.aimKey) return;
       this.aimKey = -1; this.world.aiming = null;
@@ -342,12 +359,13 @@ window.LC = window.LC || {};
     }
     // asked for once before each step of the match
     takeInput() {
-      var out = { x: 0, y: 0, attack: false, target: 0, cast: null, recall: false }, k = this.down, h = this.hero();
-      if (this.panel || !h || h.hp <= 0) { this.cast = null; this.wantRecall = false; return out; }
-      function on(a, b) { return k.has(a) || k.has(b) ? 1 : 0; }
-      out.x = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'); out.y = on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp');
+      var out = { x: 0, y: 0, attack: false, target: 0, cast: null, recall: false, spell: false, buy: '', sell: '', ping: null }, h = this.hero(), self = this, asked = this.asked;
+      this.asked = {}; out.buy = asked.buy || ''; out.sell = asked.sell || ''; out.ping = asked.ping || null;   // these work while waiting to come back, too
+      if (this.panel || !h || h.hp <= 0) { this.cast = null; this.wantRecall = false; this.wantSpell = 0; return out; }
+      function on(act) { return self.held(act) ? 1 : 0; }
+      out.x = on('right') - on('left'); out.y = on('down') - on('up');
       if (this.stick) { var s = this.stick, dx = s.x - s.bx, dy = s.y - s.by, d = Math.hypot(dx, dy); if (d >= 10) { var q = Math.min(1, d / 48) / d; out.x = dx * q; out.y = dy * q; } else out.x = out.y = 0; }
-      out.attack = !!this.attackBy || k.has('Space');
+      out.attack = !!this.attackBy || !!on('attack');
       var foe = this.lock ? S.find(this.world.m, this.lock) : null;
       if (foe && (foe.hp <= 0 || S.dist(foe, h) > 320)) { this.lock = 0; foe = null; }
       out.target = foe ? foe.id : 0;
@@ -355,6 +373,7 @@ window.LC = window.LC || {};
         if (h.cds[this.cast.slot] > 1 || this.time.now > this.cast.until) this.cast = null;
         else { out.cast = { slot: this.cast.slot, ax: this.cast.ax, ay: this.cast.ay }; if (h.cds[this.cast.slot] <= 0 && !h.root && !S.effect(h, 'stun')) this.cast = null; }
       }
+      if (this.wantSpell) { if (h.spellCd > 1 || this.time.now > this.wantSpell) this.wantSpell = 0; else { out.spell = true; if (h.spellCd <= 0 && !h.root && !h.dash && !S.effect(h, 'stun')) this.wantSpell = 0; } }
       out.recall = this.wantRecall; this.wantRecall = false;
       if (out.recall) { out.x = out.y = 0; out.attack = false; }
       if (out.x || out.y) { this.walked = (this.walked || 0) + 1; if (this.walked > 25) this.did('move'); }
@@ -377,6 +396,7 @@ window.LC = window.LC || {};
       this.updateHint(dt, m);
       this.updateDead(m);
       this.updateBoard(m, time);
+      this.updateChoices(m, time, dt);
       if (this.device === 'keys') this.cursor();
     }
     updateAim() {
@@ -414,7 +434,7 @@ window.LC = window.LC || {};
       order.reverse().forEach(function (v) {
         var h = v.h, tag = self.tags[v.tag];
         if (!v.on || h.hp <= 0) return;
-        var mine = h.id === me.id, w = mine ? 98 : 72, bh = mine ? 11 : 9, q = W.toScreen(v.rx, v.ry - LC.MobaArt.height[h.kind] - 9), x = Math.round(q.x - w / 2 + 11), y = Math.round(Math.max(20, q.y)), named = h.team === 0 && !mine, tall = named ? 46 : 26;
+        var mine = h.id === me.id, w = mine ? 98 : 72, bh = mine ? 11 : 9, q = W.toScreen(v.rx, v.ry - LC.MobaArt.height[h.kind] - 9), x = Math.round(q.x - w / 2 + 11), y = Math.round(Math.max(20, q.y)), named = h.team === W.side && !mine, tall = named ? 46 : 26;
         for (var tries = 0; tries < 9; tries++) { var hitBox = placed.find(function (p) { return Math.abs(p.x - q.x) < (p.w + w) / 2 + 22 && y - tall + 12 < p.y + 14 && y + 14 > p.y - p.tall + 12; }); if (!hitBox) break; y = hitBox.y - hitBox.tall - 2; }
         placed.push({ x: q.x, y: y, w: w, tall: tall });
         var c = D.teams[h.team].color, full = Math.max(h.max, h.hp + h.shield);
@@ -467,11 +487,11 @@ window.LC = window.LC || {};
         d.strokePath(); d.fillStyle(0xffd166, 1).fillTriangle(mx + q.x * k + 9, my + q.y * ky, mx + q.x * k - 3, my + q.y * ky - 7, mx + q.x * k - 3, my + q.y * ky + 7);
       }
       this.faces[10].setVisible(false);
-      var people = m.heroes.slice().reverse(), fake = m.zones.find(function (z) { return z.copy && z.team === 1; });
-      if (fake) people.unshift({ id: 11, team: 1, kind: 'kancil', hp: 1, seen: true, x: fake.x, y: fake.y });   // on the map he looks real too
+      var people = m.heroes.slice().reverse(), fake = m.zones.find(function (z) { return z.copy && z.team !== W.side; });
+      if (fake) people.unshift({ id: 11, team: fake.team, kind: 'kancil', hp: 1, seen: true, x: fake.x, y: fake.y });   // on the map he looks real too
       people.forEach(function (h) {
         var f = self.faces[h.id - 1], x = Math.round(Math.max(mx + 9, Math.min(mx + B.map.w - 9, mx + h.x * k))), y = Math.round(Math.max(my + 9, Math.min(my + B.map.h - 9, my + h.y * ky))), mine = h.id === me.id;
-        var here = h.hp > 0 && (h.team === 0 || h.seen);
+        var here = h.hp > 0 && (h.team === W.side || h.seen);
         f.setVisible(here);
         if (!here) return;
         if (f.frame.name !== h.kind + '_face') f.setFrame(h.kind + '_face');
@@ -480,7 +500,7 @@ window.LC = window.LC || {};
       });
       d.lineStyle(1.5, 0xffffff, 0.75).strokeRect(mx + Math.max(0, v.x) * k, my + Math.max(0, v.y) * ky, Math.min(M.w, v.w) * k, Math.min(M.h, v.h) * ky);
       // the crowd's cheer, while it lasts
-      var cheer = me.hp > 0 && !this.panel ? Math.ceil(m.cheer[0] - m.t) : 0;
+      var cheer = me.hp > 0 && !this.panel ? Math.ceil(m.cheer[W.side] - m.t) : 0;
       this.tCheer.setVisible(cheer > 0);
       if (cheer > 0) { g.fillStyle(C.panel, 0.9).fillRoundedRect(b.x, b.y - 38, 124, 32, 10); g.lineStyle(2, C.gold, 1).strokeRoundedRect(b.x + 1, b.y - 37, 122, 30, 10); this.put(this.tCheer, 'Cheer ' + cheer).setPosition(b.x + 62, b.y - 22); }
       // low health: a soft red edge, once a second
@@ -490,7 +510,7 @@ window.LC = window.LC || {};
     drawButtons(m, dt, time) {
       var L = this.round, P = this.pies, h = this.hero(), self = this, show = this.playing() && h.hp > 0, stun = !!S.effect(h, 'stun'), fadeRow = 1;
       if (this.device === 'keys') {   // an enemy behind the row? let them be seen
-        m.heroes.forEach(function (u) { if (u.team && u.hp > 0) { var q = self.world.toScreen(u.x, u.y - 12); if (q.y > self.H - 96 && Math.abs(q.x - self.W / 2 - 100) < 170) fadeRow = 0.4; } });
+        m.heroes.forEach(function (u) { if (u.team !== self.world.side && u.hp > 0) { var q = self.world.toScreen(u.x, u.y - 12); if (q.y > self.H - 96 && Math.abs(q.x - self.W / 2 - 120) < 200) fadeRow = 0.4; } });
       }
       L.begin(); P.begin();
       this.btns.forEach(function (b) {
@@ -511,15 +531,22 @@ window.LC = window.LC || {};
           if (b.slot === 2 && open && cd <= 0) { ring = 0xffc94a; ringW = 5; }
           L.disc(x, y, b.r, fill, 0.9 * f); L.ring(x, y, b.r - 1, ring, f, ringW);
           if (!open) { P.disc(x, y, b.r - 3, 0x181425, 0.72 * f); self.put(b.label, 'Lv ' + D.unlock[b.slot], b.r > 40 ? 26 : 22, QUIET).setVisible(true); }
-          else if (cd > 0) { P.pie(x, y, b.r - 3, Math.min(1, cd / sk.cd), 0x181425, 0.78 * f); self.put(b.label, cd > 1 ? Math.ceil(cd) : cd.toFixed(1), 26, '#ffffff').setVisible(true); }
+          else if (cd > 0) { P.pie(x, y, b.r - 3, Math.min(1, cd / S.cooldown(h, b.slot)), 0x181425, 0.78 * f); self.put(b.label, cd > 1 ? Math.ceil(cd) : cd.toFixed(1), 26, '#ffffff').setVisible(true); }
           else if (stun) P.disc(x, y, b.r - 3, 0x181425, 0.6 * f);
           if (stun) b.label.setVisible(false);
           b.icon.setAlpha((open ? cd > 0 || stun ? 0.55 : 1 : 0.35) * f).setPosition(x, y);
+        } else if (b.id === 'spell') {
+          var wait = h.spellCd;
+          b.icon.setFrame('ic_sp_' + h.spell).setPosition(x, y).setAlpha((wait > 0 || stun ? 0.55 : 1) * f);
+          if (b.was > 0 && wait <= 0) { b.glow = 1; LC.MobaSound.play('ready'); }
+          b.was = wait;
+          L.disc(x, y, b.r, fill, 0.9 * f); L.ring(x, y, b.r - 1, wait > 0 ? C.edge : 0x79c8e6, f, ringW);
+          if (wait > 0) { P.pie(x, y, b.r - 3, Math.min(1, wait / S.cooldown(h, 3)), 0x181425, 0.78 * f); if (!stun) self.put(b.label, Math.ceil(wait), 26, '#ffffff').setVisible(true); }
         } else { L.disc(x, y, b.r, fill, 0.9 * f); L.ring(x, y, b.r - 1, ring, f, ringW); b.icon.setPosition(x, y).setAlpha(f * (stun && !b.d.top && b.id !== 'cancel' ? 0.45 : 1)); }
         if (b.glow > 0) { b.glow = Math.max(0, b.glow - dt * 3); L.ring(x, y, b.r + 5 + (1 - b.glow) * 9, 0xffe9a8, b.glow * f, 4); }
         b.label.setPosition(x, y).setAlpha(f); b.badge.setAlpha(f);
       });
-      if (stun && show) { this.btns.forEach(function (b) { if (b.slot !== undefined && b.on) P.tex(self.chainTex(), b.x, b.y, 0xffffff, 1); }); }
+      if (stun && show) { this.btns.forEach(function (b) { if ((b.slot !== undefined || b.id === 'spell') && b.on) P.tex(self.chainTex(), b.x, b.y, 0xffffff, 1); }); }
       if (this.device === 'touch' && show) {
         var s = this.stick, q = s || this.stickHome, kx = s ? s.x : q.x, ky = s ? s.y : q.y;
         if (s) { q = { x: s.bx, y: s.by }; }
@@ -534,6 +561,7 @@ window.LC = window.LC || {};
 
     // ------------------------------------------------------------------ damage numbers: at most twelve, near ones added together
     number(key, x, y, amount, kind) {
+      if (!this.store.numbers && typeof amount === 'number' && kind !== 'gold') return;
       var now = this.time.now, K = KIND[kind] || KIND.deal, n = this.numbers.find(function (q) { return q.life > 0 && q.key === key && now - q.at < 200 && typeof amount === 'number'; });
       if (n) { n.sum += amount; this.put(n.t, (kind === 'gold' || kind === 'heal' ? '+' : '') + Math.round(n.sum)); n.at = now; return; }
       n = this.numbers.reduce(function (a, b) { return a.life <= b.life ? a : b; });
@@ -561,7 +589,7 @@ window.LC = window.LC || {};
       else if (!by) s = who.name + ' ' + other[1];
       else s = by.name + ' beat ' + who.name;
       // your own news first, and never a long queue of other people's
-      var item = { text: s, faces: by ? [by, who] : null, tone: who.team === 0 ? 1 : 0 };
+      var item = { text: s, faces: by ? [by, who] : null, tone: 1 - who.team };
       if (e.who === me.id || by && by.id === me.id) this.says.unshift(item); else if (this.says.length < 2) this.says.push(item);
     }
     updateSay(dt) {
@@ -592,7 +620,7 @@ window.LC = window.LC || {};
     skipHints() { var s = this.store; HINTS.forEach(function (q) { s.hints[q.id] = 1; }); LC.MobaStore.save(s); LC.Audio.sfx('click'); this.hideHint(); }
     updateHint(dt, m) {
       var h = this.hero(), s = this.store.hints, self = this;
-      if (this.panel || h.hp <= 0 || m.phase !== 'play') { if (this.hint) this.hideHint(); return; }
+      if (this.panel || this.shopOn || h.hp <= 0 || m.phase !== 'play') { if (this.hint) this.hideHint(); return; }
       if (this.hint) {
         this.hint.t += dt;
         if (this.hint.last && this.hint.t > this.hint.last) this.did(this.hint.id);
@@ -608,7 +636,7 @@ window.LC = window.LC || {};
       this.hint = q; this.hintDevice = this.device; this.hintW = this.W;
       var b = this.box.hint, g = this.hintG.clear().setVisible(true);
       this.frame(g, b, C.panel, C.gold); g.fillStyle(C.row, 1).fillRoundedRect(b.x + b.w - 128, b.y + 8, 120, 46, 10); g.lineStyle(2, C.inner, 1).strokeRoundedRect(b.x + b.w - 128, b.y + 8, 120, 46, 10);
-      this.hintT.setWordWrapWidth(b.w - 154); this.put(this.hintT, q[this.device]).setPosition(b.x + 16, b.y + b.h / 2).setVisible(true); this.hintSkip.setPosition(b.x + b.w - 68, b.y + b.h / 2).setVisible(true);
+      this.hintT.setWordWrapWidth(b.w - 154); this.put(this.hintT, this.withKeys(q[this.device])).setPosition(b.x + 16, b.y + b.h / 2).setVisible(true); this.hintSkip.setPosition(b.x + b.w - 68, b.y + b.h / 2).setVisible(true);
     }
     hideHint() { this.hint = null; this.hintG.setVisible(false); this.hintT.setVisible(false); this.hintSkip.setVisible(false); }
     hintHit(x, y) { var b = this.box.hint; return !!this.hint && x > b.x + b.w - 130 && x < b.x + b.w && y > b.y && y < b.y + b.h; }
@@ -658,7 +686,7 @@ window.LC = window.LC || {};
     }
     choose(kind) {
       if (!D.heroes[kind].hp) { LC.MobaSound.play('no'); return; }
-      this.kind = kind; this.job = D.heroes[kind].job; this.previewAt = this.time.now; this.drawPick();
+      this.kind = kind; this.job = D.heroes[kind].job; this.spell = D.heroes[kind].spell; this.previewAt = this.time.now; this.drawPick();
     }
     drawPick() {
       var self = this, w = this.W, h = this.H, s = this.safe, L = 20 + s.l, R = w - 20 - s.r, T = 14 + s.t, Bt = h - 16 - s.b, wide = R - L, focus = this.focus;
@@ -670,7 +698,8 @@ window.LC = window.LC || {};
       // the team that comes with this choice
       this.team = LC.MobaBots.lineup(this.kind, this.job, this.seed);
       var x = R - 8;
-      this.label(x, T + 25, 'Normal bots', 22, QUIET, { ox: 1, stroke: 3 }); x -= 134;
+      var bots = this.store.bots, bw = 158;
+      this.button(g, x - bw + 8, T, bw, 48, { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[bots] + ' bots', function () { self.store.bots = { easy: 'normal', normal: 'hard', hard: 'easy' }[bots]; LC.MobaStore.save(self.store); self.drawPick(); }, { size: 22, bots: 1 }); x -= bw + 4;
       this.team.filter(function (p) { return p.team === 0; }).reverse().forEach(function (p) {
         x -= 48; g.fillStyle(p.bot ? C.row : C.pick, 0.95).fillRoundedRect(x, T + 2, 44, 44, 10); g.lineStyle(2, p.bot ? D.teams[0].color : C.gold, 1).strokeRoundedRect(x + 1, T + 3, 42, 42, 10); self.pic(x + 22, T + 24, p.kind + '_face', 1.5);
       });
@@ -709,10 +738,17 @@ window.LC = window.LC || {};
       var y = Bt - foot, jw = (cw - 62 - gap * 3) / 4;
       this.label(L, y + 30, 'Job', 24, TXT, { stroke: 3 });
       JOBS.forEach(function (j, i) { self.button(g, L + 62 + i * (jw + gap), y, jw, 60, j[1], function () { self.job = j[0]; self.drawPick(); }, { on: self.job === j[0], job: j[0] }); });
-      this.button(g, dx, y, dw, 60, 'START MATCH', function () { self.startMatch(); }, { main: 1, size: 30, start: 1 });
+      D.spellOrder.forEach(function (id, i) {   // the battle spell: hold one, or point at it, to read what it does
+        var sx = dx + i * 66, on = self.spell === id, q = D.spells[id];
+        g.fillStyle(on ? C.pick : C.row, 1).fillRoundedRect(sx, y, 60, 60, 12); g.lineStyle(on ? 3 : 2, on ? C.gold : C.inner, 1).strokeRoundedRect(sx + 1, y + 1, 58, 58, 12);
+        self.pic(sx + 30, y + 30, 'ic_sp_' + id, 2).setAlpha(on ? 1 : 0.6);
+        self.zone(sx, y, 60, 60, function () { self.spell = id; self.drawPick(); self.showTip(self.zones.find(function (z) { return z.spell === id; })); }, { spell: id, tip: function () { return 'Battle spell: ' + q.name + '\n' + q.text + '\nReady again after ' + q.cd + ' s.'; } });
+      });
+      this.button(g, dx + 202, y, dw - 202, 60, dw > 440 ? 'START MATCH' : 'START', function () { self.startMatch(); }, { main: 1, size: 30, start: 1 });
       this.cardsEnd = cardsEnd;
       this.panelKeys = function (c) {
-        var ready = D.order.filter(function (k) { return D.heroes[k].hp; }), at = ready.indexOf(self.kind), n = /^(Digit|Numpad)[1-4]$/.test(c) ? +c.slice(-1) : 0;
+        var ready = D.order.filter(function (k) { return D.heroes[k].hp; }), at = ready.indexOf(self.kind), n = /^(Digit|Numpad)[1-7]$/.test(c) ? +c.slice(-1) : 0;
+        if (n > 4) { self.spell = D.spellOrder[n - 5]; LC.Audio.sfx('click'); self.drawPick(); return true; }
         if (n) { self.job = JOBS[n - 1][0]; LC.Audio.sfx('click'); self.drawPick(); return true; }
         if (/^(ArrowRight|ArrowDown|KeyD|KeyS)$/.test(c)) { LC.Audio.sfx('click'); self.choose(ready[(at + 1) % ready.length]); return true; }
         if (/^(ArrowLeft|ArrowUp|KeyA|KeyW)$/.test(c)) { LC.Audio.sfx('click'); self.choose(ready[(at + ready.length - 1) % ready.length]); return true; }
@@ -730,13 +766,14 @@ window.LC = window.LC || {};
       return t + dmg + (sk.stun ? 'Stuns for ' + sk.stun + ' s.\n' : '') + (sk.slow ? 'Slows by ' + Math.round(sk.slow * 100) + '% for ' + sk.slowFor + ' s.\n' : '') + 'Ready again after ' + sk.cd + ' s.' + (D.unlock[i] > 1 ? '\nOpens at level ' + D.unlock[i] + '.' : '');
     }
     startMatch() {
-      this.store.hero = this.kind; this.store.job = this.job; LC.MobaStore.save(this.store);
-      this.closePanel(); this.panelKeys = null; this.letGo(); this.dead = null; this.says = []; this.lock = 0; this.walked = 0; this.shakeBtn = {}; this.boardPin = this.boardHeld = false;
+      this.store.hero = this.kind; this.store.job = this.job; this.store.spell = this.spell; LC.MobaStore.save(this.store);
+      this.closePanel(); this.panelKeys = null; this.letGo(); this.dead = null; this.says = []; this.lock = 0; this.walked = 0; this.shakeBtn = {}; this.asked = {}; this.wantSpell = 0; this.closeShop(); this.boardPin = this.boardHeld = false;
       this.btns.forEach(function (b) { b.was = b.glow = 0; });
       this.numbers.forEach(function (n) { n.life = 0; n.t.setVisible(false); }); this.hideSay(); this.hideHint();
       var heroes = LC.MobaBots.lineup(this.kind, this.job, this.seed), seed = this.seed;
       this.seed = 1 + Math.floor(Math.random() * 1e6);
-      this.world.startMatch(heroes, seed);
+      heroes[0].spell = this.spell;
+      this.world.startMatch(heroes, seed, this.store.bots);
       this.layout();
     }
 
@@ -746,19 +783,21 @@ window.LC = window.LC || {};
       this.boardG = LC.MobaArt.quick(this.add.graphics()).setDepth(54).setVisible(false); this.boardDots = LC.MobaArt.quick(this.add.graphics()).setDepth(54.5).setVisible(false);
       function t(size, color, ox) { return self.text(0, 0, '', size, color, { ox: ox, depth: 55 }).setVisible(false); }
       this.boardHead = [0, 1].map(function (n) { return self.put(t(22, D.teams[n].css, 0), D.teams[n].name); });
-      this.boardFoot = this.put(t(22, QUIET, 0.5), 'Level, name, knockouts / falls / helps, manik');
+      this.boardFoot = this.put(t(22, QUIET, 0.5), 'Knockouts / falls / helps, items and manik');
       this.boardRows = [];
-      for (var i = 0; i < 10; i++) this.boardRows.push({ face: this.add.image(0, 0, 'moba', 'badang_face').setDepth(55).setScale(1.25).setVisible(false), level: t(22, QUIET, 0.5), name: t(22, TXT, 0), score: t(22, TXT, 0.5), manik: t(22, '#ffd166', 1) });
+      for (var i = 0; i < 10; i++) this.boardRows.push({ face: this.add.image(0, 0, 'moba', 'badang_face').setDepth(55).setScale(1.25).setVisible(false), level: t(22, QUIET, 0.5), name: t(22, TXT, 0), score: t(22, TXT, 1), manik: t(22, '#ffd166', 1),
+        items: [0, 1, 2].map(function () { return self.add.image(0, 0, 'moba', 'ic_it_keris').setDepth(55).setVisible(false); }) });
     }
     placeBoard() {
       var b = this.box.board, g = this.boardG.clear(), half = (b.w - 36) / 2;
       this.frame(g, b, C.panel, C.gold); this.boardFoot.setPosition(b.x + b.w / 2, b.y + b.h - 17);
       for (var i = 0; i < 10; i++) {
-        var t = i < 5 ? 0 : 1, x = b.x + 12 + t * (half + 12), y = b.y + 38 + i % 5 * 41, r = this.boardRows[i];
+        var t = i < 5 ? 0 : 1, x = b.x + 12 + t * (half + 12), y = b.y + 38 + i % 5 * 51, r = this.boardRows[i];
         if (i % 5 === 0) { this.mark(g, t, x + 14, b.y + 20, 8); this.boardHead[t].setPosition(x + 32, b.y + 20); }
-        g.fillStyle(C.row, 1).fillRoundedRect(x, y, half, 37, 8);
+        g.fillStyle(C.row, 1).fillRoundedRect(x, y, half, 47, 8);
         r.x = x; r.y = y; r.w = half;
-        r.face.setPosition(x + 22, y + 18); r.level.setPosition(x + 58, y + 19); r.name.setPosition(x + 78, y + 19); r.score.setPosition(x + half - 140, y + 19); r.manik.setPosition(x + half - 10, y + 19);
+        r.face.setPosition(x + 24, y + 23); r.level.setPosition(x + 62, y + 24); r.name.setPosition(x + 86, y + 14); r.score.setPosition(x + half - 12, y + 14); r.manik.setPosition(x + half - 12, y + 34);
+        r.items.forEach(function (im, n) { im.setPosition(r.x + 97 + n * 27, r.y + 34); });
       }
       this.boardNext = 0;
     }
@@ -766,7 +805,7 @@ window.LC = window.LC || {};
       if (on === this.boardOn) return;
       this.boardOn = on; this.boardNext = 0; this.drawFrames();
       [this.boardG, this.boardDots, this.boardFoot].concat(this.boardHead).forEach(function (o) { o.setVisible(on); });
-      this.boardRows.forEach(function (r) { [r.face, r.level, r.name, r.score, r.manik].forEach(function (o) { o.setVisible(on); }); });
+      this.boardRows.forEach(function (r) { [r.face, r.level, r.name, r.score, r.manik].forEach(function (o) { o.setVisible(on); }); if (!on) r.items.forEach(function (o) { o.setVisible(false); }); });
     }
     updateBoard(m, time) {
       this.showBoard((this.boardPin || this.boardHeld) && !this.panel && this.world.mode === 'play');
@@ -775,10 +814,11 @@ window.LC = window.LC || {};
       var self = this, g = this.boardDots.clear(), n = [0, 0];
       m.heroes.forEach(function (h) {
         var r = self.boardRows[h.team * 5 + n[h.team]++], out = h.hp <= 0;
-        if (h.id === self.hero().id) g.lineStyle(2, C.gold, 1).strokeRoundedRect(r.x + 1, r.y + 1, r.w - 2, 35, 8);
+        if (h.id === self.hero().id) g.lineStyle(2, C.gold, 1).strokeRoundedRect(r.x + 1, r.y + 1, r.w - 2, 45, 8);
         r.face.setFrame(h.kind + '_face').setAlpha(out ? 0.4 : 1);
         self.put(r.level, out ? Math.max(1, Math.ceil(h.back - m.t)) + ' s' : h.level, 0, out ? '#ff8a72' : QUIET);   // out: the seconds until they are back
         self.put(r.name, h.name).setAlpha(out ? 0.55 : 1); self.put(r.score, h.kos + ' / ' + h.falls + ' / ' + h.helps); self.put(r.manik, Math.floor(h.manik));
+        r.items.forEach(function (im, i) { var id = h.items[i]; im.setVisible(!!id); if (id) im.setFrame('ic_it_' + id).setAlpha(out ? 0.5 : 1); });
       });
     }
 
@@ -795,7 +835,7 @@ window.LC = window.LC || {};
         self.label(b.x + 54, y, hero ? by.name + ': ' + (sk ? sk.name : r.what === 'burn' ? 'Pepper' : 'Attacks') : SOURCE[r.from] || 'Laskar', 22, TXT); self.label(b.x + b.w - 20, y, r.amount, 22, '#ff8a72', { ox: 1 });
       });
       // watch a teammate
-      var mates = m.heroes.filter(function (q) { return q.team === 0 && q.id !== self.hero().id; }), x0 = w / 2 - mates.length * 42, y0 = h - 168 - this.safe.b;
+      var mates = m.heroes.filter(function (q) { return q.team === self.world.side && q.id !== self.hero().id; }), x0 = w / 2 - mates.length * 42, y0 = h - 168 - this.safe.b;
       g.fillStyle(C.panel, 0.88).fillRoundedRect(w / 2 - 112, y0 - 38, 224, 32, 10);
       this.label(w / 2, y0 - 22, 'Watch a teammate', 22, TXT, { ox: 0.5 });
       mates.forEach(function (q, i) {
@@ -805,7 +845,7 @@ window.LC = window.LC || {};
       });
     }
     watchMate(n) {
-      var self = this, q = this.world.m.heroes.filter(function (u) { return u.team === 0 && u.id !== self.hero().id; })[n - 1];
+      var self = this, q = this.world.m.heroes.filter(function (u) { return u.team === self.world.side && u.id !== self.hero().id; })[n - 1];
       if (!q) return;
       this.world.watch = this.world.watch === q.id - 1 ? this.world.me : q.id - 1;
       this.drawDead();
@@ -822,55 +862,31 @@ window.LC = window.LC || {};
     // ------------------------------------------------------------------ menu
     openMenu() {
       if (this.world.mode !== 'play' || this.panel) return;
-      this.letGo(); this.world.paused = true; this.focus = 0; this.hideHint();
+      this.letGo(); this.closeShop(); this.world.paused = true; this.focus = 0; this.hideHint();
       this.panel = this.drawMenu; this.drawMenu(); this.appear();
     }
     back() {   // Esc on a phone: the Android back button
       if (this.world.mode === 'play') { if (this.panel) this.resume(); else this.openMenu(); } else this.world.leave();
     }
     resume() { this.closePanel(); this.panelKeys = null; this.world.paused = false; this.deadW = ''; this.cursorIs = null; }
-    drawMenu() {
-      var self = this, s = this.store, rows = [['Resume', function () { self.resume(); }, 1],
-        ['Sound: ' + (s.sound ? 'On' : 'Off'), function () { s.sound = !s.sound; self.setMute(!s.sound); keep(); }],
-        ['Controls: ' + { auto: 'Automatic', touch: 'Touch', keys: 'Keyboard and mouse' }[s.controls], function () {
-          s.controls = { auto: 'touch', touch: 'keys', keys: 'auto' }[s.controls];
-          self.device = s.controls === 'auto' ? LC.TouchHUD.enabled(self) ? 'touch' : 'keys' : s.controls;
-          LC.MobaStore.save(s); self.layout();
-        }]];
-      if (LC.canFullscreen()) rows.push(['Full screen: ' + (LC.isFullscreen() ? 'On' : 'Off'), function () { LC.toggleFullscreen(); self.time.delayedCall(250, function () { if (self.panel === self.drawMenu) self.drawMenu(); }); }]);
-      rows.push(['Leave match', function () { self.world.leave(); }]);
-      function keep() { LC.MobaStore.save(s); self.drawMenu(); }
-      var focus = this.focus, bh = 58, w = 440, h = 76 + rows.length * (bh + 10) + 10, x = Math.round(this.W / 2 - w / 2), y = Math.round(this.H / 2 - h / 2);
-      this.clearScreen(); this.focus = focus;
-      var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);
-      g.fillStyle(0x0f0b16, 0.6).fillRect(0, 0, this.W, this.H); this.frame(g, { x: x, y: y, w: w, h: h });
-      this.label(this.W / 2, y + 38, 'Paused', 32, GOLD, { ox: 0.5 });
-      rows.forEach(function (r, i) { self.button(g, x + 20, y + 70 + i * (bh + 10), w - 40, bh, r[0], r[1], { main: r[2] }); });
-      this.panelKeys = function (c) { if (c === 'Escape') { self.resume(); return true; } return false; };
-      this.drawFocus();
-    }
 
     // ------------------------------------------------------------------ result
     showResult() {
       var s = this.store, self = this;
-      this.letGo(); this.hideHint(); this.dead = null; this.says = []; this.hideSay();
-      s.played++; if (this.world.m.winner === 0) s.won++;
+      this.letGo(); this.closeShop(); this.hideHint(); this.dead = null; this.says = []; this.hideSay();
+      s.played++; if (this.world.m.winner === this.world.side) s.won++;
       LC.MobaStore.save(s);
       this.time.delayedCall(this.world.m.reason === 'core' ? 1300 : 500, function () { if (self.world.mode !== 'done') return; self.focus = 0; self.panel = self.drawResult; self.drawResult(); self.appear(); });
     }
     highlight() {   // one thing you did better than anyone, or at least a kind word
-      var m = this.world.m, me = this.hero();
-      function best(f) { return f(me) > 0 && m.heroes.every(function (h) { return f(h) <= f(me); }); }
-      if (best(function (h) { return h.kos; })) return 'Most knockouts';
-      if (best(function (h) { return h.razed; })) return 'Most towers';
-      if (best(function (h) { return h.helps; })) return 'Best helper';
-      if (best(function (h) { return h.dealt; })) return 'Hardest hitter';
+      var m = this.world.m, me = this.hero(), won = S.honours(m)[me.id];
+      if (won.length) return won[0];
       if (me.best >= 3) return 'Streak of ' + me.best;
       if (me.falls <= 1) return 'Hard to catch';
       return me.level >= 10 ? 'Reached level 10' : 'Never gave up';
     }
     drawResult() {
-      var self = this, m = this.world.m, w = Math.min(920, this.W - 24), h = 520, x = Math.round(this.W / 2 - w / 2), y = Math.round(this.H / 2 - h / 2), focus = this.focus, won = m.winner === 0, kos = [0, 0];
+      var self = this, m = this.world.m, w = Math.min(920, this.W - 24), h = 520, x = Math.round(this.W / 2 - w / 2), y = Math.round(this.H / 2 - h / 2), focus = this.focus, won = m.winner === this.world.side, kos = [0, 0], prizes = S.honours(m);
       m.heroes.forEach(function (q) { kos[q.team] += q.kos; });
       this.clearScreen(); this.focus = focus;
       var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);
@@ -887,11 +903,12 @@ window.LC = window.LC || {};
         m.heroes.filter(function (q) { return q.team === t; }).forEach(function (q, i) {
           var ry = ty + 36 + i * 54, mine = q.id === self.hero().id;
           g.fillStyle(mine ? C.pick : C.row, 1).fillRoundedRect(tx, ry, half, 48, 10); if (mine) g.lineStyle(2, C.gold, 1).strokeRoundedRect(tx + 1, ry + 1, half - 2, 46, 10);
-          self.pic(tx + 28, ry + 23, q.kind + '_face', 1.5); self.label(tx + 54, ry + 24, q.name, 22, mine ? '#fff2d2' : TXT); self.label(tx + half * 0.44, ry + 24, 'Lv ' + q.level, 22, QUIET);
+          self.pic(tx + 28, ry + 23, q.kind + '_face', 1.5); var nm = self.label(tx + 54, ry + 24, q.name, 22, mine ? '#fff2d2' : TXT); self.label(tx + half * 0.44, ry + 24, 'Lv ' + q.level, 22, QUIET);
+          if (prizes[q.id].length) self.pic(tx + 66 + nm.width, ry + 22, 'ic_star', 1);   // best at something
           self.label(tx + half * 0.73, ry + 24, q.kos + ' / ' + q.falls + ' / ' + q.helps, 22, TXT, { ox: 0.5 }); self.label(tx + half - 10, ry + 24, Math.floor(q.manik), 22, '#ffd166', { ox: 1 });
         });
       });
-      this.label(this.W / 2, y + h - 96, 'Knockouts / falls / helps', 22, QUIET, { ox: 0.5 });
+      this.label(this.W / 2, y + h - 96, 'Knockouts / falls / helps. A star: the best at something', 22, QUIET, { ox: 0.5 });
       this.button(g, this.W / 2 - 290, y + h - 72, 280, 58, 'Play again', function () { self.startMatch(); }, { main: 1, size: 28 });
       this.button(g, this.W / 2 + 10, y + h - 72, 280, 58, 'Leave', function () { self.world.leave(); }, { size: 28 });
       this.panelKeys = function (c) { if (c === 'Escape') { self.world.leave(); return true; } return false; };

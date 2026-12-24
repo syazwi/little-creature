@@ -51,6 +51,13 @@ window.LC = window.LC || {};
     fall: function (t) { A.noise(t, 0.9, 0.34, 'lowpass', 900, 90); A.tone(t, 'sine', 80, 32, 0.7, 0.34); A.gong(98, t + 0.15, 1.8, 0.16); },
     ko: function (t) { A.gong(196, t, 0.9, 0.2); A.noise(t, 0.1, 0.24, 'lowpass', 900, 300); },
     down: function (t) { [330, 262, 196].forEach(function (f, i) { A.bell(f, t + i * 0.14, 0.6, 0.13); }); },
+    // Phase 2B
+    buy: function (t) { [0, 2, 4].forEach(function (d, i) { A.bell(A.freq(d + 9), t + i * 0.05, 0.3, 0.08); }); A.noise(t, 0.05, 0.08, 'highpass', 3000, 5000); },
+    sell: function (t) { A.bell(near(1100), t, 0.2, 0.07); A.bell(780, t + 0.07, 0.2, 0.06); },
+    ping: function (t) { A.bell(988, t, 0.35, 0.12); A.bell(1319, t + 0.1, 0.4, 0.11); },
+    sp_langkah: function (t) { A.noise(t, 0.16, 0.2, 'bandpass', 700, 3400); },
+    sp_penawar: function (t) { [0, 2, 4, 7].forEach(function (d, i) { A.bell(A.freq(d + 6), t + i * 0.05, 0.5, 0.07); }); },
+    sp_lari: function (t) { A.noise(t, 0.3, 0.16, 'bandpass', 600, 2600); A.tone(t, 'sine', 260, 620, 0.24, 0.08); },
     ready: function (t) { A.bell(1175, t, 0.3, 0.05); },
     no: function (t) { A.tone(t, 'triangle', 180, 150, 0.06, 0.12); },
     recall: function (t) { for (var i = 0; i < 4; i++) A.bell(A.freq(i * 2 + 3), t + i * 0.12, 0.6, 0.06); },

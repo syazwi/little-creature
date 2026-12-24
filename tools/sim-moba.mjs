@@ -1,4 +1,5 @@
 // Lima Pendekar: bots against bots, for balance. Usage: node tools/sim-moba.mjs [matches] [seed]
+// Two levels against each other, sides swapped every match: MOBA_LEVELS=hard,easy node tools/sim-moba.mjs 100
 // To try numbers without editing moba-data.js: MOBA_TRY='{"towers.outer.hp":1400}' node tools/sim-moba.mjs 60
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -14,6 +15,7 @@ for (const [path, value] of Object.entries(JSON.parse(process.env.MOBA_TRY || '{
   const keys = path.split('.'), last = keys.pop();
   keys.reduce((o, k) => o[k], D)[last] = value;
 }
+const levels = (process.env.MOBA_LEVELS || 'normal').split(','), duel = levels.length > 1;
 const matches = +(process.argv[2] || 200), first = +(process.argv[3] || 1);
 const ready = D.order.filter((k) => D.heroes[k].hp), jobs = D.jobOrder;
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -28,19 +30,22 @@ function lineup(n) {
 }
 function play(from, to) {
   const log = { length: [], reasons: {}, wins: [0, 0, 0], hero: {}, spread: [], firstTower: [0, 0], kos: [], lv4: [], lv10: [], stuck: 0, worst: 0, ms: 0, steps: 0,
+    first: 0, bought: [[], [], []], prizes: {}, prizeKinds: [], spells: 0,
     five: 0, contested: 0, giants: [], giantWin: [0, 0], ghosts: 0, jungle: 0, times: [[], [], [], []], fallen: [] };
-  for (const k of ready) log.hero[k] = { n: 0, w: 0, dealt: 0, kos: 0, falls: 0 };
+  for (const k of ready) { log.hero[k] = { n: 0, w: 0, dealt: 0, kos: 0, falls: 0, prizes: 0 }; }
   for (let n = from; n < to; n++) {
-    const m = Moba.create({ seed: first + n, heroes: lineup(n) }), inputs = [];
+    const m = Moba.create({ seed: first + n, heroes: lineup(n) }), inputs = [], level = duel ? n % 2 ? [levels[1], levels[0]] : levels : levels[0], count = Array(10).fill(0);
     let tower = -1, spread = 0, contest = false, giant = -1, giants = 0, near = [-99, -99], fallen = 0;
     const lv4 = Array(10).fill(0), lv10 = Array(10).fill(0), still = Array(10).fill(0), was = m.heroes.map((h) => [h.x, h.y]);
     const start = performance.now();
     while (m.phase === 'play') {
-      MobaBots.fill(m, inputs, 'normal');
+      MobaBots.fill(m, inputs, level);
       Moba.step(m, inputs, STEP);
       log.steps++;
       for (const e of m.events) if (e.t === m.t) {
         if (e.type === 'tower' && tower < 0) tower = 1 - e.team;
+        if (e.type === 'buy' && count[e.who - 1] < 3) log.bought[count[e.who - 1]++].push(m.t);
+        if (e.type === 'spell') log.spells++;
         if (e.type === 'level' && e.level === 4) lv4[e.who - 1] = m.t;
         if (e.type === 'level' && e.level === 10) lv10[e.who - 1] = m.t;
         if (e.type === 'cleared') { if (e.kind === 'gergasi') { giants++; if (giant < 0) giant = e.team; } else if (e.kind === 'siren') log.ghosts++; else log.jungle++; }
@@ -65,6 +70,10 @@ function play(from, to) {
     if (giant >= 0 && m.winner >= 0) log.giantWin[giant === m.winner ? 0 : 1]++;
     log.fallen.push(m.towers.filter((t) => t.hp <= 0).length);
     log.length.push(m.t); log.reasons[m.reason] = (log.reasons[m.reason] || 0) + 1; log.wins[m.winner < 0 ? 2 : m.winner]++;
+    if (duel && m.winner === n % 2) log.first++;
+    const prizes = Moba.honours(m), kinds = new Set();
+    for (const h of m.heroes) { if (prizes[h.id].length) { log.hero[h.kind].prizes++; kinds.add(h.kind); } for (const p of prizes[h.id]) (log.prizes[p] ||= {})[h.kind] = (log.prizes[p]?.[h.kind] || 0) + 1; }
+    log.prizeKinds.push(kinds.size);
     if (spread) log.spread.push(spread);
     if (tower >= 0 && m.winner >= 0) log.firstTower[tower === m.winner ? 0 : 1]++;
     log.kos.push(m.heroes.reduce((a, h) => a + h.kos, 0));
@@ -76,6 +85,9 @@ function play(from, to) {
 function merge(a, b) {
   for (const k in b) {
     if (Array.isArray(b[k]) && (k === 'wins' || k === 'firstTower' || k === 'giantWin')) b[k].forEach((v, i) => { a[k][i] += v; });
+    else if (k === 'bought') b[k].forEach((v, i) => a[k][i].push(...v));
+    else if (k === 'prizes' && !Object.keys(a[k]).length) a[k] = b[k];
+    else if (k === 'prizes' && typeof b[k] === 'object') { for (const p in b[k]) { a[k][p] ||= {}; for (const j in b[k][p]) a[k][p][j] = (a[k][p][j] || 0) + b[k][p][j]; } }
     else if (k === 'times') b[k].forEach((v, i) => a[k][i].push(...v));
     else if (Array.isArray(b[k])) a[k].push(...b[k]);
     else if (typeof b[k] === 'object') { for (const j in b[k]) { if (typeof b[k][j] === 'object') merge(a[k][j], b[k][j]); else a[k][j] = (a[k][j] || 0) + b[k][j]; } }
@@ -96,7 +108,8 @@ else {
 function report(log) {
   log.length.sort((a, b) => a - b);
   const decided = log.wins[0] + log.wins[1];
-  console.log(`${matches} matches, ten Normal bots`);
+  console.log(`${matches} matches, ${duel ? `${levels[0]} bots against ${levels[1]} bots` : `ten ${levels[0]} bots`}`);
+  if (duel) console.log(`levels      ${levels[0]} beats ${levels[1]} ${pc(log.first, decided)}   (hard against easy: want 85%)`);
   console.log(`length      average ${clock(mean(log.length))}, shortest ${clock(log.length[0])}, longest ${clock(log.length.at(-1))}, at 13:00 ${pc(log.length.filter((t) => t >= D.times.end - 1).length, matches)}   (want 8:00 to 11:00, under 10%)`);
   console.log(`endings     ${Object.entries(log.reasons).map(([k, v]) => `${k} ${v}`).join(', ')}`);
   console.log(`sides       River ${pc(log.wins[0], decided)}, Forest ${pc(log.wins[1], decided)}, draws ${log.wins[2]}   (want 45% to 55%)`);
@@ -107,6 +120,9 @@ function report(log) {
   console.log(`camps       ${(log.jungle / matches).toFixed(1)} jungle camps and ${(log.ghosts / matches).toFixed(1)} pairs of ghosts cleared a match`);
   console.log(`towers      ${mean(log.fallen).toFixed(1)} fall a match; the first four at ${log.times.map((t) => clock(mean(t))).join(', ')}`);
   for (const [k, r] of Object.entries(log.hero)) console.log(`${D.heroes[k].short.padEnd(11)} wins ${pc(r.w, r.n)}, in ${pc(r.n, matches * 10)} of places, knocks out ${(r.kos / r.n).toFixed(1)}, falls ${(r.falls / r.n).toFixed(1)}, damage ${(r.dealt / r.n).toFixed(0)}`);
+  console.log(`items       first at ${clock(mean(log.bought[0]))}, second at ${clock(mean(log.bought[1]))}, third at ${clock(mean(log.bought[2]))} (${pc(log.bought[2].length, matches * 10)} get there); battle spells used ${(log.spells / matches).toFixed(1)} a match`);
+  console.log(`highlights  ${mean(log.prizeKinds).toFixed(1)} kinds of hero earn one in a match, fewest ${Math.min(...log.prizeKinds)}`);
+  for (const [p, r] of Object.entries(log.prizes)) console.log(`  ${p.padEnd(16)} ${Object.entries(r).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${D.heroes[k].short} ${v}`).join(', ')}`);
   console.log(`stuck       ${log.stuck} times over 2 s, longest ${log.worst} s`);
   console.log(`speed       ${(log.ms / log.steps).toFixed(3)} ms a step with ten bots thinking   (want under 2 ms)`);
 }

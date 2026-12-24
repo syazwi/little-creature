@@ -23,7 +23,8 @@ window.LC = window.LC || {};
       this.calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
       this.mode = 'pick';                    // pick, play or done
       this.paused = this.leaving = false;
-      this.m = null; this.me = 0; this.watch = 0;
+      this.m = null; this.me = 0; this.watch = 0;   // which hero is yours, and which one the camera follows
+      this.side = 0;                         // your team
       this.look = { x: 800, y: 480 }; this.aiming = null;
       this.stepMs = 0; this.lines = []; this.lastSounds = []; this.lastCheer = -99; this.cheerUntil = 0; this.crowdNext = 0;
       this.add.image(0, 0, 'moba_ground').setOrigin(0).setDepth(-10);
@@ -33,7 +34,7 @@ window.LC = window.LC || {};
       this.buildProps();
       this.buildCrowd();
       this.buildBushes();
-      this.beastViews = []; this.copies = []; this.decals = new Map(); this.echoes = []; this.echoPool = [];
+      this.pingIms = []; this.beastViews = []; this.copies = []; this.decals = new Map(); this.echoes = []; this.echoPool = [];
       this.heroViews = []; this.towerViews = []; this.laskarViews = new Map(); this.laskarPool = [];
       var cam = this.cameras.main;
       cam.setBackgroundColor('#14261f').setZoom(ZOOM).setRoundPixels(false);
@@ -110,10 +111,10 @@ window.LC = window.LC || {};
     }
 
     // ------------------------------------------------------------------ a match
-    startMatch(heroes, seed) {
+    startMatch(heroes, seed, level) {
       this.clearViews();
       this.m = S.create({ seed: seed, heroes: heroes });
-      this.me = this.watch = 0;
+      this.me = this.watch = 0; this.side = this.m.heroes[0].team; this.level = level || 'normal';
       this.inputs = []; this.acc = 0; this.eventId = 0; this.mode = 'play'; this.paused = false; this.aiming = null;
       var self = this;
       this.heroViews = this.m.heroes.map(function (h) {
@@ -129,7 +130,7 @@ window.LC = window.LC || {};
         return v;
       });
       this.buildBeasts();
-      var h = this.m.heroes[0];
+      var h = this.m.heroes[this.me];
       this.look.x = h.x; this.look.y = h.y;
       this.grey(false);
       LC.Audio.setBattle(true);
@@ -138,7 +139,7 @@ window.LC = window.LC || {};
     clearViews() {
       this.heroViews.forEach(function (v) { v.spr.destroy(); v.mark.destroy(); });
       this.towerViews.forEach(function (v) { v.spr.destroy(); v.glow.destroy(); });
-      this.beastViews.forEach(function (v) { v.spr.destroy(); });
+      this.beastViews.forEach(function (v) { v.spr.destroy(); }); this.pingIms.forEach(function (im) { im.setVisible(false); });
       this.decals.forEach(function (d) { d.ims.forEach(function (im) { im.destroy(); }); }); this.decals.clear(); this.copies.length = 0;
       this.echoes.forEach(function (e) { e.im.setVisible(false); this.echoPool.push(e.im); }, this); this.echoes.length = 0;
       this.heroViews = []; this.towerViews = []; this.beastViews = [];
@@ -176,7 +177,7 @@ window.LC = window.LC || {};
         for (var n = 0; this.acc >= STEP && n < 5 && m.phase === 'play'; n++) {
           var t0 = performance.now();
           this.inputs[this.me] = this.ui.takeInput();
-          B.fill(m, this.inputs, 'normal');
+          B.fill(m, this.inputs, this.level);
           S.step(m, this.inputs, STEP);
           this.stepMs = ease(this.stepMs || 0.3, performance.now() - t0, 0.02);
           this.acc -= STEP;
@@ -196,7 +197,7 @@ window.LC = window.LC || {};
     finish() {
       LC.Audio.setBattle(false);
       this.grey(false);
-      var won = this.m.winner === 0;
+      var won = this.m.winner === this.side;
       this.say(won ? 'win' : 'lose', 0, 0, 0, true);
       if (won) this.cheer(true);
       this.ui.showResult();
@@ -235,7 +236,7 @@ window.LC = window.LC || {};
           v.lift = by && by.type === 'tower' ? by.tier === 'core' ? 66 : 40 : k === 'rock' ? 16 : 14; v.lift0 = v.lift;
           v.x = s.x; v.y = s.y; v.kind = k; v.spin = k === 'rock';
           v.spr.setFrame(k).setOrigin(0.5).setScale(s.kind === 'laskar' ? 0.6 : 1).setRotation(0).setVisible(true)
-            .setAlpha(s.team === 0 && s.by !== self.me + 1 && s.kind !== 'attack' && s.kind !== 'tower' ? 0.55 : 1);
+            .setAlpha(s.team === self.side && s.by !== self.me + 1 && s.kind !== 'attack' && s.kind !== 'tower' ? 0.55 : 1);
           self.shotViews.set(s.id, v);
         }
         v.px = v.x; v.py = v.y; v.x = s.x; v.y = s.y; v.seen = m.n;
@@ -297,12 +298,13 @@ window.LC = window.LC || {};
       // enemy towers whose reach you are near
       m.towers.forEach(function (t) {
         var R = D.towers[t.tier].range;
-        if (t.team === 0 || t.hp <= 0 || me.hp <= 0 || S.dist(me, t) > R + 34) return;
+        if (t.team === self.side || t.hp <= 0 || me.hp <= 0 || S.dist(me, t) > R + 34) return;
         var on = t.target === me.id && S.dist(me, t) <= R;
         g.fillStyle(on ? 0xff3b30 : 0xff9276, on ? 0.16 : 0.07).fillCircle(t.x, t.y, R);
         g.lineStyle(on ? 2 : 1.2, on ? 0xff3b30 : 0xffb49c, on ? 0.95 : 0.7).strokeCircle(t.x, t.y, R);
       });
       this.drawLit(g, time);
+      this.drawPings(g, time);
       this.drawZones(g, m);
       this.drawDecals(g, a, time);
       if (this.aiming && me.hp > 0) this.drawAim(g, me);
@@ -332,7 +334,7 @@ window.LC = window.LC || {};
       this.heroViews.forEach(function (v) {
         var h = v.h, spr = v.spr;
         v.rx = ease(v.px, v.x, a); v.ry = ease(v.py, v.y, a);
-        var on = self.sees(v.rx, v.ry, 40) && (h.seen || h.team === 0 || h.hp <= 0);   // an enemy in a bush is not there at all
+        var on = self.sees(v.rx, v.ry, 40) && (h.seen || h.team === self.side || h.hp <= 0);   // an enemy in a bush is not there at all
         v.on = on;
         spr.setVisible(on); v.mark.setVisible(on && !!S.effect(h, 'stun'));
         if (!on) return;
@@ -351,7 +353,7 @@ window.LC = window.LC || {};
         var air = h.dash && h.dash.over ? Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - h.dash.left / 0.3))) * 24 : 0;   // a leap goes up and over
         v.lift = ease(v.lift, air, Math.min(1, dt * 28));
         spr.setPosition(v.rx, y + 2 - v.lift).setDepth(y + (mine ? 0.6 : 0.2)).setFlipX(v.flip)
-          .setAlpha(h.hp <= 0 ? h.actT > 2.4 ? Math.max(0, 1 - (h.actT - 2.4) * 2) : 1 : h.team === 0 && !h.seen ? 0.55 : 1);   // see-through while the enemy cannot see you
+          .setAlpha(h.hp <= 0 ? h.actT > 2.4 ? Math.max(0, 1 - (h.actT - 2.4) * 2) : 1 : h.team === self.side && !h.seen ? 0.55 : 1);   // see-through while the enemy cannot see you
         self.marks(g, o, v, time, dt);
         if (v.mark.visible) v.mark.setPosition(v.rx + Math.sin(time / 130) * 3, y - LC.MobaArt.height[h.kind] - 8).setDepth(1600);
         if (h.shield > 0) o.lineStyle(2, 0xdfe9ff, 0.55 + Math.sin(time / 90) * 0.15).strokeEllipse(v.rx, y - 14, 30, 38);
@@ -388,7 +390,7 @@ window.LC = window.LC || {};
       m.zones.forEach(function (z) {
         var line = z.shape === 'line', half = z.len / 2;
         if (z.copy || !self.sees(z.x + z.ax * half, z.y + z.ay * half, z.r + half)) return;
-        var foe = z.team !== 0, mine = z.by === self.me + 1, k = foe || mine ? 1 : 0.5, c = foe ? 0xff4a3c : 0xbff5ec;
+        var foe = z.team !== self.side, mine = z.by === self.me + 1, k = foe || mine ? 1 : 0.5, c = foe ? 0xff4a3c : 0xbff5ec;
         if (z.wait > 0) {   // the exact area, filling up until it lands
           var f = z.full ? 1 - z.wait / z.full : 1;
           if (line) {
@@ -438,7 +440,7 @@ window.LC = window.LC || {};
         g.lineStyle(1.2, c, 0.5).lineBetween(x, y, tx, ty);
       } else if (f.kind === 'ring') {
         g.fillStyle(c, f.blind ? 0.1 : 0.2).fillCircle(x, y, f.r); line(); g.strokeCircle(x, y, f.r);
-        if (f.blind) this.heroViews.forEach(function (o) { if (o.h.team === 0 && o.h.hp > 0 && S.dist(o.h, me) <= f.r) g.lineStyle(2, 0x8fe388, 0.95).strokeEllipse(o.rx, o.ry + 1, 32, 14); });   // the friends it would reach
+        if (f.blind) this.heroViews.forEach(function (o) { if (o.h.team === self.side && o.h.hp > 0 && S.dist(o.h, me) <= f.r) g.lineStyle(2, 0x8fe388, 0.95).strokeEllipse(o.rx, o.ry + 1, 32, 14); });   // the friends it would reach
       }
       else if (sk.shape === 'hop') {
         g.fillCircle(x, y, sk.r); line(); g.strokeCircle(x, y, sk.r);
@@ -528,7 +530,7 @@ window.LC = window.LC || {};
           this.say('fall', 1, 0, 0, true);
           this.burst(e.x, e.y - 20, 40, [0x8a5f3f, 0xb98757, 0x4b4652, D.teams[e.team].color], 110); this.ring(e.x, e.y, 10, core ? 90 : 54, 0.5, 0xfff0c8, 4);
           if (near) this.shake(6, 340);
-          if (!core) ui.announce(e.team === 0 ? 'Your tower has fallen' : 'Enemy tower destroyed!', null, e.team === 0 ? 1 : 0);
+          if (!core) ui.announce(e.team === this.side ? 'Your tower has fallen' : 'Enemy tower destroyed!', null, 1 - e.team);
           break;
         }
         case 'level':
@@ -562,17 +564,17 @@ window.LC = window.LC || {};
         this.say(e.what === 'attack' ? BLOW[from.kind] || 'hit' : 'hit', 0, 0, 0, true);
         if (this.sees(e.x, e.y, 0) && LC.HitFeel) LC.HitFeel.sparks(this, e.x, e.y - 14, target.type === 'hero' ? 7 : 4, e.x - me.x, e.y - me.y);
         if (target.type === 'laskar') this.ui.did('attack');
-      } else this.say('hit', target.team === 0 ? 4 : 5, e.x, e.y);
+      } else this.say('hit', target.team === this.side ? 4 : 5, e.x, e.y);
       if (target.type === 'tower' && this.sees(e.x, e.y, 0)) this.burst(target.x + (Math.random() - 0.5) * 16, target.y - 16, 4, [0xb98757, 0x8a5f3f], 40);
     }
     playCast(e, who, view, mine) {
       var sk = S.skill(who, e.slot), on = this.sees(e.x, e.y, 60), i;
-      this.say(sk.id, mine ? 0 : who.team ? 2 : 3, e.x, e.y);
+      this.say(sk.id, mine ? 0 : who.team !== this.side ? 2 : 3, e.x, e.y);
       if (mine) this.ui.did('skill' + e.slot);
       if (view) view.slot = e.slot;
       if (!on) return;
-      if (e.slot === 2) this.ui.number('ult' + e.id, e.x, e.y - 44, sk.name + '!', who.team ? 'foe' : 'ally');
-      var quiet = who.team === 0 && !mine;
+      if (e.slot === 2) this.ui.number('ult' + e.id, e.x, e.y - 44, sk.name + '!', who.team !== this.side ? 'foe' : 'ally');
+      var quiet = who.team === this.side && !mine;
       this.castMore(sk.id, e, who, quiet);
       if (sk.id === 'lada') for (i = 0; i < (quiet ? 12 : 26); i++) {
         var a = Math.atan2(e.ay, e.ax) + (Math.random() - 0.5) * sk.half * 2, q = 120 + Math.random() * 170;

@@ -8,7 +8,8 @@ window.LC = window.LC || {};
     w: 1600, h: 960,
     times: { wave: 15, waveEvery: 30, income: 20, dusk: 600, end: 780, group: 360, fight: 5, assist: 8, recall: 4 },
     dusk: { hit: 2, def: 0.5 },        // last dusk: laskar hit harder, towers and cores lose defence
-    start: 300, income: 1.6, share: 140, sharePart: 0.8, maxLaskar: 72,
+    // behind: extra manik a second for each tower your team is behind
+    start: 300, income: 1.6, behind: 0.5, share: 140, sharePart: 0.8, maxLaskar: 72,
     xp: [0, 80, 190, 330, 510, 730, 990, 1290, 1630, 2000],
     unlock: [1, 2, 4],                 // the level that opens Skill 1, Skill 2 and the ultimate
     ko: { finish: 200, share: 200, xp: 40, xpLevel: 14, streak: 3, streakPay: 100, back: 4, backLevel: 1.6 },
@@ -22,6 +23,30 @@ window.LC = window.LC || {};
       gergasi: { name: 'Gergasi', count: 1, hp: 6500, grow: 400, power: 140, rate: 0.36, range: 40, speed: 40, r: 20, first: 240, every: 150, court: 2, gift: 150,
         heavy: true, slam: { id: 'hentak', name: 'Hentak', shape: 'slam', r: 56, wait: 1 } }
     },
+    // Items: three places, one of each. gear is what they add up to: hp, power, def, speed, rate (share of attack speed), drain (share
+    // of damage to heroes that heals), sooner (share off every skill's cooldown). guard: a shield when health falls below a share
+    items: {
+      selendang: { name: 'Selendang Angin', cost: 500, text: '+10 speed, hits 15% faster', gear: { speed: 10, rate: 0.15 } },
+      gelang: { name: 'Gelang Rotan', cost: 550, text: '+250 health, +10 defence', gear: { hp: 250, def: 10 } },
+      keris: { name: 'Keris Pusaka', cost: 650, text: '+35 Power', gear: { power: 35 } },
+      perisai: { name: 'Perisai Belulang', cost: 650, text: '+150 health, +30 defence', gear: { hp: 150, def: 30 } },
+      busur: { name: 'Busur Nibong', cost: 700, text: '+15 Power, hits 25% faster', gear: { power: 15, rate: 0.25 } },
+      rantai: { name: 'Rantai Mutiara', cost: 700, text: '+15 Power, hits on heroes heal', gear: { power: 15, drain: 0.12 } },
+      kitab: { name: 'Kitab Mantera', cost: 750, text: '+25 Power, skills 15% sooner', gear: { power: 25, sooner: 0.15 } },
+      loket: { name: 'Loket Fajar', cost: 800, text: '+200 health, shield when low', gear: { hp: 200 }, guard: { below: 0.3, shield: 200, last: 5, every: 60 } }
+    },
+    itemOrder: ['selendang', 'gelang', 'keris', 'perisai', 'busur', 'rantai', 'kitab', 'loket'], slots: 3, sellBack: 0.6,
+    // Battle spells: one, chosen before the match
+    spells: {
+      langkah: { name: 'Langkah', text: 'A quick dash the way you walk.', cd: 90, dash: 60, time: 0.16 },
+      penawar: { name: 'Penawar', text: 'Heals you at once.', cd: 75, heal: [90, 25] },
+      lari: { name: 'Lari', text: 'Run 35% faster for 6 seconds.', cd: 70, fast: 0.35, last: 6 }
+    },
+    spellOrder: ['langkah', 'penawar', 'lari'],
+    // Pings. last: how long teammates see one. every: the least time between two from one player. answer: how long bots follow it.
+    // crew: how many bots come before the teams group up
+    pings: { attack: { name: 'Attack', say: 'Attack here!' }, defend: { name: 'Defend', say: 'Defend here!' }, help: { name: 'Help', say: 'Help me!' }, giant: { name: 'Gergasi', say: 'To the Gergasi!' } },
+    pingOrder: ['attack', 'defend', 'help', 'giant'], ping: { last: 8, every: 1.5, answer: 16, crew: 3 },
     leash: 120, warn: 10, cheer: { last: 45, fast: 0.2 },
     teams: [
       { name: 'Pasukan Sungai', short: 'River', color: 0x79e6da, css: '#79e6da', mark: 'diamond' },
@@ -36,9 +61,9 @@ window.LC = window.LC || {};
     laskarGrow: { hp: 0.08, power: 0.06 }, siege: 3, wave: ['spear', 'spear', 'spear', 'pipe'],
     laskarPay: { xp: 30, manik: 12, last: 8 },
     towers: {
-      outer: { hp: 1600, def: 40, power: 110, grow: 8, range: 110, r: 12 },
-      inner: { hp: 2100, def: 50, power: 110, grow: 8, range: 110, r: 12 },
-      core: { hp: 2700, def: 40, power: 90, grow: 8, range: 110, r: 22 }
+      outer: { hp: 1900, def: 60, power: 110, grow: 8, range: 110, r: 12 },
+      inner: { hp: 2500, def: 75, power: 110, grow: 8, range: 110, r: 12 },
+      core: { hp: 3300, def: 60, power: 90, grow: 8, range: 110, r: 22 }
     },
     towerRamp: 0.25, towerRampMax: 1.5, alone: 0.35,   // heroes without laskar do 35% to a tower
     jobs: {
@@ -58,6 +83,7 @@ window.LC = window.LC || {};
     heroes: {
       badang: {
         name: 'Badang', short: 'Badang', role: 'Tank', title: 'the strongman of the river', level: 'Easy', job: 'top', phase: 1,
+        build: ['gelang', 'perisai', 'loket'], spell: 'lari',
         hp: [900, 110], power: [48, 5], def: [30, 4], rate: 0.80, range: 22, speed: 76,
         passive: { name: 'Kulit Batu', text: 'After 6 seconds unhurt, the next hit does half damage.', after: 6, part: 0.5 },
         skills: [
@@ -70,6 +96,7 @@ window.LC = window.LC || {};
       },
       belalang: {
         name: 'Belalang', short: 'Belalang', role: 'Marksman', title: 'the blowpipe hunter', level: 'Easy', job: 'bottom', phase: 1,
+        build: ['busur', 'keris', 'rantai'], spell: 'langkah',
         hp: [570, 65], power: [58, 7], def: [14, 2], rate: 1.00, range: 105, speed: 78, shot: 340,
         passive: { name: 'Damak Berbisa', text: 'Every third attack slows.', every: 3, slow: 0.25, last: 1 },
         skills: [
@@ -83,6 +110,7 @@ window.LC = window.LC || {};
       },
       lampai: {
         name: 'Nek Lampai', short: 'Lampai', role: 'Mage', title: 'the witch of Pulau Kelam', level: 'Medium', job: 'mid', phase: 1,
+        build: ['kitab', 'keris', 'loket'], spell: 'penawar',
         hp: [590, 65], power: [56, 8], def: [14, 2], rate: 0.75, range: 90, speed: 76, shot: 250,
         passive: { name: 'Pedas', text: 'Skills leave pepper that burns heroes.', part: 0.04, last: 3 },
         skills: [
@@ -96,6 +124,7 @@ window.LC = window.LC || {};
       },
       semaun: {
         name: 'Awang Semaun', short: 'Semaun', role: 'Fighter', title: 'the swift warrior', level: 'Easy', job: 'top', phase: 2,
+        build: ['keris', 'rantai', 'perisai'], spell: 'penawar',
         hp: [760, 90], power: [58, 7], def: [24, 3], rate: 0.95, range: 22, speed: 82,
         passive: { name: 'Semangat', text: 'Each hit on a hero makes the next one come faster.', zeal: 0.05, most: 0.25, last: 4 },
         skills: [
@@ -107,6 +136,7 @@ window.LC = window.LC || {};
       },
       pelita: {
         name: 'Pelita', short: 'Pelita', role: 'Support', title: 'your little lantern', level: 'Medium', job: 'bottom2', phase: 2,
+        build: ['kitab', 'gelang', 'loket'], spell: 'penawar',
         hp: [640, 70], power: [44, 5], def: [18, 2], rate: 0.80, range: 85, speed: 79, shot: 260,
         passive: { name: 'Hangat', text: 'Friends near you slowly heal.', aura: 70, mend: 0.01 },
         skills: [
@@ -118,6 +148,7 @@ window.LC = window.LC || {};
       },
       kancil: {
         name: 'Sang Kancil', short: 'Kancil', role: 'Trickster', title: 'the clever mousedeer', level: 'Hard', job: 'roam', phase: 2,
+        build: ['keris', 'selendang', 'kitab'], spell: 'langkah',
         hp: [620, 70], power: [60, 8], def: [16, 2], rate: 1.05, range: 20, speed: 90,
         passive: { name: 'Helah', text: 'Faster for 2 seconds after a skill.', haste: 0.15, last: 2 },
         skills: [
@@ -129,6 +160,7 @@ window.LC = window.LC || {};
       },
       kesuma: {
         name: 'Kesuma', short: 'Kesuma', role: 'Fighter', title: 'the silat master', level: 'Medium', job: 'top', phase: 2,
+        build: ['keris', 'rantai', 'gelang'], spell: 'lari',
         hp: [700, 82], power: [60, 7], def: [20, 3], rate: 1.00, range: 20, speed: 85,
         passive: { name: 'Rentak', text: 'Every third hit in a row does more.', every: 3, more: 0.3 },
         skills: [
@@ -139,6 +171,7 @@ window.LC = window.LC || {};
       },
       bualang: {
         name: 'Sang Bualang', short: 'Bualang', role: 'Mage', title: 'the wind that rides a kite', level: 'Medium', job: 'mid', phase: 2,
+        build: ['kitab', 'gelang', 'keris'], spell: 'langkah',
         hp: [600, 66], power: [52, 7], def: [15, 2], rate: 0.80, range: 88, speed: 80, shot: 270,
         passive: { name: 'Angin Belakang', text: 'Friends near you walk faster.', aura: 80, breeze: 0.06 },
         skills: [
