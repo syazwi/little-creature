@@ -12,13 +12,16 @@ LC.ArenaLobby = (function (LC) {
     el = document.createElement('div');
     el.id = 'arena-lobby';
     el.innerHTML = '<div class="card" data-field="join-card" role="dialog" aria-label="Enter Gelanggang Rimba">' +
-      '<h2>Enter Gelanggang Rimba</h2><p class="sub">Host or join a private duel, or fight AI offline.</p>' +
+      '<h2>Enter Gelanggang Rimba</h2>' +
+      '<div class="modes"><button data-field="mode-duel">Duel 1v1<small>You against a friend or AI</small></button>' +
+      '<button data-field="mode-moba">Lima Pendekar 5v5<span class="beta">Beta</span><small>Five heroes, three lanes, with bots</small></button></div>' +
+      '<div data-field="duel"><p class="sub">Host or join a private duel, or fight AI offline.</p>' +
       '<div class="kit"><label>Fighter name<input data-field="name" maxlength="12" autocomplete="off"></label>' +
       '<label data-field="slot-label">Save slot<select data-field="slot"></select></label></div>' +
       '<div class="cols"><div class="col"><button data-field="host">Host duel</button></div>' +
       '<div class="col"><input class="code" data-field="code" maxlength="5" autocomplete="off" placeholder="CODE" aria-label="Duel code">' +
       '<button data-field="join">Join duel</button></div></div>' +
-      '<button data-field="ai">Fight AI</button><p class="status" data-field="status" aria-live="polite"></p>' +
+      '<button data-field="ai">Fight AI</button></div><p class="status" data-field="status" aria-live="polite"></p>' +
       '<button data-field="back" class="alt">Leave arena</button></div>' +
       '<div class="card" data-field="prep-card" role="dialog" aria-label="Prepare for the duel" hidden>' +
       '<h2 data-field="prep-title">Prepare for the duel</h2>' +
@@ -32,6 +35,8 @@ LC.ArenaLobby = (function (LC) {
     node('host').onclick = function () { connect('host'); };
     node('join').onclick = function () { connect('guest'); };
     node('ai').onclick = practice;
+    node('mode-duel').onclick = function () { remember('duel'); };
+    node('mode-moba').onclick = fiveVsFive;
     node('start-now').onclick = function () {
       var room = arena?.room;
       if (!room || room.state.phase !== 'prepare' || readyMatch === room.state.match) return;
@@ -56,13 +61,39 @@ LC.ArenaLobby = (function (LC) {
     });
   }
 
+  // Two ways to play here. The last one chosen is lit, and the duel's own choices show only under the duel
+  var MODE_KEY = 'littleCreature.arenaMode';
+  function remember(mode) {
+    try { localStorage.setItem(MODE_KEY, mode); } catch (e) { /* storage blocked */ }
+    showMode(mode);
+  }
+  function showMode(mode) {
+    node('mode-duel').classList.toggle('on', mode === 'duel');
+    node('mode-moba').classList.toggle('on', mode === 'moba');
+    node('duel').hidden = mode === 'moba';
+  }
+  function lastMode() {
+    try { return localStorage.getItem(MODE_KEY) === 'moba' ? 'moba' : 'duel'; } catch (e) { return 'duel'; }
+  }
+  // Lima Pendekar (scenes/Moba.js) takes the arena's place and goes back to where the arena was opened from
+  function fiveVsFive() {
+    if (!arena || arena.room || arena.leaving) return;
+    var manager = LC.game.scene, back = arena.returnTo;
+    remember('moba');
+    arena.leaving = true;
+    if (el.contains(document.activeElement)) document.activeElement.blur();
+    manager.stop('Arena');   // its shutdown calls reset() below, which closes this card
+    manager.start('Moba', { returnTo: back });
+  }
+  function mobaOn() { return !!LC.game && LC.game.scene.isActive('Moba'); }
+
   function status(text, error) {
     var s = node('status');
     s.textContent = text;
     s.classList.toggle('err', !!error);
   }
   function setBusy(value) {
-    ['name', 'slot', 'host', 'code', 'join'].forEach(function (id) { node(id).disabled = value; });
+    ['name', 'slot', 'host', 'code', 'join', 'mode-duel', 'mode-moba'].forEach(function (id) { node(id).disabled = value; });
     node('back').textContent = value ? 'Cancel and leave' : 'Leave arena';
   }
   function options(key, ids, label, empty, value) {
@@ -119,7 +150,7 @@ LC.ArenaLobby = (function (LC) {
   }
   function open(fromWorld) {
     if (LC.Net.role) { fromWorld?.toast('Leave the farm co-op session before opening the arena.', 'ic_comp'); return; }
-    if (arena) return;
+    if (arena || mobaOn()) return;
     if (!el) build();
     if (LC.canFullscreen()) LC.setFullscreen(true);
     world = fromWorld || null;
@@ -144,10 +175,11 @@ LC.ArenaLobby = (function (LC) {
     node('code').value = '';
     node('join-card').hidden = false;
     node('prep-card').hidden = true;
+    showMode(lastMode());
     setBusy(false);
     status('');
     el.classList.add('open');
-    if (!LC.MOBILE) node('name').focus();
+    if (!LC.MOBILE) node(lastMode() === 'moba' ? 'mode-moba' : 'name').focus();
   }
   function reset() {
     pending?.close();
@@ -230,9 +262,10 @@ LC.ArenaLobby = (function (LC) {
   // v3.46, friends: open the arena and host a duel at once (onReady gets the duel's code, to send as an invite),
   // or open it and join the duel a friend invited you to. False when the arena could not open (co-op, or already open).
   function quick(role, code, fromWorld, onReady) {
-    if (arena) return false;
+    if (arena || mobaOn()) return false;
     open(fromWorld || null);
     if (!arena) return false;
+    showMode('duel');
     node('code').value = code || '';
     readyHook = onReady || null;
     connect(role);
@@ -241,7 +274,7 @@ LC.ArenaLobby = (function (LC) {
   return { open: open, reset: reset, practice: practice, showPrep: showPrep, syncKit: syncKit,
     host: function (fromWorld, onReady) { return quick('host', '', fromWorld, onReady); },
     join: function (code, fromWorld) { return quick('guest', code, fromWorld); },
-    get active() { return !!arena; },
+    get active() { return !!arena || mobaOn(); },
     get isOpen() { return !!el?.classList.contains('open'); } };
 })(window.LC);
 

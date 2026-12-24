@@ -68,6 +68,13 @@
     #arena-lobby .pick select { min-width: 0; }
     #arena-lobby .pick canvas { flex: 0 0 26px; margin-top: 3px; image-rendering: pixelated; }
     #arena-lobby .prep-actions { display: flex; gap: 10px; }
+    /* Pixelify Sans joins "fi" into a shape that reads as "A" ("Fight" came out as "Aght") */
+    :is(#lobby,#arena-lobby,#friends) { font-variant-ligatures: none; }
+    #arena-lobby .modes { display: flex; gap: 12px; margin-top: 8px; }
+    #arena-lobby .modes button { margin-top: 0; min-height: 74px; font-size: 22px; line-height: 1.15; background: #2e2219; }
+    #arena-lobby .modes button small { display: block; color: #cdb8a0; font-size: 14px; }
+    #arena-lobby .modes button.on { background: #6e4e2c; border-color: #ffd166; }
+    #arena-lobby .modes .beta { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 6px; background: #79e6da; color: #181425; font-size: 14px; vertical-align: 3px; }
     @media (max-height: 470px) {   /* phones in landscape */
       :is(#lobby,#arena-lobby,#friends) .card { padding: 8px 14px; }
       :is(#lobby,#arena-lobby,#friends) h2 { font-size: 20px; }
@@ -78,6 +85,7 @@
       :is(#lobby,#arena-lobby,#friends) .col { padding: 6px 8px; }
       :is(#lobby,#arena-lobby,#friends) button { font-size: 16px; padding: 6px 10px; margin-top: 6px; }
       :is(#lobby,#arena-lobby,#friends) .status { margin-top: 4px; min-height: 16px; }
+      #arena-lobby .modes button { min-height: 58px; font-size: 19px; margin-top: 0; }
     }
     /* v3.46 friends panel, questions and toasts (friends-ui.js) */
     #friends .mine { display: flex; gap: 12px; align-items: flex-end; }
@@ -325,6 +333,14 @@
   <script src="src/arena-lobby.js"></script>
   <script src="src/friends-ui.js"></script>
   <script src="src/scenes/Arena.js"></script>
+  <script src="src/moba-data.js"></script>
+  <script src="src/moba-map.js"></script>
+  <script src="src/moba-sim.js"></script>
+  <script src="src/moba-bots.js"></script>
+  <script src="src/moba-art.js"></script>
+  <script src="src/moba-sound.js"></script>
+  <script src="src/moba-ui.js"></script>
+  <script src="src/scenes/Moba.js"></script>
   <script src="src/hit-feel.js"></script>
   <script src="src/scenes/TitleLobby.js"></script>
   <script src="src/main.js"></script>
