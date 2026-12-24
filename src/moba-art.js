@@ -281,10 +281,12 @@ window.LC = window.LC || {};
   };
 
   // ------------------------------------------------------------------ the atlas
+  var MORE = [], HEIGHT = { badang: 36, belalang: 32, lampai: 33 };   // more heroes, props and icons: see moba-art-more.js
+  function more(m) { MORE.push(m); Object.assign(HEIGHT, m.height); }
   var ANCHOR = {};   // frame name: where its foot is, as a share of its size
   function ensure(scene) {
     if (scene.textures.exists('moba')) return;
-    var W = 1024, H = 1024, c = canvas(W, H), ctx = c.getContext('2d'), x = 1, y = 1, row = 0, spots = [];
+    var W = 1024, H = 1536, c = canvas(W, H), ctx = c.getContext('2d'), x = 1, y = 1, row = 0, spots = [];
     function add(name, pic, foot) {
       if (x + pic.width + 1 > W) { x = 1; y += row + 1; row = 0; }
       ctx.drawImage(pic, x, y);
@@ -292,6 +294,15 @@ window.LC = window.LC || {};
       if (foot !== undefined) ANCHOR[name] = foot / pic.height;
       x += pic.width + 1; row = Math.max(row, pic.height);
     }
+    MORE.forEach(function (m) {
+      Object.keys(m.poses).forEach(function (kind) {
+        Object.keys(m.poses[kind]).forEach(function (act) { m.poses[kind][act].forEach(function (q, i) { add(kind + '_' + act + i, m.draw(kind, q), FLOOR); }); });
+        if (m.poses[kind].ko.length < 2) add(kind + '_ko1', lying(m.draw(kind, Object.assign({}, m.poses[kind].stand[0], { e: 1, w: null, kite: null, b: 0 }))), FLOOR);
+        add(kind + '_face', m.portrait(kind));
+      });
+      Object.keys(m.props).forEach(function (k) { PROPS[k] = m.props[k]; });
+      Object.keys(m.icons).forEach(function (k) { ICONS[k] = m.icons[k]; });
+    });
     Object.keys(POSES).forEach(function (kind) {
       Object.keys(POSES[kind]).forEach(function (act) { POSES[kind][act].forEach(function (q, i) { add(kind + '_' + act + i, drawHero(kind, q), FLOOR); }); });
       add(kind + '_ko1', lying(drawHero(kind, Object.assign({}, POSES[kind].stand[0], { e: 1 }))), FLOOR);
@@ -374,6 +385,7 @@ window.LC = window.LC || {};
     // clearings where the camps will be
     M.camps.forEach(function (k) { x.fillStyle = 'rgba(150,122,76,0.4)'; ellipse(x, k.x, k.y + 4, 34, 22); x.fill(); x.fillStyle = 'rgba(176,146,92,0.35)'; ellipse(x, k.x, k.y + 4, 24, 15); x.fill(); });
     details(x, r);
+    M.bushes.forEach(function (b) { x.fillStyle = 'rgba(24,42,34,0.55)'; rounded(x, b[0] - 3, b[1] - 1, b[2] + 6, b[3] + 6, 8); x.fill(); x.fillStyle = '#35553a'; rounded(x, b[0], b[1] + 1, b[2], b[3], 6); x.fill(); });
     court(x, x.createPattern(clay, 'repeat'), r);
     forest(x, r);
     landmarks(x);
@@ -389,7 +401,7 @@ window.LC = window.LC || {};
     M.lanes.forEach(function (l) { polyline(y, l, 46, '#c49a62'); });
     y.fillStyle = '#d8ad70'; y.fillRect(C.x, C.y, C.w, C.h); y.strokeStyle = '#8a5f3f'; y.lineWidth = 9; y.strokeRect(C.x, C.y, C.w, C.h);
     y.strokeStyle = '#b07c48'; y.lineWidth = 9; C.rings.forEach(function (q) { ellipse(y, q.x, q.y, 44, 44); y.stroke(); });
-    y.fillStyle = '#1c2f29'; M.cliffs.concat(M.trees).forEach(function (w) { y.fillRect(w[0], w[1], w[2], w[3]); }); y.fillStyle = '#6a463a'; M.stands.forEach(function (w) { y.fillRect(w[0], w[1], w[2], w[3]); });
+    y.fillStyle = '#1c2f29'; M.cliffs.concat(M.trees).forEach(function (w) { y.fillRect(w[0], w[1], w[2], w[3]); }); y.fillStyle = '#6a463a'; M.stands.forEach(function (w) { y.fillRect(w[0], w[1], w[2], w[3]); }); y.fillStyle = '#6fae55'; M.bushes.forEach(function (w) { y.fillRect(w[0], w[1], w[2], w[3]); });
     scene.textures.addCanvas('moba_map', m).setFilter(Phaser.Textures.FilterMode.LINEAR);
   }
   function onRoad(px, py, room) { for (var l = 0; l < 3; l++) if (M.along(l, px, py).off < 29 + room) return true; return M.inRect([M.court.x - 34, M.court.y - 34, M.court.w + 68, M.court.h + 68], px, py) || Math.hypot(px < 800 ? px - 128 : px - 1472, py - 480) < 78 + room || px < 74 && Math.abs(py - 480) < 40 || px > 1526 && Math.abs(py - 480) < 40; }
@@ -495,6 +507,7 @@ window.LC = window.LC || {};
 
   LC.MobaArt = {
     quick: quick, ensure: function (scene) { ensure(scene); ground(scene); }, atlas: ensure, anchor: ANCHOR, torches: TORCHES, banners: BANNERS, backs: BACKS.length,
-    frames: { stand: 2, walk: 4, attack: 3, cast: 2, ult: 3, hurt: 1, ko: 2 }, height: { badang: 36, belalang: 32, lampai: 33 },
+    tools: { sheet: sheet, bend: bend, w: HW, h: HH, cx: CX, floor: FLOOR }, add: more,
+    frames: { stand: 2, walk: 4, attack: 3, cast: 2, castb: 2, ult: 3, hurt: 1, ko: 2 }, height: HEIGHT,
     release: function (scene) { ['moba_ground', 'moba_map'].forEach(function (k) { if (scene.textures.exists(k)) scene.textures.remove(k); }); } };
 })(window.LC);
