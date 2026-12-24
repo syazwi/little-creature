@@ -4,7 +4,7 @@ You are the game developer and UI/UX designer for this feature. Build a small, o
 
 **This file is for whichever tool is building: Codex or Claude Code.** The same rules apply to both.
 
-**Your task now: build Phase 1 only (section 11), then stop and report.** Later phases are described so that Phase 1 does not block them. The owner will start each one with "Build Phase 2A of docs/gelanggang-moba.md". If the progress file below says Phase 1 is finished, ask which phase to build.
+**Phases 1 and 2A are built.** Build only the phase the owner asks for (section 11), then stop and report. The owner starts each one with "Build Phase 2B of docs/gelanggang-moba.md". Read the progress file below first: it says what is finished and what to do next.
 
 This replaces two earlier drafts: a 3v3 mode called Tiga Pendekar, and a 5v5 map with a river in the middle. If you already started on one, keep what fits and move it to this plan.
 
@@ -631,11 +631,13 @@ src/moba-data.js     heroes, laskar, towers, items, times (numbers only)
 src/moba-map.js      walls, bushes, lanes, positions, direction grids, blocked/move/clear
 src/moba-sim.js      LC.Moba: create, step, snapshot. No Phaser, no DOM, no audio
 src/moba-bots.js     LC.MobaBots.think(m, i, level) returns an input; fill for every bot; lineup picks the ten heroes
-src/moba-art.js      hero frames, laskar, towers, ground, icons; quick() for cheap circles
+src/moba-art.js      Phase 1 hero frames, laskar, towers, ground, icons; quick() for cheap circles
+src/moba-art-more.js the five Phase 2A heroes, bushes, skill pictures and icons, added to the same atlas
 src/moba-sound.js    LC.MobaSound.play(name): the sounds of this mode
 src/moba-ui.js       LC.MobaUIScene (key 'MobaUI'), on top of the match: all input, HUD, hero pick, shop, scoreboard, result.
                      LC.MobaStore: what is saved on the device
 src/scenes/Moba.js   LC.MobaScene (key 'Moba'): the battlefield at zoom 2.5, camera, effects, local match loop
+src/scenes/MobaWild.js  more of the same scene: bushes, camp monsters, lit rings, the Phase 2A skill effects
 src/moba-net.js      Phase 3: rooms and snapshots
 tools/test-moba.mjs  rule tests
 tools/sim-moba.mjs   bot against bot, for balance
@@ -660,13 +662,15 @@ tools/sim-moba.mjs   bot against bot, for balance
 ```js
 m = { v, seed, rng, t, phase,            // phase 'play' or 'done'
   winner, reason,                        // winner 0, 1 or -1 for a draw
+  cheer: [0, 0],                         // match time when each team's Sorakan ends
   heroes: [{ id, team, kind, job, bot, x, y, fx, fy, hp, max, shield, level, xp, manik,
              act, actT, aimX, aimY,      // act: stand walk attack cast ult hurt ko
              cds: [0, 0, 0], atkCd, effects: [{ kind, left, amount }],
-             recall, back, kos, falls, helps, items: [] }],
+             recall, back, kos, falls, helps, items: [],
+             bush, seen }],              // bush: which one, counted from 1, or 0. seen: whether the enemy can see this hero
   laskar: [{ id, team, kind, lane, x, y, fx, hp, max, act, actT }],
   towers: [{ id, team, lane, tier, x, y, hp, max, target }],  // tier: outer inner core
-  camps:  [{ id, kind, x, y, fx, hp, max, act, actT, asleep, back }],
+  camps:  [{ id, kind, camp, team: 2, x, y, hx, hy, fx, hp, max, act, actT, asleep, warned, back }],  // back: match time of the next one
   shots:  [{ id, kind, team, x, y, tx, ty }],
   zones:  [{ id, kind, team, shape, x, y, ax, ay, r, len, wait, left }],  // delayed and lasting areas
   events: [{ id, type }] }               // plus what each type needs
@@ -679,9 +683,9 @@ LC.Moba.step(m, inputs, 1 / 30)                                // inputs by hero
 - `Moba.js` steps the match, then calls `MobaUI.tick()`. Do not give `MobaUI` an `update`: Phaser runs the top scene first, and the bars would trail the heroes by a frame.
 - Make every Graphics of this mode with `LC.MobaArt.quick(...)`. Plain Phaser arcs cost ten times more.
 - Check every field of an input: finite, in range, allowed now. In Phase 3 these come from other people's devices.
-- Things that happen are events with a rising id (`hit`, `cast`, `burst`, `ko`, `tower`, `level`, `wave`, `recall`, `home`, `back`, `dusk`, `end` and a few more; later `buy` and `giant`). The scene turns them into effects and sound, and plays each once.
+- Things that happen are events with a rising id (`hit`, `cast`, `burst`, `ko`, `tower`, `level`, `wave`, `recall`, `home`, `back`, `dusk`, `end`, and for the wild `soon`, `rise`, `wake`, `stomp`, `cleared`, `giant`, `heal` and a few more; later `buy`). The scene turns them into effects and sound, and plays each once.
 - One shared `hurt(m, target, amount, source)` applies defence, shields, rewards and knockouts. Nothing else changes health downward.
-- Skills are data plus a few shared shapes (line, cone, circle, dash, self, lob). Avoid one large `switch` for each hero.
+- Skills are data plus a few shared shapes (`shape` in `moba-data.js`; the comment above the heroes explains each one). Avoid one large `switch` for each hero.
 
 **Saved on the device:** `littleCreature.arenaMode` (the last choice in the arena card) and `littleCreature.moba` with `v: 1`, last hero and job, battle spell, bot level, controls and aim settings, left-handed, hints seen, matches played and won. Never write to the farm save.
 
@@ -795,7 +799,11 @@ Done when:
 
 Awang Semaun, Pelita, Sang Kancil, Kesuma and Sang Bualang; no repeated heroes on a team; jungle camps; the sea ghosts and the Gergasi in the gelanggang, with the gong and Sorakan; bushes; bots that clear the jungle; the scoreboard.
 
-Done when the hero targets in section 10 are met, and both teams contest the giant in at least 60% of bot matches that reach 5:00.
+Done when:
+
+- [x] The hero targets in section 10 are met.
+- [x] Both teams contest the giant in at least 60% of bot matches that reach 5:00.
+- [ ] The speed targets are met on a real phone. (Met on a Core i5-10500 with built-in graphics.)
 
 ### Phase 2B: choices
 
