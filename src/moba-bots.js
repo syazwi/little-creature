@@ -291,7 +291,26 @@ window.LC = window.LC || {};
     if (m.t < ai.nudge) { out.x = ai.nx; out.y = ai.ny; }
     return ai.input = out;
   }
-  LC.MobaBots = { think: think, levels: Object.keys(LEVELS),
+  // Ten heroes: the player with the hero and job they chose, and nine bots. Nobody appears more than twice in a team
+  // while there are only three heroes. The same seed always gives the same teams.
+  var NAMES = ['Awan', 'Melur', 'Jati', 'Suri', 'Damar', 'Kenanga', 'Rimau', 'Seroja', 'Tuah'];
+  function lineup(kind, job, seed) {
+    var pick = { rng: seed | 0 }, ready = D.order.filter(function (k) { return D.heroes[k].hp; }), names = NAMES.slice(), list = [];
+    function random() { return S.random(pick); }
+    [0, 1].forEach(function (team) {
+      var pool = ready.length < 5 ? ready.concat(ready) : ready.slice();
+      if (!team) pool.splice(pool.indexOf(kind), 1);
+      D.jobOrder.forEach(function (j) {
+        if (!team && j === job) { list.unshift({ kind: kind, team: 0, job: job, name: 'You' }); return; }
+        var like = pool.filter(function (k) { return D.heroes[k].job === j; }), from = like.length && random() < 0.7 ? like : pool;
+        var k = from[Math.floor(random() * from.length)];
+        pool.splice(pool.indexOf(k), 1);
+        list.push({ kind: k, team: team, job: j, bot: true, name: names.splice(Math.floor(random() * names.length), 1)[0] });
+      });
+    });
+    return list;
+  }
+  LC.MobaBots = { think: think, lineup: lineup, levels: Object.keys(LEVELS),
     // fills in for every bot: inputs[i] stays as it is for the people
     fill: function (m, inputs, level) {
       for (var i = 0; i < m.heroes.length; i++) if (m.heroes[i].bot) inputs[i] = think(m, i, level);

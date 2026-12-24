@@ -26,7 +26,7 @@ window.LC = window.LC || {};
     towers: {
       outer: { hp: 1600, def: 40, power: 110, grow: 8, range: 110, r: 12 },
       inner: { hp: 2100, def: 50, power: 110, grow: 8, range: 110, r: 12 },
-      core: { hp: 3600, def: 40, power: 90, grow: 8, range: 110, r: 22 }
+      core: { hp: 3300, def: 40, power: 90, grow: 8, range: 110, r: 22 }
     },
     towerRamp: 0.25, towerRampMax: 1.5, alone: 0.35,   // heroes without laskar do 35% to a tower
     jobs: {

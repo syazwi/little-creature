@@ -472,7 +472,29 @@ window.LC = window.LC || {};
     light(x, 800, 938, 44, '255,196,110', 0.4);
   }
 
-  LC.MobaArt = { ensure: function (scene) { ensure(scene); ground(scene); }, atlas: ensure, anchor: ANCHOR, torches: TORCHES, banners: BANNERS, backs: BACKS.length,
+  // Phaser draws every arc with 100 points, on every frame, still or not. That made circles and rounded corners the
+  // dearest thing on screen. This gives one Graphics arcs with only as many points as their size needs (never more
+  // than 0.3 px off). Phaser's circles, rounded boxes and slices all go through arc(), so they all gain.
+  function quick(g, zoom) {
+    var begin = g.beginPath, move = g.moveTo, fresh = true;
+    g.beginPath = function () { fresh = true; return begin.call(g); };
+    g.moveTo = function (x, y) { fresh = false; return move.call(g, x, y); };
+    g.arc = function (x, y, r, from, to, back) {
+      var turn = to - from, full = Math.PI * 2;
+      if (back) { while (turn > 0) turn -= full; if (turn < -full) turn = -full; } else { while (turn < 0) turn += full; if (turn > full) turn = full; }
+      var n = Math.max(3, Math.min(64, Math.ceil(Math.abs(turn) * Math.sqrt(Math.abs(r) * (zoom || 1)) * 1.15)));
+      for (var i = 0; i <= n; i++) {
+        var a = from + turn * i / n, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
+        if (!i && fresh) g.moveTo(px, py); else g.lineTo(px, py);
+      }
+      fresh = false;
+      return g;
+    };
+    return g;
+  }
+
+  LC.MobaArt = {
+    quick: quick, ensure: function (scene) { ensure(scene); ground(scene); }, atlas: ensure, anchor: ANCHOR, torches: TORCHES, banners: BANNERS, backs: BACKS.length,
     frames: { stand: 2, walk: 4, attack: 3, cast: 2, ult: 3, hurt: 1, ko: 2 }, height: { badang: 36, belalang: 32, lampai: 33 },
     release: function (scene) { ['moba_ground', 'moba_map'].forEach(function (k) { if (scene.textures.exists(k)) scene.textures.remove(k); }); } };
 })(window.LC);

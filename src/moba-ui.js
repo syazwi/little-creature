@@ -61,13 +61,13 @@ window.LC = window.LC || {};
       this.mouse = { x: this.scale.width / 2, y: this.scale.height / 2, seen: false };
       this.says = []; this.saying = null; this.hint = null; this.panel = null; this.dead = null; this.shakeBtn = {};
       // drawing layers, from the ground up
-      this.edge = this.add.graphics().setDepth(1);
-      this.bars = this.add.graphics().setDepth(5);
-      this.hud = this.add.graphics().setDepth(20);
+      this.edge = LC.MobaArt.quick(this.add.graphics()).setDepth(1);
+      this.bars = LC.MobaArt.quick(this.add.graphics()).setDepth(5);
+      this.hud = LC.MobaArt.quick(this.add.graphics()).setDepth(20);
       this.map = this.add.image(0, 0, 'moba_map').setOrigin(0).setDepth(21);
-      this.dots = this.add.graphics().setDepth(22);
+      this.dots = LC.MobaArt.quick(this.add.graphics()).setDepth(22);
       this.round = this.circLayer(30); this.pies = this.circLayer(33);
-      this.live = this.add.graphics().setDepth(24);
+      this.live = LC.MobaArt.quick(this.add.graphics()).setDepth(24);
       this.build();
       this.layout();
       var room = 6 - this.input.manager.pointersTotal;   // the mouse and five fingers: stick, Attack and a skill together
@@ -97,7 +97,13 @@ window.LC = window.LC || {};
         wordWrap: o.wrap ? { width: o.wrap, useAdvancedWrap: true } : undefined, lineSpacing: -2 }).setOrigin(o.ox === undefined ? 0 : o.ox, o.oy === undefined ? 0.5 : o.oy);
       return t.setDepth(o.depth || 40);
     }
-    put(t, s) { if (t.text !== String(s)) t.setText(String(s)); return t; }
+    // a text is drawn and sent to the graphics card again on every change, so only change what is different
+    put(t, s, size, color) {
+      if (size && t.style.fontSize !== size + 'px') t.setFontSize(size);
+      if (color && t.style.color !== color) t.setColor(color);
+      if (t.text !== String(s)) t.setText(String(s));
+      return t;
+    }
 
     // everything of the match screen that is made once and reused
     build() {
@@ -121,10 +127,10 @@ window.LC = window.LC || {};
       this.numbers = [];
       for (i = 0; i < 12; i++) this.numbers.push({ t: this.text(0, 0, '', 26, '#fff', { ox: 0.5, stroke: 5, depth: 12 }).setVisible(false), life: 0, key: '' });
       this.sayT = this.text(0, 0, '', 26, TXT, { ox: 0.5, depth: 52 }); this.sayFaces = [0, 1].map(function () { return self.add.image(0, 0, 'moba', 'badang_face').setDepth(52); });
-      this.sayG = this.add.graphics().setDepth(51);
-      this.hintT = this.text(0, 0, '', 22, TXT, { ox: 0, depth: 46 }); this.hintSkip = this.text(0, 0, 'Skip hints', 22, QUIET, { ox: 0.5, depth: 46 }); this.hintG = this.add.graphics().setDepth(45);
+      this.sayG = LC.MobaArt.quick(this.add.graphics()).setDepth(51);
+      this.hintT = this.text(0, 0, '', 22, TXT, { ox: 0, depth: 46 }); this.hintSkip = this.text(0, 0, 'Skip hints', 22, QUIET, { ox: 0.5, depth: 46 }); this.hintG = LC.MobaArt.quick(this.add.graphics()).setDepth(45);
       this.matchParts = [this.map, this.tTime, this.tRecord, this.tManik, this.tHealth, this.tLevel].concat(this.tScore, this.faces);
-      this.screen = null; this.focusG = this.add.graphics().setDepth(95); this.tipBox = this.add.container(0, 0).setDepth(97).setVisible(false);
+      this.screen = null; this.focusG = LC.MobaArt.quick(this.add.graphics()).setDepth(95); this.tipBox = this.add.container(0, 0).setDepth(97).setVisible(false);
     }
     playing() { return this.world.mode === 'play' && !this.panel; }
 
@@ -401,7 +407,7 @@ window.LC = window.LC || {};
       var B = this.box, W = this.world, me = this.hero(), g = this.live, d = this.dots, self = this, kos = [0, 0], up = [0, 0], left = Math.max(0, m.t);
       m.heroes.forEach(function (h) { kos[h.team] += h.kos; }); m.towers.forEach(function (t) { if (t.tier !== 'core' && t.hp > 0) up[t.team]++; });
       this.put(this.tScore[0], kos[0]); this.put(this.tScore[1], kos[1]);
-      this.put(this.tTime, Math.floor(left / 60) + ':' + ('0' + Math.floor(left % 60)).slice(-2)); this.tTime.setColor(m.dusk ? '#ffb09c' : TXT);
+      this.put(this.tTime, Math.floor(left / 60) + ':' + ('0' + Math.floor(left % 60)).slice(-2), 0, m.dusk ? '#ffb09c' : TXT);
       this.put(this.tRecord, me.kos + ' / ' + me.falls + ' / ' + me.helps); this.put(this.tManik, Math.floor(me.manik));
       this.put(this.tLevel, me.level); this.put(this.tHealth, Math.ceil(me.hp) + ' / ' + me.max);
       g.clear(); d.clear();
@@ -459,10 +465,10 @@ window.LC = window.LC || {};
           b.was = open ? cd : 0;
           if (b.slot === 2 && open && cd <= 0) { ring = 0xffc94a; ringW = 5; }
           L.disc(x, y, b.r, fill, 0.9 * f); L.ring(x, y, b.r - 1, ring, f, ringW);
-          if (!open) { P.disc(x, y, b.r - 3, 0x181425, 0.72 * f); self.put(b.label, 'Lv ' + D.unlock[b.slot]).setFontSize(b.r > 40 ? 26 : 22).setColor(QUIET).setVisible(true); }
-          else if (cd > 0) { P.pie(x, y, b.r - 3, Math.min(1, cd / sk.cd), 0x181425, 0.78 * f); self.put(b.label, cd > 1 ? Math.ceil(cd) : cd.toFixed(1)).setFontSize(26).setColor('#ffffff').setVisible(true); }
+          if (!open) { P.disc(x, y, b.r - 3, 0x181425, 0.72 * f); self.put(b.label, 'Lv ' + D.unlock[b.slot], b.r > 40 ? 26 : 22, QUIET).setVisible(true); }
+          else if (cd > 0) { P.pie(x, y, b.r - 3, Math.min(1, cd / sk.cd), 0x181425, 0.78 * f); self.put(b.label, cd > 1 ? Math.ceil(cd) : cd.toFixed(1), 26, '#ffffff').setVisible(true); }
           else if (stun) P.disc(x, y, b.r - 3, 0x181425, 0.6 * f);
-          if (stun) { self.put(b.label, '').setVisible(false); }
+          if (stun) b.label.setVisible(false);
           b.icon.setAlpha((open ? cd > 0 || stun ? 0.55 : 1 : 0.35) * f).setPosition(x, y);
         } else { L.disc(x, y, b.r, fill, 0.9 * f); L.ring(x, y, b.r - 1, ring, f, ringW); b.icon.setPosition(x, y).setAlpha(f * (stun && b.id !== 'menu' && b.id !== 'cancel' ? 0.45 : 1)); }
         if (b.glow > 0) { b.glow = Math.max(0, b.glow - dt * 3); L.ring(x, y, b.r + 5 + (1 - b.glow) * 9, 0xffe9a8, b.glow * f, 4); }
@@ -486,8 +492,9 @@ window.LC = window.LC || {};
       var now = this.time.now, K = KIND[kind] || KIND.deal, n = this.numbers.find(function (q) { return q.life > 0 && q.key === key && now - q.at < 200 && typeof amount === 'number'; });
       if (n) { n.sum += amount; this.put(n.t, (kind === 'gold' ? '+' : '') + Math.round(n.sum)); n.at = now; return; }
       n = this.numbers.reduce(function (a, b) { return a.life <= b.life ? a : b; });
+      if (typeof amount !== 'number') this.numbers.forEach(function (q) { if (q !== n && q.life > 0 && typeof q.sum !== 'number' && Math.abs(q.x - x) < 80 && Math.abs(q.y - y) < 11) y = q.y - 11; });   // two names called out together
       n.key = key; n.at = now; n.sum = amount; n.life = n.full = typeof amount === 'number' ? 0.75 : 1.1; n.x = x + (typeof amount === 'number' ? (Math.random() - 0.5) * 12 : 0); n.y = y; n.kind = kind;
-      n.t.setText(typeof amount === 'number' ? (kind === 'gold' ? '+' : '') + Math.round(amount) : amount).setColor(K[0]).setFontSize(K[1]).setVisible(true).setAlpha(1);
+      this.put(n.t, typeof amount === 'number' ? (kind === 'gold' ? '+' : '') + Math.round(amount) : amount, K[1], K[0]).setVisible(true).setAlpha(1);
     }
     drawNumbers(dt) {
       var W = this.world;
@@ -585,7 +592,7 @@ window.LC = window.LC || {};
     }
     showTip(z) {
       var b = this.tipBox; b.removeAll(true);
-      var t = this.text(14, 12, z.tip(), 22, TXT, { oy: 0, wrap: 330 }), w = t.width + 28, h = t.height + 24, g = this.add.graphics(); this.frame(g, { x: 0, y: 0, w: w, h: h }, C.panel, C.gold); g.fillStyle(C.panel, 1).fillRoundedRect(4, 4, w - 8, h - 8, 9);
+      var t = this.text(14, 12, z.tip(), 22, TXT, { oy: 0, wrap: 330 }), w = t.width + 28, h = t.height + 24, g = LC.MobaArt.quick(this.add.graphics()); this.frame(g, { x: 0, y: 0, w: w, h: h }, C.panel, C.gold); g.fillStyle(C.panel, 1).fillRoundedRect(4, 4, w - 8, h - 8, 9);
       b.add([g, t]); b.setPosition(Math.round(Math.max(8, Math.min(this.W - w - 8, z.x - w - 12))), Math.round(Math.max(8, Math.min(this.H - h - 8, z.y + z.h / 2 - h / 2)))).setVisible(true);
     }
     hideTip() { this.tipBox.setVisible(false); }
@@ -610,12 +617,12 @@ window.LC = window.LC || {};
     drawPick() {
       var self = this, w = this.W, h = this.H, s = this.safe, L = 20 + s.l, R = w - 20 - s.r, T = 14 + s.t, Bt = h - 16 - s.b, wide = R - L, focus = this.focus;
       this.clearScreen(); this.focus = focus;
-      var g = this.add.graphics(); this.screen.add(g);
+      var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);
       g.fillStyle(0x0f0b16, 0.5).fillRect(0, 0, w, h);
       this.button(g, L, T, 54, 48, '<', function () { self.world.leave(); }, { size: 30, back: 1 });
       this.label(L + 70, T + 25, 'Choose your hero', 32, GOLD, { stroke: 4 });
       // the team that comes with this choice
-      this.team = this.world.lineup(this.kind, this.job, this.seed);
+      this.team = LC.MobaBots.lineup(this.kind, this.job, this.seed);
       var x = R - 8;
       this.label(x, T + 25, 'Normal bots', 22, QUIET, { ox: 1, stroke: 3 }); x -= 134;
       this.team.filter(function (p) { return p.team === 0; }).reverse().forEach(function (p) {
@@ -679,7 +686,7 @@ window.LC = window.LC || {};
       this.closePanel(); this.panelKeys = null; this.letGo(); this.dead = null; this.says = []; this.lock = 0; this.walked = 0; this.shakeBtn = {};
       this.btns.forEach(function (b) { b.was = b.glow = 0; });
       this.numbers.forEach(function (n) { n.life = 0; n.t.setVisible(false); }); this.hideSay(); this.hideHint();
-      var heroes = this.world.lineup(this.kind, this.job, this.seed), seed = this.seed;
+      var heroes = LC.MobaBots.lineup(this.kind, this.job, this.seed), seed = this.seed;
       this.seed = 1 + Math.floor(Math.random() * 1e6);
       this.world.startMatch(heroes, seed);
       this.layout();
@@ -690,7 +697,7 @@ window.LC = window.LC || {};
     drawDead() {
       var self = this, m = this.world.m, d = this.dead, w = this.W, h = this.H, b = { x: Math.round(w / 2 - 210), y: this.box.say.y + 58, w: 420, h: 88 + Math.max(1, d.recap.length) * 32 }, focus = this.focus;
       this.clearScreen(); this.focus = focus;
-      var g = this.add.graphics(); this.screen.add(g); this.screen.setDepth(44);
+      var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g); this.screen.setDepth(44);
       this.frame(g, b); d.t = this.label(w / 2, b.y + 28, '', 30, GOLD, { ox: 0.5 }); this.label(w / 2, b.y + 60, d.recap.length ? 'What hurt you' : 'Back at the fountain soon', 22, QUIET, { ox: 0.5 });
       d.recap.forEach(function (r, i) {
         var by = S.find(m, +r.from), y = b.y + 92 + i * 32, hero = by && by.type === 'hero', sk = hero && D.heroes[by.kind].skills.find(function (q) { return q.id === r.what; });
@@ -699,7 +706,8 @@ window.LC = window.LC || {};
       });
       // watch a teammate
       var mates = m.heroes.filter(function (q) { return q.team === 0 && q.id !== self.hero().id; }), x0 = w / 2 - mates.length * 42, y0 = h - 168 - this.safe.b;
-      this.label(w / 2, y0 - 22, 'Watch a teammate', 22, TXT, { ox: 0.5, stroke: 4 });
+      g.fillStyle(C.panel, 0.88).fillRoundedRect(w / 2 - 112, y0 - 38, 224, 32, 10);
+      this.label(w / 2, y0 - 22, 'Watch a teammate', 22, TXT, { ox: 0.5 });
       mates.forEach(function (q, i) {
         var x = x0 + i * 84 + 6, on = self.world.watch === q.id - 1;
         g.fillStyle(on ? C.pick : C.panel, 0.95).fillRoundedRect(x, y0, 72, 72, 12); g.lineStyle(on ? 3 : 2, on ? C.gold : C.edge, 1).strokeRoundedRect(x + 1, y0 + 1, 70, 70, 12);
@@ -744,7 +752,7 @@ window.LC = window.LC || {};
       function keep() { LC.MobaStore.save(s); self.drawMenu(); }
       var focus = this.focus, bh = 58, w = 440, h = 76 + rows.length * (bh + 10) + 10, x = Math.round(this.W / 2 - w / 2), y = Math.round(this.H / 2 - h / 2);
       this.clearScreen(); this.focus = focus;
-      var g = this.add.graphics(); this.screen.add(g);
+      var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);
       g.fillStyle(0x0f0b16, 0.6).fillRect(0, 0, this.W, this.H); this.frame(g, { x: x, y: y, w: w, h: h });
       this.label(this.W / 2, y + 38, 'Paused', 32, GOLD, { ox: 0.5 });
       rows.forEach(function (r, i) { self.button(g, x + 20, y + 70 + i * (bh + 10), w - 40, bh, r[0], r[1], { main: r[2] }); });
@@ -775,7 +783,7 @@ window.LC = window.LC || {};
       var self = this, m = this.world.m, w = Math.min(920, this.W - 24), h = 520, x = Math.round(this.W / 2 - w / 2), y = Math.round(this.H / 2 - h / 2), focus = this.focus, won = m.winner === 0, kos = [0, 0];
       m.heroes.forEach(function (q) { kos[q.team] += q.kos; });
       this.clearScreen(); this.focus = focus;
-      var g = this.add.graphics(); this.screen.add(g);
+      var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);
       g.fillStyle(0x0f0b16, 0.55).fillRect(0, 0, this.W, this.H); this.frame(g, { x: x, y: y, w: w, h: h }, C.panel, won ? C.gold : C.edge);
       this.label(this.W / 2, y + 40, m.winner < 0 ? 'A draw' : won ? 'Victory' : 'Defeat', 46, m.winner < 0 ? TXT : won ? '#ffd166' : '#ff9276', { ox: 0.5 });
       var why = { core: won ? 'The enemy Tiang Seri has fallen' : 'Your Tiang Seri has fallen', towers: 'Time is up: more towers standing', knockouts: 'Time is up: more knockouts', health: 'Time is up: the stronger Tiang Seri', draw: 'Time is up' }[m.reason];

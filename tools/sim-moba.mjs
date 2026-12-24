@@ -19,24 +19,16 @@ const ready = D.order.filter((k) => D.heroes[k].hp), jobs = D.jobOrder;
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const pc = (a, b) => (b ? `${(a / b * 100).toFixed(0)}%` : '-'), mean = (l) => l.reduce((a, b) => a + b, 0) / (l.length || 1);
 
-// the same rule as the hero pick: nobody more than twice in a team while there are only three heroes
-function lineup(random, kinds = ready) {
-  return [0, 1].flatMap((team) => {
-    const pool = kinds.flatMap((k) => (kinds.length < 5 ? [k, k] : [k]));
-    return jobs.map((job) => {
-      const like = pool.filter((k) => D.heroes[k].job === job), from = like.length && random() < 0.6 ? like : pool;
-      const kind = from[Math.floor(random() * from.length)];
-      pool.splice(pool.indexOf(kind), 1);
-      return { kind, team, job, bot: true };
-    });
-  });
+// the game's own teams, for a player who picks any hero for any job. A bot plays for them here
+const picks = Object.keys(D.jobs).filter((j) => jobs.includes(j) && j !== 'bottom2');
+function lineup(n) {
+  return MobaBots.lineup(ready[n % ready.length], picks[Math.floor(n / ready.length) % picks.length], first + n * 977).map((h) => ({ ...h, bot: true }));
 }
 function play(from, to) {
   const log = { length: [], reasons: {}, wins: [0, 0, 0], hero: {}, spread: [], firstTower: [0, 0], kos: [], lv4: [], lv10: [], stuck: 0, worst: 0, ms: 0, steps: 0, down: [], gap: [] };
   for (const k of ready) log.hero[k] = { n: 0, w: 0, dealt: 0, kos: 0, falls: 0 };
   for (let n = from; n < to; n++) {
-    const pick = { rng: first + n * 977 }, random = () => Moba.random(pick);
-    const m = Moba.create({ seed: first + n, heroes: lineup(random) }), inputs = [];
+    const m = Moba.create({ seed: first + n, heroes: lineup(n) }), inputs = [];
     let tower = -1, spread = 0;
     const lv4 = Array(10).fill(0), lv10 = Array(10).fill(0), still = Array(10).fill(0), was = m.heroes.map((h) => [h.x, h.y]);
     const start = performance.now();

@@ -6,7 +6,6 @@ window.LC = window.LC || {};
   'use strict';
   var D = LC.MobaData, M = LC.MobaMap, S = LC.Moba, B = LC.MobaBots, STEP = D.step, ZOOM = 2.5;
   var SIZE = { stand: 2, walk: 4, attack: 3, cast: 2, ult: 3, hurt: 1, ko: 2 };
-  var NAMES = ['Awan', 'Melur', 'Jati', 'Suri', 'Damar', 'Kenanga', 'Rimau', 'Seroja', 'Tuah'];
   function ease(a, b, k) { return a + (b - a) * k; }
 
   LC.MobaScene = class extends Phaser.Scene {
@@ -15,6 +14,7 @@ window.LC = window.LC || {};
     create(data) {
       var self = this;
       this.returnTo = data && data.returnTo || ['Title'];
+      this.returnTo.forEach(function (key) { self.scene.setVisible(false, key); });   // paused, but Phaser would still draw it behind the match
       LC.MobaArt.ensure(this);
       this.calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
       this.mode = 'pick';                    // pick, play or done
@@ -23,8 +23,8 @@ window.LC = window.LC || {};
       this.look = { x: 800, y: 480 }; this.aiming = null;
       this.stepMs = 0; this.lines = []; this.lastSounds = []; this.lastCheer = -99; this.cheerUntil = 0; this.crowdNext = 0;
       this.add.image(0, 0, 'moba_ground').setOrigin(0).setDepth(-10);
-      this.under = this.add.graphics().setDepth(-5);
-      this.over = this.add.graphics().setDepth(2000);
+      this.under = LC.MobaArt.quick(this.add.graphics(), ZOOM).setDepth(-5);
+      this.over = LC.MobaArt.quick(this.add.graphics(), ZOOM).setDepth(2000);
       this.sprites = []; this.shotPool = []; this.shotViews = new Map(); this.parts = []; this.rings = []; this.splats = [];
       this.buildProps();
       this.buildCrowd();
@@ -36,9 +36,12 @@ window.LC = window.LC || {};
       document.addEventListener('visibilitychange', this.onHide);
       this.events.once('shutdown', function () {
         document.removeEventListener('visibilitychange', self.onHide);
+        self.returnTo.forEach(function (key) { self.scene.setVisible(true, key); });
         LC.Audio.setBattle(false);
         self.scene.stop('MobaUI');
         self.shotViews.clear(); self.laskarViews.clear();
+        self.heroViews = []; self.towerViews = []; self.laskarPool = []; self.shotPool = []; self.fans = []; self.fires = []; self.parts = []; self.rings = []; self.splats = [];
+        self.hfSparks = self.hfSquash = self.arrow = self.greyFx = null;
         self.m = null;
         LC.ArenaLobby.reset();
       });
@@ -100,23 +103,6 @@ window.LC = window.LC || {};
     }
 
     // ------------------------------------------------------------------ a match
-    // Ten heroes: you, and nine bots. Nobody appears more than twice in a team while there are only three heroes.
-    lineup(kind, job, seed) {
-      var pick = { rng: seed | 0 }, ready = D.order.filter(function (k) { return D.heroes[k].hp; }), names = NAMES.slice(), list = [];
-      function random() { return S.random(pick); }
-      [0, 1].forEach(function (team) {
-        var pool = ready.concat(ready);
-        if (!team) pool.splice(pool.indexOf(kind), 1);
-        D.jobOrder.forEach(function (j) {
-          if (!team && j === job) { list.unshift({ kind: kind, team: 0, job: job, name: 'You' }); return; }
-          var like = pool.filter(function (k) { return D.heroes[k].job === j; }), from = like.length && random() < 0.7 ? like : pool;
-          var k = from[Math.floor(random() * from.length)];
-          pool.splice(pool.indexOf(k), 1);
-          list.push({ kind: k, team: team, job: j, bot: true, name: names.splice(Math.floor(random() * names.length), 1)[0] });
-        });
-      });
-      return list;
-    }
     startMatch(heroes, seed) {
       this.clearViews();
       this.m = S.create({ seed: seed, heroes: heroes });

@@ -265,7 +265,7 @@ Each minute they gain 8% health and 6% power. They do three times their damage t
 |---|---|---|---|---|
 | Outer tower | 1600 | 40 | 110 + 8 per minute | 110 |
 | Inner tower | 2100 | 50 | 110 + 8 per minute | 110 |
-| Tiang Seri | 3600 | 40 | 90 + 8 per minute | 110 |
+| Tiang Seri | 3300 | 40 | 90 + 8 per minute | 110 |
 
 - One shot a second. Each shot in a row at the same hero does 25% more, up to +150%. A level 1 hero survives 5 to 7 shots.
 - Towers shoot laskar first. They switch to an enemy hero who hurts an allied hero inside their range.
