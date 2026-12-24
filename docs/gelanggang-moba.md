@@ -257,15 +257,15 @@ A wave has 3 spears and 1 blowpipe in each lane, so 12 for each team. Never have
 | Spear | 320 | 14 | 0 | 1.0 | 18 | 42 |
 | Blowpipe | 210 | 20 | 0 | 0.9 | 80 | 42 |
 
-Each minute they gain 8% health and 6% power. They fight the nearest enemy laskar, then towers, and turn on a hero who hits an allied hero near them.
+Each minute they gain 8% health and 6% power. They do three times their damage to towers and cores. They fight the nearest enemy laskar, then towers, then a hero within 62 px when nothing else is near, and turn on a hero who hits an allied hero near them.
 
 ### Towers and core
 
 | | Health | Defence | Damage | Range |
 |---|---|---|---|---|
-| Outer tower | 2000 | 40 | 110 + 8 per minute | 110 |
-| Inner tower | 2500 | 50 | 110 + 8 per minute | 110 |
-| Tiang Seri | 4000 | 40 | 90 + 8 per minute | 110 |
+| Outer tower | 1600 | 40 | 110 + 8 per minute | 110 |
+| Inner tower | 2100 | 50 | 110 + 8 per minute | 110 |
+| Tiang Seri | 3600 | 40 | 90 + 8 per minute | 110 |
 
 - One shot a second. Each shot in a row at the same hero does 25% more, up to +150%. A level 1 hero survives 5 to 7 shots.
 - Towers shoot laskar first. They switch to an enemy hero who hurts an allied hero inside their range.
@@ -277,11 +277,11 @@ Each minute they gain 8% health and 6% power. They fight the nearest enemy laska
 - Levels 1 to 10. Total experience needed: 0, 80, 190, 330, 510, 730, 990, 1290, 1630, 2000.
 - Skill 1 opens at level 1, Skill 2 at level 2, the ultimate at level 4. Skills grow with your level by themselves, so there is no upgrade button.
 - Income: 1.6 manik a second from 0:20.
-- Laskar: 22 experience and 12 manik to a hero within 140 px, plus 8 manik for the last hit. If two or more heroes share, each gets 80% of the experience and manik.
-- Knockout: 200 manik to the finisher, 200 split between everyone who helped in the last 8 s, and 60 + 20 x (their level) experience split between all of them.
+- Laskar: 30 experience and 12 manik to a hero within 140 px, plus 8 manik for the last hit. If two or more heroes share, each gets 80% of the experience and manik.
+- Knockout: 200 manik to the finisher, 200 split between everyone who helped in the last 8 s, and 40 + 14 x (their level) experience split between all of them.
 - Catching up: a hero on a streak of 3 or more is worth 100 extra. Each knockout in a row without scoring makes a hero worth 25% less, down to half.
-- Tower: 100 manik to everyone on the team.
-- Expected pace: level 4 between 2:15 and 2:35, first item (600 manik) near 1:45, three items between 6:10 and 7:20, level 10 between 9:15 and 10:20. The later times are the two heroes sharing the bottom lane.
+- Tower: 100 manik and 80 experience to everyone on the team.
+- Expected pace: level 4 near 2:30, first item (600 manik) near 1:45, three items between 6:10 and 7:20, level 10 near 9:30. The two heroes sharing the bottom lane are a little later. Measured over 900 bot matches in Phase 1: average length 10:20, 9% reach 13:00, and the team with the first tower wins 57%.
 
 ### Camps
 

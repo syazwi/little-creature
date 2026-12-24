@@ -1,0 +1,103 @@
+// Lima Pendekar: bots against bots, for balance. Usage: node tools/sim-moba.mjs [matches] [seed]
+// To try numbers without editing moba-data.js: MOBA_TRY='{"towers.outer.hp":1400}' node tools/sim-moba.mjs 60
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { availableParallelism } from 'node:os';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+
+const LC = {};
+for (const file of ['moba-data.js', 'moba-map.js', 'moba-sim.js', 'moba-bots.js']) {
+  runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC } });
+}
+const { Moba, MobaBots, MobaData: D } = LC, STEP = D.step;
+for (const [path, value] of Object.entries(JSON.parse(process.env.MOBA_TRY || '{}'))) {
+  const keys = path.split('.'), last = keys.pop();
+  keys.reduce((o, k) => o[k], D)[last] = value;
+}
+const matches = +(process.argv[2] || 200), first = +(process.argv[3] || 1);
+const ready = D.order.filter((k) => D.heroes[k].hp), jobs = D.jobOrder;
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const pc = (a, b) => (b ? `${(a / b * 100).toFixed(0)}%` : '-'), mean = (l) => l.reduce((a, b) => a + b, 0) / (l.length || 1);
+
+// the same rule as the hero pick: nobody more than twice in a team while there are only three heroes
+function lineup(random, kinds = ready) {
+  return [0, 1].flatMap((team) => {
+    const pool = kinds.flatMap((k) => (kinds.length < 5 ? [k, k] : [k]));
+    return jobs.map((job) => {
+      const like = pool.filter((k) => D.heroes[k].job === job), from = like.length && random() < 0.6 ? like : pool;
+      const kind = from[Math.floor(random() * from.length)];
+      pool.splice(pool.indexOf(kind), 1);
+      return { kind, team, job, bot: true };
+    });
+  });
+}
+function play(from, to) {
+  const log = { length: [], reasons: {}, wins: [0, 0, 0], hero: {}, spread: [], firstTower: [0, 0], kos: [], lv4: [], lv10: [], stuck: 0, worst: 0, ms: 0, steps: 0, down: [], gap: [] };
+  for (const k of ready) log.hero[k] = { n: 0, w: 0, dealt: 0, kos: 0, falls: 0 };
+  for (let n = from; n < to; n++) {
+    const pick = { rng: first + n * 977 }, random = () => Moba.random(pick);
+    const m = Moba.create({ seed: first + n, heroes: lineup(random) }), inputs = [];
+    let tower = -1, spread = 0;
+    const lv4 = Array(10).fill(0), lv10 = Array(10).fill(0), still = Array(10).fill(0), was = m.heroes.map((h) => [h.x, h.y]);
+    const start = performance.now();
+    while (m.phase === 'play') {
+      MobaBots.fill(m, inputs, 'normal');
+      Moba.step(m, inputs, STEP);
+      log.steps++;
+      for (const e of m.events) if (e.t === m.t) {
+        if (e.type === 'tower' && tower < 0) tower = 1 - e.team;
+        if (e.type === 'level' && e.level === 4) lv4[e.who - 1] = m.t;
+        if (e.type === 'level' && e.level === 10) lv10[e.who - 1] = m.t;
+      }
+      if (m.n % 15 === 0) m.heroes.forEach((h, i) => {   // wants to walk, but does not
+        const go = inputs[i].x || inputs[i].y, moved = Math.hypot(h.x - was[i][0], h.y - was[i][1]);
+        still[i] = h.hp > 0 && go && !h.effects.length && !h.wind && moved < 3 ? still[i] + 0.5 : 0;
+        log.worst = Math.max(log.worst, still[i]);
+        if (still[i] === 2.5) log.stuck++;
+        was[i] = [h.x, h.y];
+      });
+      if (!spread && m.t >= 360) spread = mean([0, 1].map((t) => { const x = m.heroes.filter((h) => h.team === t).map((h) => h.xp); return Math.min(...x) / Math.max(...x); }));
+    }
+    log.ms += performance.now() - start;
+    log.length.push(m.t); log.reasons[m.reason] = (log.reasons[m.reason] || 0) + 1; log.wins[m.winner < 0 ? 2 : m.winner]++;
+    if (spread) log.spread.push(spread);
+    if (tower >= 0 && m.winner >= 0) log.firstTower[tower === m.winner ? 0 : 1]++;
+    log.kos.push(m.heroes.reduce((a, h) => a + h.kos, 0));
+    log.lv4.push(...lv4.filter(Boolean)); log.lv10.push(...lv10.filter(Boolean));
+    for (const h of m.heroes) { const r = log.hero[h.kind]; r.n++; r.w += h.team === m.winner; r.dealt += h.dealt; r.kos += h.kos; r.falls += h.falls; }
+  }
+  return log;
+}
+function merge(a, b) {
+  for (const k in b) {
+    if (Array.isArray(b[k]) && (k === 'wins' || k === 'firstTower')) b[k].forEach((v, i) => { a[k][i] += v; });
+    else if (Array.isArray(b[k])) a[k].push(...b[k]);
+    else if (typeof b[k] === 'object') { for (const j in b[k]) { if (typeof b[k][j] === 'object') merge(a[k][j], b[k][j]); else a[k][j] = (a[k][j] || 0) + b[k][j]; } }
+    else a[k] = k === 'worst' ? Math.max(a[k], b[k]) : a[k] + b[k];
+  }
+  return a;
+}
+
+if (!isMainThread) parentPort.postMessage(play(workerData.from, workerData.to));
+else {
+  // the matches are shared out over the processor's cores
+  const cores = Math.max(1, Math.min(matches, availableParallelism() - 1)), jobsOut = [];
+  for (let i = 0; i < cores; i++) jobsOut.push(new Promise((done, fail) => new Worker(new URL(import.meta.url), { argv: process.argv.slice(2),
+    workerData: { from: Math.floor(matches * i / cores), to: Math.floor(matches * (i + 1) / cores) } }).on('message', done).on('error', fail)));
+  report((await Promise.all(jobsOut)).reduce(merge));
+}
+
+function report(log) {
+  log.length.sort((a, b) => a - b);
+  const decided = log.wins[0] + log.wins[1];
+  console.log(`${matches} matches, ten Normal bots`);
+  console.log(`length      average ${clock(mean(log.length))}, shortest ${clock(log.length[0])}, longest ${clock(log.length.at(-1))}, at 13:00 ${pc(log.length.filter((t) => t >= D.times.end - 1).length, matches)}   (want 8:00 to 11:00, under 10%)`);
+  console.log(`endings     ${Object.entries(log.reasons).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+  console.log(`sides       River ${pc(log.wins[0], decided)}, Forest ${pc(log.wins[1], decided)}, draws ${log.wins[2]}   (want 45% to 55%)`);
+  console.log(`first tower its team wins ${pc(log.firstTower[0], log.firstTower[0] + log.firstTower[1])}   (want 55% to 70%)`);
+  console.log(`experience  lowest hero has ${pc(mean(log.spread), 1)} of the highest at 6:00   (want 65%)`);
+  console.log(`levels      4 at ${clock(mean(log.lv4))}, 10 at ${clock(mean(log.lv10))}; knockouts a match ${mean(log.kos).toFixed(1)}`);
+  for (const [k, r] of Object.entries(log.hero)) console.log(`${D.heroes[k].short.padEnd(11)} wins ${pc(r.w, r.n)}, in ${pc(r.n, matches * 10)} of places, knocks out ${(r.kos / r.n).toFixed(1)}, falls ${(r.falls / r.n).toFixed(1)}, damage ${(r.dealt / r.n).toFixed(0)}`);
+  console.log(`stuck       ${log.stuck} times over 2 s, longest ${log.worst} s`);
+  console.log(`speed       ${(log.ms / log.steps).toFixed(3)} ms a step with ten bots thinking   (want under 2 ms)`);
+}
