@@ -1421,7 +1421,7 @@ window.LC = window.LC || {};
         }
         // the bite, the face and their sounds (WorldMeal.js); left at the spirit house while Pelita is elsewhere, just the sound
         var shown = self.showMeal(id, res.joy < 0 ? 'dislike' : res.craving ? 'craving' : 'meal', pantry ? null : self.player);
-        if (!shown) LC.Audio.sfx(res.joy < 0 ? 'sad' : 'eat');
+        if (!shown) LC.Audio.sfx(res.joy < 0 ? 'sad' : LC.munchSound(id));
         self.toast((id === 'durian' && res.joy < 0 ? 'Pelita holds its nose... the smell!' : res.msg) + ' (+' + res.b + ' bond)', it.icon);
         if (res.craving) {
           var thanked = false, thank = function () {

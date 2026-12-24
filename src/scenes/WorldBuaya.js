@@ -532,7 +532,7 @@ window.LC = window.LC || {};
       LC.State.remove(id, 1);
       g.full = Math.min(100, g.full + (it.food.full || 10)); g.joy = Math.min(100, g.joy + (it.food.joy || 5));
       sea.calm = Math.min(100, sea.calm + C.calm.feed);
-      LC.Audio.sfx('eat');
+      LC.Audio.sfx(LC.munchSound(id));
       this.fx.heart.explode(6, this.ghost.x, this.ghost.y - 6);
       this.fx.sparkle.explode(8, this.ghost.x, this.ghost.y - 6);
       this.toast('Pelita gobbles the ' + it.name + ' and its light swells! Its ring of light grows.', it.icon);

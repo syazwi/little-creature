@@ -167,6 +167,7 @@ Touch controls switch on automatically on touch screens. You can toggle them in 
 - **Offer.** Use the **spirit house**. Incense (*colok*), jasmine garlands (*phuang malai*) and flower trays (*canang*) raise Pelita's **Glow**.
 - **Care.** Feed Pelita, pet it, and meet its **daily craving** (shown in its thought bubble, and beside its name on its card).
 - **A meal with Pelita (v3.51).** Watch its face. Raw durian gets one sniff, a pinched face and a drift backwards. The dish it craves gets a lean, a bite, and a happy float upwards with gold motes and two soft bells. When you stand beside Pelita with the craved dish in your bag, USE serves it (hold another food to feed that instead). If you don't have it, Pelita's card says where to find it.
+- **Hear it eat (v3.52).** Pelita bites, chews and gulps. Rice and kuih are soft, fritters and raw greens crunch, fruit is juicy, and drinks and soups are slurped. Raw durian gets two sniffs, a tiny nibble and a "pfft!". Pause > Sound & music sets how loud.
 - **Wet ground (v3.51).** A watered plant keeps a dark, glinting patch at its stem, so a missed tile shows even in a ripe row. In the monsoon the farm path holds puddles, and the lamps shine on the wet ground.
 - **Trade.** **Mak Ani's warung** on the east road (7 AM – 8 PM) sells seeds, colok and *air merah*, and buys your harvest.
 - **How many? (v2.7.5).** Buying in any shop asks how many first: **−** and **+** (A / D), **±10** (W / S), **Max** (as many as your kepeng and bag allow, up to 99), then **Buy**.

@@ -850,7 +850,7 @@ window.LC = window.LC || {};
       var pp = this.objImgs.d_pelita20;
       if (pp) { this.fx.heart.explode(6, pp.x, pp.y - 6); this.tweens.add({ targets: pp, scale: 1.8, duration: 800 }); }
       if (b.sparkL) b.sparkL.img.setScale(1.2);
-      LC.Audio.sfx('eat');
+      LC.Audio.sfx(LC.munchSound(dish));
       this.buayaLines([['', X.fed]].concat(X.tellAsk), { choices: X.tell.map(function (t) {
         return { label: t[0], fn: function () { self.buayaLines([['', '"' + t[1] + '"']].concat(X.shrink)); b.shrinkPending = true; } };
       }) });

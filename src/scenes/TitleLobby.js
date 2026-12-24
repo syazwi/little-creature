@@ -638,7 +638,7 @@ window.LC = window.LC || {};
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   var caughtUp = seen === id || seen === now;
   LC.NEWS = { id: now, lines: [
-    { text: '✦ New: a meal with Pelita ✦  Feed it raw durian and watch its face. Then bring the dish it is craving: the picture beside its name on its card shows today\'s dish, and the card says where to find it.' },
+    { text: '✦ New: a meal with Pelita ✦  Feed it raw durian, watch its face and listen to it munch. Then bring the dish it is craving: the picture beside its name on its card shows today\'s dish, and the card says where to find it.' },
     { text: 'On the farm, a watered plant keeps a dark patch at its stem, the path holds puddles in the monsoon, and you and Pelita are easier to see at night.' }
   ].concat(caughtUp ? [] : [
     { text: '✦ New: Friends ✦  Share your friend code (Friends on the home screen, or in the pause menu), add friends and see who is online. Invite them to a duel in Gelanggang Rimba, or to your farm, with one tap.' },

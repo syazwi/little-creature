@@ -99,6 +99,7 @@ From the owner's Astra roadmap: a stranger watching a short, muted clip should b
 - `showMeal(item, taste, from)`: taste is `craving`, `dislike` or `meal`; `from` is whoever holds the dish, or null from the pantry. `BEATS` has the bite, the swallow and the end in ms; `poseAt` is a pure function of time, so the walk, the bob and co-op movement carry on underneath. The host and each guest in the same place see and hear it once (`remoteFx`). The face shows on Pelita's card too (`W.mealFace`), but `curExpr` (sent to guests) keeps to the old four.
 - The thank-you beat stays at 650 ms: chime, motes, toast and gift. Travelling mid-bite no longer loses the gift.
 - Graphics Low: the face is held, with no lean, float or motes.
+- Eating sounds (v3.52): `LC.munchSound(id)` picks `munch_soft`, `munch_crisp`, `munch_juicy` or `munch_slurp` (by kind, with a short list of exceptions in WorldMeal.js); `munch` in audio.js plays the bite, three chews and a gulp. Raw durian and other dislikes: `sniff`, `nibble`, `mealPuff`. Pelita's meals on the Chapter 20 voyage use them too. You eating still plays the old `eat`. The old sound sat under the music and the river; these are 4 to 7 dB over them.
 - `LC.cravingReady()` and `LC.cravingSource(id)` feed Pelita's card and the USE action.
 
 ### Wet ground and night lamps on the farm (v3.51)

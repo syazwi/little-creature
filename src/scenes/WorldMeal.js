@@ -17,6 +17,17 @@ window.LC = window.LC || {};
   };
   var REWARD = 650;   // the thank-you beat in feedGhost: the chime and the motes leave on it
   var MOUTH_X = 10, MOUTH_Y = 4;
+  // how each food sounds in Pelita's mouth: by kind, and these few that differ
+  var KIND = { drink: 'slurp', fruit: 'juicy', crop: 'crisp', forage: 'crisp' }, SOUND = {
+    slurp: ['sup_cendawan', 'asam_pedas', 'tiyula_itum', 'bubur_ubi', 'pengat_durian', 'jamu_bangun', 'madu_tualang'],
+    crisp: ['pisang_goreng', 'cempedak_goreng', 'ayam_goreng', 'sotong_goreng', 'kerabu_rumpai', 'kuih_bijan', 'panyalam', 'ais_kacang', 'jagung_rebus'],
+    juicy: ['tembikai', 'nanas', 'rojak', 'agar_agar'],
+    soft: ['pisang', 'durian', 'cempedak', 'padi', 'cendawan']
+  };
+  LC.munchSound = function (id) {
+    var own = Object.keys(SOUND).filter(function (k) { return SOUND[k].indexOf(id) >= 0; })[0];
+    return 'munch_' + (own || KIND[(LC.ITEMS[id] || {}).kind] || 'soft');
+  };
 
   function ease(t, a, b) { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); }
 
@@ -58,7 +69,8 @@ window.LC = window.LC || {};
     this.setEmote(taste === 'dislike' ? 'sad' : taste === 'craving' || loved ? 'happy' : 'normal', taste === 'meal' && !loved ? B.end : 1900);
     meal.food = this.add.image(g.x, g.y, it.icon).setDepth(9003).setVisible(false);
     function at(ms, fn) { self.time.delayedCall(ms, function () { if (self.mealPose === meal && g.visible) fn(g.x + meal.side * 6, g.y + MOUTH_Y); }); }
-    at(B.bite, function (x, y) { LC.Audio.sfx('eat'); self.crumbs(x, y, it.icon); });
+    if (taste === 'dislike') LC.Audio.sfx('sniff');
+    at(B.bite, function (x, y) { LC.Audio.sfx(taste === 'dislike' ? 'nibble' : LC.munchSound(item)); self.crumbs(x, y, it.icon); });
     at(B.gone, function (x, y) {
       if (taste !== 'dislike') { self.fx.heart.explode(taste === 'craving' ? 2 : 1, g.x, g.y - (taste === 'craving' ? 24 : 14)); return; }   // (clear of its eyes, even as it rises)
       LC.Audio.sfx('mealPuff');

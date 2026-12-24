@@ -168,6 +168,35 @@ window.LC = window.LC || {};
     A.noise(t + 0.56, 0.45, 0.065, 'bandpass', 480, 250);
   }
 
+  // v3.52: Pelita eating. A bite, three chews that fade, and a gulp; drinks and soups are a slurp and two gulps.
+  // what: soft (rice, kuih), crisp (fritters, raw greens), juicy (fruit) or slurp. No two mouthfuls are pitched the same.
+  // (Loud enough to carry over the music and the river, a little under the coin chime: check on a phone before turning it down.)
+  function bite(t, what, v) {
+    var p = rnd(0.92, 1.09), i;
+    if (what === 'crisp') {
+      A.noise(t, 0.05, 0.45 * v, 'bandpass', 1500 * p, 900);
+      for (i = 0; i < 5; i++) A.noise(t + i * 0.017 + rnd(0, 0.008), 0.022, rnd(0.45, 0.75) * v, 'bandpass', rnd(2400, 4300));
+    } else if (what === 'juicy') {
+      A.noise(t, 0.08, 0.75 * v, 'bandpass', 850 * p, 2500 * p);
+      A.tone(t + 0.02, 'sine', 310 * p, 690 * p, 0.07, 0.2 * v);
+    } else {
+      A.noise(t, 0.08, 0.72 * v, 'bandpass', 1450 * p, 620);
+      A.tone(t, 'triangle', 340 * p, 190 * p, 0.08, 0.2 * v);
+    }
+  }
+  function gulp(t, v) { A.tone(t, 'sine', 460, 190, 0.07, 0.2 * v); A.tone(t + 0.065, 'sine', 230, 520, 0.08, 0.17 * v); }
+  function munch(t, what) {
+    var i;
+    if (what === 'slurp') {
+      for (i = 0; i < 7; i++) A.noise(t + i * 0.04, 0.06, 0.18 + i * 0.05, 'bandpass', 800 + i * 230, 1100 + i * 270);
+      gulp(t + 0.38, 1); gulp(t + 0.6, 0.75);
+      return;
+    }
+    bite(t, what, 1);
+    [0.8, 0.7, 0.6].forEach(function (v, k) { bite(t + 0.16 + k * 0.14, what, v); });
+    gulp(t + 0.62, 0.9);
+  }
+
   // ------------------------------------------------------------- nature ambience
   A.startRiver = function () {
     var c = A.ctx, s = c.createBufferSource(), bp = c.createBiquadFilter(), lp = c.createBiquadFilter(), g = c.createGain();
@@ -429,8 +458,11 @@ window.LC = window.LC || {};
         A.tone(t + k * 0.32, 'sine', f * 0.998, f, k === 2 ? 0.48 : 0.27, 0.1);
       }); break;
       case 'eat': A.noise(t, 0.06, 0.2, 'lowpass', 1800); A.noise(t + 0.12, 0.06, 0.2, 'lowpass', 1800); break;
+      case 'munch_soft': case 'munch_crisp': case 'munch_juicy': case 'munch_slurp': munch(t, name.slice(6)); break;
+      case 'sniff': A.noise(t, 0.08, 0.32, 'bandpass', 2300, 3300); A.noise(t + 0.12, 0.09, 0.4, 'bandpass', 2500, 3700); break;   // sniff, sniff
+      case 'nibble': bite(t, 'soft', 0.7); break;
       case 'craving': A.bell(A.freq(8), t, 0.42, 0.09); A.bell(A.freq(10), t + 0.19, 0.95, 0.105); break;   // the second note comes home as Pelita floats up
-      case 'mealPuff': A.noise(t, 0.05, 0.1, 'bandpass', 2100, 1500); A.tone(t + 0.05, 'sawtooth', 330, 205, 0.13, 0.04); A.noise(t + 0.06, 0.17, 0.2, 'bandpass', 1350, 620); break;   // "pfft!" through the nose
+      case 'mealPuff': A.noise(t, 0.05, 0.18, 'bandpass', 2100, 1500); A.tone(t + 0.05, 'sawtooth', 330, 205, 0.13, 0.06); A.noise(t + 0.06, 0.17, 0.38, 'bandpass', 1350, 620); break;   // "pfft!" through the nose
       case 'pet': A.bell(A.freq(7), t, 0.7, 0.11); A.bell(A.freq(9), t + 0.1, 0.7, 0.1); break;
       case 'error': A.tone(t, 'triangle', 220, 180, 0.14, 0.08); break;
       case 'click': A.tone(t, 'sine', 1500, 1500, 0.03, 0.04); break;
