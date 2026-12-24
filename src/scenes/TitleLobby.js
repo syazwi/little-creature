@@ -634,13 +634,17 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', id = 'v3.46-friends', seen;
+  var old = LC.NEWS, prev = 'v3.45-home-screen', id = 'v3.46-friends', now = 'v3.51-meal', seen;
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
-  LC.NEWS = { id: id, lines: [
+  var caughtUp = seen === id || seen === now;
+  LC.NEWS = { id: now, lines: [
+    { text: '✦ New: a meal with Pelita ✦  Feed it raw durian and watch its face. Then bring the dish it is craving: the picture beside its name on its card shows today\'s dish, and the card says where to find it.' },
+    { text: 'On the farm, a watered plant keeps a dark patch at its stem, the path holds puddles in the monsoon, and you and Pelita are easier to see at night.' }
+  ].concat(caughtUp ? [] : [
     { text: '✦ New: Friends ✦  Share your friend code (Friends on the home screen, or in the pause menu), add friends and see who is online. Invite them to a duel in Gelanggang Rimba, or to your farm, with one tap.' },
     { text: 'Played co-op or a duel with someone? They appear under "Played with recently", so you can add them as a friend.' }
-  ].concat(seen === id || seen === prev ? [] : [
+  ]).concat(caughtUp || seen === prev ? [] : [
     { text: 'A new home screen: Nenek\'s farm floats over the river at dusk, your farms are listed on the right, and the big button picks Story, Gelanggang Rimba or Play with Friends.' },
     { text: 'The witch of Pulau Kelam has a new name: Mak Lampai (Nek Lampai, once you make peace). The thieves\' mantera at Bukit Kapur is now "Niat ensun matakaki semut ngiring!"' }
-  ]).concat(!old || seen === id || seen === prev || seen === old.id ? [] : old.lines) };
+  ]).concat(!old || caughtUp || seen === prev || seen === old.id ? [] : old.lines) };
 })(window.LC);

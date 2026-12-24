@@ -77,6 +77,7 @@ window.LC = window.LC || {};
       if (hy < 5 || hx < 3 || hx > 16) p.px(hx, hy, a % 3 ? '#ffe9a8' : '#fff6d8');
     }
     var eL = 7, eR = 12, ey = cy + 1;
+    if (Art.mealFace(p, ex, eL, eR, ey, cx)) return;
     if (ex === 'happy') {
       [eL, eR].forEach(function (e) { p.px(e - 1, ey + 1, EYE); p.px(e, ey, EYE); p.px(e + 1, ey + 1, EYE); });
       p.rect(cx - 1, ey + 2, 2, 1, MO); p.rect(cx - 1, ey + 3, 2, 1, '#e8799a');
@@ -169,7 +170,7 @@ window.LC = window.LC || {};
     })(f);
     make(scene, 'sikelam_face', 24, 26, drawSiKelamFace);
     make(scene, 'maklampir_face', 24, 26, drawLampirFace, true);
-    ['normal', 'happy', 'sad', 'sleepy'].forEach(function (ex) { make(scene, 'ghost_5_' + ex, 20, 22, function (p) { drawPurnama(p, ex); }); });
+    Art.GHOST_EXPR.forEach(function (ex) { make(scene, 'ghost_5_' + ex, 20, 22, function (p) { drawPurnama(p, ex); }); });
     make(scene, 'wira_0', 16, 20, function (p) { Art.drawVillager(p, WIRA, false); });
     make(scene, 'tiang_pelita', 16, 32, drawTiangPelita, true);
     make(scene, 'pohon_damar', 32, 48, drawDamar, true);

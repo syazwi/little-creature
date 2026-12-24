@@ -42,7 +42,7 @@ window.LC = window.LC || {};
   proto.updateLighting = function (time, dt) {
     updateLighting.call(this, time, dt);
     if (!LC.shadowLoose() || !(this.area === 'farm' || this.area === 'kampung') || (this.area === 'farm' && Q().c5lamps)) return;
-    this.torches.forEach(function (t) { t.spr.setTexture('torch_off'); if (t.light) t.light.img.setAlpha(0); });
+    this.torches.forEach(function (t) { t.spr.setTexture('torch_off'); if (t.light) t.light.img.setAlpha(0); if (t.pool) { t.pool.setAlpha(0); t.wet.setAlpha(0); } });
     if (this.spiritLight) this.spiritLight.img.setAlpha(this.spiritLight.img.alpha * 0.3);
   };
   // the shadows drink the water from the crops at night, unless Tukang Leong's guard lamps are burning

@@ -246,7 +246,7 @@ window.LC = window.LC || {};
 
       var px = this.PX = 960 - 286, py = this.PY = 12;
       var pg = this.add.graphics();
-      this.panel(pg, px, py, 274, 212);
+      this.panel(pg, px, py, 274, 218);
       var pDisc = this.add.image(px + 50, py + 68, this.circTex('disc', 38)).setTint(0x3b2f5c), pRing = this.add.image(px + 50, py + 68, this.circTex('ring', 38, 2)).setTint(0xa494e6);
       this.portrait = this.add.image(px + 50, py + 66, 'ghost_0_normal').setScale(3);
       var tName = this.txt(px + 100, py + 14, 'Pelita', 22, '#e8dcff');
@@ -254,8 +254,10 @@ window.LC = window.LC || {};
       var self = this;
       var needIcons = ['ic_full', 'ic_joy', 'ic_glow'].map(function (k, i) { return self.add.image(px + 114, py + 74 + i * 25, k).setScale(2); });
       this.tBond = this.txt(px + 20, py + 146, '', 13, '#f7dd8a');
-      this.tCrave = this.txt(px + 20, py + 180, '', 15, '#fbecc8');
-      this.icCrave = this.add.image(px + 238, py + 186, 'i_nasi').setScale(2);
+      // v3.51: today's craving sits beside Pelita's name; the row below says what it is and how to serve it (or where to find it)
+      this.tCrave = this.txt(px + 20, py + 174, '', 15, '#fbecc8');
+      this.tCraveHow = this.txt(px + 20, py + 193, '', 13, '#c9b48e');
+      this.icCrave = this.add.image(px + 192, py + 28, 'i_nasi').setScale(1.75);
       // v3.30: tap the card to fold it into a small bubble (Pelita's face and three thin bars) so it never hides the
       // map, and tap the bubble to open it again (kept on this device). Both turn see-through when you, or something
       // you are fighting, go underneath. (The bubble is made before the bars, so they draw on top of it.)
@@ -263,19 +265,20 @@ window.LC = window.LC || {};
       this.panel(sg, sx, 12, 96, 128);
       var sDisc = this.add.image(sx + 48, 56, this.circTex('disc', 30)).setTint(0x3b2f5c), sRing = this.add.image(sx + 48, 56, this.circTex('ring', 30, 2)).setTint(0xa494e6);
       this.gfx = this.add.graphics();
-      this.pin('tr', [pg, pDisc, pRing, this.portrait, tName, this.tStage].concat(needIcons, [this.tBond, this.tCrave, this.icCrave, this.gfx]));
+      this.pin('tr', [pg, pDisc, pRing, this.portrait, tName, this.tStage].concat(needIcons, [this.tBond, this.tCrave, this.tCraveHow, this.icCrave, this.gfx]));
+      this.icCraveS = this.add.image(sx + 78, 30, 'i_nasi').setScale(1.5).setVisible(false);
       this.portraitS = this.add.image(sx + 48, 55, 'ghost_0_normal').setScale(2.2);
-      var zFull = this.add.zone(px, py, 274, 212).setOrigin(0).setInteractive({ useHandCursor: true }),
+      var zFull = this.add.zone(px, py, 274, 218).setOrigin(0).setInteractive({ useHandCursor: true }),
         zSmall = this.add.zone(sx, 12, 96, 128).setOrigin(0).setInteractive({ useHandCursor: true });
       [zFull, zSmall].forEach(function (z) {
         z.isTouchBtn = true;
         z.on('pointerdown', function () { if (!self.modal) { self.setPelitaSmall(!self.pelitaSmall); LC.Audio.sfx('click'); } });
       });
-      this.craveHit = this.add.zone(px + 12, py + 173, 250, 35).setOrigin(0).setInteractive({ useHandCursor: true }).setVisible(false);
+      this.craveHit = this.add.zone(px + 12, py + 172, 250, 41).setOrigin(0).setInteractive({ useHandCursor: true }).setVisible(false);
       this.craveHit.isTouchBtn = true;
       this.craveHit.on('pointerdown', function () { if (!self.modal) self.world.feedCraving(); });
-      this.pelitaCard = { full: [pg, pDisc, pRing, this.portrait, tName, this.tStage].concat(needIcons, [this.tBond, this.tCrave, this.icCrave]), small: [sg, sDisc, sRing, this.portraitS], zFull: zFull, zSmall: zSmall, alpha: 1 };
-      this.pin('tr', [sg, sDisc, sRing, this.portraitS, zFull, zSmall, this.craveHit]);
+      this.pelitaCard = { full: [pg, pDisc, pRing, this.portrait, tName, this.tStage].concat(needIcons, [this.tBond, this.tCrave, this.tCraveHow, this.icCrave]), small: [sg, sDisc, sRing, this.portraitS, this.icCraveS], zFull: zFull, zSmall: zSmall, alpha: 1 };
+      this.pin('tr', [sg, sDisc, sRing, this.portraitS, this.icCraveS, zFull, zSmall, this.craveHit]);
       this.tCoop = this.txt(480, 50, '', 14, '#b8f0c8', { ox: 0.5, stroke: 4 });
       this.pin('tc', [this.tCoop]);
       this.nameTags = {};
@@ -354,7 +357,7 @@ window.LC = window.LC || {};
     pelitaCovers() {
       var W = this.world, cam = W && W.cameras && W.cameras.main, o = this.anchorOff('tr'), m = 14;
       if (!cam || !W.player) return false;
-      var x0 = (this.pelitaSmall ? this.PSX : this.PX) + o.x - m, y0 = this.PY + o.y - m, x1 = x0 + (this.pelitaSmall ? 96 : 274) + m * 2, y1 = y0 + (this.pelitaSmall ? 128 : 212) + m * 2;
+      var x0 = (this.pelitaSmall ? this.PSX : this.PX) + o.x - m, y0 = this.PY + o.y - m, x1 = x0 + (this.pelitaSmall ? 96 : 274) + m * 2, y1 = y0 + (this.pelitaSmall ? 128 : 218) + m * 2;
       function under(wx, wy) { var sx = (wx - cam.worldView.x) * cam.zoom, sy = (wy - cam.worldView.y) * cam.zoom; return sx > x0 && sx < x1 && sy > y0 && sy < y1; }
       if (under(W.player.x, W.player.y - 10)) return true;
       return !!(W.enemies && W.enemies.some(function (e) { return !e.dead && !e.away && e.spr && under(e.spr.x, e.spr.y - 8); }));
@@ -522,7 +525,7 @@ window.LC = window.LC || {};
         this.bar(gf, sx, 106, 72, 7, g.joy / 100, g.joy < 20 ? 0xe76f51 : 0xff7aa8);
         this.bar(gf, sx, 116, 72, 7, g.glow / 100, g.glow < 20 ? 0xe76f51 : 0xb8a8ff);
         if (g.full < 25 || g.joy < 20 || g.glow < 20) { gf.lineStyle(3, 0xe76f51, 0.45 + 0.45 * Math.sin(this.time.now / 220)); gf.strokeRoundedRect(this.PSX - 3, 9, 102, 134, 10); }
-        this.portraitS.setTexture(LC.ghostTex(g.stage, this.world.curExpr || 'normal'));
+        this.portraitS.setTexture(LC.ghostTex(g.stage, this.world.mealFace || this.world.curExpr || 'normal'));
       } else {
         this.bar(gf, px + 132, py + 68, 124, 12, g.full / 100, g.full < 25 ? 0xe76f51 : 0xf2d06b);
         this.bar(gf, px + 132, py + 93, 124, 12, g.joy / 100, g.joy < 20 ? 0xe76f51 : 0xff7aa8);
@@ -531,19 +534,22 @@ window.LC = window.LC || {};
       }
       var card = this.pelitaCard, ca = card.alpha + ((this.pelitaCovers() ? 0.3 : 1) - card.alpha) * 0.2;
       if (Math.abs(ca - card.alpha) > 0.002 || ca !== 1) { card.alpha = Math.abs(ca - 1) < 0.01 ? 1 : ca; card.full.concat(card.small, [gf]).forEach(function (o) { o.setAlpha(card.alpha); }); }
-      this.portrait.setTexture(LC.ghostTex(g.stage, this.world.curExpr || 'normal'));
+      this.portrait.setTexture(LC.ghostTex(g.stage, this.world.mealFace || this.world.curExpr || 'normal'));
       this.tStage.setText('Lv ' + lv + ' · ' + LC.STAGES[g.stage].short);
       this.tBond.setText(nb === null ? 'Bond ' + Math.floor(g.bond) + '  (max level)' : 'Bond ' + Math.floor(g.bond) + ' / ' + nb + '  (Lv ' + (lv + 1) + ')');
       var food = LC.ITEMS[g.craving], craving = g.stage > 0 && !g.cravingDone && food;
       this.craveHit.setVisible(!!craving && !this.pelitaSmall);
       this.icCrave.setVisible(this.craveHit.visible);
+      this.tCraveHow.setVisible(this.craveHit.visible);
+      this.icCraveS.setVisible(!!craving && this.pelitaSmall);
       this.tCrave.setText(g.stage === 0 ? 'Craving: ???' : g.cravingDone ? 'Craving: satisfied!' : food ? 'Craving: ' + food.name : 'Craving: ???');
       if (this.craveHit.visible) {
-        var stocked = LC.State.count(g.craving) || LC.Home.canServeCraving(g.craving);
-        gf.lineStyle(1, stocked ? 0xd7ac59 : 0x746550, card.alpha);
-        gf.strokeRoundedRect(px + 12, py + 173, 250, 35, 6);
+        var bag = LC.State.count(g.craving), stocked = LC.cravingReady();
+        gf.lineStyle(stocked ? 2 : 1, stocked ? 0xffd166 : 0x746550, card.alpha);
+        gf.strokeRoundedRect(px + 12, py + 172, 250, 41, 6);
         this.icCrave.setTexture(food.icon);
-      }
+        this.tCraveHow.setText(stocked ? 'Tap to feed it' + (bag ? '' : ' from the pantry') : LC.cravingSource(g.craving)).setColor(stocked ? '#ffd166' : '#c9b48e');
+      } else if (craving) this.icCraveS.setTexture(food.icon).setScale(LC.cravingReady() ? 1.5 + 0.15 * Math.sin(this.time.now / 220) : 1.5);
 
       this.drawHotbar();
       this.drawTouch();

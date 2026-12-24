@@ -255,7 +255,7 @@ window.LC = window.LC || {};
     });
 
     // ---- Pelita Putih: every picture of Pelita Purnama, turned white with a gold rim
-    ['normal', 'happy', 'sad', 'sleepy'].forEach(function (ex) {
+    Art.GHOST_EXPR.forEach(function (ex) {
       var src = 'ghost_5_' + ex, key = 'ghost_6_' + ex;
       if (!scene.textures.exists(src)) return;
       var img = scene.textures.get(src).getSourceImage(), w = img.width, h = img.height;
@@ -266,7 +266,7 @@ window.LC = window.LC || {};
         if (!px[i + 3]) continue;
         var lum = (px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11) / 255, edge = false, x = (i / 4) % w, y = Math.floor(i / 4 / w);
         [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) { var xx = x + o[0], yy = y + o[1]; if (xx < 0 || yy < 0 || xx >= w || yy >= h || !px[((yy * w + xx) * 4) + 3]) edge = true; });
-        if (lum < 0.22) continue;                                  // keep the eyes and mouth
+        if (lum < 0.35) continue;                                  // keep the eyes and mouth
         if (edge) { px[i] = 255; px[i + 1] = 200; px[i + 2] = 90; } // a rim of gold
         else { var v = 225 + lum * 30; px[i] = v; px[i + 1] = v; px[i + 2] = Math.min(255, v + 8); }   // white as the moon
       }

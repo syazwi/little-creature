@@ -527,7 +527,7 @@ window.LC = window.LC || {};
       var h = this.spiritPos && !this.following() ? this.ghostHome() : { x: this.player.x, y: this.player.y - 18 };
       this.gpos = { x: h.x, y: h.y };
       this.ghostHere = true;
-      this.ghostGlow = this.add.image(h.x, h.y, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(9001).setTint(0xb8a8ff);
+      this.ghostGlow = this.add.image(h.x, h.y, 'glow_lamp').setBlendMode(Phaser.BlendModes.ADD).setDepth(9001).setTint(0xffd890);   // (v3.51: a flame's gold, all the way from the first flicker)
       this.ghostShadow = this.add.image(h.x, h.y + 18, 'shadow').setDepth(2).setAlpha(0.4);
       this.ghost = this.add.image(h.x, h.y, 'ghost_0_normal').setDepth(9002);
       this.bubbleIcon = this.add.image(0, -2, 'i_nasi');
@@ -563,15 +563,6 @@ window.LC = window.LC || {};
       this.gpos.x += (tx - this.gpos.x) * k; this.gpos.y += (ty - this.gpos.y) * k;
       var bob = Math.sin(time / 380) * 2;
       var gx = Math.round(this.gpos.x), gy = Math.round(this.gpos.y + bob);
-      if (this.mealPose) {
-        var meal = this.mealPose, elapsed = (time - meal.start) / 850;
-        if (elapsed >= 1) this.mealPose = null;
-        else {
-          var arc = Math.sin(Math.PI * Math.max(0, elapsed));
-          gx += Math.round(meal.side * (meal.taste === 'dislike' ? -5 : 3) * arc);
-          gy += Math.round((meal.taste === 'craving' ? -6 : 2) * arc);
-        }
-      }
       this.ghost.setPosition(gx, gy);
       if (Math.abs(tx - this.gpos.x) > 1.5) this.ghost.setFlipX(tx < this.gpos.x);
 
@@ -584,10 +575,10 @@ window.LC = window.LC || {};
       this.curExpr = expr;
       this.ghost.setTexture(LC.ghostTex(g.stage, expr));   // (v2.3: Pelita Purnama)
       var n = this.nightF || 0;
-      this.ghost.setAlpha(0.78 + 0.22 * n);
+      this.ghost.setAlpha(0.94 + 0.06 * n);
       var legend = (g.level || 1) >= LC.LEGEND_LEVEL;
       // v3.17.6: softer and smaller. At the top it was 360 px across at 0.9 (half the screen, washing you and the path out)
-      this.ghostGlow.setPosition(gx, gy).setScale(0.5 + g.glow / 100 * 0.35 + g.stage * 0.04 + (legend ? 0.1 : 0)).setAlpha((0.12 + 0.43 * n) * (0.5 + g.glow / 200) + (legend ? 0.05 : 0));
+      this.ghostGlow.setPosition(gx, gy).setScale(0.8 + g.glow / 100 * 0.45 + g.stage * 0.05 + (legend ? 0.12 : 0)).setAlpha((0.2 + 0.42 * n) * (0.5 + g.glow / 200) * (LC.Display.preset().flicker ? 0.94 + 0.06 * Math.sin(time / 110) * Math.sin(time / 47) : 1) + (legend ? 0.05 : 0));
       if (g.stage === 4) this.ghostGlow.setTint(0xffe08a);
       this.ghostShadow.setPosition(gx, Math.round(this.gpos.y + 19)).setAlpha(0.25 - 0.1 * n);
 
@@ -670,7 +661,7 @@ window.LC = window.LC || {};
           if (parts.chests) { S.chests = parts.chests; S.chestSeq = parts.chestSeq || S.chestSeq; self.refreshChests(); }
           if (parts.animals) { S.animals = parts.animals; S.animalSeq = parts.animalSeq || S.animalSeq; S.coop = parts.coop || S.coop; S.nest = parts.nest || S.nest; self.refreshAnimals(); }
           if (self.ui.modal && self.ui.modal.render && (parts.chests || parts.animals)) self.ui.modal.render();
-          if (m.by !== N.myId) self.remoteFx(m.op, m.a || {}, m.taste);
+          if (m.by !== N.myId) self.remoteFx(m.op, m.a || {}, m.taste, m.by);
         };
         N.on.event = function (m) { if (m.ev === 'level') self.levelUp(m.lv); };
         N.on.sleepStart = function (m) { self.guestSleep(m); };
@@ -777,7 +768,7 @@ window.LC = window.LC || {};
       var taste = fed && res && (res.joy < 0 ? 'dislike' : res.craving ? 'craving' : 'meal');
       if (ok && (fed || op === 'pet')) this.followPid = pid;
       if (ok && pid !== 'me') {
-        this.remoteFx(op, a, taste);
+        this.remoteFx(op, a, taste, pid);
         if (op === 'pet' || op === 'offer') this.setEmote(res.joy < 0 ? 'sad' : 'happy', 2200);
       }
       if (ok && LC.Net.isHost()) {
@@ -795,16 +786,8 @@ window.LC = window.LC || {};
       }
       return res;
     }
-    showMeal(item, taste) {
-      if (!this.ghostHere || !LC.ITEMS[item]) return;
-      var g = this.ghost, side = this.player.x < g.x ? -1 : 1;
-      this.mealPose = { start: this.time.now, side: side, taste: taste };
-      this.setEmote(taste === 'dislike' ? 'sad' : 'happy', 1800);
-      var food = this.add.image(g.x + side * 12, g.y + 4, LC.ITEMS[item].icon).setScale(0.7).setDepth(9003);
-      this.tweens.add({ targets: food, x: g.x + side * 4, y: g.y, scale: 0.25, alpha: 0,
-        delay: 180, duration: 360, onComplete: function () { food.destroy(); } });
-    }
-    remoteFx(op, a, taste) {
+    // by: the player who did it (their picture is in this.remote when they are in this place)
+    remoteFx(op, a, taste, by) {
       var gp = this.ghostPos(), t;
       switch (op) {
         case 'till': if (this.area === 'farm') this.fx.dirt.explode(7, a.x * T + 8, a.y * T + 10); break;
@@ -813,8 +796,7 @@ window.LC = window.LC || {};
         case 'harvest': if (this.area === 'farm') this.fx.leaf.explode(8, a.x * T + 8, a.y * T + 8); break;
         case 'shake': t = this.trees[a.id]; if (t) { this.fx.leaf.explode(10, t.spr.x, t.spr.y - t.spr.height * 0.6); this.tweens.add({ targets: t.spr, x: t.spr.x + 1, duration: 50, yoyo: true, repeat: 3 }); } break;
         case 'feed': case 'feed_craving':
-          this.showMeal(a.item, taste);
-          if (this.ghostHere && taste !== 'dislike') this.fx.heart.explode(4, gp.x, gp.y - 8);
+          this.showMeal(a.item, taste, !a.pantry && this.remote[by] ? this.remote[by].spr : null);   // (WorldMeal.js: the sound comes with it)
           break;
         case 'pet': if (this.ghostHere) this.fx.heart.explode(4, gp.x, gp.y - 8); break;
         case 'offer': if (this.spiritPos) this.fx.sparkle.explode(10, this.spiritPos.x, this.spiritPos.y - 26); break;
@@ -882,7 +864,15 @@ window.LC = window.LC || {};
       this.lights = [];
       this.ambientParticles = [];
       this.graphicsPreset = null;
-      this.torches.forEach(function (t) { t.light = self.addLight(t.x, t.y + 2, 0xffba63, 1.05, true); });
+      // v3.51: on the farm, a lamp is a small bright flame and a soft pool on the ground at its foot, so you stay readable
+      // walking past. Elsewhere the lamps keep their wide glow.
+      this.torches.forEach(function (t) {
+        t.light = self.addLight(t.x, t.y + 2, 0xffba63, 1.05, true);
+        if (self.area !== 'farm') return;
+        t.light.img.setTexture('glow_lamp');
+        t.pool = self.add.image(t.x, t.y + 28, 'glow_soft').setBlendMode(Phaser.BlendModes.ADD).setDepth(9001).setScale(1.5, 0.75).setAlpha(0);
+        t.wet = self.add.image(t.x, t.y + 33, 'lamp_wet').setBlendMode(Phaser.BlendModes.ADD).setDepth(9001).setAlpha(0);
+      });
       if (this.houseImg) {
         var hx = this.houseImg.x - 40, hy = this.houseImg.y - 96;
         this.addLight(hx + 18, hy + 46, 0xffc070, 0.7, true);
@@ -901,7 +891,9 @@ window.LC = window.LC || {};
       (this.objLights || []).forEach(function (L) { self.addLight(L.x, L.y, L.c, 1.2, false); });
       this.playerLight = this.addLight(0, 0, 0xfff2d0, A.cave ? 2.4 : 1.3, false);
       this.playerLight.base = A.cave ? 0.72 : 0.45;
-      if (this.textures.exists('glow_soft')) this.playerLight.img.setTexture('glow_soft');   // v3.17.6: no white blaze on top of you
+      if (this.textures.exists('glow_soft')) this.playerLight.img.setTexture(this.area === 'farm' ? 'glow_halo' : 'glow_soft');   // v3.17.6: no white blaze on top of you
+      // ...and you catch it in your own colours, so your outline stays dark
+      this.playerLit = this.area === 'farm' ? this.add.image(0, 0, this.player.texture.key).setBlendMode(Phaser.BlendModes.ADD).setDepth(9001).setVisible(false) : null;
       this.flies = [];
       for (var i = 0; i < (this.area === 'mountain' ? 10 : 28); i++) {
         var fx, fy;
@@ -948,7 +940,7 @@ window.LC = window.LC || {};
       return SKY[SKY.length - 1][1];
     }
     updateLighting(time, dt) {
-      var S = this.S, A = this.A, col = this.skyColor(S.minutes);
+      var self = this, S = this.S, A = this.A, col = this.skyColor(S.minutes);
       var preset = LC.Display.preset();
       if (preset !== this.graphicsPreset) this.applyGraphicsQuality(preset);
       var lum = ((col >> 16 & 255) * 0.3 + (col >> 8 & 255) * 0.59 + (col & 255) * 0.11) / 255;
@@ -972,6 +964,11 @@ window.LC = window.LC || {};
       if (this.warungLight) this.warungLight.base = shopOpen ? 0.8 : 0;
       if (this.spiritLight) this.spiritLight.base = 0.25 + S.ghost.glow / 100 * 0.35;
       this.playerLight.img.setPosition(this.player.x, this.player.y - 8);
+      if (this.playerLit) {
+        var me = this.player, seen = n > 0.05 && me.visible && !S.riding;
+        this.playerLit.setVisible(seen);
+        if (seen) this.playerLit.setTexture(me.texture.key, me.frame.name).setOrigin(me.originX, me.originY).setFlipX(me.flipX).setPosition(me.x, me.y).setScale(me.scaleX, me.scaleY).setAlpha(0.42 * n * me.alpha);
+      }
       if (A.cave) this.playerLight.img.setScale((this.ghostHere ? 2.6 + S.ghost.glow / 100 * 0.6 : 2.2) * (0.96 + 0.04 * Math.sin(time / 130)));   // Pelita's glow pushes the dark back (v3.17.6: was up to 4.2, a white fog)
       this.lights.forEach(function (L) {
         var f = L.flicker && preset.flicker ? 0.86 + 0.14 * Math.sin(time / 90 + L.ph) * Math.sin(time / 37 + L.ph * 2) : 1;
@@ -981,6 +978,10 @@ window.LC = window.LC || {};
       this.torches.forEach(function (t) {
         t.spr.setTexture(lit ? 'torch_on' : 'torch_off');
         t.light.img.setTint(hgn ? 0xff5040 : 0xffba63);
+        if (!t.pool) return;
+        t.pool.setTint(hgn ? 0xff5040 : 0xffb060).setAlpha(t.light.img.alpha * 0.36);
+        var over = Math.abs(self.player.x - t.x) < 11 && self.player.y > t.wet.y - 4 && self.player.y < t.wet.y + 22;   // (not on top of you)
+        t.wet.setTint(hgn ? 0xff7050 : 0xffffff).setAlpha(self.raining && !over ? t.light.img.alpha * (preset.flicker ? 0.8 + 0.2 * Math.sin(time / 230 + t.x) : 0.9) : 0);
       });
       this.flies.forEach(function (f) {
         if (!f.img.visible) return;
@@ -1129,6 +1130,7 @@ window.LC = window.LC || {};
       if (ta && ta.label) return ta;
       var comp = this.companionNear();   // your spirit companion wants to play (once a day)
       if (comp) return { label: 'Play with the ' + LC.SPIRITS[comp].name, fn: function () { self.playSpirit(comp); } };
+      if (this.ghostNear && S.ghost.full < 97 && LC.cravingReady()) return { label: 'Feed Pelita its craving: ' + LC.ITEMS[S.ghost.craving].name, fn: function () { self.feedCraving(); } };
       if (this.ghostNear) return { label: 'Pet Pelita', fn: function () { self.petGhost(); } };
       if (ta) return ta;
       if (LC.WATER_TILES[ch]) return { label: '', fn: function () { self.toast(ch === 'o' || ch === 'h' ? 'The sea sparkles all the way to the horizon.' : LC.TEXT.river); } };
@@ -1276,9 +1278,9 @@ window.LC = window.LC || {};
       var S = this.S;
       if (!this.useEnergy(1)) return;
       S.water--;
-      this.fx.drop.explode(9, tx * T + 8, ty * T + 6);
       LC.Audio.sfx('water'); this.bump('water'); S.flags.watered = true;
       this.doShared('water', { x: tx, y: ty }, function (ok) { if (!ok) { S.water++; S.energy += 1; } });
+      this.pourOn(tx, ty);   // the drops fall while the can is tipped (WorldWet.js)
     }
     plant(tx, ty, seedId) {
       var self = this;
@@ -1397,7 +1399,7 @@ window.LC = window.LC || {};
       if (g.full >= 97) { tooFull(); return; }
       var pantry = craving && !LC.State.count(id) && LC.Home.canServeCraving(id);
       if (!pantry && !LC.State.remove(id, 1)) {
-        this.toast('Bring ' + it.name + ' for Pelita.', it.icon);
+        this.toast(craving ? 'Pelita is craving ' + it.name + '. ' + LC.cravingSource(id) + '.' : 'Bring ' + it.name + ' for Pelita.', it.icon);
         return;
       }
       if (craving) this.cravingRequest = S;
@@ -1417,18 +1419,21 @@ window.LC = window.LC || {};
         if (craving && self.A.voyage20 === 'night' && self.c20 && self.c20.sea) {
           self.c20.sea.calm = Math.min(100, self.c20.sea.calm + LC.C20.calm.feed);
         }
-        var gp = self.ghostPos();
-        self.showMeal(id, res.joy < 0 ? 'dislike' : res.craving ? 'craving' : 'meal');
-        if (res.joy < 0) LC.Audio.sfx('sad');
-        else { LC.Audio.sfx('eat'); self.fx.heart.explode(4, gp.x, gp.y - 8); }
-        self.toast((id === 'durian' ? 'Pelita holds its nose... the smell! ' : '') + res.msg + ' (+' + res.b + ' bond)', it.icon);
+        // the bite, the face and their sounds (WorldMeal.js); left at the spirit house while Pelita is elsewhere, just the sound
+        var shown = self.showMeal(id, res.joy < 0 ? 'dislike' : res.craving ? 'craving' : 'meal', pantry ? null : self.player);
+        if (!shown) LC.Audio.sfx(res.joy < 0 ? 'sad' : 'eat');
+        self.toast((id === 'durian' && res.joy < 0 ? 'Pelita holds its nose... the smell!' : res.msg) + ' (+' + res.b + ' bond)', it.icon);
         if (res.craving) {
-          self.time.delayedCall(650, function () {
-            LC.Audio.sfx('craving');
-            var p = self.ghostPos(); self.fx.sparkle.explode(14, p.x, p.y);
+          var thanked = false, thank = function () {
+            if (thanked || LC.State.s !== S) return;
+            thanked = true; self.events.off('shutdown', walkedOff);
+            if (!shown) LC.Audio.sfx('craving');
             self.toast('Craving satisfied! (+' + res.b2 + ' bond)', 'ic_bond');
             self.craveGift();
-          });
+          };
+          var walkedOff = function () { if (self.leaving) thank(); };   // (v3.51: off to another place mid-bite? The gift comes along)
+          self.time.delayedCall(650, thank);
+          self.events.once('shutdown', walkedOff);
         }
       }
       // Keep the bag refund available even if a guest changes area before the host replies.

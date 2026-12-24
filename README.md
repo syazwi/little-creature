@@ -10,6 +10,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 See the orchard sway in the wind, then watch four weapon attacks and the stone, wind, song and sun powers in action. [Gameplay GIF](docs/combat-and-wind.gif)
 
+[Watch a meal with Pelita](docs/pelita-meal.gif): raw durian, then the dish it was craving, a freshly watered row, and the lamps on a rainy night (v3.51).
+
 [Watch the animated world tour](docs/world-tour.gif) for a look at the waterways of Kampong Ayer, Hutan Rimba, the coral village, Bukit Pasir and Atlantis in v3.48.0.
 
 ### On a computer: double-click and play
@@ -163,7 +165,9 @@ Touch controls switch on automatically on touch screens. You can toggle them in 
 - **Gather.** Banana trees, coconut palms and the mango tree regrow fruit every few days.
 - **Cook.** Use **Nenek's Dapur** (the clay stove). Dishes fill Pelita far more than raw crops. Favourites are marked with a heart.
 - **Offer.** Use the **spirit house**. Incense (*colok*), jasmine garlands (*phuang malai*) and flower trays (*canang*) raise Pelita's **Glow**.
-- **Care.** Feed Pelita, pet it, and meet its **daily craving** (shown in its thought bubble).
+- **Care.** Feed Pelita, pet it, and meet its **daily craving** (shown in its thought bubble, and beside its name on its card).
+- **A meal with Pelita (v3.51).** Watch its face. Raw durian gets one sniff, a pinched face and a drift backwards. The dish it craves gets a lean, a bite, and a happy float upwards with gold motes and two soft bells. When you stand beside Pelita with the craved dish in your bag, USE serves it (hold another food to feed that instead). If you don't have it, Pelita's card says where to find it.
+- **Wet ground (v3.51).** A watered plant keeps a dark, glinting patch at its stem, so a missed tile shows even in a ripe row. In the monsoon the farm path holds puddles, and the lamps shine on the wet ground.
 - **Trade.** **Mak Ani's warung** on the east road (7 AM – 8 PM) sells seeds, colok and *air merah*, and buys your harvest.
 - **How many? (v2.7.5).** Buying in any shop asks how many first: **−** and **+** (A / D), **±10** (W / S), **Max** (as many as your kepeng and bag allow, up to 99), then **Buy**.
 - **The khemah (tent, v2.7.5).** From Pelita **Lv 6**, Mak Ani sells a **Khemah** (450 kepeng, one each). Hold it, face open ground two tiles wide and press USE to pitch it anywhere outdoors (not in the field, caves or under the sea). Use it to **sleep** and you wake up right there the next morning, or to **pack it up** back into your bag. Journal > You says where it is. On a friend's farm only the host ends the day, so guests can't pitch it there.
@@ -270,7 +274,7 @@ Locked paths are blocked by vines, rockfall or sand until Pelita is strong enoug
   - **Kak Aini**, Pelita's caretaker (65 a day): makes or serves one meal from pantry supplies when Pelita is hungry, with its current craving first.
   - **Pak Idris**, the storekeeper (60 a day): use **Nenek's House → Pantry Shopping** to set what he can spend on Kak Salmah’s list each day. He checks farm supplies first, then buys missing ingredients for the meal or seeds for Pak Hamid. Mak Ani’s Lv 10 stall carries cooking staples. Use **Pantry Sales** to choose what he sells and how much he keeps.
   - **Kak Salmah**, the household manager (95 a day, Rumah Dapur): plans Pelita's next craving overnight. Pak Hamid prioritizes the required crops and uses pantry seeds to plant missing ingredients. He gathers any fruit needed for the dish if Kak Nur is away. Mak Som makes the dish first, and Kak Salmah sets it aside for Pelita. Talk to Kak Salmah for the meal plan and any shortages.
-- **Feed a craving from Pelita's card.** Open the spirit card and tap the craving food to feed Pelita one portion from your bag. Kak Salmah can serve it from the pantry when you have none in your bag.
+- **Feed a craving from Pelita's card.** Open the spirit card and tap the craving row to feed Pelita one portion from your bag. Kak Salmah can serve it from the pantry when you have none in your bag.
 - **A bigger bag.** It grows by a row of 9 slots at Pelita Lv 5, 10, 15, 20, 25 and 30 (from 18 up to 72). It scrolls with the big **more** buttons, the mouse wheel or the arrow keys.
 - **Throw things away.** In the bag, select an item and press **Throw away** (or T / Delete). It asks first, and lets you throw away 1 or the whole stack. Your cangkul, gembor, fishing rod and special items can't be thrown away.
 - **Pelita can reach Lv 30.** Levels 21-30 bring kepeng, max energy, gold, Bunian lamps, golden fruit, crystals and two more bag rows. At Lv 30 Pelita becomes the Spirit of the Land.

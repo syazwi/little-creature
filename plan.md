@@ -90,9 +90,19 @@ The village blends Malay, Indonesian, Thai, Filipino, Lao, Khmer and Vietnamese 
 
 ### Behaviour
 - Floats and bobs behind the player. Sometimes drifts back to the spirit house.
-- Is faint in daylight and bright and glowing at night.
+- Has a deep amber rim, nearly solid by day and bright at night, with a small gold glow (v3.51; it used to be see-through in daylight and got lost on the pale path).
 - Shows a thought bubble with the craving icon when hungry.
-- Has these expressions: normal, happy, sad, sleepy.
+- Has these expressions: normal, happy, sad, sleepy, and four for meals: look, bite, bliss, yuck (`Art.GHOST_EXPR`, `Art.mealFace`; every form has all eight).
+
+### A meal with Pelita (v3.51)
+From the owner's Astra roadmap: a stranger watching a short, muted clip should be able to tell which meal Pelita liked. `scenes/WorldMeal.js` plays it; it is only a picture, and `LC.Sim.feed` and `World.feedGhost` still settle the food, bond and gift.
+- `showMeal(item, taste, from)`: taste is `craving`, `dislike` or `meal`; `from` is whoever holds the dish, or null from the pantry. `BEATS` has the bite, the swallow and the end in ms; `poseAt` is a pure function of time, so the walk, the bob and co-op movement carry on underneath. The host and each guest in the same place see and hear it once (`remoteFx`). The face shows on Pelita's card too (`W.mealFace`), but `curExpr` (sent to guests) keeps to the old four.
+- The thank-you beat stays at 650 ms: chime, motes, toast and gift. Travelling mid-bite no longer loses the gift.
+- Graphics Low: the face is held, with no lean, float or motes.
+- `LC.cravingReady()` and `LC.cravingSource(id)` feed Pelita's card and the USE action.
+
+### Wet ground and night lamps on the farm (v3.51)
+`scenes/WorldWet.js`: the damp patch in front of a watered plant (`dampSpots`), the pour that lasts as long as the can is tipped, puddles and darker house timber while `this.raining`. In `createLighting`, farm only: a lamp is a narrow flame (`glow_lamp`) plus a soft pool at its foot; the light round you is dimmer in the middle (`glow_halo`) and you are lit in your own colours (`playerLit`), so your outline stays dark. Try it in Kampong Ayer only if people find it easier to follow the player and Pelita.
 
 ---
 

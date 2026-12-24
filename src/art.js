@@ -325,16 +325,40 @@ window.LC = window.LC || {};
     p.outline(OUT);
   }
 
-  var GHOST_EXPR = ['normal', 'happy', 'sad', 'sleepy'];
+  // the last four are Pelita's mealtime faces (WorldMeal.js): watching the dish, biting, savouring it, and "that smell!"
+  var GHOST_EXPR = Art.GHOST_EXPR = ['normal', 'happy', 'sad', 'sleepy', 'look', 'bite', 'bliss', 'yuck'];
+  // The dish is always in front, on the right of the picture (the sprite flips to face it). eL, eR: the eyes; ey: their row.
+  Art.mealFace = function (p, ex, eL, eR, ey, cx) {
+    var EYE = '#3b2f5c', BL = '#f5a3c7', MO = '#7a3a5a', close = eR - eL < 5;   // (close: the smallest Pelita's eyes nearly touch)
+    if (ex === 'look' || ex === 'bite') {   // wide eyes, turned to the food
+      [eL, eR].forEach(function (e) { p.rect(e, ey - 1, 2, 3, EYE); p.px(e + 1, ey - 1, '#ffffff'); });
+      if (ex === 'look') p.rect(cx, ey + 3, 2, 1, MO);
+      else { p.rect(cx, ey + 2, 4, 4, MO); p.rect(cx + 1, ey + 4, 3, 1, '#e8799a'); }
+    } else if (ex === 'bliss') {   // eyes shut in two smiles, rosy cheeks
+      [eL, eR].forEach(function (e) { var w = close ? 1 : 2; p.px(e - 1, ey + 1, EYE); p.rect(e, ey, w, 1, EYE); p.px(e + w, ey + 1, EYE); });
+      p.px(cx - 2, ey + 3, MO); p.rect(cx - 1, ey + 4, 2, 1, MO); p.px(cx + 1, ey + 3, MO);
+      p.rect(eL - 1, ey + 2, 2, 1, BL); p.rect(eR + 1, ey + 2, 2, 1, BL);
+    } else if (ex === 'yuck') {   // > <, a wobbly mouth and green cheeks
+      p.px(eL - 1, ey - 1, EYE); p.px(eL, ey, EYE); p.px(eL - 1, ey + 1, EYE);
+      p.px(eR + 1, ey - 1, EYE); p.px(eR, ey, EYE); p.px(eR + 1, ey + 1, EYE);
+      if (!close) { p.px(eL + 1, ey, EYE); p.px(eR - 1, ey, EYE); }
+      p.px(cx - 3, ey + 4, MO); p.px(cx - 2, ey + 3, MO); p.px(cx - 1, ey + 4, MO); p.px(cx, ey + 3, MO); p.px(cx + 1, ey + 4, MO); p.px(cx + 2, ey + 3, MO);
+      p.rect(eL - 1, ey + 2, 2, 1, '#a9c46a'); p.rect(eR, ey + 2, 2, 1, '#a9c46a');
+    } else return false;
+    return true;
+  };
   function drawGhost(p, st, ex) {
     var gold = st === 4;
-    var B = gold ? '#fffbf0' : '#f7f4ff', S = gold ? '#f0dfb4' : '#d3cbf2', D = gold ? '#a9792a' : '#8f84cf';
+    var B = gold ? '#fffbf0' : '#f7f4ff', S = gold ? '#f0dfb4' : '#d3cbf2', D = gold ? '#a9792a' : '#8c5a2a';   // (v3.51: a deep amber rim, so the pale face stands clear of a pale path)
     var EYE = '#3b2f5c', BL = '#f5a3c7', MO = '#7a3a5a';
     if (st === 0) {
       p.disc(10, 15, 4, S); p.disc(9.6, 14.6, 3.1, B); p.px(9, 14, '#ffffff');
       p.outline(D);
       if (ex === 'happy') { p.px(8, 15, EYE); p.px(11, 15, EYE); p.px(9, 17, MO); p.px(10, 17, MO); }
       else if (ex === 'sleepy') { p.rect(7, 15, 2, 1, EYE); p.rect(11, 15, 2, 1, EYE); }
+      else if (ex === 'look' || ex === 'bite') { p.rect(9, 13, 1, 2, EYE); p.rect(12, 13, 1, 2, EYE); if (ex === 'bite') p.rect(10, 15, 3, 3, MO); else p.px(11, 16, MO); }
+      else if (ex === 'bliss') { p.rect(7, 14, 2, 1, EYE); p.rect(11, 14, 2, 1, EYE); p.rect(9, 16, 2, 1, MO); p.px(7, 16, BL); p.px(12, 16, BL); }
+      else if (ex === 'yuck') { p.px(7, 13, EYE); p.px(8, 14, EYE); p.px(7, 15, EYE); p.px(12, 13, EYE); p.px(11, 14, EYE); p.px(12, 15, EYE); p.px(9, 17, MO); p.px(10, 16, MO); p.px(11, 17, MO); }
       else { p.px(8, 15, EYE); p.px(11, 15, EYE); if (ex === 'sad') p.px(11, 16, '#8fd3ff'); }
       p.px(4, 9, '#fffbe6'); p.px(16, 11, '#fffbe6'); p.px(14, 6, '#fffbe6');
       return;
@@ -360,6 +384,7 @@ window.LC = window.LC || {};
     }
     p.outline(D);
     var eL = R === 5 ? 8 : 7, eR = R === 5 ? 11 : 12, ey = cy + 1;
+    if (Art.mealFace(p, ex, eL, eR, ey, cx)) return;
     if (ex === 'happy') {
       [eL, eR].forEach(function (e) { p.px(e - 1, ey + 1, EYE); p.px(e, ey, EYE); p.px(e + 1, ey + 1, EYE); });
       p.rect(cx - 1, ey + 2, 2, 1, MO); p.rect(cx - 1, ey + 3, 2, 1, '#e8799a');
@@ -805,6 +830,29 @@ window.LC = window.LC || {};
     make(scene, 'smoke', 6, 6, function (p) { p.disc(3, 3, 3, '#d8d8e0'); p.px(2, 2, '#f0f0f5'); });
     make(scene, 'petal', 2, 2, function (p) { p.rect(0, 0, 2, 2, '#fffaf0'); });
     make(scene, 'dirt', 3, 3, function (p) { p.str(['.#.', '###', '.#.'], { '#': '#7b5030' }); });
+    // v3.51: a watered plant's damp patch: dark earth round the stem, and a broken line of light along the near edge
+    [0, 1].forEach(function (v) {
+      make(scene, 'damp_' + v, 16, 6, function (p) {
+        p.ell(8, 3.5, 6.5, 2.5, 'rgba(47,31,34,0.88)');
+        if (v) { p.rect(3, 4, 3, 1, '#a9c4c6'); p.rect(8, 5, 2, 1, '#8fa9ae'); p.px(12, 4, '#d5e6e2'); }
+        else { p.rect(4, 5, 2, 1, '#8fa9ae'); p.rect(8, 5, 3, 1, '#a9c4c6'); p.px(3, 4, '#d5e6e2'); }
+      });
+    });
+    // v3.51: rain on the path. Three frames: still water, a ring where a drop fell, and the ring spreading
+    [0, 1, 2].forEach(function (f) {
+      make(scene, 'puddle_' + f, 26, 10, function (p) {
+        p.ell(12, 5, 11, 4, '#6d7f84'); p.ell(18, 6, 7, 3, '#6d7f84'); p.ell(12, 5.5, 9.5, 2.8, '#8ea6ab');
+        p.rect(5, 4, 5, 1, '#c4d6d6'); p.rect(15, 6, 4, 1, '#aec4c6');
+        for (var a = 0; f && a < 40; a++) {
+          if (f === 2 && a % 5 === 0) continue;   // the wide ring is breaking up
+          p.px(13 + Math.cos(a / 40 * Math.PI * 2) * (f === 1 ? 2.5 : 6.5), 5 + Math.sin(a / 40 * Math.PI * 2) * (f === 1 ? 1.2 : 2.8), '#e4f0ee');
+        }
+      });
+    });
+    // v3.51: a path lamp's light, in two parts: a small bright heart at the flame, and a soft pool on the ground
+    make(scene, 'lamp_wet', 11, 7, function (p) {
+      p.rect(4, 0, 3, 1, '#ffe6a6'); p.rect(3, 2, 4, 1, '#ffc766'); p.rect(5, 4, 4, 1, '#ffb347'); p.rect(2, 6, 3, 1, '#e8923a'); p.px(9, 2, '#ffb347'); p.px(1, 4, '#e8923a');
+    });
     make(scene, 'firefly', 3, 3, function (p) { p.str(['.+.', '+#+', '.+.'], { '#': '#fdffb0', '+': '#c8ff70' }); });
     make(scene, 'zz', 5, 5, function (p) { p.str(['#####', '...#.', '..#..', '.#...', '#####'], { '#': '#d3cbf2' }); });
     make(scene, 'sky_lantern', 7, 9, function (p) { p.rect(1, 1, 5, 6, '#ffb347'); p.rect(0, 2, 7, 4, '#ffb347'); p.rect(1, 1, 5, 1, '#ffd27a'); p.rect(2, 3, 3, 3, '#fff3b0'); p.rect(2, 7, 3, 1, '#c8642a'); p.px(3, 8, '#ffd166'); });
@@ -815,6 +863,19 @@ window.LC = window.LC || {};
     if (scene.textures.exists('glow')) scene.textures.remove('glow');
     scene.textures.addCanvas('glow', g);
     scene.textures.get('glow').setFilter(Phaser.Textures.FilterMode.LINEAR);
+    var gl = canvas(64, 64), glx = gl.getContext('2d'), glg = glx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    glg.addColorStop(0, 'rgba(255,255,255,1)'); glg.addColorStop(0.1, 'rgba(255,255,255,0.8)'); glg.addColorStop(0.22, 'rgba(255,255,255,0.3)'); glg.addColorStop(0.55, 'rgba(255,255,255,0.09)'); glg.addColorStop(1, 'rgba(255,255,255,0)');
+    glx.fillStyle = glg; glx.fillRect(0, 0, 64, 64);
+    if (scene.textures.exists('glow_lamp')) scene.textures.remove('glow_lamp');
+    scene.textures.addCanvas('glow_lamp', gl);
+    scene.textures.get('glow_lamp').setFilter(Phaser.Textures.FilterMode.LINEAR);
+    // ...and the lantern light around you on the farm: dimmer in the middle, so it lights the ground and not your outline
+    var gh = canvas(64, 64), ghx = gh.getContext('2d'), ghg = ghx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    ghg.addColorStop(0, 'rgba(255,255,255,0.18)'); ghg.addColorStop(0.22, 'rgba(255,255,255,0.24)'); ghg.addColorStop(0.42, 'rgba(255,255,255,0.38)'); ghg.addColorStop(0.75, 'rgba(255,255,255,0.16)'); ghg.addColorStop(1, 'rgba(255,255,255,0)');
+    ghx.fillStyle = ghg; ghx.fillRect(0, 0, 64, 64);
+    if (scene.textures.exists('glow_halo')) scene.textures.remove('glow_halo');
+    scene.textures.addCanvas('glow_halo', gh);
+    scene.textures.get('glow_halo').setFilter(Phaser.Textures.FilterMode.LINEAR);
     // v3.17.6: a flatter light with no white-hot middle, for the lantern around you (it sits right on top of you)
     var gs = canvas(64, 64), gsx = gs.getContext('2d'), gsg = gsx.createRadialGradient(32, 32, 0, 32, 32, 32);
     gsg.addColorStop(0, 'rgba(255,255,255,0.55)'); gsg.addColorStop(0.4, 'rgba(255,255,255,0.42)'); gsg.addColorStop(0.75, 'rgba(255,255,255,0.15)'); gsg.addColorStop(1, 'rgba(255,255,255,0)');
