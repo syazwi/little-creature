@@ -6,7 +6,7 @@
  * dist/ (the version news and the downloads) always comes from the internet. */
 
 // ---- stamped by tools/build-web.mjs on every build (do not edit by hand): the version, and every file the game needs
-var CACHE = 'little-creature-141-20261224060545';
+var CACHE = 'little-creature-142-20261224194332';
 var FILES = [
   './', 'index.html', 'manifest.webmanifest', 'lib/phaser.min.js', 'lib/peerjs.min.js', 'src/version.js',
   'src/update.js', 'src/data.js', 'src/areas.js', 'src/folk.js', 'src/data2.js', 'src/areas2.js', 'src/undersea.js',
@@ -48,7 +48,10 @@ var FILES = [
   'src/grass-details.js', 'src/wind.js', 'src/story-checkpoints.js', 'src/chapter-replay.js', 'src/folk-moves.js',
   'src/art-folk.js', 'src/art-silat.js', 'src/scenes/WorldMoves.js', 'src/scenes/UIBattlePad.js', 'src/scenes/WorldPanic.js',
   'src/scenes/WorldTwoShadows.js', 'src/legacy-expedition.js', 'src/arena-art.js', 'src/arena.js', 'src/arena-room.js',
-  'src/arena-lobby.js', 'src/friends-ui.js', 'src/scenes/Arena.js', 'src/hit-feel.js', 'src/scenes/TitleLobby.js',
+  'src/arena-lobby.js', 'src/friends-ui.js', 'src/scenes/Arena.js', 'src/moba-data.js', 'src/moba-map.js',
+  'src/moba-sim.js', 'src/moba-bots.js', 'src/moba-wire.js', 'src/moba-net.js', 'src/moba-art.js', 'src/moba-art-more.js',
+  'src/moba-art-items.js', 'src/moba-sound.js', 'src/moba-font.js', 'src/moba-ui.js', 'src/moba-ui-more.js',
+  'src/moba-ui-room.js', 'src/scenes/Moba.js', 'src/scenes/MobaWild.js', 'src/hit-feel.js', 'src/scenes/TitleLobby.js',
   'src/main.js', 'lib/fonts/PixelifySans-latin.woff2', 'lib/fonts/PixelifySans-latin-ext.woff2', 'icons/icon-192.png',
   'icons/icon-512.png'
 ];
