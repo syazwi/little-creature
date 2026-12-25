@@ -26,7 +26,7 @@ window.LC = window.LC || {};
     clearFalls: function () {
       (this.pieces || []).forEach(function (p) { p.im.destroy(); });
       this.towerViews.forEach(function (v) { if (v.fall && v.fall.top) v.fall.top.destroy(); });
-      this.pieces = []; this.puffs = []; this.finale = null; this.zoom = ZOOM;
+      this.pieces = []; this.puffs = []; this.quakes = []; this.finale = null; this.zoom = ZOOM;
       this.cameras.main.setZoom(ZOOM);
     },
     puff: function (x, y, vx, vy, r0, r1, life, a) { if (this.puffs.length < 60) this.puffs.push({ x: x, y: y, vx: vx, vy: vy, r0: r0, r1: r1, t: 0, life: life, a: a, c: DUST[Math.floor(Math.random() * 3)] }); },

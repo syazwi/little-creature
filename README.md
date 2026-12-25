@@ -399,6 +399,7 @@ Two teams of five heroes, three lanes, and one goal: bring down the enemy's Tian
 - **Towers fight back (v3.55).** Outer towers hurl stones, inner towers burn a line of light, and the Tiang Seri does both. The ground is marked first: step off it.
 - **Laskar Perkasa (v3.55)**, a strongman, leads every second wave of your laskar. Towers do him only half the harm, so walk behind him.
 - **Towers come crashing down (v3.56).** A beaten tower breaks apart, and when a Tiang Seri falls the camera takes you there to watch.
+- **Two worlds (v3.57).** The left half is a world of water: boardwalks, mangroves, lotus pools and houses on stilts. The right half is a world of rimba: giant trees, ferns, mushrooms and fireflies. It is only a look, so both sides play the same. When the Gergasi wakes, the ground shakes and cracks.
 - **The gelanggang is the middle of the map.** Clear the sea ghosts for the crowd's cheer, or wake the Gergasi. Beat it and it marches on the enemy's towers for you.
 - **Items and battle spells:** spend manik in the shop anywhere on the map, up to three items. Pick one battle spell before the match.
 - **Play with bots** (Easy, Normal or Hard) works offline. **Host room** gives a five-character code for up to 10 people, on phones and computers together. Play on one team against bots, or split into two teams. Bots take the empty places.

@@ -45,6 +45,9 @@ window.LC = window.LC || {};
     splash: function (t) { A.noise(t, 0.32, 0.24, 'bandpass', 900, 2600); A.noise(t + 0.08, 0.26, 0.14, 'highpass', 2400, 4200); },
     wailing: function (t) { A.tone(t, 'sine', near(520), 700, 0.24, 0.07); A.tone(t + 0.14, 'sine', near(690), 470, 0.3, 0.06); },
     roar: function (t) { A.tone(t, 'sawtooth', 92, 58, 0.7, 0.16); A.tone(t, 'sine', 70, 40, 0.8, 0.26); A.noise(t, 0.6, 0.2, 'lowpass', 600, 180); },
+    gempa: function (t) { A.noise(t, 1.7, 0.42, 'lowpass', 520, 80); A.tone(t, 'sine', 58, 30, 1.6, 0.36); for (var i = 0; i < 12; i++) A.noise(t + 0.08 + i * 0.11, 0.06, 0.34 - i * 0.02, 'bandpass', near(1300), 600); },
+    kecipak: function (t) { A.noise(t, 0.13, 0.085, 'bandpass', near(1100), 2300); A.tone(t + 0.03, 'sine', near(520), 880, 0.07, 0.03); },   // feet in shallow water
+    tread: function (t) { A.tone(t, 'sine', near(84), 38, 0.2, 0.26); A.noise(t, 0.12, 0.2, 'lowpass', 800, 160); },
     // the towers' powers, and Laskar Perkasa's fists
     manjanik: function (t) { A.noise(t, 0.12, 0.2, 'bandpass', 700, 300); A.tone(t, 'triangle', near(190), 90, 0.12, 0.2); A.noise(t + 0.1, 0.42, 0.15, 'bandpass', 500, 1500); },
     boulder: function (t) { A.tone(t, 'sine', 110, 36, 0.36, 0.38); A.noise(t, 0.24, 0.34, 'lowpass', 1300, 160); [0.07, 0.13, 0.2].forEach(function (d) { A.noise(t + d, 0.05, 0.12, 'bandpass', near(1100), 500); }); },

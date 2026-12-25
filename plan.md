@@ -368,6 +368,14 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Lima Pendekar: the world of water, the world of rimba, and the Gergasi's quake (v3.57)
+The owner asked for the ground to shake when the giant wakes, for the left side to be a world of water and the right side a world of rimba, and approved the picture of the map before it was finished.
+- **The land:** `src/moba-art-land.js` (`LC.MobaLand`) paints both halves into the ground picture, and draws the reeds and big ferns that are the bushes. It is only a look: `src/moba-map.js` did not change, pools slow nobody, and deep water is painted only where nobody can walk. Keep it so, or one team gets the better side.
+- **What moves:** `src/scenes/MobaLand.js`: rings in the pools, glints on the river, a jumping fish, splashes under feet, fireflies. All of it is drawn under the fighters and under every danger mark. It stays away on Low and with reduced motion. Splashes follow only heroes you can see, so they never give away who hides.
+- **Colours:** no bright blue, teal or red where people walk, because teal, coral and red mean teams and danger. The big rafflesia is brown for that reason.
+- **The quake:** `quake`, `drawQuakes` and `tread` in `src/scenes/MobaWild.js`. Waking the Gergasi shakes the screen (less and later when you are far away), cracks the clay and makes the crowd jump. Its steps shake softly nearby. With reduced motion, or Screen shake off, nothing shakes.
+- All of it is only drawing and sound, so the rooms' `VERSION` stays 2, and v3.55 to v3.57 can play together.
+
 ### Lima Pendekar: falling towers, the end of a match and the knocked-out pose (v3.56)
 The owner asked for an animation of a tower breaking down, one of the main tower with the camera going there by itself, and a repair of the knocked-out heroes, whose heads looked upside down.
 - **Falling towers:** `src/scenes/MobaFall.js`. The pieces are cut from the tower's own picture (`PIECES`), so a changed tower picture needs its cuts checked. Only the Tiang Seri moves the camera. An ordinary tower falls in the middle of a fight, and there the camera must stay with the player.

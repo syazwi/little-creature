@@ -10,6 +10,10 @@ window.LC = window.LC || {};
   // where grass grows: half of it along the lanes, the rest anywhere in the jungle. Always the same places
   function meadow() {
     var r = chance(77), out = [];
+    function kind(x, r) {   // reeds among the grass by the river, ferns in the forest
+      var a = Math.floor(r() * 10), b = Math.floor(r() * 3);
+      return a < 1 ? 3 : a < 6 && x < 700 ? 4 : a < 6 && x > 900 ? 5 : b;
+    }
     function good(x, y) {
       if (x < 16 || x > M.w - 16 || y < 78 || y > M.h - 72 || M.blocked(x, y, 7) || M.blocked(x, y - 9, 5)) return false;
       for (var l = 0; l < 3; l++) if (M.along(l, x, y).off < 32) return false;
@@ -20,7 +24,7 @@ window.LC = window.LC || {};
     for (var i = 0; i < 900 && out.length < 190; i++) {
       var x = r() * M.w, y = r() * M.h;
       if (i % 2) { var lane = Math.floor(r() * 3), d = 90 + r() * (M.laneLen[lane] - 180), p = M.lanePoint(lane, d), q = M.lanePoint(lane, d + 2), n = Math.hypot(q.x - p.x, q.y - p.y) || 1, off = (34 + r() * 12) * (r() < 0.5 ? 1 : -1); x = p.x - (q.y - p.y) / n * off; y = p.y + (q.x - p.x) / n * off; }
-      if (good(x, y)) out.push([Math.round(x), Math.round(y), Math.floor(r() * 10) < 1 ? 3 : Math.floor(r() * 3)]);
+      if (good(x, y)) out.push([Math.round(x), Math.round(y), kind(x, r)]);
     }
     return out;
   }

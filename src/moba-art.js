@@ -334,9 +334,13 @@ window.LC = window.LC || {};
 
   // ------------------------------------------------------------------ what the wind moves: scenes/MobaWind.js picks the frames
   // name + 'w' + how far it leans. Crowns come in two lights, like the ground they lie on: 0 near the edges of the map, 1 further in
-  var CROWN = { w: 38, h: 29, pad: 3 }, DIM = [0.245, 0.07], TUFTS = 4;
-  function tuft(n) {   // a little grass by the road. Much smaller than a bush, so nobody hopes to hide in it
-    var s = sheet(16, 14), T = [['#456839', '#6d984e', '#a3cb6c'], ['#3f6440', '#629055', '#92bd68'], ['#4c6f3f', '#7ba655', '#b4d67c'], ['#456839', '#6d984e', '#8ab75f']][n], blades = [[-5, 8], [5, 7], [-3, 10], [3, 11], [0, 12]];
+  var CROWN = { w: 38, h: 29, pad: 3 }, DIM = [0.245, 0.07], TUFTS = 6;
+  function tuft(n) {   // a little grass by the road: 4 is a few reeds, for the river side, and 5 a small fern, for the forest. Much smaller than a bush, so nobody hopes to hide in it
+    var s = sheet(16, 14);
+    if (n === 4) s.layer(function (p) { [[4, 5, 0], [6, 9, 1], [8, 12, 2], [10, 8, 0], [12, 10, 1]].forEach(function (b) { p.line(b[0] * 0.5 + 4, 13, b[0], 13 - b[1], ['#4f8069', '#6b9a77', '#9cc08a'][b[2]], 1); }); p.rect(8, 1, 2, 4, '#7a4f35'); p.rect(8, 1, 1, 3, '#a8744c'); p.rect(5, 13, 7, 1, '#456b56'); }, false);
+    if (n === 5) s.layer(function (p) { for (var j = -3; j <= 3; j++) for (var k = 0; k < 9; k++) { var u = k / 8, x = 8 + j * u * 2.3, y = 13 - Math.sin(u * 2.2) * (11 - Math.abs(j) * 1.7); p.px(x, y, j % 2 ? '#3f7a40' : '#64a04d'); if (k > 2 && k % 2) p.px(x, y + 1, '#2d5a35'); } }, false);
+    if (n > 3) return s.c;
+    var T = [['#456839', '#6d984e', '#a3cb6c'], ['#3f6440', '#629055', '#92bd68'], ['#4c6f3f', '#7ba655', '#b4d67c'], ['#456839', '#6d984e', '#8ab75f']][n], blades = [[-5, 8], [5, 7], [-3, 10], [3, 11], [0, 12]];
     s.layer(function (p) { blades.slice(n % 2).forEach(function (b, i) { p.line(8 + b[0] * 0.35, 13, 8 + b[0], 13 - b[1], T[i % 3], 1); p.line(9 + b[0] * 0.35, 13, 8 + b[0], 13 - b[1] + 2, T[0], 1); }); p.rect(5, 13, 7, 1, '#3b5a34'); if (n === 3) [[3, 4], [8, 1], [11, 3]].forEach(function (f) { p.rect(f[0], f[1], 2, 2, '#ffd166'); p.px(f[0], f[1], '#fff6d8'); }); }, false);
     return s.c;
   }
@@ -353,7 +357,7 @@ window.LC = window.LC || {};
       x.drawImage(pic, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(52,38,86,' + dim + ')'; x.fillRect(0, 0, CROWN.w, CROWN.h);
       for (b = -2; b <= 2; b++) add('crown' + n + '_' + l + 'w' + b, leaning(c, b, CROWN.pad));
     }); });
-    ['bush0', 'bush1'].forEach(function (name) { var q = PROPS[name], s = sheet(q[0], q[1]); s.layer(q[2], false); for (b = -2; b <= 2; b++) if (b) add(name + 'w' + b, leaning(s.c, b * 1.5, 3), q[1] - 2); });
+    LC.MobaLand.bushes.forEach(function (name) { var q = PROPS[name], s = sheet(q[0], q[1]); s.layer(q[2], false); for (b = -2; b <= 2; b++) if (b) add(name + 'w' + b, leaning(s.c, b * 1.5, 3), q[1] - 2); });
     for (i = 0; i < TUFTS; i++) for (b = -3; b <= 3; b++) add('tuft' + i + 'w' + b, leaning(tuft(i), b, 3), 14);
     ['banner0', 'banner1'].forEach(function (name) { var q = PROPS[name], s = sheet(q[0], q[1]); s.layer(q[2]); for (k = 0; k < 4; k++) add(name + 'w' + k, flying(s.c, k), q[1] - 2); });
   }
@@ -441,31 +445,21 @@ window.LC = window.LC || {};
   function ground(scene) {
     if (scene.textures.exists('moba_ground')) return;
     var c = canvas(M.w, M.h), x = c.getContext('2d'), r = rng(20), C = M.court, i;
-    var grass = tile(128, '#567b45', [['#4c6f3f', 900], ['#628a4b', 520], ['#6f9850', 120, 1, 2], ['#486a3c', 90, 2, 1]], 3);
-    var path = tile(96, '#d3ab70', [['#c39a60', 420], ['#e2bd84', 300], ['#b58c56', 60, 2, 1]], 4), clay = tile(96, '#d8ad70', [['#c89c60', 300], ['#e9c388', 260], ['#bd8f56', 40, 3, 1]], 5);
-    x.fillStyle = x.createPattern(grass, 'repeat'); x.fillRect(0, 0, M.w, M.h);
-    for (i = 0; i < 150; i++) { x.fillStyle = i % 2 ? 'rgba(40,62,48,0.16)' : 'rgba(132,166,84,0.13)'; ellipse(x, r() * M.w, r() * M.h, 26 + r() * 60, 14 + r() * 30); x.fill(); }
-    // lanes: a worn edge, then packed earth
-    var way = x.createPattern(path, 'repeat');
-    M.lanes.forEach(function (l) { polyline(x, l, 66, 'rgba(58,74,44,0.45)'); });
-    M.lanes.forEach(function (l) { polyline(x, l, 58, '#a57f4d'); });
-    M.lanes.forEach(function (l) { polyline(x, l, 53, way); });
+    var clay = tile(96, '#d8ad70', [['#c89c60', 300], ['#e9c388', 260], ['#bd8f56', 40, 3, 1]], 5), land = LC.MobaLand;   // the two worlds: moba-art-land.js
+    land.floor(x, r);
     // the two bases
     [0, 1].forEach(function (t) {
       var bx = t ? M.w - 128 : 128, fx = t ? M.w - 40 : 40, glow = t ? '255,146,118' : '121,230,218';
-      x.fillStyle = '#a57f4d'; ellipse(x, bx, 480, 74, 62); x.fill(); x.fillStyle = way; ellipse(x, bx, 480, 71, 59); x.fill();
       x.strokeStyle = t ? '#b8695a' : '#4d9a96'; x.lineWidth = 3; ellipse(x, bx, 480, 50, 40); x.stroke(); x.lineWidth = 1; ellipse(x, bx, 480, 44, 35); x.stroke();
-      if (t) { x.fillStyle = '#3f5a36'; x.fillRect(M.w - 12, 250, 12, 460); }
-      else { x.fillStyle = '#2f6f80'; x.fillRect(0, 250, 12, 460); x.fillStyle = '#4c97a3'; for (var w = 0; w < 60; w++) x.fillRect(r() * 9, 252 + r() * 454, 3, 1); x.fillStyle = '#8a5f3f'; x.fillRect(2, 440, 12, 80); x.fillStyle = '#6a4632'; for (w = 446; w < 520; w += 8) x.fillRect(2, w, 12, 1); }
       x.fillStyle = '#5a5564'; ellipse(x, fx, 480, 26, 22); x.fill(); x.fillStyle = '#8c8a98'; ellipse(x, fx, 479, 23, 19); x.fill(); x.fillStyle = t ? '#ffb59c' : '#9bf0e6'; ellipse(x, fx, 479, 17, 14); x.fill(); x.fillStyle = '#fffbe8'; ellipse(x, fx, 479, 9, 7); x.fill();
       light(x, fx, 480, 70, glow, 0.28); light(x, bx, 480, 90, glow, 0.16);
     });
     // clearings where the camps will be
     M.camps.forEach(function (k) { x.fillStyle = 'rgba(150,122,76,0.4)'; ellipse(x, k.x, k.y + 4, 34, 22); x.fill(); x.fillStyle = 'rgba(176,146,92,0.35)'; ellipse(x, k.x, k.y + 4, 24, 15); x.fill(); });
-    details(x, r);
-    M.bushes.forEach(function (b) { x.fillStyle = 'rgba(24,42,34,0.55)'; rounded(x, b[0] - 3, b[1] - 1, b[2] + 6, b[3] + 6, 8); x.fill(); x.fillStyle = '#35553a'; rounded(x, b[0], b[1] + 1, b[2], b[3], 6); x.fill(); });
+    land.grow(x, r);
+    land.thicket(x);
     court(x, x.createPattern(clay, 'repeat'), r);
-    forest(x, r);
+    land.edges(x, r);
     landmarks(x);
     // evening light: cool at the edges, warm round the fires
     var g = x.createLinearGradient(0, 0, 0, M.h); g.addColorStop(0, 'rgba(52,38,86,0.30)'); g.addColorStop(0.3, 'rgba(52,38,86,0.05)'); g.addColorStop(0.7, 'rgba(52,38,86,0.05)'); g.addColorStop(1, 'rgba(52,38,86,0.30)');
@@ -475,31 +469,13 @@ window.LC = window.LC || {};
     scene.textures.addCanvas('moba_ground', c);
     // the minimap: the same ground, with the walls darker and the lanes lighter so it reads when small
     var m = canvas(224, 134), y = m.getContext('2d'), k = 224 / M.w, kc = 134 / M.h;
-    y.fillStyle = '#3d5a38'; y.fillRect(0, 0, 224, 134); y.scale(k, kc);
-    M.lanes.forEach(function (l) { polyline(y, l, 46, '#c49a62'); });
+    y.scale(k, kc); land.chart(y, polyline);
     y.fillStyle = '#d8ad70'; y.fillRect(C.x, C.y, C.w, C.h); y.strokeStyle = '#8a5f3f'; y.lineWidth = 9; y.strokeRect(C.x, C.y, C.w, C.h);
     y.strokeStyle = '#b07c48'; y.lineWidth = 9; C.rings.forEach(function (q) { ellipse(y, q.x, q.y, 44, 44); y.stroke(); });
-    y.fillStyle = '#1c2f29'; M.cliffs.concat(M.trees).forEach(function (w) { y.fillRect(w[0], w[1], w[2], w[3]); }); y.fillStyle = '#6a463a'; M.stands.forEach(function (w) { y.fillRect(w[0], w[1], w[2], w[3]); }); y.fillStyle = '#6fae55'; M.bushes.forEach(function (w) { y.fillRect(w[0], w[1], w[2], w[3]); });
+    y.fillStyle = '#6a463a'; M.stands.forEach(function (w) { y.fillRect(w[0], w[1], w[2], w[3]); });
     scene.textures.addCanvas('moba_map', m).setFilter(Phaser.Textures.FilterMode.LINEAR);
   }
   function onRoad(px, py, room) { for (var l = 0; l < 3; l++) if (M.along(l, px, py).off < 29 + room) return true; return M.inRect([M.court.x - 34, M.court.y - 34, M.court.w + 68, M.court.h + 68], px, py) || Math.hypot(px < 800 ? px - 128 : px - 1472, py - 480) < 78 + room || px < 74 && Math.abs(py - 480) < 40 || px > 1526 && Math.abs(py - 480) < 40; }
-  function details(x, r) {
-    function dot(a, b, w, h, c) { x.fillStyle = c; x.fillRect(Math.round(a), Math.round(b), w, h); }
-    for (var i = 0; i < 2600; i++) {
-      var px = r() * M.w, py = 64 + r() * 832, k = r();
-      if (onRoad(px, py, 4)) { if (k < 0.1) { dot(px, py, 2, 1, '#b08a56'); dot(px, py - 1, 1, 1, '#f0d09a'); } continue; }
-      if (k < 0.55) { dot(px, py - 3, 1, 4, '#7ba655'); dot(px + 2, py - 4, 1, 5, '#6d984e'); dot(px + 4, py - 2, 1, 3, '#8ab75f'); dot(px, py + 1, 5, 1, '#456839'); }
-      else if (k < 0.68) { var f = ['#f4e3b0', '#e58fa0', '#b99ae0', '#ffd166'][Math.floor(r() * 4)]; dot(px, py - 3, 1, 3, '#46703c'); dot(px - 1, py - 5, 3, 1, f); dot(px, py - 6, 1, 3, f); dot(px, py - 5, 1, 1, '#fff6d8'); }
-      else if (k < 0.76) { for (var j = -3; j <= 3; j++) { dot(px + j * 2, py - 5 + Math.abs(j), 2, 3, j % 2 ? '#3f6f42' : '#55884a'); } dot(px, py - 6, 1, 7, '#2f5636'); }
-      else if (k < 0.8) { dot(px, py, 5, 3, '#6f6a72'); dot(px + 1, py - 1, 3, 1, '#a29ca4'); dot(px, py + 3, 6, 1, '#3f5a36'); }
-      else if (k < 0.82) { dot(px, py - 2, 1, 3, '#e8dcc8'); dot(px - 1, py - 4, 3, 2, '#7fd6c8'); dot(px, py - 4, 1, 1, '#eafff8'); }
-    }
-    // grass creeping over the edges of the lanes
-    M.lanes.forEach(function (_, l) { for (var d = 60; d < M.laneLen[l] - 60; d += 5) [-1, 1].forEach(function (s) {
-      var a = M.lanePoint(l, d), b = M.lanePoint(l, d + 2), n = Math.hypot(b.x - a.x, b.y - a.y) || 1, q = 26 + r() * 5, gx = a.x - (b.y - a.y) / n * q * s, gy = a.y + (b.x - a.x) / n * q * s;
-      if (r() < 0.6) { dot(gx, gy - 1, 3 + r() * 4, 2, r() < 0.5 ? '#5f8749' : '#4f7440'); if (r() < 0.4) dot(gx + 1, gy - 4, 1, 3, '#7ba655'); }
-    }); });
-  }
   function court(x, clay, r) {
     var C = M.court, i, k;
     x.fillStyle = '#765242'; rounded(x, C.x - 7, C.y - 7, C.w + 14, C.h + 14, 10); x.fill();
@@ -535,26 +511,6 @@ window.LC = window.LC || {};
     return kinds;
   }
   var SWAY = [];   // the crowns the wind may move: [x, y, kind, light, how much of it shows]. They are painted on the ground as well
-  function forest(x, r) {
-    var kinds = crowns(), i;
-    SWAY.length = 0;
-    function fill(w, over, edge) {   // edge: 1 when only its lowest row can be seen from the field, -1 when only its highest
-      x.fillStyle = 'rgba(20,24,30,0.45)'; rounded(x, w[0] - 2, w[1] + 4, w[2] + 5, w[3] + 3, 8); x.fill();
-      x.fillStyle = '#14261f'; rounded(x, w[0], w[1] - 1, w[2], w[3], 8); x.fill();
-      for (var y = w[1] - over; ; y += 10) {
-        y = Math.min(y, w[1] + w[3] - 32);
-        var n = Math.max(2, Math.round((w[2] - 28) / 15) + 1), row = Math.round((y - w[1]) / 10);
-        var order = []; for (var k = 0; k < n; k++) order.splice(Math.floor(r() * (k + 1)), 0, k);
-        for (var o = 0; o < n; o++) { k = order[o]; var px = w[0] - 3 + (w[2] - 32) * k / (n - 1) + (k && k < n - 1 ? (row % 2 ? 5 : -5) + r() * 5 : 0); var kind = Math.floor(r() * 6), at = [Math.round(px), Math.round(y + r() * 2)], last = y >= w[1] + w[3] - 32; x.drawImage(kinds[kind], at[0], at[1]);
-          if ((!edge || edge > 0 && last || edge < 0 && !row) && !(edge && at[0] > 715 && at[0] < 850)) SWAY.push([at[0], at[1], kind, edge ? 0 : 1, edge < 0 ? 11 : CROWN.h]); }   // not over the well or the barn
-        if (y >= w[1] + w[3] - 32) break;
-      }
-      for (k = 0; k < w[2] / 24; k++) { px = w[0] + 8 + r() * (w[2] - 16); x.fillStyle = '#0f1d19'; x.fillRect(Math.round(px), w[1] + w[3] - 3, 4, 4); x.fillStyle = '#4a3430'; x.fillRect(Math.round(px) + 1, w[1] + w[3] - 3, 2, 4); }
-    }
-    M.trees.forEach(function (w) { fill(w, 4); });
-    fill([-10, -8, M.w + 20, 72], 6, 1); fill([-10, 896, M.w + 20, 74], 4, -1);
-    for (i = 0; i < 60; i++) { var fx = r() * M.w, fy = r() < 0.5 ? r() * 52 : 902 + r() * 50; x.fillStyle = r() < 0.5 ? '#ffe9a0' : '#8ff0d8'; x.fillRect(Math.round(fx), Math.round(fy), 1, 1); }   // fireflies
-  }
   function landmarks(x) {   // a well by the top lane, a rice barn by the bottom one
     x.fillStyle = 'rgba(20,24,30,0.4)'; ellipse(x, 800, 64, 40, 9); x.fill();
     function box(a, b, w, h, c) { x.fillStyle = c; x.fillRect(a, b, w, h); }
@@ -591,6 +547,7 @@ window.LC = window.LC || {};
   }
 
   LC.MobaArt = {
+    brush: { canvas: canvas, tile: tile, polyline: polyline, light: light, rounded: rounded, ellipse: ellipse, crowns: crowns, crown: CROWN, sway: SWAY, onRoad: onRoad },   // for moba-art-land.js
     quick: quick, ensure: function (scene) { ensure(scene); ground(scene); }, atlas: ensure, anchor: ANCHOR, torches: TORCHES, banners: BANNERS, backs: BACKS.length, crown: CROWN, sway: SWAY, tufts: TUFTS,
     tools: { sheet: sheet, bend: bend, w: HW, h: HH, cx: CX, floor: FLOOR }, add: more,
     frames: { stand: 2, walk: 4, attack: 3, cast: 2, castb: 2, ult: 3, hurt: 1, ko: 2 }, height: HEIGHT,

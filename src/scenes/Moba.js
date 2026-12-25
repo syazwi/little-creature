@@ -1,7 +1,7 @@
 /* Lima Pendekar: the match on screen. Steps the simulation (moba-sim.js) 30 times a second, draws it smoothly at any
  * frame rate, and turns its events into effects and sound, each once. The buttons, bars and menus are in moba-ui.js,
  * a second scene on top of this one. Monsters, bushes and the newer heroes' effects are in MobaWild.js, blows and the
- * towers' powers in MobaFight.js, falling towers and the end of a match in MobaFall.js, and the wind in MobaWind.js. Nothing here changes the match except through the inputs. */
+ * towers' powers in MobaFight.js, falling towers and the end of a match in MobaFall.js, the wind in MobaWind.js, and water and fireflies in MobaLand.js. Nothing here changes the match except through the inputs. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
@@ -36,9 +36,10 @@ window.LC = window.LC || {};
       this.buildCrowd();
       this.buildBushes();
       this.buildWind();
+      this.buildLand();
       this.pingIms = []; this.beastViews = []; this.copies = []; this.decals = new Map(); this.echoes = []; this.echoPool = [];
       this.heroViews = []; this.towerViews = []; this.laskarViews = new Map(); this.laskarPool = [];
-      this.pieces = []; this.puffs = []; this.finale = null; this.zoom = ZOOM; this.bornAt = 0;
+      this.pieces = []; this.puffs = []; this.quakes = []; this.finale = null; this.zoom = ZOOM; this.bornAt = 0;
       var cam = this.cameras.main;
       cam.setBackgroundColor('#14261f').setZoom(ZOOM).setRoundPixels(false);
       cam.fadeIn(260);
@@ -51,7 +52,7 @@ window.LC = window.LC || {};
         self.scene.stop('MobaUI');
         self.shotViews.clear(); self.laskarViews.clear(); self.decals.clear();
         self.bushes = []; self.beastViews = []; self.copies = []; self.echoes = []; self.echoPool = [];
-        self.heroViews = []; self.towerViews = []; self.laskarPool = []; self.shotPool = []; self.fans = []; self.fires = []; self.parts = []; self.rings = []; self.splats = []; self.motifs = []; self.strokes = []; self.beams = []; self.flags = []; self.tufts = []; self.crownPool = []; self.pieces = []; self.puffs = []; self.finale = null;
+        self.heroViews = []; self.towerViews = []; self.laskarPool = []; self.shotPool = []; self.fans = []; self.fires = []; self.parts = []; self.rings = []; self.splats = []; self.motifs = []; self.strokes = []; self.beams = []; self.flags = []; self.tufts = []; self.crownPool = []; self.pieces = []; self.puffs = []; self.quakes = []; self.finale = null;
         self.hfSparks = self.hfSquash = self.arrow = self.greyFx = null;
         self.m = null; self.room = self.mirror = null;
         LC.ArenaLobby.reset();
@@ -318,6 +319,7 @@ window.LC = window.LC || {};
       this.fires.forEach(function (f, i) { if (flick) f.setAlpha(0.42 + Math.sin(time / 90 + i * 2.1) * 0.06 + Math.sin(time / 37 + i) * 0.04); });
       if (!m) return;
       this.towerViews.forEach(function (v, i) { if (flick && v.state < 2) v.glow.setAlpha((v.state ? 0.22 : 0.4) + Math.sin(time / 260 + i) * 0.06 + (v.state ? Math.sin(time / 47 + i) * 0.08 : 0)); });
+      this.drawLand(g, dt, time);
       this.drawTowers(g, o, dt, time);
       this.drawFalls(g, o, dt, time);
       // enemy towers whose reach you are near
@@ -332,6 +334,7 @@ window.LC = window.LC || {};
       this.drawPings(g, time);
       if (!this.finale) this.drawZones(g, m);
       this.drawDecals(g, a, time);
+      this.drawQuakes(g, dt);
       if (this.aiming && me.hp > 0) this.drawAim(g, me);
       // shadows and rings on the ground
       this.laskarViews.forEach(function (v) {
@@ -343,7 +346,7 @@ window.LC = window.LC || {};
           var T = D.teams[l.team], stamp = l.act === 'attack';
           g.fillStyle(0x1a1520, 0.34).fillEllipse(v.rx, v.ry + 1, 46, 15); g.lineStyle(2.4, T.color, 0.95).strokeEllipse(v.rx, v.ry + 1, 54, 20);
           key = 'dune_giant_' + (stamp && l.actT < 0.8 ? 2 : l.act === 'walk' ? Math.floor(l.actT * 5) % 2 : 0);
-          if (key !== v.key) { v.key = key; spr.setTexture(key); }
+          if (key !== v.key) { v.key = key; spr.setTexture(key); if (key === 'dune_giant_1' && !self.finale) self.tread(v.rx, v.ry); }
           spr.setPosition(v.rx, v.ry + 2 - (stamp && l.actT < 0.5 ? Math.sin(l.actT / 0.5 * Math.PI) * 6 : 0)).setDepth(v.ry).setFlipX(l.fx < 0);
           self.fade(v, dt);
           return;

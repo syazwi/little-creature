@@ -217,7 +217,7 @@ The court with its stands is 320 wide, so all of it fits across the screen on bo
 
 **Camera:** zoom 2.5, following your hero, clamped to the map. That shows about 568 x 256 world pixels on a phone and 455 x 256 on a 16:9 computer screen. **No attack, skill or tower may reach further than 120,** so anything that can hurt you is on your screen.
 
-**Look:** a clearing in the rimba at dusk. Packed-earth lanes, tall trees as walls, lanterns on the towers, and the torchlit gelanggang in the middle. River team's base is a landing on a riverbank and Forest team's stands among great trees: painted at the edges only, with no effect on walking. Use the farm's palette and grass details. Bake the still ground into one 1600 x 960 texture when the match loads. The court and the lanes must be the lightest ground, and walls the darkest, so the map reads at a glance. Give each lane its own small landmark (a well at the top, the gelanggang in the middle, a rice barn at the bottom), so players know where they are without the minimap.
+**Look:** dusk, lanterns on the towers, and the torchlit gelanggang in the middle. Since v3.57 each half is a world of its own. **The left, River team's, is a world of water:** wet sand and shallow pools, boardwalks for lanes, ponds with mangroves as walls, reeds as bushes, and houses on stilts along the edge. **The right, Forest team's, is a world of rimba:** dark earth, mossy trails with roots for lanes, giant trees as walls, big ferns as bushes, and thick forest along the edge. It is only a look: walls, bushes and lanes are the same size and in the same place on both sides, pools slow nobody, and deep water is only where nobody can walk. No bright blue, teal or red on ground people walk on, so team rings and danger marks stand out. Use the farm's palette and grass details. Bake the still ground into one 1600 x 960 texture when the match loads. The court and the lanes must be the lightest ground, and walls the darkest, so the map reads at a glance. Give each lane its own small landmark (a well at the top, the gelanggang in the middle, a rice barn at the bottom), so players know where they are without the minimap.
 
 ---
 
@@ -658,7 +658,8 @@ src/moba-map.js      walls, bushes, lanes, positions, direction grids, blocked/m
 src/moba-sim.js      LC.Moba: create, step, snapshot. No Phaser, no DOM, no audio
 src/moba-bots.js     LC.MobaBots.think(m, i, level) returns an input; fill for every bot; lineup picks the ten heroes
 src/moba-art.js      Phase 1 hero frames, laskar, towers, ground, icons; quick() for cheap circles
-src/moba-art-more.js the five Phase 2A heroes, bushes, skill pictures and icons, added to the same atlas
+src/moba-art-more.js the five Phase 2A heroes, skill pictures and icons, added to the same atlas
+src/moba-art-land.js the two worlds: floor, lanes, walls and edges of each half, and the bushes (reeds and ferns)
 src/moba-sound.js    LC.MobaSound.play(name): the sounds of this mode
 src/moba-art-items.js  icons for items, battle spells, pings and the shop, added to the same atlas
 src/moba-font.js     a tiny font with a clear 2, 5 and 7, used before Pixelify Sans (made by tools/make-digits.mjs)
@@ -666,10 +667,11 @@ src/moba-ui.js       LC.MobaUIScene (key 'MobaUI'), on top of the match: all inp
                      LC.MobaStore: what is saved on the device
 src/moba-ui-more.js  more of the same scene: quick buy, shop, pings, battle spell, menu, changing the keys
 src/scenes/Moba.js   LC.MobaScene (key 'Moba'): the battlefield at zoom 2.5, camera, effects, local match loop
-src/scenes/MobaWild.js  more of the same scene: bushes, camp monsters, lit rings, the Phase 2A skill effects
+src/scenes/MobaWild.js  more of the same scene: bushes, camp monsters, lit rings, the Phase 2A skill effects, the quake when the Gergasi wakes
 src/scenes/MobaFight.js  more of the same scene: ribbons behind blows, shot trails, the patterns of the skills, Laskar Perkasa, the towers' powers
 src/scenes/MobaFall.js  more of the same scene: towers that break down, the end at the Tiang Seri, stars over a knocked-out hero
 src/scenes/MobaWind.js  more of the same scene: the wind in crowns, bushes, grass and banners
+src/scenes/MobaLand.js  more of the same scene: rings and splashes in the pools, glints, jumping fish, fireflies
 src/moba-wire.js     what travels between the host and the guests, and the guests' own copy of the match (Feed, Mirror, Hand). No Phaser, no connection
 src/moba-net.js      rooms over PeerJS: who is in, which team, losing the connection and coming back
 src/moba-ui-room.js  more of the MobaUI scene: the Room, "Waiting for the host", a match that ended without a result
@@ -755,7 +757,7 @@ LC.Moba.step(m, inputs, 1 / 30)                                // inputs by hero
 - Towers are timber posts: bright, then cracked below 50%, then dark rubble. What they carry tells their power from afar: a lantern and a catapult arm (outer), a crystal in a golden cradle (inner), a lantern and an arm on the great post (Tiang Seri).
 - The Sunnyside pack's licence covers use inside the game's code only. Never commit its files.
 
-**Hit effects.** Use `LC.HitFeel` for flash, sparks and squash. Never pause the simulation: hold only the two sprites, for 50 ms. Shake the screen only when your own hero takes more than 12% of its health in one hit (4 px) or when a tower falls near you (6 px). Damage numbers show only for damage you deal or take, and numbers landing within 200 ms are added together.
+**Hit effects.** Use `LC.HitFeel` for flash, sparks and squash. Never pause the simulation: hold only the two sprites, for 50 ms. Shake the screen only when your own hero takes more than 12% of its health in one hit (4 px) or when a tower falls near you (6 px). The Gergasi waking shakes it for everyone (4.5 to 9.5 px, by distance), and its steps and slams only for those nearby. Damage numbers show only for damage you deal or take, and numbers landing within 200 ms are added together.
 
 **Fighting style.** The same as in the wider world, from `src/combat-art.js` and `src/wind.js`, so that a duel, a boar hunt and a 5v5 look like one game.
 

@@ -25,7 +25,7 @@ window.LC = window.LC || {};
       var self = this;
       this.bushes = M.bushes.map(function (b) {
         var rows = [], n = Math.round(b[3] / 12), gap = b[3] / n;
-        for (var i = 0; i < n; i++) { var key = b[2] > 36 ? 'bush0' : 'bush1'; rows.push(self.frame(b[0] + b[2] / 2, b[1] + (i + 1) * gap + 1, key).setFlipX(i % 2 === 1).setData('key', key)); }
+        for (var i = 0; i < n; i++) { var key = LC.MobaLand.bush(b); rows.push(self.frame(b[0] + b[2] / 2, b[1] + (i + 1) * gap + 1, key).setFlipX(i % 2 === 1).setData('key', key)); }
         return { x: b[0] + b[2] / 2, y: b[1] + b[3] / 2, rows: rows, stir: 0, alpha: 1 };
       });
     },
@@ -98,12 +98,64 @@ window.LC = window.LC || {};
         if (S.effect(b, 'slow')) g.lineStyle(1.5, 0x9fc4ff, 0.8).strokeEllipse(v.rx, y + 1, L.wide + 8, L.wide * 0.4 + 4);
         if (self.ui.lock === b.id && !gone) g.lineStyle(2, 0xffd166, 1).strokeEllipse(v.rx, y + 1, L.wide + 12, L.wide * 0.45 + 6);
         var key = self.beastFrame(b, age, time);
-        if (key !== v.key) { v.key = key; spr.setTexture(key); }
+        if (key !== v.key) { v.key = key; spr.setTexture(key); if (key === 'dune_giant_1') self.tread(v.rx, y); }
         spr.setPosition(v.rx, y + 2 - up).setDepth(y + 0.1).setFlipX(b.kind === 'gergasi' && b.asleep ? false : b.fx < 0).setAlpha(part01(alpha));
         spr.setScale(L.scale * sx, L.scale * sy);
         self.fade(v, dt);
       });
     },
+    // ------------------------------------------------------------------ the ground shakes when the Gergasi wakes
+    // The shock runs outward over the whole map, so everybody feels it: hard beside him, softer and a little later far away
+    quake: function (x, y) {
+      var cracks = [], i;
+      function split(x0, y0, a, n, wide) {   // it zigzags as it goes, and one in two forks
+        var pts = [[x0, y0]], way = Math.random() < 0.5 ? 1 : -1;
+        for (var j = 0; j < n; j++) {
+          var b = a + way * (0.35 + Math.random() * 0.55), r = 5 + Math.random() * 7, p = pts[j]; way = -way;
+          pts.push([p[0] + Math.cos(b) * r, p[1] + Math.sin(b) * r * 0.8]);
+          if (wide > 1 && j === 1 && Math.random() < 0.6) split(pts[2][0], pts[2][1], a + way * 0.8, 3, 0.8);
+        }
+        cracks.push({ pts: pts, w: wide });
+      }
+      for (i = 0; i < 12; i++) { var a = i * 0.5236 + (Math.random() - 0.5) * 0.36, r = 30 + Math.random() * 16; split(Math.cos(a) * r, Math.sin(a) * r * 0.8, a, 3 + Math.floor(Math.random() * 5), 1.2 + Math.random() * 0.8); }
+      this.quakes.push({ x: x, y: y, t: 0, felt: 0, cracks: cracks });
+      this.cheerUntil = Math.max(this.cheerUntil, this.time.now + 1100);   // the crowd jumps up
+      this.say('gempa', 0, 0, 0, true);
+    },
+    drawQuakes: function (g, dt) {
+      var n = 0, w = this.view;
+      for (var i = 0; i < this.quakes.length; i++) {
+        var q = this.quakes[i], far = Math.max(0, Math.hypot(w.x + w.w / 2 - q.x, w.y + w.h / 2 - q.y) - 90), k = q.t / 0.95, near = 1 - part01(far / 620), j;
+        q.t += dt;
+        if (q.t > 4.5) continue;
+        this.quakes[n++] = q;
+        if (this.sees(q.x, q.y, 110)) this.drawCracks(g, q);
+        if (k < 1) { g.lineStyle(3 + 9 * (1 - k), 0xfff0c8, 0.4 * (1 - k)).strokeCircle(q.x, q.y, 20 + k * 860); g.lineStyle(2, 0x6b4a30, 0.35 * (1 - k)).strokeCircle(q.x, q.y, 10 + k * 846); }
+        if (!q.felt && q.t * 900 >= far) { q.felt = q.t; this.shake(4.5 + 5 * near, 850 + 450 * near); }
+        var left = q.felt ? 1 - (q.t - q.felt) / (0.8 + 0.5 * near) : 0;
+        if (left <= 0) continue;
+        for (j = LC.Display.effectCount(this.calm ? 1 : 6); j > 0; j--) if (Math.random() < 0.75 * left) this.part(w.x + Math.random() * w.w, w.y + Math.random() * w.h, (Math.random() - 0.5) * 24, -60 - 70 * left * Math.random(), 460, 0.26 + Math.random() * 0.14, [0x5b3c30, 0x8a5f3f, 0xf0dcb4][j % 3], Math.random() < 0.6 ? 2 : 1);   // pebbles hop
+        if (Math.random() < 0.3 * left) this.puff(w.x + Math.random() * w.w, w.y + Math.random() * w.h, 0, -8, 3, 13, 0.7, 0.32);
+      }
+      this.quakes.length = n;
+    },
+    drawCracks: function (g, q) {
+      var grow = part01(q.t / 0.4), a = part01((4.5 - q.t) / 1.4);
+      q.cracks.forEach(function (c) {
+        var pts = c.pts, show = grow * (pts.length - 1);
+        for (var i = 0; i < show; i++) {
+          var p = pts[i], r = pts[i + 1], k = Math.min(1, show - i), w = c.w * (1 - i / pts.length);
+          g.lineStyle(1 + 1.7 * w, 0x8a6440, 0.8 * a).lineBetween(q.x + p[0], q.y + p[1], q.x + ease(p[0], r[0], k), q.y + ease(p[1], r[1], k));
+          g.lineStyle(0.5 + 0.8 * w, 0x3d281c, 0.95 * a).lineBetween(q.x + p[0], q.y + p[1], q.x + ease(p[0], r[0], k), q.y + ease(p[1], r[1], k));
+        }
+      });
+    },
+    tread: function (x, y) {   // each heavy step, for those who are close
+      var w = this.view, d = Math.hypot(w.x + w.w / 2 - x, w.y + w.h / 2 - y);
+      if (d < 200) this.shake(2.2 * (1 - d / 260), 130);
+      this.puffsAt(x, y + 1, 3, 34, 6, 0.4, 0.4); this.say('tread', 5, x, y);
+    },
+
     // the court's rings light up for the 10 seconds before a monster comes: gold on the floor, and on the minimap
     lit: function () {
       var m = this.m, out = [];
@@ -252,7 +304,7 @@ window.LC = window.LC || {};
         case 'lompat': this.say('stamp', r, x, y); this.ring(x, y, 6, e.r, 0.34, 0xfff2d8, 5, 0.4); this.burst(x, y, 18, [0x8a5f3f, 0x6a4632, 0xfff2d8], 100); break;
         case 'bayang': this.say('poof', r, x, y); this.ring(x, y - 6, 6, e.r, 0.4, 0x8d7fb4, 6, 0.5); this.burst(x, y - 8, 26, [0xe9e2f4, 0xc6b8dc, 0x8d7fb4], 100); break;
         case 'buaya': this.say('splash', r, x, y); for (i = 0; i < 5; i++) { var q = 12 + i * 26, bx = x + e.ax * q, by = y + e.ay * q; this.ring(bx, by, 4, 22, 0.35 + i * 0.04, 0xbfe8ee, 3); this.burst(bx, by - 4, 8, [0xd8fbff, 0x8fdbe0, 0x6a9a58], 90); } if (near) this.shake(3, 160); break;
-        case 'hentak': this.say('bumi', r, x, y); this.ring(x, y, 14, e.r, 0.4, 0xffe0a0, 6); this.ring(x, y, 6, e.r * 0.7, 0.3, 0xb98757, 4); this.burst(x, y, 30, [0xb98757, 0x8a5f3f, 0xe6c583], 130); if (near) this.shake(4, 240); break;
+        case 'hentak': this.say('bumi', r, x, y); this.ring(x, y, 14, e.r, 0.4, 0xffe0a0, 6); this.ring(x, y, 6, e.r * 0.7, 0.3, 0xb98757, 4); this.burst(x, y, 30, [0xb98757, 0x8a5f3f, 0xe6c583], 130); this.puffsAt(x, y + 2, 8, e.r * 1.5, 11, 0.7, 0.5); if (near) this.shake(7, 340); else if (this.sees(x, y, 60)) this.shake(3.5, 260); break;
         default: return false;
       }
       return true;
@@ -304,7 +356,7 @@ window.LC = window.LC || {};
         case 'wake':
           if (e.kind !== 'gergasi') break;
           this.say('roar', 0, e.x, e.y, true); ui.announce('The Gergasi is awake!', null, 2);
-          this.ring(e.x, e.y - 40, 10, 80, 0.6, 0xffe0a0, 5); if (Math.hypot(me.x - e.x, me.y - e.y) < 140) this.shake(4, 260);
+          this.ring(e.x, e.y - 40, 10, 80, 0.6, 0xffe0a0, 5); this.quake(e.x, e.y);
           break;
         case 'cleared':
           if (this.sees(e.x, e.y, 40)) this.burst(e.x, e.y - 10, 16, [0xfff0c8, 0xe0b45c, 0x8fe388], 80);
@@ -316,7 +368,7 @@ window.LC = window.LC || {};
           lane = ['top', 'middle', 'bottom'][e.lane]; ours = e.team === this.side;
           this.say('roar', 1, 0, 0, true); ui.announce(ours ? 'Gergasi won! It takes the ' + lane + ' lane' : 'Enemy Gergasi in the ' + lane + ' lane!', null, e.team);
           break;
-        case 'stomp': if (this.sees(e.x, e.y, 30)) { this.say('stamp', 3, e.x, e.y); this.ring(e.x, e.y, 6, 26, 0.3, 0xe6c583, 4); this.burst(e.x, e.y, 10, [0xb98757, 0xe6c583], 70); } break;
+        case 'stomp': if (this.sees(e.x, e.y, 30)) { this.say('stamp', 3, e.x, e.y); this.ring(e.x, e.y, 6, 26, 0.3, 0xe6c583, 4); this.burst(e.x, e.y, 10, [0xb98757, 0xe6c583], 70); this.shake(3.5, 240); } break;
         default: return false;
       }
       return true;
