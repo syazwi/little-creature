@@ -187,7 +187,7 @@ window.LC = window.LC || {};
     drawFrames() {
       var g = this.hud, B = this.box, under = this.boardOn && this.W < 1150;   // on a narrow screen the scoreboard lies over your own numbers
       g.clear();
-      if (this.world.mode === 'pick' || !this.world.m) return;
+      if (this.world.mode === 'pick' || !this.world.m || this.world.finale) return;
       g.fillStyle(0x181425, 1).fillRoundedRect(B.map.x - 5, B.map.y - 5, B.map.w + 10, B.map.h + 10, 8); g.lineStyle(2, C.edge, 1).strokeRoundedRect(B.map.x - 4, B.map.y - 4, B.map.w + 8, B.map.h + 8, 8);
       this.frame(g, B.score); if (!under) this.frame(g, B.record); this.frame(g, B.health); this.tRecord.setAlpha(under ? 0 : 1); this.tManik.setAlpha(under ? 0 : 1);
       var y = B.score.y + 20, x = B.score.x;
@@ -204,7 +204,7 @@ window.LC = window.LC || {};
       if (team) g.fillCircle(x, y, r * 0.36); else g.fillTriangle(x - r * 0.4, y, x, y - r * 0.4, x + r * 0.4, y).fillTriangle(x - r * 0.4, y, x, y + r * 0.4, x + r * 0.4, y);
     }
     showMatchParts() {
-      var on = this.world.mode !== 'pick' && !!this.world.m, self = this;
+      var on = this.world.mode !== 'pick' && !!this.world.m && !this.world.finale, self = this;
       this.matchParts.forEach(function (o) { o.setVisible(on); });
       this.tags.forEach(function (t) { t.lv.setVisible(false); t.name.setVisible(false); });
       this.btns.forEach(function (b) { b.icon.setVisible(false); b.label.setVisible(false); b.badge.setVisible(false); });
@@ -241,6 +241,7 @@ window.LC = window.LC || {};
     hero() { return this.world.m ? this.world.m.heroes[this.world.me] : null; }
     press(p) {
       this.mouse.x = p.x; this.mouse.y = p.y;
+      if (this.world.skipFinale()) return;
       this.setDevice(p.wasTouch ? 'touch' : 'keys');
       if (!this.panel && this.world.mode === 'play' && this.pressChoice(p)) return;
       if (this.panel || this.dead) {
@@ -340,7 +341,7 @@ window.LC = window.LC || {};
       if (this.asking) { this.takeKey(c); return; }   // changing the keys: this press is the answer
       if (c === 'KeyF') { if (LC.canFullscreen()) LC.toggleFullscreen(); return; }
       if (this.panel) { if (!/^(Shift|Control|Alt|Meta)/.test(c)) { if (this.world.mode === 'pick') this.setDevice('keys'); this.panelKey(c); } return; }
-      if (this.world.mode !== 'play') return;
+      if (this.world.mode !== 'play') { this.world.skipFinale(); return; }
       this.setDevice('keys');
       var act = this.actOf(c);
       if (this.shopKey(c, act)) return;
@@ -391,6 +392,7 @@ window.LC = window.LC || {};
       var dt = Math.min(0.1, delta / 1000), W = this.world, m = W.m;
       if (this.screenTick) this.screenTick(time);
       if (!m || W.mode === 'pick') return;
+      if (W.finale) { this.tickFinale(dt); return; }
       this.updateAim();
       this.drawBars(m);
       this.drawTop(m, time);
@@ -877,17 +879,32 @@ window.LC = window.LC || {};
       this.panel = this.drawMenu; this.drawMenu(); this.appear();
     }
     back() {   // Esc on a phone: the Android back button
+      if (this.world.skipFinale()) return;
       if (this.world.mode === 'play') { if (this.panel) this.resume(); else this.openMenu(); } else if (this.room && this.panel === this.drawPick) this.toRoom(false); else this.world.leave();
     }
     resume() { this.closePanel(); this.panelKeys = null; this.world.paused = false; this.deadW = ''; this.cursorIs = null; }
 
     // ------------------------------------------------------------------ result
-    showResult() {
+    showResult(show) {   // show: the Tiang Seri is coming down, and the scene opens the result when it has
       var s = this.store, self = this;
+      if (show) { this.closePanel(); this.panelKeys = null; }
       this.letGo(); this.closeShop(); this.hideHint(); this.dead = null; this.says = []; this.hideSay();
       s.played++; if (this.world.m.winner === this.world.side) s.won++;
       LC.MobaStore.save(s);
-      this.time.delayedCall(this.world.m.reason === 'core' ? 1300 : 500, function () { if (self.world.mode !== 'done') return; self.focus = 0; self.panel = self.drawResult; self.drawResult(); self.appear(); });
+      if (!show) { this.time.delayedCall(500, function () { self.openResult(); }); return; }
+      this.bands = 0; this.showMatchParts();
+      this.says = [{ text: this.world.m.winner === this.world.side ? 'The enemy Tiang Seri falls!' : 'Your Tiang Seri falls!', tone: this.world.m.winner < 0 ? 2 : this.world.m.winner }];
+    }
+    openResult() {
+      if (this.world.mode !== 'done' || this.panel === this.drawResult) return;
+      this.hideSay(); this.focus = 0; this.panel = this.drawResult; this.drawResult(); this.appear();
+    }
+    tickFinale(dt) {   // only the news and two dark bands, so that nothing hides the tower
+      var F = this.world.finale, g = this.hud, q = F.shown ? 0 : 1, b;
+      this.bands += (q - this.bands) * Math.min(1, dt * 7); b = Math.round(54 * this.bands);
+      g.clear(); if (b > 0) g.fillStyle(0x0f0b16, 0.92).fillRect(0, 0, this.W, b).fillRect(0, this.H - b, this.W, b);
+      if (this.saying && !F.shown) this.saying.left = 9;
+      this.updateSay(dt); this.cursor();
     }
     highlight() {   // one thing you did better than anyone, or at least a kind word
       var m = this.world.m, me = this.hero(), won = S.honours(m)[me.id];

@@ -1,7 +1,7 @@
 /* Lima Pendekar: the match on screen. Steps the simulation (moba-sim.js) 30 times a second, draws it smoothly at any
  * frame rate, and turns its events into effects and sound, each once. The buttons, bars and menus are in moba-ui.js,
  * a second scene on top of this one. Monsters, bushes and the newer heroes' effects are in MobaWild.js, blows and the
- * towers' powers in MobaFight.js, and the wind in MobaWind.js. Nothing here changes the match except through the inputs. */
+ * towers' powers in MobaFight.js, falling towers and the end of a match in MobaFall.js, and the wind in MobaWind.js. Nothing here changes the match except through the inputs. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
@@ -38,6 +38,7 @@ window.LC = window.LC || {};
       this.buildWind();
       this.pingIms = []; this.beastViews = []; this.copies = []; this.decals = new Map(); this.echoes = []; this.echoPool = [];
       this.heroViews = []; this.towerViews = []; this.laskarViews = new Map(); this.laskarPool = [];
+      this.pieces = []; this.puffs = []; this.finale = null; this.zoom = ZOOM; this.bornAt = 0;
       var cam = this.cameras.main;
       cam.setBackgroundColor('#14261f').setZoom(ZOOM).setRoundPixels(false);
       cam.fadeIn(260);
@@ -50,7 +51,7 @@ window.LC = window.LC || {};
         self.scene.stop('MobaUI');
         self.shotViews.clear(); self.laskarViews.clear(); self.decals.clear();
         self.bushes = []; self.beastViews = []; self.copies = []; self.echoes = []; self.echoPool = [];
-        self.heroViews = []; self.towerViews = []; self.laskarPool = []; self.shotPool = []; self.fans = []; self.fires = []; self.parts = []; self.rings = []; self.splats = []; self.motifs = []; self.strokes = []; self.beams = []; self.flags = []; self.tufts = []; self.crownPool = [];
+        self.heroViews = []; self.towerViews = []; self.laskarPool = []; self.shotPool = []; self.fans = []; self.fires = []; self.parts = []; self.rings = []; self.splats = []; self.motifs = []; self.strokes = []; self.beams = []; self.flags = []; self.tufts = []; self.crownPool = []; self.pieces = []; self.puffs = []; self.finale = null;
         self.hfSparks = self.hfSquash = self.arrow = self.greyFx = null;
         self.m = null; self.room = self.mirror = null;
         LC.ArenaLobby.reset();
@@ -120,7 +121,7 @@ window.LC = window.LC || {};
       this.me = this.watch = online ? online.me : 0;
       if (this.room && !this.mirror) this.room.begin(this.m);
       this.side = this.m.heroes[this.me].team; this.level = level || 'normal';
-      this.inputs = []; this.acc = 0; this.eventId = 0; this.mode = 'play'; this.paused = false; this.aiming = null;
+      this.inputs = []; this.acc = 0; this.eventId = 0; this.mode = 'play'; this.paused = false; this.aiming = null; this.bornAt = this.time.now;
       var self = this;
       this.heroViews = this.m.heroes.map(function (h) {
         var v = { h: h, x: h.x, y: h.y, px: h.x, py: h.y, rx: h.x, ry: h.y, flip: h.team === 1, hurtT: 0, hold: 0, key: '', slot: 0, lift: 0, tag: h.id - 1 };
@@ -143,6 +144,7 @@ window.LC = window.LC || {};
       this.playEvents();
     }
     clearViews() {
+      this.clearFalls();
       this.heroViews.forEach(function (v) { v.spr.destroy(); v.mark.destroy(); });
       this.towerViews.forEach(function (v) { v.spr.destroy(); v.glow.destroy(); if (v.arm) { v.arm.destroy(); v.stone.destroy(); } });
       this.beastViews.forEach(function (v) { v.spr.destroy(); }); this.pingIms.forEach(function (im) { im.setVisible(false); });
@@ -200,6 +202,7 @@ window.LC = window.LC || {};
         if (m.phase === 'done' && this.mode === 'play') { this.mode = 'done'; this.finish(); }
       }
       if (LC.HitFeel) LC.HitFeel.update(this, dt);
+      if (this.finale) this.stepFinale(dt);
       this.moveCamera(dt, time);
       this.render(this.paused || !m ? 1 : Math.min(1, this.acc / STEP), dt, time);
       this.wind(time);
@@ -210,10 +213,9 @@ window.LC = window.LC || {};
     finish() {
       LC.Audio.setBattle(false);
       this.grey(false);
-      var won = this.m.winner === this.side;
-      this.say(won ? 'win' : 'lose', 0, 0, 0, true);
-      if (won) this.cheer(true);
-      this.ui.showResult();
+      var won = this.m.winner === this.side, show = this.m.reason === 'core' && this.startFinale(won);   // first everyone watches the Tiang Seri come down
+      if (!show) { this.say(won ? 'win' : 'lose', 0, 0, 0, true); if (won) this.cheer(true); }
+      this.ui.showResult(show);
     }
     sync() {   // after each step: remember where everything was and is
       var m = this.m, self = this;
@@ -263,25 +265,32 @@ window.LC = window.LC || {};
       this.towerViews.forEach(function (v) {
         var state = v.t.hp <= 0 ? 2 : v.t.hp < v.t.max / 2 ? 1 : 0;
         if (state === v.state) return;
-        v.state = state; v.spr.setFrame(v.key + state); v.glow.setVisible(state < 2);
+        v.state = state;
+        if (state === 2 && self.topple(v)) return;
+        v.spr.setFrame(v.key + state); v.glow.setVisible(state < 2);
       });
     }
 
     // ------------------------------------------------------------------ camera
     moveCamera(dt, time) {
-      var cam = this.cameras.main, w = cam.width / ZOOM, h = cam.height / ZOOM, x, y;
-      if (this.m) { var v = this.heroViews[this.watch], a = this.paused ? 1 : Math.min(1, this.acc / STEP); x = ease(v.px, v.x, a); y = ease(v.py, v.y, a) - 8; }
+      var cam = this.cameras.main, x, y;
+      if (this.finale) this.finaleLook();
+      else if (this.m) { var v = this.heroViews[this.watch], a = this.paused ? 1 : Math.min(1, this.acc / STEP); x = ease(v.px, v.x, a); y = ease(v.py, v.y, a) - 8; }
       else { x = 800 + Math.sin(time / 9000) * 330; y = 480 + Math.sin(time / 6100) * 170; }
-      var far = Math.hypot(x - this.look.x, y - this.look.y), k = far > 320 ? 1 : 1 - Math.exp(-dt * (this.m ? 14 : 3));
-      this.look.x = ease(this.look.x, x, k); this.look.y = ease(this.look.y, y, k);
+      if (!this.finale) {
+        var far = Math.hypot(x - this.look.x, y - this.look.y), k = far > 320 ? 1 : 1 - Math.exp(-dt * (this.m ? 14 : 3));
+        this.look.x = ease(this.look.x, x, k); this.look.y = ease(this.look.y, y, k);
+      }
+      var Z = this.zoom, w = cam.width / Z, h = cam.height / Z;
+      if (cam.zoom !== Z) cam.setZoom(Z);
       var cx = Math.max(w / 2, Math.min(M.w - w / 2, this.look.x)), cy = Math.max(h / 2, Math.min(M.h - h / 2, this.look.y));
-      cx = Math.round(cx * ZOOM) / ZOOM; cy = Math.round(cy * ZOOM) / ZOOM;
+      cx = Math.round(cx * Z) / Z; cy = Math.round(cy * Z) / Z;
       cam.setScroll(cx - cam.width / 2, cy - cam.height / 2);
       this.view = { x: cx - w / 2, y: cy - h / 2, w: w, h: h };
     }
     sees(x, y, room) { var v = this.view, r = room || 0; return !!v && x > v.x - r && x < v.x + v.w + r && y > v.y - r && y < v.y + v.h + r; }
-    toScreen(x, y) { return { x: (x - this.view.x) * ZOOM, y: (y - this.view.y) * ZOOM }; }
-    toWorld(x, y) { return { x: this.view.x + x / ZOOM, y: this.view.y + y / ZOOM }; }
+    toScreen(x, y) { return { x: (x - this.view.x) * this.zoom, y: (y - this.view.y) * this.zoom }; }
+    toWorld(x, y) { return { x: this.view.x + x / this.zoom, y: this.view.y + y / this.zoom }; }
     grey(on) {   // the world fades to grey while you are knocked out
       var cam = this.cameras.main;
       if (!!this.greyFx === !!on) return;
@@ -292,6 +301,7 @@ window.LC = window.LC || {};
     // ------------------------------------------------------------------ drawing
     frameOf(h, v) {
       var t = h.actT, k = h.act, n = 0;
+      if (this.finale && h.hp > 0) return h.kind + '_stand' + Math.floor(this.time.now / 330 + h.id) % 2;   // the match is over
       if (h.hold && h.root > 0) return h.kind + '_ult2';   // Kunci: he does not let go
       if (k === 'walk') n = Math.floor(t * 9) % 4;
       else if (k === 'attack') { var w = Math.min(0.26, 0.3 / S.rate(h)); n = t < w - 0.02 ? 0 : t < w + 0.12 ? 1 : 2; }
@@ -309,6 +319,7 @@ window.LC = window.LC || {};
       if (!m) return;
       this.towerViews.forEach(function (v, i) { if (flick && v.state < 2) v.glow.setAlpha((v.state ? 0.22 : 0.4) + Math.sin(time / 260 + i) * 0.06 + (v.state ? Math.sin(time / 47 + i) * 0.08 : 0)); });
       this.drawTowers(g, o, dt, time);
+      this.drawFalls(g, o, dt, time);
       // enemy towers whose reach you are near
       m.towers.forEach(function (t) {
         var R = D.towers[t.tier].range;
@@ -319,7 +330,7 @@ window.LC = window.LC || {};
       });
       this.drawLit(g, time);
       this.drawPings(g, time);
-      this.drawZones(g, m);
+      if (!this.finale) this.drawZones(g, m);
       this.drawDecals(g, a, time);
       if (this.aiming && me.hp > 0) this.drawAim(g, me);
       // shadows and rings on the ground
@@ -342,7 +353,7 @@ window.LC = window.LC || {};
         var n = l.act === 'attack' ? (l.actT < 0.16 ? 0 : l.actT < 0.32 ? 1 : 0) : l.act === 'walk' ? Math.floor(l.actT * 8 + l.id) % 4 : 0;
         key = 'laskar' + l.team + '_' + l.kind + '_' + (l.act === 'attack' ? 'attack' : 'walk') + n;
         if (key !== v.key) { v.key = key; spr.setFrame(key).setOrigin(12 / 28, LC.MobaArt.anchor[key]); }
-        spr.setPosition(v.rx, v.ry + 2).setDepth(v.ry).setFlipX(l.fx < 0);
+        spr.setPosition(v.rx, v.ry + 2 - (self.finale ? self.joy(l) : 0)).setDepth(v.ry).setFlipX(l.fx < 0);
         if (spr.flipX) spr.setOrigin(16 / 28, spr.originY); else spr.setOrigin(12 / 28, spr.originY);
         self.fade(v, dt);
       });
@@ -366,11 +377,14 @@ window.LC = window.LC || {};
         if (h.act === 'attack' || h.act === 'cast' || h.act === 'ult') { if (Math.abs(h.fx) > 0.02) v.flip = h.fx < 0; }
         if (time >= v.hold) { var key = self.frameOf(h, v); if (key !== v.key) { v.key = key; spr.setFrame(key); } }
         var air = h.dash && h.dash.over ? Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - h.dash.left / 0.3))) * 24 : 0;   // a leap goes up and over
+        if (self.finale) air = self.joy(h);
         v.lift = ease(v.lift, air, Math.min(1, dt * 28));
-        var lean = h.hp > 0 ? self.blow(o, v) : 0;
+        var lean = h.hp > 0 && !self.finale ? self.blow(o, v) : 0;
         spr.setPosition(v.rx + h.fx * lean, y + 2 - v.lift + h.fy * lean * 0.6).setDepth(y + (mine ? 0.6 : 0.2)).setFlipX(v.flip)
           .setAlpha(h.hp <= 0 ? h.actT > 2.4 ? Math.max(0, 1 - (h.actT - 2.4) * 2) : 1 : h.team === self.side && !h.seen ? 0.55 : 1);   // see-through while the enemy cannot see you
         self.marks(g, o, v, time, dt);
+        if (h.hp > 0) v.sat = false;
+        else if (h.actT > 0.22) { if (!v.sat) { v.sat = true; if (h.actT < 0.6) self.puffsAt(v.rx, y + 1, 5, 26, 7, 0.5, 0.5); } if (spr.alpha > 0) self.dizzy(o, v, time); }
         if (v.mark.visible) v.mark.setPosition(v.rx + Math.sin(time / 130) * 3, y - LC.MobaArt.height[h.kind] - 8).setDepth(1600);
         if (h.shield > 0) o.lineStyle(2, 0xdfe9ff, 0.55 + Math.sin(time / 90) * 0.15).strokeEllipse(v.rx, y - 14, 30, 38);
         if (h.recall > 0) { o.lineStyle(2, 0xffd694, 0.9).beginPath(); o.arc(v.rx, y, 20, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * h.recall / D.times.recall); o.strokePath(); if (Math.random() < 0.4) self.part(v.rx + (Math.random() - 0.5) * 26, y, 0, -46, 0, 0.6, 0xffe9a8, 1); }
@@ -394,7 +408,7 @@ window.LC = window.LC || {};
       if (v.hurtT > 0 && (v.hurtT -= dt) <= 0) v.spr.clearTint();
     }
     laneArrow(me, time) {   // for the first half minute, an arrow at your feet shows the way to your lane
-      var show = this.m.t < 30 && me.hp > 0 && this.watch === this.me, lane = D.jobs[me.job].lane;
+      var show = this.m.t < 30 && me.hp > 0 && this.watch === this.me && !this.finale, lane = D.jobs[me.job].lane;
       if (lane < 0) lane = 1;
       if (!this.arrow) this.arrow = this.add.image(0, 0, 'moba', 'arrow').setScale(0.8);
       var goal = M.lanePoint(lane, M.laneLen[lane] * 0.42), v = this.heroViews[this.me], far = Math.hypot(goal.x - me.x, goal.y - me.y) > 110;
@@ -544,10 +558,8 @@ window.LC = window.LC || {};
         case 'burst': this.playBurst(e, me); break;
         case 'ko': this.playKo(e, who, me); break;
         case 'tower': {
-          var core = e.tier === 'core', near = Math.hypot(me.x - e.x, me.y - e.y) < 260;
-          this.say('fall', 1, 0, 0, true);
-          this.burst(e.x, e.y - 20, 40, [0x8a5f3f, 0xb98757, 0x4b4652, D.teams[e.team].color], 110); this.ring(e.x, e.y, 10, core ? 90 : 54, 0.5, 0xfff0c8, 4);
-          if (near) this.shake(6, 340);
+          var core = e.tier === 'core', view = this.towerViews.find(function (v) { return v.t.id === e.tower; });
+          if (!core && !(view && view.fall)) this.say('fall', 1, 0, 0, true);   // too far away to see: MobaFall.js shows the others
           if (!core) ui.announce(e.team === this.side ? 'Your tower has fallen' : 'Enemy tower destroyed!', null, 1 - e.team);
           break;
         }

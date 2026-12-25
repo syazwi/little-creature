@@ -28,6 +28,8 @@ window.LC = window.LC || {};
   // ------------------------------------------------------------------ heroes
   // A pose: y lifts everyone off the ground, b bends the body down, l leans it, f: the far and near foot [x, lift],
   // r and n: the far and near hand, measured from between the shoulders. w: how the weapon is held. e: eyes shut
+  // nod: how far the head hangs. sit: on the ground with the legs out, as after a knockout. Nobody lies down: a body tipped on
+  // its side turns the face sideways with it
   var WALK = [{ b: 0, f: [[-7, 0], [6, 2]] }, { b: -1, f: [[-2, 2], [2, 0]] }, { b: 0, f: [[6, 2], [-7, 0]] }, { b: -1, f: [[2, 0], [-2, 2]] }];
   function walk(hands, w) { return WALK.map(function (q, i) { return { b: q.b, f: q.f, l: 1, n: hands[i][0], r: hands[i][1], w: w }; }); }
   var STAND = [[-5, 0], [4, 0]], WIDE = [[-8, 0], [7, 0]];
@@ -39,7 +41,7 @@ window.LC = window.LC || {};
       cast: [{ l: -2, f: WIDE, n: [6, -16], r: [-6, -16], rock: [0, -24] }, { l: 5, b: 1, f: WIDE, n: [15, -4], r: [12, -1] }],
       ult: [{ b: 4, f: WIDE, n: [9, -8], r: [-9, -8] }, { y: 8, f: [[-5, 2], [5, 3]], n: [7, -16], r: [-7, -16], pow: 1 }, { b: 6, l: 4, f: [[-10, 0], [9, 0]], n: [12, 11], r: [6, 12], pow: 1 }],
       hurt: [{ l: -4, f: [[-6, 0], [6, 2]], n: [6, -4], r: [-11, -3], e: 1 }],
-      ko: [{ b: 7, l: 2, f: [[-9, 0], [6, 0]], n: [9, 9], r: [-6, 10], e: 1 }]
+      ko: [{ b: 7, l: 2, f: [[-9, 0], [6, 0]], n: [9, 9], r: [-6, 10], e: 1 }, { b: 3, l: -2, f: [[9, 4], [16, 0]], n: [9, 8], r: [-10, 11], nod: [3, 3], sit: 1, e: 1 }]
     },
     belalang: {
       stand: [{ f: [[-3, 0], [3, 0]], n: [5, 8], r: [-5, 8], w: 'back' }, { b: 1, f: [[-3, 0], [3, 0]], n: [5, 8], r: [-6, 8], w: 'back' }],
@@ -48,7 +50,7 @@ window.LC = window.LC || {};
       cast: [{ l: -3, b: 3, f: [[-8, 0], [6, 0]], n: [6, -4], r: [13, -5], w: 'aim' }, { l: 2, b: 3, f: [[-8, 0], [7, 0]], n: [6, -4], r: [13, -5], w: 'blow' }],
       ult: [{ l: -2, b: 2, f: [[-7, 0], [5, 0]], n: [4, -7], r: [8, -12], w: 'sky' }, { l: -2, b: 1, f: [[-7, 0], [5, 0]], n: [4, -7], r: [8, -12], w: 'skyblow' }, { l: -2, b: 2, f: [[-7, 0], [5, 0]], n: [4, -7], r: [8, -12], w: 'skyblow' }],
       hurt: [{ l: -4, f: [[-5, 0], [5, 2]], n: [6, -3], r: [-8, -3], w: 'back', e: 1 }],
-      ko: [{ b: 7, l: 2, f: [[-7, 0], [5, 0]], n: [6, 9], r: [-4, 10], w: 'back', e: 1 }]
+      ko: [{ b: 7, l: 2, f: [[-7, 0], [5, 0]], n: [6, 9], r: [-4, 10], w: 'back', e: 1 }, { b: 3, l: -2, f: [[7, 4], [14, 0]], n: [7, 6], r: [-7, 10], w: 'back', nod: [2, 2], sit: 1, e: 1 }]
     },
     lampai: {
       stand: [{ f: [[-3, 0], [3, 0]], n: [9, 6], r: [-6, 8], w: 'up' }, { b: 1, f: [[-3, 0], [3, 0]], n: [9, 6], r: [-7, 8], w: 'up' }],
@@ -57,7 +59,7 @@ window.LC = window.LC || {};
       cast: [{ l: -3, b: 1, f: STAND, n: [-6, 2], r: [4, 4], w: 'none' }, { l: 4, b: 1, f: [[-7, 0], [6, 0]], n: [15, -3], r: [-8, 3], w: 'none', dust: 1 }],
       ult: [{ b: 3, f: STAND, n: [8, 4], r: [5, 6], w: 'up' }, { b: -1, y: 3, f: [[-4, 1], [4, 1]], n: [9, -14], r: [-9, -13], w: 'high' }, { l: 4, b: 2, f: [[-7, 0], [6, 0]], n: [14, -1], r: [10, 1], w: 'out' }],
       hurt: [{ l: -4, f: [[-5, 0], [5, 1]], n: [6, -5], r: [-10, -3], w: 'none', e: 1 }],
-      ko: [{ b: 6, l: 2, f: [[-6, 0], [5, 0]], n: [9, 9], r: [-6, 9], w: 'none', e: 1 }]
+      ko: [{ b: 6, l: 2, f: [[-6, 0], [5, 0]], n: [9, 9], r: [-6, 9], w: 'none', e: 1 }, { b: 4, l: -2, f: [[7, 0], [14, 0]], n: [8, 8], r: [-8, 9], w: 'none', nod: [2, 3], sit: 1, e: 1 }]
     }
   };
   var LOOKS = {
@@ -94,7 +96,7 @@ window.LC = window.LC || {};
   function drawHero(kind, q) {
     var s = sheet(HW, HH), L = LOOKS[kind], lift = q.y || 0, b = q.b || 0, l = q.l || 0, ground = FLOOR - 1 - lift;
     var hip = ground - 6 + Math.min(b, 4), sy = hip - (kind === 'badang' ? 11 : 9) + Math.max(0, b - 4), x = CX + Math.round(l / 2), sx = CX + l;   // the shoulders
-    var n = [sx + q.n[0], sy + q.n[1]], r = [sx + q.r[0], sy + q.r[1]], hx = sx + L.head[0] + (b > 5 ? 2 : 0), hy = sy + L.head[1] + (b > 5 ? 2 : 0) + 1;
+    var n = [sx + q.n[0], sy + q.n[1]], r = [sx + q.r[0], sy + q.r[1]], nod = q.nod || [b > 5 ? 2 : 0, b > 5 ? 2 : 0], hx = sx + L.head[0] + nod[0], hy = sy + L.head[1] + nod[1] + 1;
     function hand(p, at, big) { p.rect(at[0] - (big ? 3 : 1), at[1] - (big ? 3 : 1), big ? 6 : 3, big ? 6 : 3, L.skin); if (big) p.rect(at[0] - 3, at[1] + 1, 6, 2, L.dark); }
     function ladle(p, at, dx, dy) {
       p.line(at[0] - dx * 5, at[1] - dy * 5, at[0] + dx * 11, at[1] + dy * 11, '#8a5a34', 2);
@@ -127,9 +129,9 @@ window.LC = window.LC || {};
         p.poly([[sx - 4, sy - 1], [sx + 5, sy - 1], [x + 4, hip + 1], [x - 4, hip + 1]], '#5fa04a'); p.line(sx - 3, sy, x - 3, hip, '#3c7a38', 2); p.line(sx + 3, sy, x + 2, hip - 1, '#7cc05c');
         p.line(sx - 4, sy + 1, x + 4, hip - 1, '#8a5a34'); p.rect(x - 4, hip, 8, 1, '#d9b36a');                                // the strap of the quiver
       } else {
-        var sway = (f[1][0] - f[0][0]) / 4;
+        var sway = (f[1][0] - f[0][0]) / 4, lap = q.sit ? 6 : 0;
         p.rect(far[0] - 1, ground - 1, 4, 2, '#5a4038'); p.rect(near[0] - 1, ground - 1, 4, 2, '#6f5046');
-        p.poly([[x - 5, hip - 4], [x + 5, hip - 4], [x + 8 + sway, ground - 1], [x - 9 + sway, ground - 1]], '#59483f'); p.line(x - 2, hip, x - 4 + sway, ground - 2, '#43352f'); p.line(x + 3, hip, x + 4 + sway, ground - 2, '#74604f');
+        p.poly([[x - 5, hip - 4], [x + 5 + lap, hip - 4 + lap / 3], [x + 8 + sway + lap, ground - 1], [x - 9 + sway, ground - 1]], '#59483f'); p.line(x - 2, hip, x - 4 + sway, ground - 2, '#43352f'); p.line(x + 3, hip, x + 4 + sway, ground - 2, '#74604f');
         p.poly([[sx - 5, sy - 1], [sx + 5, sy - 1], [x + 7, hip + 2], [x - 7, hip + 2]], '#7c9280'); p.line(sx - 4, sy + 1, x - 6, hip + 1, '#5b6f60', 2); p.line(sx + 1, sy, x + 2, hip + 1, '#a6b8a2');
         p.rect(x - 7, hip + 1, 14, 1, '#c9544a');
       }
@@ -163,11 +165,6 @@ window.LC = window.LC || {};
       if (q.dust) for (var i = 0; i < 7; i++) p.rect(n[0] + 2 + i % 4 * 2, n[1] - 5 + i * 2, 1 + i % 2, 1 + i % 2, i % 3 ? '#e2582e' : '#ffb347');
     }, false);
     return s.c;
-  }
-  function lying(c) {   // flat on the back: the standing picture turned a quarter, so no pixel is blurred
-    var o = canvas(HW, HH), x = o.getContext('2d');
-    x.translate(CX - FLOOR + 18, FLOOR + CX - 9); x.rotate(-Math.PI / 2); x.drawImage(c, 0, 0);
-    return o;
   }
 
   // ------------------------------------------------------------------ laskar: little lantern bearers, 24 x 26, feet at 24
@@ -378,7 +375,6 @@ window.LC = window.LC || {};
     MORE.forEach(function (m) {
       Object.keys(m.poses).forEach(function (kind) {
         Object.keys(m.poses[kind]).forEach(function (act) { m.poses[kind][act].forEach(function (q, i) { add(kind + '_' + act + i, m.draw(kind, q), FLOOR); }); });
-        if (m.poses[kind].ko.length < 2) add(kind + '_ko1', lying(m.draw(kind, Object.assign({}, m.poses[kind].stand[0], { e: 1, w: null, kite: null, b: 0 }))), FLOOR);
         add(kind + '_face', m.portrait(kind));
       });
       Object.keys(m.props).forEach(function (k) { PROPS[k] = m.props[k]; });
@@ -386,7 +382,6 @@ window.LC = window.LC || {};
     });
     Object.keys(POSES).forEach(function (kind) {
       Object.keys(POSES[kind]).forEach(function (act) { POSES[kind][act].forEach(function (q, i) { add(kind + '_' + act + i, drawHero(kind, q), FLOOR); }); });
-      add(kind + '_ko1', lying(drawHero(kind, Object.assign({}, POSES[kind].stand[0], { e: 1 }))), FLOOR);
       var f = sheet(24, 24); f.layer(function (p) { head(kind, p, kind === 'lampai' ? 12 : 11, kind === 'badang' ? 15 : 13, false); }); add(kind + '_face', f.c);
     });
     [0, 1].forEach(function (team) {

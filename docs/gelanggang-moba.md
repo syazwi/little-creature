@@ -630,7 +630,11 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 
 **Pings:** hold the minimap, with a finger or the mouse, and slide to Attack, Defend, Help or Gergasi beside it. A tap on the map keeps the four open for 3.5 s, to tap one. Help marks where you stand, and Gergasi the lower ring. One ping in 1.5 s. The three nearest bots that are free answer for up to 16 s. There is no text chat, which keeps play safe for children.
 
-**Knocked out:** the scene fades to grey. Show the time left, who knocked you out and with what (three lines at most), and the shop. Choose one of your four teammates' faces to watch them.
+**A tower falls:** it shudders and leans for 0.6 s, then breaks into pieces that tumble, bounce and fade, with dust, and leaves its rubble. The camera stays with your hero. A tower nobody on this screen can see is rubble at once, and only heard.
+
+**The Tiang Seri falls:** the match is over, so the buttons and bars go away, two dark bands slide in, and the camera glides to it by itself (0.6 to 1.35 s, by distance) and moves a little closer (zoom 3). Light breaks through its cracks for 1.25 s, it bursts, the lantern goes out, and the winners hop. The result opens 2 s later. A tap or a key opens it sooner, but not before the tower is down, because everyone is still tapping then. With reduced motion the camera cuts there, and nothing shakes.
+
+**Knocked out:** the hero sits down, eyes shut and head up, with three stars going round. Nobody lies on their side or upside down. The scene fades to grey. Show the time left, who knocked you out and with what (three lines at most), and the shop. Choose one of your four teammates' faces to watch them.
 
 **Shop:** a panel from the left covering 60% of the screen, so you can still see your hero. In the left-handed touch layout it comes from the right, so the fight buttons stay free. The match keeps running. Suggested items come first with one large Buy button. All eight items sit below with one line each, then your three places: press one to sell it. Keys: P opens and closes it, 1 to 8 buy, the arrows and Enter choose.
 
@@ -664,6 +668,7 @@ src/moba-ui-more.js  more of the same scene: quick buy, shop, pings, battle spel
 src/scenes/Moba.js   LC.MobaScene (key 'Moba'): the battlefield at zoom 2.5, camera, effects, local match loop
 src/scenes/MobaWild.js  more of the same scene: bushes, camp monsters, lit rings, the Phase 2A skill effects
 src/scenes/MobaFight.js  more of the same scene: ribbons behind blows, shot trails, the patterns of the skills, Laskar Perkasa, the towers' powers
+src/scenes/MobaFall.js  more of the same scene: towers that break down, the end at the Tiang Seri, stars over a knocked-out hero
 src/scenes/MobaWind.js  more of the same scene: the wind in crowns, bushes, grass and banners
 src/moba-wire.js     what travels between the host and the guests, and the guests' own copy of the match (Feed, Mirror, Hand). No Phaser, no connection
 src/moba-net.js      rooms over PeerJS: who is in, which team, losing the connection and coming back

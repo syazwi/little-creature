@@ -18,7 +18,7 @@ window.LC = window.LC || {};
   var LAMP = { outer: 40, inner: 52, core: 66 }, PIVOT = { outer: 37, core: 44 }, CUP = 30, RELEASE = 0.16;
 
   Object.assign(LC.MobaScene.prototype, {
-    lampOf: function (t) { return LAMP[t.tier]; },
+    lampOf: function (t) { return LAMP[t.tier]; }, pivotOf: function (t) { return PIVOT[t.tier]; },
 
     // ------------------------------------------------------------------ patterns and strokes that play out by themselves
     motif: function (kind, x, y, r, dim, color) {
@@ -122,8 +122,9 @@ window.LC = window.LC || {};
       var self = this, live = {};
       this.m.zones.forEach(function (z) { if (z.kind === 'manjanik' || z.kind === 'sinar') live[z.by] = z; });
       this.towerViews.forEach(function (v, i) {
-        var t = v.t, z = live[t.id], p = z && z.full ? part01(1 - (z.wait - (self.paused ? 0 : self.acc)) / z.full) : 0, up = t.hp > 0;
+        var t = v.t, z = self.finale ? null : live[t.id], p = z && z.full ? part01(1 - (z.wait - (self.paused ? 0 : self.acc)) / z.full) : 0, up = t.hp > 0;
         if (v.arm) self.drawArm(g, v, z && z.kind === 'manjanik' ? z : null, p, dt, up);
+        if (v.fall) return;
         if (!z || z.kind !== 'sinar' || !up || p >= 1 || !self.sees(t.x, t.y - 30, 60)) { if (v.hot) { v.hot = false; v.glow.setScale(v.glow0); } return; }
         // the crystal fills with light
         var y = t.y - LAMP[t.tier], c = D.teams[t.team].color, a = Math.random() * 6.28, far = 18 + Math.random() * 12;
@@ -133,11 +134,12 @@ window.LC = window.LC || {};
       });
     },
     drawArm: function (g, v, z, p, dt, up) {
-      var t = v.t, way = t.team ? -1 : 1, py = t.y - PIVOT[t.tier];
+      var t = v.t, way = t.team ? -1 : 1, lean = v.lean || 0, px = t.x + Math.sin(lean) * PIVOT[t.tier], py = t.y - Math.cos(lean) * PIVOT[t.tier];
+      if (v.fall) { up = !v.fall.broke; px += v.fall.jig || 0; }   // it goes down with its tower
       if (z) { way = Math.abs(z.x - t.x) > 6 ? z.x < t.x ? -1 : 1 : v.way || way; v.way = way; v.flew = z.id; v.swing = Math.pow(part01(p / RELEASE), 2); }
       else { way = v.way || way; v.swing = Math.max(0, v.swing - dt * 0.7); if (!v.swing) { v.flew = null; v.way = 0; } }   // wound back, and loaded again
-      var turn = (way > 0 ? Math.PI - 0.34 : 0.34) + way * v.swing * 2.55, cx = t.x + Math.cos(turn) * CUP, cy = py + Math.sin(turn) * CUP;
-      v.arm.setVisible(up).setRotation(turn);
+      var turn = (way > 0 ? Math.PI - 0.34 : 0.34) + way * v.swing * 2.55 + lean, cx = px + Math.cos(turn) * CUP, cy = py + Math.sin(turn) * CUP;
+      v.arm.setVisible(up).setPosition(px, py).setRotation(turn);
       if (z && p > RELEASE && p < 1) {   // in the air
         var end = (way > 0 ? Math.PI - 0.34 : 0.34) + way * 2.55, q = (p - RELEASE) / (1 - RELEASE), x0 = t.x + Math.cos(end) * CUP, y0 = py + Math.sin(end) * CUP, x = ease(x0, z.x, q), y = ease(y0, z.y - 5, q) - Math.sin(Math.PI * q) * 44;
         g.fillStyle(0x1a1520, 0.12 + q * 0.26).fillEllipse(ease(t.x, z.x, q), ease(t.y, z.y, q), 8 + q * 14, 4 + q * 6);

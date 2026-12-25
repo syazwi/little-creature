@@ -368,6 +368,13 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Lima Pendekar: falling towers, the end of a match and the knocked-out pose (v3.56)
+The owner asked for an animation of a tower breaking down, one of the main tower with the camera going there by itself, and a repair of the knocked-out heroes, whose heads looked upside down.
+- **Falling towers:** `src/scenes/MobaFall.js`. The pieces are cut from the tower's own picture (`PIECES`), so a changed tower picture needs its cuts checked. Only the Tiang Seri moves the camera. An ordinary tower falls in the middle of a fight, and there the camera must stay with the player.
+- **The end:** `startFinale`, about 4 seconds, then the result. It runs only when a Tiang Seri has fallen, not when time runs out.
+- **Knocked out:** the old picture was the standing one turned on its side, face and all. Every hero now has a drawn second `ko` pose, sitting with the head upright.
+- All of it is only drawing, so the rooms' `VERSION` stays 2 and v3.55 and v3.56 can play together.
+
 ### Lima Pendekar: tower powers, Laskar Perkasa and the fighting style (v3.55)
 The owner asked for the fighting style of `docs/combat-and-wind.gif` in the 5v5, towers with abilities of their own (stones like a catapult, a laser), and a tank in every second wave, drawn as a muscular man.
 - **Rules:** `towerPowers`, `laskar.tank`, `tankWave` and `tankEvery` in `src/moba-data.js`; `loose` in `src/moba-sim.js` aims a tower's power. A power is an ordinary zone (`manjanik` or `sinar`), so bots step out of it and guests see it without new packets. The rooms' `VERSION` is 2: v3.53 and v3.54 cannot join.
