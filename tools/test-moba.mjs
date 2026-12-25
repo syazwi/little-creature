@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const LC = {};
-for (const file of ['moba-data.js', 'moba-map.js', 'moba-sim.js', 'moba-bots.js']) {
+for (const file of ['moba-data.js', 'moba-map.js', 'moba-sim.js', 'moba-bots.js', 'moba-murai.js']) {
   runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC } });
 }
-const { Moba: S, MobaBots, MobaData: D, MobaMap: M } = LC, dt = D.step;
+const { Moba: S, MobaBots, MobaData: D, MobaMap: M, Murai } = LC, dt = D.step;
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what || 'value'}: ${a} is not within ${by} of ${b}`);
 const plain = (v) => JSON.parse(JSON.stringify(v));
 let checks = 0;
@@ -515,6 +515,50 @@ test('highlights: the best at each thing, and nobody for nothing', () => {
   m.heroes[1].kos = 3; m.heroes[2].mended = 900; m.heroes[2].helps = 3; const got = S.honours(m); assert.equal(got[2][0], 'Most knockouts'); assert.equal(got[3][0], 'Best healer'); assert.equal(got[1].length, 0);
 });
 
+// ------------------------------------------------------------------ Sang Murai, the commentator
+test('Sang Murai: his words are those of the script, and every rule has a line', () => {
+  const rows = readFileSync(new URL('../docs/sang-murai-script.md', import.meta.url), 'utf8').split(/\r?\n/).filter((l) => /^\| `\w+`/.test(l) && !/_\*/.test(l)).map((l) => l.split('|').slice(1, -1).map((s) => s.trim())), said = {};
+  for (const r of rows) { const id = r[0].match(/`(\w+)`/)[1]; if (r.length > 3) said[id] = r.slice(-3, -1); }
+  assert.deepEqual(Object.keys(said).sort(), Object.keys(Murai.LINES).sort());
+  for (const [id, [ms, en, mood]] of Object.entries(Murai.LINES)) {
+    assert.deepEqual([ms, en].map((s) => s.replaceAll('|', ' ')), said[id], id); assert.equal(ms.split('|').length, en.split('|').length, `${id}: as many parts in both`); assert.ok(['shout', 'glad', 'low', 'soft'].includes(mood));
+    assert.ok(!/\b(mati|bunuh|maut|bodoh|dead|die[sd]?|kill\w*|stupid|hodoh|ugly)\b/i.test(ms + ' ' + en), `${id}: kind words only`);
+  }
+  for (const g of Object.keys(Murai.RULES)) assert.ok(Murai.GROUPS[g], `${g} has no line`);
+  for (const k of D.order) assert.ok(Murai.GROUPS[`hero_${k}`], `${k} is not greeted`);
+});
+test('Sang Murai: one line at a time, with rests, and never the same version twice in a row', () => {
+  const m = S.create({ seed: 5, heroes: MobaBots.lineup('badang', 'top', 5).map((h) => ({ ...h, bot: true })) }), inputs = [], ears = [0, 5].map((i) => ({ me: m.heroes[i], talk: new Murai.Talk(), said: [] })); let last = 0;
+  while (m.phase === 'play') {
+    MobaBots.fill(m, inputs, 'normal'); S.step(m, inputs, dt); const fresh = m.events.filter((e) => e.id > last); if (fresh.length) last = fresh.at(-1).id;
+    for (const q of ears) { fresh.forEach((e) => q.talk.hear(e, m, q.me)); q.talk.watch(m, q.me, false); const l = q.talk.tick(dt); if (l) q.said.push(l); }
+  }
+  for (const { said } of ears) {
+    assert.ok(said.length > m.t / 60 * 1.5 && said.length < m.t / 60 * 6, `${said.length} lines in ${m.t.toFixed()} s`); const before = {}, times = {};
+    said.forEach((l, i) => {
+      const b = said[i - 1], r = Murai.RULES[l.group] || [6]; if (b && l.rank >= 4 && l.group.slice(0, 5) !== 'hero_') assert.ok(l.from - b.end >= (l.rank < 6 ? 1.9 : 3.9), `${l.id} came ${(l.from - b.end).toFixed(1)} s after ${b.id}`);
+      if (Murai.GROUPS[l.group].length > 1 && l.group !== 'quiet') assert.notEqual(l.id, before[l.group]); before[l.group] = l.id; times[l.group] = (times[l.group] || 0) + 1; if (r[2]) assert.ok(times[l.group] <= r[2], `${l.group} ${times[l.group]} times`);
+    });
+    assert.ok(said[0].group === 'start' && /^hero_/.test(said[1].group), 'a welcome, then your hero');
+  }
+});
+test('Sang Murai: each side hears its own story, and what matters most comes first', () => {
+  const m = match([['badang', 0], ['kesuma', 0], ['lampai', 1], ['kancil', 1]]), [a, b, c, d] = m.heroes;
+  const hear = (me, ...events) => { const t = new Murai.Talk(() => 0); t.t = 50; t.free = 0; events.forEach((e) => t.hear(e, m, me)); const l = t.tick(dt); return l && l.id; };
+  const ko = (who, by, more) => ({ type: 'ko', who: who.id, by: by ? by.id : 0, streak: 1, ...more });
+  assert.deepEqual([a, b, c, d].map((h) => hear(h, ko(c, a))), ['you_ko_1', 'mate_ko_1', 'you_down_1', 'mate_down_1']);
+  assert.equal(hear(a, ko(c, a, { first: true })), 'first_1'); assert.equal(hear(a, ko(c, a, { streak: 3 })), 'streak3_1'); assert.equal(hear(a, ko(c, a, { streak: 6 })), 'streak5_1'); assert.equal(hear(a, ko(c, a, { ended: true })), 'ended_1');
+  for (const [e, own, foe] of [[{ type: 'tower', team: 1, tier: 'outer' }, 'tower_foe_1', 'tower_own_1'], [{ type: 'giant', team: 0 }, 'gergasi_own_1', 'gergasi_foe_1'], [{ type: 'cleared', kind: 'siren', team: 0 }, 'cheer_own_1', 'cheer_foe_1']]) assert.deepEqual([hear(a, e), hear(c, e)], [own, foe]);
+  assert.equal(hear(a, { type: 'tower', team: 1, tier: 'outer' }, ko(a, c), ko(c, a)), 'you_down_1'); assert.equal(hear(a, { type: 'cleared', kind: 'siren', team: -1 }), null);
+});
+test('Sang Murai: the Tiang Seri and the end cut him off, and old news is dropped', () => {
+  const m = match([['badang', 0], ['lampai', 1]]), me = m.heroes[0], core = m.towers.find((t) => t.team === 0 && t.tier === 'core'), t = new Murai.Talk(() => 0), go = (s, whole) => { const list = []; for (let i = 0; i < Math.round(s / dt); i++) { const l = t.tick(dt, whole); if (l) list.push(l.id); } return list; };
+  t.say('start'); assert.deepEqual(go(0.5), ['start_1']); t.watch(m, me); t.say('dusk'); assert.deepEqual(go(0.2), [], 'he finishes his line first'); core.hp -= 50; t.watch(m, me); assert.deepEqual(go(0.1), ['core_own_low_1'].map((s) => s.slice(0, -2)), 'but not for the Tiang Seri');
+  core.hp -= 50; t.watch(m, me); assert.deepEqual(go(20), [], 'the dusk is old news, and he does not call twice'); go(25); core.hp -= 50; t.watch(m, me); assert.deepEqual(go(0.1), ['core_own_low'], 'after 40 s he calls again');
+  t.say('core_crack'); t.say('you_ko'); assert.deepEqual(go(0.1, true), ['core_crack']); t.say('core_fall'); t.say('win'); assert.deepEqual(go(0.1, true), ['core_fall'], 'the shout lands on the crash'); assert.deepEqual(go(4, true), ['win_1']); assert.equal(Murai.pieces('win_1', true).length, 1); assert.equal(Murai.pieces('win_1').length, 2);
+  const q = new Murai.Talk(() => 0), quiet = []; for (let i = 0; i < 200 / dt; i++) { q.watch(m, me, false); const l = q.tick(dt); if (l) quiet.push([l.group, Math.round(l.from)]); } assert.equal(quiet.filter((l) => l[0] === 'quiet').length, 2, 'two quiet lines a match at most'); assert.ok(quiet[0][1] >= 40);
+});
+
 // ------------------------------------------------------------------ rubbish from outside
 test('bad input changes nothing and throws nothing', () => {
   const rubbish = [null, undefined, 5, 'go', [], {}, { x: NaN, y: Infinity }, { x: '1', y: {} }, { x: NaN, cast: { slot: NaN, ax: NaN } }, { cast: { slot: 9 } }, { cast: { slot: '0' } }, { cast: 'x' },
@@ -577,4 +621,4 @@ test('three whole matches end properly', () => {
   for (const seed of [21, 22, 23]) { const m = bots(seed, 800); assert.equal(m.phase, 'done'); assert.ok(m.reason); assert.ok(m.t >= 300, `over at ${m.t}`); assert.ok(m.heroes.every((h) => Number.isFinite(h.x + h.y + h.hp + h.xp + h.manik) && !M.blocked(h.x, h.y, 7.9))); }
 });
 
-console.log(`Lima Pendekar: ${checks} checks passed (map, damage, towers and their powers, Laskar Perkasa, rewards, skills, bushes, camps, items, battle spells, pings, defending the Tiang Seri, best players, highlights, bad input, endings, same seed same match).`);
+console.log(`Lima Pendekar: ${checks} checks passed (map, damage, towers and their powers, Laskar Perkasa, rewards, skills, bushes, camps, items, battle spells, pings, defending the Tiang Seri, best players, highlights, Sang Murai, bad input, endings, same seed same match).`);

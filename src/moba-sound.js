@@ -124,6 +124,26 @@ window.LC = window.LC || {};
     desk.connect(A.sfxBus);
     return desk;
   }
+  // ------------------------------------------------------------------ Sang Murai: one chirp for each syllable of what he says
+  var VOWEL = { a: 2250, e: 2020, i: 2850, o: 1780, u: 1600 }, MOOD = { shout: [1.1, 0.92, 1], glad: [1, 1, 0.8], low: [0.84, 1.1, 0.8], soft: [0.9, 1.16, 0.6] };   // pitch, pace, loudness
+  function chirp(t, f0, f1, dur, v) { A.tone(t, 'sine', f0, f1, dur, v); A.tone(t, 'triangle', f0 * 2, f1 * 2, dur * 0.7, v * 0.16); }
+  function chatter(text, mood, first) {   // [[when, from, to, how long, how loud], ...] and the whole length
+    var q = MOOD[mood] || MOOD.glad, out = [], t = 0, words = text.toLowerCase().split(/\s+/), step = 0.082 * q[1];
+    if (first) { out.push([0, 1900 * q[0], 3100 * q[0], 0.09, 0.8], [0.1, 2900 * q[0], 2300 * q[0], 0.07, 0.7]); t = 0.21; }   // a whistle: listen!
+    words.forEach(function (w, i) {
+      var list = w.match(/ai|au|[aeiou]/g) || [], end = /[!?.…]$/.test(w) ? w.slice(-1) : '';
+      list.forEach(function (v, k) {
+        var f = VOWEL[v.charAt(0)] * q[0] * near(1) * (1.05 - 0.1 * i / words.length), last = end && k === list.length - 1;
+        if (!last) out.push([t, f * 0.86, f * 1.1, 0.062, k ? 0.75 : 1]);
+        else if (end === '!') { [1, 1.24, 1.06].forEach(function (u, n) { out.push([t + n * 0.055, f * u * 0.94, f * u * 1.12, 0.06, 1]); }); t += 0.12; }
+        else if (end === '?') { out.push([t, f * 0.9, f * 1.5, 0.17, 0.95]); t += 0.1; }
+        else { out.push([t, f * 1.05, f * 0.7, 0.18, 0.8]); t += 0.1; }
+        t += step;
+      });
+      t += /,$/.test(w) ? 0.1 : 0.028;
+    });
+    return { notes: out, last: t, loud: q[2] };
+  }
   // vol: 0 to 1, pan: -1 (left) to 1 (right), mine: it is about you, so the music steps back a little
   LC.MobaSound = { names: Object.keys(S), trim: TRIM, play: function (name, vol, pan, mine) {
     if (!A || !A.ctx || A.ctx.state !== 'running' || !A.vol.sfx) return false;
@@ -134,5 +154,14 @@ window.LC = window.LC || {};
     try { if (S[name]) S[name](c.currentTime + 0.01); else A.sfx(name); } finally { A.sfxBus = bus; }
     if (LC.MobaMusic) { if (room) LC.MobaMusic.duck(room[0], room[1]); else if (mine) LC.MobaMusic.duck(0.8, 0.09); }
     return true;
+  },
+  // says it in bird. Returns how many seconds that takes, also when there is no sound
+  talk: function (text, mood, first) {
+    var q = chatter(text, mood, first), c, g, bus;
+    if (!A || !A.ctx || A.ctx.state !== 'running' || !A.vol.sfx) return q.last;
+    c = A.ctx; g = c.createGain(); g.gain.value = 0.42 * q.loud; g.connect(out()); bus = A.sfxBus; A.sfxBus = g;
+    try { q.notes.forEach(function (n) { chirp(c.currentTime + 0.02 + n[0], n[1], n[2], n[3], n[4]); }); } finally { A.sfxBus = bus; }
+    if (LC.MobaMusic) LC.MobaMusic.duck(0.6, q.last);
+    return q.last;
   } };
 })(window.LC);

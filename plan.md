@@ -368,6 +368,15 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Lima Pendekar: Sang Murai, the commentator (v3.60)
+The owner asked for someone who talks like a commentator, read the script and approved bird chatter with the words on screen. A recorded voice can come later.
+- **The words** are in `docs/sang-murai-script.md` (for people) and `src/moba-murai.js` (for the game). `tools/test-moba.mjs` fails when they differ.
+- **When he speaks:** `Talk` in `src/moba-murai.js`, plain data without Phaser. `RULES` gives each line its importance, `REST` the silence before it and `OLD` how long it may wait. He says about 3.4 lines a minute in a match of bots and talks 14% of the time. The attacked Tiang Seri and the end may cut him off.
+- **How he looks:** `src/moba-ui-murai.js`. He sits on bamboo beside the score, with a speech bubble under him, and in the dark band while a Tiang Seri falls. The news box moved down 12 px to make room, and keeps quiet when he has just said the very same thing.
+- **How he sounds:** `LC.MobaSound.talk` in `src/moba-sound.js` makes one chirp for each syllable. The vowel sets the pitch, and "!", "?" and "…" change the ending. He is as loud as the fight sounds, and the music steps back while he speaks.
+- After the main tower falls there are 2 more seconds before the result, for his last words. With the commentator off it is as before.
+- Everything comes from the match as each player sees it, so in a room both sides hear their own story. No packets changed and the rooms' `VERSION` stays 2.
+
 ### Lima Pendekar: an MVP for each team, and everyone defends the Tiang Seri (v3.59)
 The owner asked for an MVP of both teams at the end of a match, and for all bots to help when their main tower is attacked, because that is urgent.
 - **Who is the MVP:** `mvp` in `src/moba-sim.js`. Each kind of work counts as a share of the hero's own team (`WORK`), minus the share of falls, minus what that hero collects in any match (`USUAL`). It uses the numbers as a room sends them, so every screen names the same two. When the numbers of a hero change, run `node tools/sim-moba.mjs 300` and read the line `mvp`: each hero should be the best of its team in about 10 to 35% of its matches.

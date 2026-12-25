@@ -20,7 +20,7 @@ window.LC = window.LC || {};
       try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* unreadable: start again */ }
       s = s && s.v === 1 ? s : {};
       return { v: 1, hero: D.heroes[s.hero] && D.heroes[s.hero].hp ? s.hero : 'badang', job: D.jobs[s.job] ? s.job : 'top', controls: ['auto', 'touch', 'keys'].includes(s.controls) ? s.controls : 'auto',
-        spell: D.spells[s.spell] ? s.spell : '', bots: ['easy', 'normal', 'hard'].includes(s.bots) ? s.bots : 'normal', aim: ['both', 'tap', 'drag'].includes(s.aim) ? s.aim : 'both', left: s.left === true, numbers: s.numbers !== false,
+        spell: D.spells[s.spell] ? s.spell : '', bots: ['easy', 'normal', 'hard'].includes(s.bots) ? s.bots : 'normal', aim: ['both', 'tap', 'drag'].includes(s.aim) ? s.aim : 'both', left: s.left === true, numbers: s.numbers !== false, talk: ['on', 'words', 'off'].includes(s.talk) ? s.talk : 'on',
         keys: s.keys && typeof s.keys === 'object' ? s.keys : {}, sound: s.sound !== false, shake: s.shake !== false, hints: s.hints && typeof s.hints === 'object' ? s.hints : {}, played: s.played | 0, won: s.won | 0 };
     },
     save: function (s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* this session only */ } }
@@ -144,6 +144,7 @@ window.LC = window.LC || {};
       this.buildChoices();
       this.sayT = this.text(0, 0, '', 26, TXT, { ox: 0.5, depth: 52 }); this.sayFaces = [0, 1].map(function () { return self.add.image(0, 0, 'moba', 'badang_face').setDepth(52); });
       this.sayG = LC.MobaArt.quick(this.add.graphics()).setDepth(51);
+      this.buildMurai();
       this.hintT = this.text(0, 0, '', 22, TXT, { ox: 0, depth: 46 }); this.hintSkip = this.text(0, 0, 'Skip hints', 22, QUIET, { ox: 0.5, depth: 46 }); this.hintG = LC.MobaArt.quick(this.add.graphics()).setDepth(45);
       this.matchParts = [this.map, this.tTime, this.tRecord, this.tManik, this.tHealth, this.tLevel, this.tCheer, this.courtIcons.siren, this.courtIcons.gergasi].concat(this.tScore, this.faces, this.quickParts);
       this.screen = null; this.focusG = LC.MobaArt.quick(this.add.graphics()).setDepth(95); this.tipBox = this.add.container(0, 0).setDepth(97).setVisible(false);
@@ -165,7 +166,7 @@ window.LC = window.LC || {};
         b.icon.setPosition(b.x, b.y).setScale(b.r >= 60 ? 4 : b.r >= 40 ? 3 : b.d.top ? 1.5 : 2);
         b.label.setPosition(b.x, b.y); b.badge.setPosition(b.x, b.y - b.r - 1);
       });
-      this.box = { map: { x: 16 + s.l, y: 16 + s.t, w: 224, h: 134 }, score: { x: Math.round(w / 2 - 150), y: 8 + s.t, w: 300, h: 48 }, say: { x: Math.round(w / 2 - 210), y: 104 + s.t, w: 420, h: 48 } };
+      this.box = { map: { x: 16 + s.l, y: 16 + s.t, w: 224, h: 134 }, score: { x: Math.round(w / 2 - 150), y: 8 + s.t, w: 300, h: 48 }, say: { x: Math.round(w / 2 - 210), y: 116 + s.t, w: 420, h: 48 } };   // under Sang Murai's bubble
       this.box.record = w < 1150 ? { x: w - 166 - s.r, y: 96 + s.t, w: 150, h: 56 } : { x: w - 350 - s.r, y: 16 + s.t, w: 150, h: 56 };
       this.box.quick = { x: 16 + s.l, y: 158 + s.t, w: 224, h: 76 };
       if (touch) { var L = left ? 418 + s.l : 268 + s.l, R = left ? w - 268 - s.r : w - 418 - s.r, hw = Math.min(340, R - L); this.box.health = { x: Math.round(Math.max(L, Math.min(R - hw, w / 2 - hw / 2))), y: h - 60 - s.b, w: hw, h: 48 }; }
@@ -208,7 +209,7 @@ window.LC = window.LC || {};
       this.matchParts.forEach(function (o) { o.setVisible(on); });
       this.tags.forEach(function (t) { t.lv.setVisible(false); t.name.setVisible(false); });
       this.btns.forEach(function (b) { b.icon.setVisible(false); b.label.setVisible(false); b.badge.setVisible(false); });
-      if (!on) { this.showBoard(false); this.closeShop(); this.closePing(); this.bars.clear(); this.dots.clear(); this.live.clear(); this.edge.clear(); this.round.begin(); this.round.end(); this.pies.begin(); this.pies.end(); this.hud.clear(); this.numbers.forEach(function (n) { n.t.setVisible(false); n.life = 0; }); self.hideSay(); self.hideHint(); }
+      if (!on) { this.hideMurai(); this.showBoard(false); this.closeShop(); this.closePing(); this.bars.clear(); this.dots.clear(); this.live.clear(); this.edge.clear(); this.round.begin(); this.round.end(); this.pies.begin(); this.pies.end(); this.hud.clear(); this.numbers.forEach(function (n) { n.t.setVisible(false); n.life = 0; }); self.hideSay(); self.hideHint(); }
     }
     setDevice(d) {   // follow what the player uses, never while a finger is down
       if (this.store.controls !== 'auto') d = this.store.controls;
@@ -392,13 +393,14 @@ window.LC = window.LC || {};
       var dt = Math.min(0.1, delta / 1000), W = this.world, m = W.m;
       if (this.screenTick) this.screenTick(time);
       if (!m || W.mode === 'pick') return;
-      if (W.finale) { this.tickFinale(dt); return; }
+      if (W.finale) { this.tickFinale(dt); this.updateMurai(dt, time); return; }
       this.updateAim();
       this.drawBars(m);
       this.drawTop(m, time);
       this.drawButtons(m, dt, time);
       this.drawNumbers(dt);
       this.updateSay(dt);
+      this.updateMurai(dt, time);
       this.updateHint(dt, m);
       this.updateDead(m);
       this.updateBoard(m, time);
@@ -892,7 +894,7 @@ window.LC = window.LC || {};
       this.letGo(); this.closeShop(); this.hideHint(); this.dead = null; this.says = []; this.hideSay();
       s.played++; if (this.world.m.winner === this.world.side) s.won++;
       LC.MobaStore.save(s);
-      if (!show) { this.time.delayedCall(500, function () { self.openResult(); }); return; }
+      if (!show) { this.time.delayedCall(s.talk === 'off' ? 500 : 3400, function () { self.openResult(); }); return; }   // Sang Murai has the last word
       this.bands = 0; this.showMatchParts();
       this.says = [{ text: this.world.m.winner === this.world.side ? 'The enemy Tiang Seri falls!' : 'Your Tiang Seri falls!', tone: this.world.m.winner < 0 ? 2 : this.world.m.winner }];
     }

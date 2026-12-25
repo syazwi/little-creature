@@ -1,0 +1,183 @@
+/* Lima Pendekar: Sang Murai, the magpie-robin above the gelanggang who tells what happens. The lines, and the rules for
+ * when each one is said. No Phaser and no sound here: how he looks and chirps is in moba-ui-murai.js and moba-sound.js.
+ * The words are those of docs/sang-murai-script.md, and tools/test-moba.mjs checks that they stay the same. */
+window.LC = window.LC || {};
+(function (LC) {
+  'use strict';
+  // [what he says, the English under it, mood]. | parts a line into pieces that are shown one after the other.
+  // mood: shout, glad, low (worried) or soft
+  var LINES = {
+    start_1: ['Selamat datang ke Gelanggang Rimba!|Lima lawan lima!', 'Welcome to Gelanggang Rimba!|Five against five!', 'shout'],
+    start_2: ['Penonton sudah duduk, pendekar sudah siap.|Mula!', 'The crowd is seated, the pendekar are ready.|Begin!', 'glad'],
+    start_3: ['Burung murai di atas dahan,|lima pendekar turun berlawan!', 'A magpie-robin up on the bough,|five pendekar come to fight now!', 'glad'],
+    hero_badang: ['Badang!|Kuatnya bukan main!', 'Badang!|What strength!', 'glad'],
+    hero_belalang: ['Sang Belalang!|Tajam sungguh matanya!', 'Sang Belalang!|Such sharp eyes!', 'glad'],
+    hero_lampai: ['Nek Lampai!|Jangan cuba-cuba usik!', 'Nek Lampai!|Don\'t you dare tease her!', 'glad'],
+    hero_semaun: ['Awang Semaun!|Gagah lagi pantas!', 'Awang Semaun!|Brave and swift!', 'glad'],
+    hero_pelita: ['Pelita!|Kecil-kecil, cahayanya terang!', 'Pelita!|So small, and shining so bright!', 'glad'],
+    hero_kancil: ['Sang Kancil!|Bijak sungguh, jangan leka!', 'Sang Kancil!|So clever. Don\'t look away!', 'glad'],
+    hero_kesuma: ['Kesuma!|Lihat langkah silatnya!', 'Kesuma!|Watch that silat footwork!', 'glad'],
+    hero_bualang: ['Sang Bualang!|Angin pun ikut katanya!', 'Sang Bualang!|Even the wind obeys!', 'glad'],
+    wave_1: ['Laskar sudah mara!', 'The laskar are marching!', 'glad'],
+    tank_1: ['Laskar Perkasa di depan!|Besarnya badan!', 'Laskar Perkasa leads the way!|Look at the size of him!', 'glad'],
+    tank_2: ['Perkasa sudah datang!|Ikut di belakangnya!', 'Here comes Perkasa!|Walk behind him!', 'glad'],
+    first_1: ['Rebah yang pertama!', 'First knockout!', 'shout'],
+    first_2: ['Wah, sudah ada yang terduduk!', 'Wow, someone is sitting down already!', 'glad'],
+    you_ko_1: ['Kena!|Cantik sekali!', 'What a hit!|Beautiful!', 'shout'],
+    you_ko_2: ['Itu baru pendekar!', 'Now that\'s a pendekar!', 'glad'],
+    you_ko_3: ['Tepat!|Terduduk terus!', 'Spot on!|Straight to the ground!', 'shout'],
+    streak3_1: ['Berturut-turut!|Siapa boleh tahan?', 'One after another!|Who can stop this?', 'shout'],
+    streak3_2: ['Panas!|Panas betul hari ini!', 'On fire!|Really on fire today!', 'shout'],
+    streak5_1: ['Luar biasa!|Satu kampung bersorak!', 'Incredible!|The whole village is cheering!', 'shout'],
+    ended_1: ['Berhenti di situ!|Rentetannya tamat!', 'Stop right there!|The streak is over!', 'glad'],
+    mate_ko_1: ['Bagus, kawan!', 'Well done, friend!', 'soft'],
+    mate_down_1: ['Kawan kita tumbang!', 'Our friend is down!', 'low'],
+    you_down_1: ['Aduh!|Bangun, bangun!', 'Ouch!|Up you get!', 'low'],
+    you_down_2: ['Tak apa, rehat sekejap!', 'That\'s all right, take a breather!', 'soft'],
+    you_down_3: ['Tarik nafas.|Kita cuba lagi!', 'Deep breath.|We try again!', 'soft'],
+    back_1: ['Bangun semula!|Ayuh!', 'Up again!|Come on!', 'glad'],
+    tower_foe_1: ['Menara lawan runtuh!', 'The enemy tower is down!', 'shout'],
+    tower_foe_2: ['Dengar bunyinya?|Satu menara ranap!', 'Hear that?|One tower, flattened!', 'glad'],
+    tower_foe_3: ['Bagus!|Jalan sudah terbuka!', 'Great!|The way is open!', 'glad'],
+    tower_own_1: ['Alamak, menara kita tumbang!', 'Oh no, our tower has fallen!', 'low'],
+    tower_own_2: ['Menara kita runtuh!|Bertahan!', 'Our tower is down!|Hold on!', 'low'],
+    core_foe_low: ['Sikit lagi!|Tiang Seri lawan sudah goyah!', 'Almost there!|The enemy Tiang Seri is shaking!', 'shout'],
+    core_own_low: ['Balik!|Tiang Seri kita diserang!', 'Come back!|Our Tiang Seri is under attack!', 'shout'],
+    siren_soon_1: ['Hantu laut datang ke gelanggang!', 'Sea ghosts are coming to the gelanggang!', 'low'],
+    siren_soon_2: ['Dengar nyanyian itu?|Hantu laut sudah dekat!', 'Hear that singing?|The sea ghosts are near!', 'low'],
+    cheer_own_1: ['Dengar sorakan itu?|Untuk kita!', 'Hear that cheer?|It\'s for us!', 'glad'],
+    cheer_foe_1: ['Penonton bersorak untuk lawan!', 'The crowd cheers for the enemy!', 'low'],
+    gergasi_soon_1: ['Tanah bergegar…|Gergasi hampir tiba!', 'The ground is shaking…|the Gergasi is near!', 'low'],
+    gergasi_wake_1: ['Gergasi sudah bangun!', 'The Gergasi is awake!', 'shout'],
+    gergasi_wake_2: ['Siapa yang kejutkan Gergasi?', 'Who woke the Gergasi?', 'glad'],
+    gergasi_own_1: ['Gergasi berpihak kepada kita!', 'The Gergasi is on our side!', 'shout'],
+    gergasi_foe_1: ['Jaga-jaga!|Gergasi ikut pihak lawan!', 'Look out!|The Gergasi is with the enemy!', 'low'],
+    dusk_1: ['Senja akhir!|Sekarang atau tidak sama sekali!', 'Last dusk!|It\'s now or never!', 'shout'],
+    minute_1: ['Tinggal seminit!', 'One minute left!', 'shout'],
+    quiet_1: ['Senyap saja.|Semua orang tidur?', 'So quiet.|Is everyone asleep?', 'soft'],
+    quiet_2: ['Manik sudah banyak?|Jangan lupa ke kedai!', 'Plenty of manik?|Don\'t forget the shop!', 'soft'],
+    quiet_3: ['Cantik juga hutan ini waktu senja.', 'The forest is lovely at dusk.', 'soft'],
+    core_crack: ['Tiang Seri sudah retak…', 'The Tiang Seri is cracking…', 'low'],
+    core_fall: ['RUNTUH!', 'DOWN IT COMES!', 'shout'],
+    win_1: ['Menang!|Lima pendekar, satu hati!', 'Victory!|Five pendekar, one heart!', 'shout'],
+    win_2: ['Syabas, pendekar!|Gelanggang ini milik kita!', 'Well done, pendekar!|The gelanggang is ours!', 'glad'],
+    lose_1: ['Tak apa.|Pendekar sejati bangun semula.', 'Never mind.|A true pendekar gets back up.', 'soft'],
+    lose_2: ['Hampir saja!|Lain kali giliran kita!', 'So close!|Next time it\'s our turn!', 'soft'],
+    draw_1: ['Seri!|Dua-dua pihak memang handal!', 'A draw!|Both sides are mighty!', 'glad']
+  };
+  var GROUPS = {};   // the versions of each line
+  Object.keys(LINES).forEach(function (id) { var g = id.replace(/_\d+$/, ''); (GROUPS[g] || (GROUPS[g] = [])).push(id); });
+
+  // [how important: 0 comes first, seconds before the same again, times a match]
+  var RULES = {
+    core_crack: [0], core_fall: [0], win: [0], lose: [0], draw: [0],
+    core_own_low: [1, 40], you_down: [2], first: [3, 0, 1], you_ko: [3], streak3: [3], streak5: [3], ended: [3],
+    gergasi_soon: [4], gergasi_wake: [4], gergasi_own: [4], gergasi_foe: [4], dusk: [4], minute: [4, 0, 1],
+    tower_foe: [5], tower_own: [5], core_foe_low: [5, 0, 1],
+    start: [6], wave: [6, 0, 1], tank: [6, 0, 1], siren_soon: [6], cheer_own: [6], cheer_foe: [6], back: [6, 60],
+    mate_ko: [7, 60], mate_down: [7, 60], quiet: [8, 0, 2]
+  };
+  var REST = [0, 0, 0.8, 0.8, 2, 2, 4, 8, 8];               // seconds of silence before a line of each importance
+  var OLD = [9, 3.5, 3.5, 3.5, 3.5, 3.5, 2, 2, 2], QUIET = 40;   // a line that waited longer than this is old news
+
+  function lasts(ms, en) { return Math.max(1.25, Math.min(2.8, 0.7 + 0.046 * Math.max(ms.length, en.length))); }
+  // whole: in one piece, where there is room for it (the end of a match)
+  function pieces(id, whole) {
+    var q = LINES[id], ms = q[0].split('|'), en = q[1].split('|');
+    if (whole) { ms = [ms.join(' ')]; en = [en.join(' ')]; }
+    return ms.map(function (s, i) { return { ms: s, en: en[i], last: lasts(s, en[i]) }; });
+  }
+
+  // One for each match. random: only for tests
+  function Talk(random) {
+    this.random = random || Math.random; this.t = 0; this.free = -99; this.line = null; this.waiting = [];
+    this.lastId = {}; this.lastT = {}; this.count = {}; this.fightT = -99; this.own = null;
+  }
+  Talk.prototype = {
+    say: function (group, more) {
+      var r = RULES[group] || [6], last = this.lastT[group];
+      if (r[2] && (this.count[group] || 0) >= r[2] || r[1] && last !== undefined && this.t - last < r[1]) return;
+      if (this.waiting.some(function (q) { return q.group === group; })) return;
+      if (r[0] === 7 && (this.waiting.length || this.line)) return;   // about others only when there is nothing else
+      this.waiting.push(Object.assign({ group: group, rank: r[0], at: this.t, rest: REST[r[0]] }, more || {}));
+    },
+    // something happened in the match. m: the match, me: your hero
+    hear: function (e, m, me) {
+      var ours = me.team, who, by;
+      switch (e.type) {
+        case 'start': this.say('start'); this.say('hero_' + me.kind, { after: 'start', rest: 0.5 }); break;
+        case 'wave': this.say(e.tank ? 'tank' : 'wave'); break;
+        case 'hit': if (e.target === me.id || e.from === me.id) this.fightT = this.t; break;
+        case 'ko':
+          who = m.heroes[e.who - 1]; by = e.by ? m.heroes[e.by - 1] : null;
+          if (who === me) this.say('you_down');
+          else if (by === me) this.say(e.first ? 'first' : e.streak >= 5 ? 'streak5' : e.streak >= 3 ? 'streak3' : e.ended ? 'ended' : 'you_ko');
+          else if (e.first) this.say('first');
+          else if (who.team === ours) this.say('mate_down');
+          else if (by) this.say('mate_ko');
+          break;
+        case 'back': if (e.who === me.id) this.say('back'); break;
+        case 'tower': if (e.tier !== 'core') this.say(e.team === ours ? 'tower_own' : 'tower_foe'); break;
+        case 'soon': this.say(e.kind === 'siren' ? 'siren_soon' : 'gergasi_soon'); break;
+        case 'wake': if (e.kind === 'gergasi') this.say('gergasi_wake'); break;
+        case 'cleared': if (e.kind === 'siren' && e.team >= 0) this.say(e.team === ours ? 'cheer_own' : 'cheer_foe'); break;
+        case 'giant': this.say(e.team === ours ? 'gergasi_own' : 'gergasi_foe'); break;
+        case 'dusk': this.say('dusk'); break;
+      }
+    },
+    // what no event tells. shop: there is something you can buy
+    watch: function (m, me, shop) {
+      var self = this, own = 0;
+      m.towers.forEach(function (t) {
+        if (t.tier !== 'core' || t.hp <= 0) return;
+        if (t.team === me.team) own = t.hp; else if (t.hp < t.max / 2) self.say('core_foe_low');
+      });
+      if (own && this.own !== null && own < this.own - 1) this.say('core_own_low');
+      this.own = own;
+      if (m.t >= 720 && m.phase === 'play') this.say('minute');
+      if (!this.line && !this.waiting.length && this.t - Math.max(this.free, 0) > QUIET && this.t - this.fightT > 6 && me.hp > 0) this.say('quiet', { shop: !!shop });
+    },
+    choose: function (q) {   // a version, never the one that was used last
+      var self = this, list = GROUPS[q.group] || [], pick;
+      if (q.group === 'quiet') list = q.shop ? ['quiet_2'] : ['quiet_1', 'quiet_3'];
+      pick = list.filter(function (id) { return id !== self.lastId[q.group]; });
+      if (!pick.length) pick = list;
+      return pick[Math.floor(this.random() * pick.length)];
+    },
+    // returns the line that begins now, or null
+    tick: function (dt, whole) {
+      var self = this, best = null, q, id, all;
+      this.t += dt;
+      if (this.line && this.t >= this.line.end) { this.free = this.line.end; this.line = null; }
+      this.waiting = this.waiting.filter(function (w) {
+        if (w.after) { if (self.line && self.line.group === w.after || self.waiting.some(function (o) { return o.group === w.after; })) { w.at = self.t; return true; } }
+        return self.t - w.at <= OLD[w.rank];
+      });
+      this.waiting.forEach(function (w) {
+        if (w.after && self.line) return;
+        if (self.line ? !self.cuts(w) : self.t - self.free < w.rest) return;
+        if (!best || w.rank < best.rank) best = w;
+      });
+      if (!best) return null;
+      q = best; id = this.choose(q);
+      this.waiting.splice(this.waiting.indexOf(q), 1);
+      if (!q.rank) this.waiting = this.waiting.filter(function (w) { return !w.rank; });   // the match is over: nothing else matters
+      if (!id) return null;
+      all = pieces(id, whole);
+      this.lastId[q.group] = id; this.lastT[q.group] = this.t; this.count[q.group] = (this.count[q.group] || 0) + 1;
+      this.line = { id: id, group: q.group, rank: q.rank, mood: LINES[id][2], pieces: all, from: this.t, end: this.t + all.reduce(function (n, p) { return n + p.last; }, 0) };
+      return this.line;
+    },
+    cuts: function (w) {   // may it break off what he is saying? The end and your Tiang Seri always, news about you after a second of something small
+      var l = this.line;
+      return w.rank < 2 ? w.rank < l.rank || w.group === 'core_fall' : w.rank < 4 && l.rank > 4 && this.t - l.from > 1;
+    },
+    piece: function () {   // the piece that is said now, as a number, or -1
+      var l = this.line, t, i;
+      if (!l) return -1;
+      for (t = l.from, i = 0; i < l.pieces.length; i++) { t += l.pieces[i].last; if (this.t < t) return i; }
+      return l.pieces.length - 1;
+    }
+  };
+  LC.Murai = { LINES: LINES, GROUPS: GROUPS, RULES: RULES, Talk: Talk, pieces: pieces };
+})(window.LC);

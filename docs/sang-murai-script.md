@@ -1,0 +1,223 @@
+# Sang Murai: the commentator's script
+
+The commentator for Lima Pendekar 5v5. Sang Murai speaks Malay, and the English words show on screen.
+
+**Status:** in the game since v3.60.0. He chirps like a bird, and his words show on screen. No voice is recorded yet.
+
+- To record the voice, read sections 1 to 3.
+- To build it into the game, also read section 4.
+
+The Malay is standard Malay. Change any line that sounds better in Brunei Malay, and change the English to match. The game keeps its own copy of the words in `src/moba-murai.js`, so change both: `node tools/test-moba.mjs` says so when they differ.
+
+---
+
+## 1. Who Sang Murai is
+
+Sang Murai is a small magpie-robin who watches every match from the bamboo above the gelanggang. In Malay a chatterbox talks "macam murai dicabut ekor", and this bird is proud of it.
+
+**How the voice sounds**
+
+- Quick, bright and a little cheeky, like a friend at a village football match.
+- Excited, never angry. Loud moments are joyful, and quiet moments are warm.
+- Sang Murai teases the moment, never the player. When you lose, Sang Murai is on your side.
+- Clear words. Many players are children.
+
+**What Sang Murai never says**
+
+- That anyone is dead or killed. Heroes are knocked out: *rebah*, *tumbang* or *terduduk*.
+- Insults, or jokes about a hero's looks. Awang Semaun, Badang and silat are always spoken of with respect.
+- Anything about religion, real countries or real politics.
+
+---
+
+## 2. The script
+
+**★ = record these first.** With only the starred lines, every big moment already has a voice. The rest are extra versions, so that the lines don't get boring.
+
+"Us" and "kita" always mean the player's own team.
+
+### Start of the match
+
+| Clip | When | Sang Murai says | English on screen | How to say it |
+|---|---|---|---|---|
+| `start_1` ★ | The match begins | Selamat datang ke Gelanggang Rimba! Lima lawan lima! | Welcome to Gelanggang Rimba! Five against five! | Big welcome, arms open |
+| `start_2` | Another version | Penonton sudah duduk, pendekar sudah siap. Mula! | The crowd is seated, the pendekar are ready. Begin! | Build up, then shout "Mula!" |
+| `start_3` | Another version | Burung murai di atas dahan, lima pendekar turun berlawan! | A magpie-robin up on the bough, five pendekar come to fight now! | Like a pantun, with rhythm |
+
+### Your hero, just after the welcome
+
+Only the hero you chose is called.
+
+| Clip | Hero | Sang Murai says | English on screen | How to say it |
+|---|---|---|---|---|
+| `hero_badang` | Badang | Badang! Kuatnya bukan main! | Badang! What strength! | Deep and impressed |
+| `hero_belalang` | Sang Belalang | Sang Belalang! Tajam sungguh matanya! | Sang Belalang! Such sharp eyes! | Quick and light |
+| `hero_lampai` | Nek Lampai | Nek Lampai! Jangan cuba-cuba usik! | Nek Lampai! Don't you dare tease her! | Playful warning |
+| `hero_semaun` | Awang Semaun | Awang Semaun! Gagah lagi pantas! | Awang Semaun! Brave and swift! | Proud and respectful |
+| `hero_pelita` | Pelita | Pelita! Kecil-kecil, cahayanya terang! | Pelita! So small, and shining so bright! | Sweet and warm |
+| `hero_kancil` | Sang Kancil | Sang Kancil! Bijak sungguh, jangan leka! | Sang Kancil! So clever. Don't look away! | Sly, with a smile |
+| `hero_kesuma` | Kesuma | Kesuma! Lihat langkah silatnya! | Kesuma! Watch that silat footwork! | Proud and respectful |
+| `hero_bualang` | Sang Bualang | Sang Bualang! Angin pun ikut katanya! | Sang Bualang! Even the wind obeys! | Airy, in wonder |
+
+### Laskar
+
+| Clip | When | Sang Murai says | English on screen | How to say it |
+|---|---|---|---|---|
+| `wave_1` ★ | The first wave marches out | Laskar sudah mara! | The laskar are marching! | Like calling a parade |
+| `tank_1` ★ | The first strongman appears | Laskar Perkasa di depan! Besarnya badan! | Laskar Perkasa leads the way! Look at the size of him! | Amazed |
+| `tank_2` | Another version | Perkasa sudah datang! Ikut di belakangnya! | Here comes Perkasa! Walk behind him! | A helpful tip |
+
+### Knockouts
+
+| Clip | When | Sang Murai says | English on screen | How to say it |
+|---|---|---|---|---|
+| `first_1` ★ | The first knockout of the match | Rebah yang pertama! | First knockout! | Sharp and loud |
+| `first_2` | Another version | Wah, sudah ada yang terduduk! | Wow, someone is sitting down already! | Surprised laugh |
+| `you_ko_1` ★ | You knock out an enemy hero | Kena! Cantik sekali! | What a hit! Beautiful! | Delighted |
+| `you_ko_2` | Another version | Itu baru pendekar! | Now that's a pendekar! | Proud |
+| `you_ko_3` | Another version | Tepat! Terduduk terus! | Spot on! Straight to the ground! | Fast, all in one breath |
+| `streak3_1` ★ | You get 3 or 4 in a row | Berturut-turut! Siapa boleh tahan? | One after another! Who can stop this? | Getting faster |
+| `streak3_2` | Another version | Panas! Panas betul hari ini! | On fire! Really on fire today! | Rising each time |
+| `streak5_1` ★ | You get 5 or more in a row | Luar biasa! Satu kampung bersorak! | Incredible! The whole village is cheering! | The loudest line of all |
+| `ended_1` | You stop an enemy who had 3 or more in a row | Berhenti di situ! Rentetannya tamat! | Stop right there! The streak is over! | Firm, then happy |
+| `mate_ko_1` | A teammate knocks out an enemy | Bagus, kawan! | Well done, friend! | Short and warm |
+| `mate_down_1` | A teammate is knocked out | Kawan kita tumbang! | Our friend is down! | Worried |
+| `you_down_1` ★ | You are knocked out | Aduh! Bangun, bangun! | Ouch! Up you get! | Caring, not mocking |
+| `you_down_2` | Another version | Tak apa, rehat sekejap! | That's all right, take a breather! | Gentle |
+| `you_down_3` | Another version | Tarik nafas. Kita cuba lagi! | Deep breath. We try again! | Calm, then brave |
+| `back_1` | You come back into the match | Bangun semula! Ayuh! | Up again! Come on! | Full of energy |
+
+### Towers
+
+| Clip | When | Sang Murai says | English on screen | How to say it |
+|---|---|---|---|---|
+| `tower_foe_1` ★ | An enemy tower falls | Menara lawan runtuh! | The enemy tower is down! | Triumphant |
+| `tower_foe_2` | Another version | Dengar bunyinya? Satu menara ranap! | Hear that? One tower, flattened! | Cheeky |
+| `tower_foe_3` | Another version | Bagus! Jalan sudah terbuka! | Great! The way is open! | Urging forward |
+| `tower_own_1` ★ | Your team's tower falls | Alamak, menara kita tumbang! | Oh no, our tower has fallen! | Shocked |
+| `tower_own_2` | Another version | Menara kita runtuh! Bertahan! | Our tower is down! Hold on! | Urgent |
+| `core_foe_low` | The enemy Tiang Seri is under half health | Sikit lagi! Tiang Seri lawan sudah goyah! | Almost there! The enemy Tiang Seri is shaking! | Breathless |
+| `core_own_low` | Your Tiang Seri is hit | Balik! Tiang Seri kita diserang! | Come back! Our Tiang Seri is under attack! | The most urgent line |
+
+### The gelanggang in the middle
+
+| Clip | When | Sang Murai says | English on screen | How to say it |
+|---|---|---|---|---|
+| `siren_soon_1` ★ | The sea ghosts are coming | Hantu laut datang ke gelanggang! | Sea ghosts are coming to the gelanggang! | Spooky, but fun |
+| `siren_soon_2` | Another version | Dengar nyanyian itu? Hantu laut sudah dekat! | Hear that singing? The sea ghosts are near! | Whisper, then louder |
+| `cheer_own_1` ★ | Your team beats the sea ghosts | Dengar sorakan itu? Untuk kita! | Hear that cheer? It's for us! | Joyful |
+| `cheer_foe_1` | The enemy beats them | Penonton bersorak untuk lawan! | The crowd cheers for the enemy! | A little jealous |
+| `gergasi_soon_1` ★ | The Gergasi is about to appear | Tanah bergegar… Gergasi hampir tiba! | The ground is shaking… the Gergasi is near! | Low and slow, then loud |
+| `gergasi_wake_1` ★ | Someone hits the sleeping Gergasi | Gergasi sudah bangun! | The Gergasi is awake! | Alarm |
+| `gergasi_wake_2` | Another version | Siapa yang kejutkan Gergasi? | Who woke the Gergasi? | Scolding, but funny |
+| `gergasi_own_1` ★ | Your team beats the Gergasi | Gergasi berpihak kepada kita! | The Gergasi is on our side! | Amazed and happy |
+| `gergasi_foe_1` ★ | The enemy team beats it | Jaga-jaga! Gergasi ikut pihak lawan! | Look out! The Gergasi is with the enemy! | Warning |
+
+### Late in the match
+
+| Clip | When | Sang Murai says | English on screen | How to say it |
+|---|---|---|---|---|
+| `dusk_1` ★ | 10:00, last dusk | Senja akhir! Sekarang atau tidak sama sekali! | Last dusk! It's now or never! | Dramatic |
+| `minute_1` | 12:00, one minute left | Tinggal seminit! | One minute left! | Quick and tense |
+
+### When it goes quiet
+
+Only when nothing has happened for a while.
+
+| Clip | Sang Murai says | English on screen | How to say it |
+|---|---|---|---|
+| `quiet_1` | Senyap saja. Semua orang tidur? | So quiet. Is everyone asleep? | Bored, then giggling |
+| `quiet_2` | Manik sudah banyak? Jangan lupa ke kedai! | Plenty of manik? Don't forget the shop! | A friendly reminder |
+| `quiet_3` | Cantik juga hutan ini waktu senja. | The forest is lovely at dusk. | Dreamy |
+
+### The end
+
+When the match is decided, the camera goes to the main tower, and it bursts two to three seconds later. That is why its line is two clips: the shout has to land exactly on the crash. Keep `core_crack` under 2 seconds.
+
+| Clip | When | Sang Murai says | English on screen | How to say it |
+|---|---|---|---|---|
+| `core_crack` ★ | The camera sets off for the Tiang Seri | Tiang Seri sudah retak… | The Tiang Seri is cracking… | Slow, holding your breath |
+| `core_fall` ★ | It bursts | RUNTUH! | DOWN IT COMES! | One huge shout |
+| `win_1` ★ | You win | Menang! Lima pendekar, satu hati! | Victory! Five pendekar, one heart! | Pure joy |
+| `win_2` | Another version | Syabas, pendekar! Gelanggang ini milik kita! | Well done, pendekar! The gelanggang is ours! | Proud |
+| `lose_1` ★ | You lose | Tak apa. Pendekar sejati bangun semula. | Never mind. A true pendekar gets back up. | Kind and sure |
+| `lose_2` | Another version | Hampir saja! Lain kali giliran kita! | So close! Next time it's our turn! | Hopeful |
+| `draw_1` ★ | A draw | Seri! Dua-dua pihak memang handal! | A draw! Both sides are mighty! | Impressed laugh |
+
+---
+
+## 3. How to record
+
+1. Use a phone in a small, quiet room with soft things in it, like a bedroom. Turn off the fan and the air conditioner.
+2. Hold the phone about 20 cm from your mouth and a little to the side, so that your breath doesn't blow into it.
+3. Record the starred lines first. Say each line **three times**, each a little differently, with two seconds of silence in between.
+4. Keep a line under 3 seconds. `start_3` may take 4.
+5. For shouts, step back instead of speaking softer.
+6. Use one person for the whole script, with no music and no echo effect.
+7. One long recording for each part is fine. The best takes are cut out and named afterwards.
+8. Send the original file (M4A or WAV). Chat apps squeeze voice messages, so send it as a **file**, not as a voice message.
+
+The person speaking must agree that their voice will be in a public game. If they are a child, a parent must agree too.
+
+---
+
+## 4. For the builder
+
+Each line plays as short bird chatter made in code: one chirp for each syllable. The words show on screen in both languages. What is still to do is under "Sound files".
+
+| Where | What |
+|---|---|
+| `src/moba-murai.js` | The words, and when each line is said |
+| `src/moba-ui-murai.js` | The bird, his perch and his speech bubble |
+| `src/moba-sound.js` | The chirps: `LC.MobaSound.talk` |
+
+### When Sang Murai speaks
+
+- One line at a time, never two over each other. Before news about you there is about 1 second of silence, before towers and the Gergasi 2 seconds, before other news 4 seconds, and before small talk about teammates 8 seconds. In a match between bots he speaks about 3 times a minute.
+- If two things happen together, say the more important one and drop the other. The order: the end of the match, `core_own_low`, you being knocked out, your own knockouts, the Gergasi, towers, everything else.
+- These may cut off a line that is playing: `core_own_low`, `core_crack` and the lines after it. News about you may cut off small news after 1 second.
+- A line that has waited too long is old news and is dropped: after 3.5 seconds for you, the towers and the Gergasi, and after 2 seconds for the rest.
+- Don't use the same version twice in a row.
+- `mate_ko_1` and `mate_down_1`: at most once a minute, and only when nothing else is waiting.
+- A quiet line only after 40 seconds without any other line, at most twice a match, and never while you are fighting.
+- Sang Murai must never give away a hidden enemy.
+
+### What starts each line
+
+| Clips | Event in the match |
+|---|---|
+| `start_*`, then `hero_*` | `start` |
+| `wave_1` / `tank_*` | `wave`, without / with `tank`. The game sends each of them once a match |
+| `first_*` | `ko` with `first` |
+| `you_ko_*`, `streak3_*`, `streak5_1`, `ended_1` | `ko` where `by` is you. Then look at `streak` (3 or 4, 5 or more) and `ended` |
+| `mate_ko_1`, `mate_down_1`, `you_down_*` | `ko`, by who did it and who fell |
+| `back_1` | `back`, for you |
+| `tower_foe_*`, `tower_own_*` | `tower`, by `team`. Not for the `core` tier |
+| `core_foe_low` | No event. The enemy Tiang Seri is under half health: once a match |
+| `core_own_low` | No event. Your Tiang Seri loses health: at most every 40 seconds |
+| `siren_soon_*`, `gergasi_soon_1` | `soon`, by `kind` |
+| `cheer_*` | `cleared` with `kind` `siren`, by `team` |
+| `gergasi_wake_*` | `wake` with `kind` `gergasi` |
+| `gergasi_own_1`, `gergasi_foe_1` | `giant`, by `team` |
+| `dusk_1` | `dusk` |
+| `minute_1` | No event. When the match clock reaches 12:00 |
+| `core_crack`, `core_fall` | The finale in `src/scenes/MobaFall.js`: when it starts, and when the tower bursts |
+| `win_*`, `lose_*`, `draw_1` | `end`, by `winner` (-1 is a draw). After the crash, with the result |
+
+Everything comes from the match as it is shown, so guests in a room hear the same moments as the host, each from their own side. No new packets are needed, and the rooms' `VERSION` stays as it is.
+
+### On screen
+
+- Sang Murai sits on a piece of bamboo beside the score, with a speech bubble under him. While the Tiang Seri falls he is in the dark band at the bottom.
+- A long line is shown in parts, one after the other. The `|` in `src/moba-murai.js` marks where it is split. At the end of a match the whole line shows at once.
+- The news box keeps its facts, such as who knocked out whom and which lane the Gergasi takes. It is only left out when Sang Murai has just said the very same thing.
+- The menu has its own switch, **Commentator: On / Words only / Off**.
+
+### Sound files
+
+Not built yet. When there are recordings:
+
+- Name each file after its clip, such as `win_1.m4a`. If a file is missing, play the bird chatter instead, so that recordings can be added a few at a time.
+- Make all clips equally loud. Lower the music and the fighting a little while Sang Murai speaks.
+- Mono, about 48 kbps. The whole script comes to less than 1 MB.
+- The game also runs as one HTML file and offline, so the clips must be packed into the build like the pictures are.

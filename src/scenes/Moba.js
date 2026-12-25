@@ -126,7 +126,7 @@ window.LC = window.LC || {};
       this.me = this.watch = online ? online.me : 0;
       if (this.room && !this.mirror) this.room.begin(this.m);
       this.side = this.m.heroes[this.me].team; this.level = level || 'normal';
-      this.inputs = []; this.acc = 0; this.eventId = 0; this.mode = 'play'; this.paused = false; this.aiming = null; this.bornAt = this.time.now;
+      this.inputs = []; this.acc = 0; this.eventId = 0; this.ui.newMurai(); this.mode = 'play'; this.paused = false; this.aiming = null; this.bornAt = this.time.now;
       var self = this;
       this.heroViews = this.m.heroes.map(function (h) {
         var v = { h: h, x: h.x, y: h.y, px: h.x, py: h.y, rx: h.x, ry: h.y, flip: h.team === 1, hurtT: 0, hold: 0, key: '', slot: 0, lift: 0, tag: h.id - 1 };
@@ -222,6 +222,7 @@ window.LC = window.LC || {};
       this.grey(false);
       var won = this.m.winner === this.side, show = this.m.reason === 'core' && this.startFinale(won);   // first everyone watches the Tiang Seri come down
       if (!show) { this.say(won ? 'win' : 'lose', 0, 0, 0, true); if (won) this.cheer(true); }
+      this.ui.cueMurai(show ? 'core_crack' : this.m.winner < 0 ? 'draw' : won ? 'win' : 'lose');
       this.ui.showResult(show);
     }
     sync() {   // after each step: remember where everything was and is
@@ -598,10 +599,11 @@ window.LC = window.LC || {};
     }
     play(e) {
       var m = this.m, ui = this.ui, me = m.heroes[this.me], who = e.who ? S.find(m, e.who) : null, view = who && who.type === 'hero' ? this.heroViews[who.id - 1] : null, mine = e.who === me.id;
+      this.told = ui.tellMurai(e);   // Sang Murai has just said it
       if (this.playMore(e, who, me, mine)) return;
       switch (e.type) {
         case 'start': this.say('begin', 0, 0, 0, true); this.cheer(true); break;
-        case 'wave': ui.announce(e.tank ? 'Laskar Perkasa leads this wave!' : 'The laskar are marching!'); break;
+        case 'wave': if (!this.told) ui.announce(e.tank ? 'Laskar Perkasa leads this wave!' : 'The laskar are marching!'); break;
         case 'hit': this.playHit(e, me); break;
         case 'cast': this.playCast(e, who, view, mine); break;
         case 'burst': this.playBurst(e, me); break;
@@ -609,7 +611,7 @@ window.LC = window.LC || {};
         case 'tower': {
           var core = e.tier === 'core', view = this.towerViews.find(function (v) { return v.t.id === e.tower; });
           if (!core && !(view && view.fall)) this.say('fall', 1, 0, 0, true);   // too far away to see: MobaFall.js shows the others
-          if (!core) ui.announce(e.team === this.side ? 'Your tower has fallen' : 'Enemy tower destroyed!', null, 1 - e.team);
+          if (!core && !this.told) ui.announce(e.team === this.side ? 'Your tower has fallen' : 'Enemy tower destroyed!', null, 1 - e.team);
           break;
         }
         case 'level':

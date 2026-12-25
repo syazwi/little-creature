@@ -347,7 +347,7 @@ window.LC = window.LC || {};
           else this.ring(e.x, e.y, 10, 32, 0.35, 0xffe08a, 3);
           break;
         case 'guard': if (this.sees(e.x, e.y, 40)) { this.say('tangkis', mine ? 0 : 3, e.x, e.y); this.say('besi', mine ? 0 : 3, e.x, e.y); this.ring(e.x, e.y - 14, 8, 32, 0.45, 0xffd166, 5, 0.3); this.burst(e.x, e.y - 14, 14, [0xffd166, 0xfff2c8], 70); } if (mine) ui.number('guard', e.x, e.y - 48, 'Loket Fajar!', 'gold'); break;
-        case 'soon': this.say('arenaGong', 0, 0, 0, true); ui.announce(e.kind === 'siren' ? 'Sea ghosts are coming' : 'The Gergasi is coming', null, 2); break;
+        case 'soon': this.say('arenaGong', 0, 0, 0, true); if (!this.told) ui.announce(e.kind === 'siren' ? 'Sea ghosts are coming' : 'The Gergasi is coming', null, 2); break;
         case 'rise':
           if (!this.sees(e.x, e.y, 60)) break;
           if (e.kind === 'siren') { this.say('wailing', 3, e.x, e.y); this.ring(e.x, e.y, 8, 50, 0.7, 0xa3f1ed, 3); }
@@ -356,7 +356,7 @@ window.LC = window.LC || {};
           break;
         case 'wake':
           if (e.kind !== 'gergasi') break;
-          this.say('roar', 0, e.x, e.y, true); ui.announce('The Gergasi is awake!', null, 2);
+          this.say('roar', 0, e.x, e.y, true); if (!this.told) ui.announce('The Gergasi is awake!', null, 2);
           this.ring(e.x, e.y - 40, 10, 80, 0.6, 0xffe0a0, 5); this.quake(e.x, e.y);
           break;
         case 'cleared':

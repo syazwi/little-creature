@@ -642,13 +642,15 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 
 **Scoreboard:** both teams side by side, five rows each: hero, level, knockouts / falls / helps, manik, items. The match keeps running.
 
+**Sang Murai (v3.60):** the commentator, a magpie-robin on a piece of bamboo beside the score. His words show in a bubble under him, Malay first and English below. What he says and when is in `docs/sang-murai-script.md`.
+
 **The MVPs (v3.59):** first a page with the best player of each team on a stage, their knockouts, falls and helps, and the two best reasons. **Next** goes on to the result.
 
 **Result:** Victory or Defeat, the score, one highlight for the player ("Most towers", "Best healer", "Longest streak"), a table, then **Play again** and **Leave**. Play again keeps the hero and settings and starts within 3 seconds.
 
 **First match help.** Six short hints, each shown when it matters, each gone once you do it, with "Skip hints": move, attack a laskar, use Skill 1, stay behind your laskar near a tower, step off ground a tower has marked, return home to heal. The words match the layout in use: "Hold Attack" or "Hold the left mouse button". The map also marks your lane with a gold arrow for the first 30 seconds.
 
-**Menu:** Resume, Sound, Music, Controls (Automatic / Touch / Keyboard and mouse), Aim (Tap only / Drag / Both, for touch), Left-handed layout, Full screen, Screen shake, Damage numbers, Leave match. Offline, the menu pauses the game. Online it does not.
+**Menu:** Resume, Sound, Music, Controls (Automatic / Touch / Keyboard and mouse), Aim (Tap only / Drag / Both, for touch), Left-handed layout, Full screen, Screen shake, Damage numbers, Commentator (On / Words only / Off, since v3.60), Leave match. Offline, the menu pauses the game. Online it does not.
 
 **Accessibility:** left-handed layout mirrors the touch fight controls. On the keyboard layout the menu has **Change the keys** instead: choose an action, press the new key, and two actions on one key change places. F and Esc stay as they are. Respect `prefers-reduced-motion`: no shake and no flashes. Never more than 3 large flashes a second.
 
@@ -682,6 +684,8 @@ src/moba-wire.js     what travels between the host and the guests, and the guest
 src/moba-net.js      rooms over PeerJS: who is in, which team, losing the connection and coming back
 src/moba-ui-room.js  more of the MobaUI scene: the Room, "Waiting for the host", a match that ended without a result
 src/moba-ui-mvp.js   more of the MobaUI scene: the best player of each team, before the result
+src/moba-murai.js    Sang Murai's words, and when he says them. No Phaser
+src/moba-ui-murai.js more of the MobaUI scene: Sang Murai, his perch and his speech bubble
 tools/test-moba.mjs  rule tests
 tools/test-moba-net.mjs  a match with guests over a pretend bad connection: node tools/test-moba-net.mjs [guests] [delay ms] [loss %]
 tools/sim-moba.mjs   bot against bot, for balance (MOBA_LEVELS=hard,easy sets the level of each team)
