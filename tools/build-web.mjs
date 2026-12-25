@@ -10,6 +10,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(ROOT, p));
 const b64 = (p) => read(p).toString('base64');
 
+const LATER = /<script type="lc-later" data-src="([^"]+)"><\/script>/g;
+
 function bundle(html, out) {
   // 1) drop the CDN fallback (Phaser is inlined below)
   html = html.replace(/\s*<script>window\.Phaser \|\|[^\n]*<\/script>/, '');
@@ -18,11 +20,13 @@ function bundle(html, out) {
     const code = read(src).toString('utf8').replace(/<\/script/gi, '<\\/script');
     return `<script>/* ${src} */\n${code}\n</script>`;
   });
+  //    ... and the big ones that the web version fetches later (type="lc-later")
+  html = html.replace(LATER, (m, src) => `<script>/* ${src} */\n${read(src).toString('utf8').replace(/<\/script/gi, '<\\/script')}\n</script>`);
   // 3) fonts and icons as data URIs
   html = html.replace(/url\((lib\/fonts\/[^)]+\.woff2)\)/g, (m, p) => `url(data:font/woff2;base64,${b64(p)})`);
   const icon = `data:image/png;base64,${b64('icons/icon-192.png')}`;
   html = html.replace(/href="icons\/icon-192\.png"/g, `href="${icon}"`);
-  if (/<script src=|url\(lib\//.test(html)) throw new Error('some local resources were not inlined');
+  if (/<script src=|lc-later" data-src|url\(lib\//.test(html)) throw new Error('some local resources were not inlined');
   mkdirSync(join(ROOT, 'dist'), { recursive: true });
   writeFileSync(join(ROOT, out), html);
   console.log(`${out}  ${(html.length / 1024 / 1024).toFixed(2)} MB`);
@@ -59,6 +63,7 @@ function stampServiceWorker() {
   const files = ['./', 'index.html', 'manifest.webmanifest'];
   const add = (p) => { if (!files.includes(p)) files.push(p); };
   for (const m of page.matchAll(/<script src="([^":]+)"><\/script>/g)) add(m[1]);
+  for (const m of page.matchAll(LATER)) add(m[1]);
   for (const m of page.matchAll(/url\((lib\/fonts\/[^)]+\.woff2)\)/g)) add(m[1]);
   for (const m of page.matchAll(/href="(icons\/[^"]+)"/g)) add(m[1]);
   for (const i of JSON.parse(read('manifest.webmanifest').toString('utf8')).icons || []) add(i.src.replace(/^\.\//, ''));

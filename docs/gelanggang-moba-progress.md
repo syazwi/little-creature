@@ -2,7 +2,7 @@
 
 The plan is `docs/gelanggang-moba.md`. Read this note first, and update it last.
 
-**Working now:** nobody. Phases 1, 2A, 2B and 3 are finished (v3.53.0, Beta). v3.55.0 adds tower powers, Laskar Perkasa and the fighting style of the wider world, v3.56.0 falling towers and a proper end, and v3.57.0 a world of water on the left, a world of rimba on the right and a quake when the Gergasi wakes. What is left of Phase 4 needs real phones and real players.
+**Working now:** nobody. Phases 1, 2A, 2B and 3 are finished (v3.53.0, Beta). v3.55.0 adds tower powers, Laskar Perkasa and the fighting style of the wider world, v3.56.0 falling towers and a proper end, v3.57.0 a world of water on the left, a world of rimba on the right and a quake when the Gergasi wakes, and v3.58.0 three songs and sounds you can hear. What is left of Phase 4 needs real phones and real players.
 
 ## Finished
 
@@ -14,6 +14,7 @@ The plan is `docs/gelanggang-moba.md`. Read this note first, and update it last.
 - **After the phases (v3.55):** towers throw stones (Manjanik) and burn lines (Sinar), a strongman leads every second wave, blows leave ribbons, skills have patterns, and the plants move in the wind. The rooms' `VERSION` went to 2.
 - **After the phases (v3.56):** towers break apart, the camera goes to the Tiang Seri when it falls and then the result opens, and knocked-out heroes sit up instead of lying with the head turned over. `VERSION` stays 2.
 - **After the phases (v3.57):** the left half is a world of water and the right half a world of rimba (look only, `moba-map.js` did not change), and the ground shakes and cracks when the Gergasi wakes. `VERSION` stays 2.
+- **After the phases (v3.58):** three songs that follow the match (Kevin MacLeod, CC BY 4.0: his credit must stay), and every attack, block, skill and tower sound rebuilt and balanced. How it works is in `plan.md`. `VERSION` stays 2.
 - Try it: GELANGGANG RIMBA on the home screen, Lima Pendekar 5v5, then Play with bots or Host room.
 
 ## Checked, 2026-12-25
@@ -47,6 +48,7 @@ And the rest:
 - Eight screen sizes, right- and left-handed, with the shop, pings, menu and keys open, and the Room with ten long names: no overlaps, nothing off screen, no text under 22 px.
 - The end of a match (v3.56), on both sides, while knocked out, with the menu open, with early taps, with reduced motion on Low, and leaving in the middle of it. In a room of three with 100 ms and 2% lost, the host and guests on both teams saw the same fall and the same camera move. It costs less than a fight: 4.4 ms a frame against 7.9 ms, at phone size slowed four times.
 - The two worlds (v3.57): three whole matches with nothing left over, a room of three, computer and phone sizes, danger circles and team rings on both floors, and everything still on Low and with reduced motion. What moves costs under 0.1 ms a frame. Painting the map takes about 0.1 s longer than in v3.56.
+- Songs and sounds (v3.58): every sound was measured in full and as a phone speaker plays it (nothing under 350 Hz). On a phone speaker, your blows and skills are about 8 to 14 dB above the average of the songs. Ten heroes fighting at once peak at 0.6 of full scale, so nothing is cut off. Each song begins exactly on a bar line of the one before. Music off and on, knocked out, paused, the end, playing again, leaving, and a room of three. Nobody has judged the sounds on a real phone yet.
 - Twelve matches in a row leave no extra sprites, textures or listeners. The farm save does not change. Offline from the folder and from the single file. Chrome 159 and Edge 159 on Windows.
 - Speed on an Intel Core i5-10500 with its built-in UHD 630, ten heroes in one ring, 72 laskar, every tower and camp. Measured for v3.53. With a dozen strongmen in that ring too, v3.55 takes about 8% longer over a frame than v3.54, side by side at phone size slowed four times (16.3 ms against 15.1):
 

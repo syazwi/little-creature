@@ -9,7 +9,11 @@ window.LC = window.LC || {};
   var SIZE = LC.MobaArt.frames, FIRST = { badang: 1, belalang: 1, lampai: 1 };   // the first three have one picture for both skills
   // what flies: by the skill's name, or by who is attacking
   var FLY = { batu: 'rock', sumpit: 'bigdart', percik: 'percik', tiupan: 'gust', wail: 'wail', laskar: 'dart' }, THROW = { lampai: 'spell', pelita: 'spark', bualang: 'wind' };
-  var BLOW = { badang: 'punch', kesuma: 'punch', semaun: 'slash' };
+  // what a blow sounds like where it lands: by the hero's weapon, by skill, and by everything else that hits
+  var BLOW = { badang: 'punch', kesuma: 'punch', semaun: 'slash', kancil: 'kick', belalang: 'stab', lampai: 'zap', pelita: 'zap', bualang: 'puff' }, CLOSE = { badang: 1, kesuma: 1, semaun: 1, kancil: 1 };
+  var LAND = { batu: 'crash', bumi: 'punch', sumpit: 'stab', undur: 'stab', hujan: 'stab', lada: 'sizzle', bulatan: 'sizzle', kawah: 'sizzle', langkah: 'slash', libas: 'slash', percik: 'zap', lompat: 'kick', bayang: 'puff', buaya: 'bite',
+    tumbuk: 'punch', sapu: 'kick', kunci: 'punch', tiupan: 'puff', pusaran: 'puff', ribut: 'puff', tower: 'pijar', claw: 'bite', wail: 'zap' };
+  var LOUD = [1, 1, 0.85, 0.7, 0.6, 0.5, 0.45, 0.4, 0.4];   // by rank: you first, then the others
   function ease(a, b, k) { return a + (b - a) * k; }
 
   LC.MobaScene = class extends Phaser.Scene {
@@ -48,7 +52,7 @@ window.LC = window.LC || {};
       this.events.once('shutdown', function () {
         document.removeEventListener('visibilitychange', self.onHide);
         self.returnTo.forEach(function (key) { self.scene.setVisible(true, key); });
-        LC.Audio.setBattle(false);
+        LC.Audio.setBattle(false); LC.MobaMusic.close();
         self.scene.stop('MobaUI');
         self.shotViews.clear(); self.laskarViews.clear(); self.decals.clear();
         self.bushes = []; self.beastViews = []; self.copies = []; self.echoes = []; self.echoPool = [];
@@ -141,6 +145,7 @@ window.LC = window.LC || {};
       var h = this.m.heroes[this.me];
       this.look.x = h.x; this.look.y = h.y;
       this.grey(false);
+      this.stage = 0; this.beatAt = this.clashAt = 0; this.calls = {}; this.callAt = -99; this.swung = 0;
       LC.Audio.setBattle(true);
       this.playEvents();
     }
@@ -209,6 +214,7 @@ window.LC = window.LC || {};
       this.wind(time);
       this.updateCrowd(time);
       this.flushSounds(time);
+      LC.MobaMusic.tick(this.songStage(), this.paused && !this.online || this.mode === 'done' ? 'hush' : this.mode === 'play' && m && m.heroes[this.me].hp <= 0 ? 'far' : '');
       if (this.ui.sys.isActive()) this.ui.tick(time, delta);
     }
     finish() {
@@ -221,7 +227,7 @@ window.LC = window.LC || {};
     sync() {   // after each step: remember where everything was and is
       var m = this.m, self = this;
       this.heroViews.forEach(function (v) {
-        v.px = v.x; v.py = v.y; v.x = v.h.x; v.y = v.h.y;
+        v.px = v.x; v.py = v.y; v.x = v.h.x; v.y = v.h.y; v.shWas = v.sh || 0; v.sh = v.h.shield;
         if (Math.abs(v.x - v.px) + Math.abs(v.y - v.py) > 60) { v.px = v.x; v.py = v.y; }
       });
       m.laskar.forEach(function (l) {
@@ -236,7 +242,10 @@ window.LC = window.LC || {};
         }
         v.px = v.x; v.py = v.y; v.x = l.x; v.y = l.y; v.seen = m.n;
         if (l.hp < v.hp) { v.hurt = m.t; v.hp = l.hp; }
+        if (l.act === 'attack' && l.kind !== 'pipe' && !v.tank && !v.giant && l.actT > 0.17 && !(v.actWas > 0.17)) self.clash(l);
+        v.actWas = l.act === 'attack' ? l.actT : 0;
       });
+      this.listen(m);
       this.laskarViews.forEach(function (v, id) {
         if (v.seen === m.n) return;
         self.laskarViews.delete(id);
@@ -248,7 +257,7 @@ window.LC = window.LC || {};
         if (!v) {
           v = self.shotPool.pop() || { spr: self.add.image(0, 0, 'moba', 'dart') };
           var by = S.find(m, s.by), k = s.kind === 'attack' ? THROW[by.kind] || 'dart' : s.kind === 'tower' ? 'bolt' + s.team : FLY[s.kind] || 'dart';
-          if (s.kind === 'attack' && s.by === self.me + 1) self.say(k === 'dart' ? 'dart' : 'spell', 1, 0, 0, true); else if (s.kind === 'wail') self.say('wailing', 4, s.x, s.y);
+          if (s.kind === 'attack') self.say(k === 'dart' ? 'dart' : 'spell', s.by === self.me + 1 ? 1 : 4, s.x, s.y); else if (s.kind === 'wail') self.say('wailing', 4, s.x, s.y);
           v.lift = by && by.type === 'tower' ? self.lampOf(by) : k === 'rock' ? 16 : 14; v.lift0 = v.lift; v.drawn = false; v.tx = undefined; v.flown = 0;
           v.x = s.x; v.y = s.y; v.kind = k; v.spin = k === 'rock';
           v.spr.setFrame(k).setOrigin(0.5).setScale(s.kind === 'laskar' ? 0.6 : 1).setRotation(0).setVisible(true)
@@ -528,14 +537,50 @@ window.LC = window.LC || {};
 
     // ------------------------------------------------------------------ sound: at most six new ones in 100 ms, the most important first
     // rank 0 is you, then hits on you, then teammates, then laskar. Far-off sounds are silent unless `far`.
-    say(name, rank, x, y, far) { if (far || this.sees(x, y, 20)) this.lines.push({ name: name, rank: rank }); }
+    // near things come from their own side, and are softer towards the edge of the screen
+    say(name, rank, x, y, far) {
+      if (!far && !this.sees(x, y, 20)) return;
+      var v = this.view, side = x && v ? Math.max(-1, Math.min(1, (x - v.x - v.w / 2) / (v.w / 2))) : 0;
+      this.lines.push({ name: name, rank: rank, vol: far ? 1 : LOUD[rank] * (1 - 0.3 * Math.abs(side)), pan: side * 0.55, mine: rank === 0 && !far || name === 'ouch' });
+    }
     flushSounds(time) {
       var L = this.lines, last = this.lastSounds, said = {};
       if (!L.length) return;
       while (last.length && time - last[0] > 100) last.shift();
       L.sort(function (a, b) { return a.rank - b.rank; });
-      for (var i = 0; i < L.length && last.length < 6; i++) { if (said[L[i].name]) continue; said[L[i].name] = 1; LC.MobaSound.play(L[i].name); last.push(time); }
+      for (var i = 0; i < L.length && last.length < 6; i++) { if (said[L[i].name]) continue; said[L[i].name] = 1; LC.MobaSound.play(L[i].name, L[i].vol, L[i].pan, L[i].mine); last.push(time); }
       L.length = 0;
+    }
+    // the song for this moment. A match never goes back to an earlier one
+    songStage() {
+      var m = this.m, n = 0;
+      if (this.leaving) return '';
+      if (this.mode === 'pick' || !m) return 'start';
+      if (this.mode === 'done') return this.ui.panel === this.ui.drawResult ? 'start' : '';   // the Tiang Seri comes down without music, then the results are quiet
+      if (m.t >= D.camps.gergasi.first || m.towers.some(function (t) { return t.hp <= 0; })) n = 1;   // the giant is here, or the first tower is down
+      if (m.t >= D.times.dusk || m.towers.some(function (t) { return t.tier === 'core' && !S.guarded(m, t); })) n = 2;   // last dusk, or a Tiang Seri can be hit
+      this.stage = Math.max(this.stage || 0, n);
+      return ['start', 'mid', 'final'][this.stage];
+    }
+    clash(l) {   // spears of the laskar, a few at a time
+      if (this.time.now < this.clashAt || !this.sees(l.x, l.y, 0)) return;
+      this.clashAt = this.time.now + 110 + Math.random() * 130;
+      this.say('clash', 7, l.x, l.y);
+    }
+    listen(m) {   // things that have no event of their own: your fist on its way, your heart, and a tower that calls for help
+      var self = this, me = m.heroes[this.me], left = me.hp / me.max;
+      if (CLOSE[me.kind]) { if (me.act === 'attack' && !this.swung) this.say('ayun', 1, me.x, me.y); this.swung = me.act === 'attack' && me.actT < 0.3; }
+      if (me.hp > 0 && left < 0.25 && m.t > this.beatAt) { this.beatAt = m.t + (left < 0.12 ? 0.62 : 0.92); this.say('degup', 0, 0, 0, true); }
+      this.towerViews.forEach(function (v, i) {
+        var t = v.t, part = t.hp / t.max, step = part > 0.75 ? 0 : part > 0.45 ? 1 : part > 0.18 ? 2 : 3;
+        if (t.team !== self.side || t.hp <= 0) return;
+        if (self.calls[i] === undefined) { self.calls[i] = step; return; }
+        if (step <= self.calls[i] || m.t - self.callAt < 9) return;
+        self.calls[i] = step;
+        if (self.sees(t.x, t.y, 0)) return;   // you are there and see it
+        self.callAt = m.t; self.say('kentung', 0, 0, 0, true);
+        self.ui.announce(t.tier === 'core' ? 'Your Tiang Seri is under attack!' : 'Your ' + ['top', 'middle', 'bottom'][t.lane] + ' tower is under attack!', null, 1 - self.side);
+      });
     }
     shake(px, ms) { if (!this.calm && this.ui.store.shake && LC.HitFeel) LC.HitFeel.shake(this, px, ms); }
     flash(v, rank) {
@@ -589,22 +634,26 @@ window.LC = window.LC || {};
       if (!target || burn) return;
       var v = target.type === 'hero' ? this.heroViews[target.id - 1] : target.type === 'laskar' ? this.laskarViews.get(target.id) : target.type === 'beast' ? this.beastViews.find(function (q) { return q.b === target; }) : null;
       if (v && this.sees(e.x, e.y, 20)) this.flash(v, byMe || onMe ? 0 : 1);
+      var from = e.from ? S.find(m, e.from) : null, hv = target.type === 'hero' ? v : null, shield = hv && hv.shWas > target.shield + 0.5, rank = byMe || onMe ? 0 : target.type === 'hero' ? 3 : target.team === this.side ? 5 : 6;
+      this.say(target.type === 'tower' ? 'tebuk' : e.what === 'attack' ? from && BLOW[from.kind] || 'hit' : LAND[e.what] || 'hit', rank, e.x, e.y);
+      if (shield) { this.say(target.shield < 1 ? 'pecah' : 'tangkis', byMe || onMe ? 0 : 3, e.x, e.y); hv.shWas = target.shield; }   // the shield took it
+      else if (hv && byMe) this.say('kena', 1, e.x, e.y);
       if (onMe) {
-        this.say('ouch', 1, 0, 0, true);
+        if (!shield) this.say('ouch', 1, 0, 0, true);
         if (e.amount > me.max * 0.12) this.shake(4, 200);
       } else if (byMe) {
-        var from = m.heroes[this.me];
-        this.say(e.what === 'attack' ? BLOW[from.kind] || 'hit' : 'hit', 0, 0, 0, true);
+        from = m.heroes[this.me];
         var weight = LC.HitFeel && LC.HitFeel.impact(true, from.kind === 'badang' || e.what === 'bumi'), big = target.type === 'hero';
         if (this.sees(e.x, e.y, 0) && weight) LC.HitFeel.sparks(this, e.x, e.y - 14, big ? weight.sparks + 2 : 4, e.x - me.x, e.y - me.y);
         if (big && weight) this.shake(weight.pixels * 0.35, weight.ms * 0.7);   // a third of the farm's: here you strike all the time
         if (target.type === 'laskar') this.ui.did('attack');
-      } else this.say('hit', target.team === this.side ? 4 : 5, e.x, e.y);
+      }
       if (target.type === 'tower' && this.sees(e.x, e.y, 0)) this.burst(target.x + (Math.random() - 0.5) * 16, target.y - 16, 4, [0xb98757, 0x8a5f3f], 40);
     }
     playCast(e, who, view, mine) {
       var sk = S.skill(who, e.slot), on = this.sees(e.x, e.y, 60), i;
       this.say(sk.id, mine ? 0 : who.team !== this.side ? 2 : 3, e.x, e.y);
+      if (e.slot === 2) this.say(who.team === this.side ? 'agung' : 'agungFoe', mine ? 0 : who.team !== this.side ? 1 : 2, e.x, e.y);
       if (mine) this.ui.did('skill' + e.slot);
       if (view) view.slot = e.slot;
       if (!on) return;

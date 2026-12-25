@@ -368,6 +368,16 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Lima Pendekar: three songs, and sounds you can hear (v3.58)
+The owner asked for music of its own for the 5v5, for the start, the middle and the end of a match, found among free music, and for the sounds of attacking, defending, towers and abilities.
+- **The songs:** `src/moba-songs.js` (2.3 MB: the recordings, their maker and what was changed) and `src/moba-music.js` (`LC.MobaMusic`: when each one plays). All three are by Kevin MacLeod under CC BY 4.0, so his credit in the match menu and in `README.md` must stay.
+- **When:** `songStage` in `src/scenes/Moba.js`. Start: choosing a hero and the opening. Middle: the first fallen tower, or 4:00 when the Gergasi comes. Final: a Tiang Seri can be hit, or the last dusk at 10:00. A match never goes back a stage. A song takes over on a bar line, so the beat holds. While a Tiang Seri falls there is no music, and the first song returns softly at the results.
+- **Loading:** `index.html` names the songs with `type="lc-later"`, which a browser does not load. `moba-music.js` fetches them when the 5v5 opens. The build puts them inside the one-file game and in the offline list. Until they are ready, or if they cannot be played, the battle song made in code plays as before. At most two are kept decoded, about 33 MB.
+- **Room for sounds:** the music steps back for a moment under the sounds in `ROOM` (`src/moba-sound.js`), and sounds far away while you are knocked out.
+- **Sounds:** they were there, but 10 to 20 dB too quiet, and nearly silent on a phone speaker, which plays nothing deep. Each now has a click and some middle tones, and `TRIM` brings its group to one loudness. All go through a soft limiter. They come from the left or the right, as on the screen.
+- **New sounds:** a landing for every weapon and skill, stone when a tower is hit, a shield that blocks (`tangkis`) or breaks (`pecah`), healing, the heart below a quarter of health, the kentung with a line on screen when a tower you cannot see is hurt, a gong under every ultimate (a dark one for the enemy's) and the laskar's spears.
+- Nothing in the rules or the packets changed, so the rooms' `VERSION` stays 2, and v3.55 to v3.58 can play together.
+
 ### Lima Pendekar: the world of water, the world of rimba, and the Gergasi's quake (v3.57)
 The owner asked for the ground to shake when the giant wakes, for the left side to be a world of water and the right side a world of rimba, and approved the picture of the map before it was finished.
 - **The land:** `src/moba-art-land.js` (`LC.MobaLand`) paints both halves into the ground picture, and draws the reeds and big ferns that are the bushes. It is only a look: `src/moba-map.js` did not change, pools slow nobody, and deep water is painted only where nobody can walk. Keep it so, or one team gets the better side.

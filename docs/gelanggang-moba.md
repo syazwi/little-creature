@@ -644,7 +644,7 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 
 **First match help.** Six short hints, each shown when it matters, each gone once you do it, with "Skip hints": move, attack a laskar, use Skill 1, stay behind your laskar near a tower, step off ground a tower has marked, return home to heal. The words match the layout in use: "Hold Attack" or "Hold the left mouse button". The map also marks your lane with a gold arrow for the first 30 seconds.
 
-**Menu:** Resume, Sound, Controls (Automatic / Touch / Keyboard and mouse), Aim (Tap only / Drag / Both, for touch), Left-handed layout, Full screen, Screen shake, Damage numbers, Leave match. Offline, the menu pauses the game. Online it does not.
+**Menu:** Resume, Sound, Music, Controls (Automatic / Touch / Keyboard and mouse), Aim (Tap only / Drag / Both, for touch), Left-handed layout, Full screen, Screen shake, Damage numbers, Leave match. Offline, the menu pauses the game. Online it does not.
 
 **Accessibility:** left-handed layout mirrors the touch fight controls. On the keyboard layout the menu has **Change the keys** instead: choose an action, press the new key, and two actions on one key change places. F and Esc stay as they are. Respect `prefers-reduced-motion`: no shake and no flashes. Never more than 3 large flashes a second.
 
@@ -660,7 +660,9 @@ src/moba-bots.js     LC.MobaBots.think(m, i, level) returns an input; fill for e
 src/moba-art.js      Phase 1 hero frames, laskar, towers, ground, icons; quick() for cheap circles
 src/moba-art-more.js the five Phase 2A heroes, skill pictures and icons, added to the same atlas
 src/moba-art-land.js the two worlds: floor, lanes, walls and edges of each half, and the bushes (reeds and ferns)
-src/moba-sound.js    LC.MobaSound.play(name): the sounds of this mode
+src/moba-sound.js    LC.MobaSound.play(name, vol, pan, mine): the sounds of this mode, and how loud each one is
+src/moba-music.js    LC.MobaMusic.tick(stage, how): the three songs, and when they change
+src/moba-songs.js    the recordings (2.3 MB, fetched when the 5v5 opens) and their licence
 src/moba-art-items.js  icons for items, battle spells, pings and the shop, added to the same atlas
 src/moba-font.js     a tiny font with a clear 2, 5 and 7, used before Pixelify Sans (made by tools/make-digits.mjs)
 src/moba-ui.js       LC.MobaUIScene (key 'MobaUI'), on top of the match: all input, HUD, hero pick, shop, scoreboard, result.
@@ -767,7 +769,7 @@ LC.Moba.step(m, inputs, 1 / 30)                                // inputs by hero
 - Only the crowns and grass in view have a picture of their own. The crowns are also painted on the ground, so nothing is missing when the moving ones stay away.
 - Never send an effect to the guests: work it out from the match (`act`, `actT`, `zones`, `events`).
 
-**Sound.** Made in code with the helpers in `src/audio.js`, as elsewhere in the game. Use the battle music through `LC.Audio.setBattle`. At most 6 new sounds in 100 ms, choosing your own hero first, then hits on you, then teammates, then laskar. Sounds from off screen are silent, except towers, knockouts and the giant.
+**Sound.** Made in code with the helpers in `src/audio.js`, as elsewhere in the game. Since v3.58 three songs follow the match (`src/moba-music.js`), and the battle music of `LC.Audio.setBattle` plays only until they are ready. At most 6 new sounds in 100 ms, choosing your own hero first, then hits on you, then teammates, then laskar. Sounds from off screen are silent, except towers, knockouts and the giant.
 
 ---
 

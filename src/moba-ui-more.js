@@ -235,6 +235,7 @@ window.LC = window.LC || {};
       function flip(name, key, then) { rows.push([name + ': ' + (s[key] ? 'On' : 'Off'), function () { s[key] = !s[key]; if (then) then(); keep(); }]); }
       rows.push(['Resume', function () { self.resume(); }, 1]);
       flip('Sound', 'sound', function () { self.setMute(!s.sound); });
+      rows.push(['Music: ' + (LC.Audio.musicOn ? 'On' : 'Off'), function () { LC.Audio.toggleMusic(); keep(); }]);
       rows.push(['Controls: ' + { auto: 'Automatic', touch: 'Touch', keys: 'Keys and mouse' }[s.controls], function () {
         s.controls = { auto: 'touch', touch: 'keys', keys: 'auto' }[s.controls];
         self.device = s.controls === 'auto' ? LC.TouchHUD.enabled(self) ? 'touch' : 'keys' : s.controls;
@@ -247,7 +248,7 @@ window.LC = window.LC || {};
       flip('Screen shake', 'shake'); flip('Damage numbers', 'numbers');
       if (LC.canFullscreen()) rows.push(['Full screen: ' + (LC.isFullscreen() ? 'On' : 'Off'), function () { LC.toggleFullscreen(); self.time.delayedCall(250, function () { if (self.panel === self.drawMenu) self.drawMenu(); }); }]);
       rows.push([this.room && this.room.hosting ? 'Leave, and end the match for everyone' : 'Leave match', function () { self.world.leave(); }]);
-      var focus = this.focus, bh = 62, w = Math.min(760, this.W - 40), lines = Math.ceil((rows.length - 2) / 2), h = 78 + (lines + 2) * (bh + 10) + 10, x = Math.round(this.W / 2 - w / 2), y = Math.round(this.H / 2 - h / 2), cw = (w - 50) / 2;
+      var focus = this.focus, bh = 62, w = Math.min(760, this.W - 40), lines = Math.ceil((rows.length - 2) / 2), h = 78 + (lines + 2) * (bh + 10) + 64, x = Math.round(this.W / 2 - w / 2), y = Math.round(this.H / 2 - h / 2), cw = (w - 50) / 2;
       this.clearScreen(); this.focus = focus;
       var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);
       g.fillStyle(0x0f0b16, 0.6).fillRect(0, 0, this.W, this.H); this.frame(g, { x: x, y: y, w: w, h: h });
@@ -256,6 +257,9 @@ window.LC = window.LC || {};
         var end = i === 0 || i === rows.length - 1, row = i === 0 ? 0 : end ? lines + 1 : 1 + Math.floor((i - 1) / 2);
         self.button(g, x + 20 + (end ? 0 : (i - 1) % 2 * (cw + 10)), y + 72 + row * (bh + 10), end ? w - 40 : cw, bh, r[0], r[1], { main: r[2] });
       });
+      // the songs may be used because their maker is named here (CC BY 4.0, see moba-songs.js): do not remove
+      this.label(this.W / 2, y + h - 48, 'Music: Mystic Force, Mountain Emperor, Firebrand', 22, '#c9b48e', { ox: 0.5 });
+      this.label(this.W / 2, y + h - 22, 'by Kevin MacLeod (incompetech.com), CC BY 4.0', 22, '#c9b48e', { ox: 0.5 });
       this.panelKeys = function (c) { if (c === 'Escape') { self.resume(); return true; } return false; };
       this.drawFocus();
     },

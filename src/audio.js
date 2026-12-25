@@ -317,7 +317,7 @@ window.LC = window.LC || {};
       A.next += spb; A.step++;
     }
     // v1.6: the battle song (it plays on for a few seconds after a fight, while it fades out)
-    var bPlay = A.musicOn && A.vol.battle > 0 && (A.battleOn || A.preview || now < (A.battleUntil || 0));
+    var bPlay = A.musicOn && A.vol.battle > 0 && (!A.songOn || A.preview) && (A.battleOn || A.preview || now < (A.battleUntil || 0));
     if (!bPlay) A.bNext = now + 0.05;
     else {
       if (A.bNext < now - 0.5) A.bNext = now + 0.05;
@@ -378,7 +378,7 @@ window.LC = window.LC || {};
     if (i === 8 && bar % 2 === 1) A.gong(pel(root - 7), t, 2.2, 0.1, B);
     if (A.battleBoss && i === 0) [-10, -7].forEach(function (d) { A.tone(t, 'sine', pel(root + d), pel(root + d), s * 14, 0.05, B); });   // a dark drone for the guardian
   };
-  A.battleDucks = function () { return (A.battleOn || A.preview) && A.vol.battle > 0; };
+  A.battleDucks = function () { return (A.battleOn || A.preview || A.songOn) && A.vol.battle > 0; };   // songOn: a song of the 5v5 is playing (moba-music.js)
   A.setBattle = function (on, boss) {
     on = !!on; A.battleBoss = !!boss;
     if (on === !!A.battleOn) return;
@@ -398,9 +398,10 @@ window.LC = window.LC || {};
   // ------------------------------------------------------------- volumes
   A.applyVolumes = function () {
     if (!A.ctx || !A.music) return;
-    var t = A.ctx.currentTime, v = A.vol, duck = A.battleDucks(), fight = (A.battleOn || A.preview) && A.musicOn;
+    var t = A.ctx.currentTime, v = A.vol, duck = A.battleDucks(), fight = (A.battleOn && !A.songOn || A.preview) && A.musicOn;
     A.music.gain.setTargetAtTime(A.musicOn && !duck ? MUSIC_VOL * v.music : 0, t, duck ? 0.25 : 0.9);
     A.battleBus.gain.setTargetAtTime(fight ? BATTLE_VOL * v.battle : 0, t, fight ? 0.15 : 1.1);
+    if (A.songs) A.songs.level();
     A.amb.gain.setTargetAtTime(A.ambienceOn ? AMB_VOL * v.amb : 0, t, 0.3);
     A.sfxBus.gain.setTargetAtTime(SFX_VOL * v.sfx, t, 0.05);
   };

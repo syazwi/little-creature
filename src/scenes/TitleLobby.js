@@ -634,22 +634,26 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', id = 'v3.46-friends', meal = 'v3.51-meal', lima = 'v3.53-lima-pendekar', feel = 'v3.54-combat-feel', tower = 'v3.55-tower-powers', fall = 'v3.56-towers-fall', now = 'v3.57-two-worlds', seen;
+  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs'], seen;   // oldest first
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
-  var caughtUp = seen === id || seen === meal || seen === lima || seen === feel || seen === tower || seen === fall || seen === now;
-  LC.NEWS = { id: now, lines: [
+  var at = NOTES.indexOf(seen), caughtUp = at >= 0;
+  function read(id) { return at >= NOTES.indexOf(id); }   // this note, or a later one, has been read
+  LC.NEWS = { id: NOTES[NOTES.length - 1], lines: [
+    { text: '✦ New in Lima Pendekar: music and stronger sounds ✦  Three songs follow the match: calm gamelan at the start, big drums when the first tower falls or the giant comes, and a fast one when a Tiang Seri can be hit. Turn them off with Music in the match menu.' },
+    { text: 'Every weapon, skill and tower now has a clear sound of its own. Listen for a shield that blocks or breaks, your heart when little health is left, and the kentung that calls when your tower is under attack.' }
+  ].concat(read('v3.57-two-worlds') ? [] : [
     { text: '✦ New in Lima Pendekar: two worlds ✦  The left side is now a world of water, with boardwalks, mangroves and houses on stilts. The right side is a world of rimba, with giant trees, ferns and fireflies. And when the Gergasi wakes, the ground shakes!' }
-  ].concat(seen === fall || seen === now ? [] : [
+  ]).concat(read('v3.56-towers-fall') ? [] : [
     { text: '✦ New in Lima Pendekar: towers come crashing down ✦  A beaten tower shudders, leans and breaks apart. When a Tiang Seri falls, the camera takes you there to watch it. And a hero who is knocked out now sits down and sees stars.' }
-  ]).concat(seen === tower || seen === fall || seen === now ? [] : [
+  ]).concat(read('v3.55-tower-powers') ? [] : [
     { text: '✦ New in Lima Pendekar: towers fight back ✦  Outer towers hurl stones, inner towers burn a line of light, and the Tiang Seri does both. The ground is marked first, so step off it. Every second wave is led by Laskar Perkasa, a strongman who shrugs off half of what towers do. Walk behind him!' },
     { text: 'Blows in Lima Pendekar now sweep through the air as they do on the farm, every skill has its own pattern, and the wind moves the trees, the grass and the banners.' }
-  ]).concat(seen === feel || seen === tower || seen === fall || seen === now ? [] : [
+  ]).concat(read('v3.54-combat-feel') ? [] : [
     { text: '✦ New: heavier fights ✦  An axe, a club or the cangkul lands with a hard shake and a spray of sparks, and a quick blade with a light tap. The arrow under a charging boar now shows how far it will run.' },
     { text: 'Small marks show who is turned to stone, lulled by a song or guarded. On a phone, a fight swaps the farm panel for your health. Outside, grass bends as you walk through it, and you can hear your steps on wood.' }
-  ]).concat(seen === lima || seen === feel || seen === tower || seen === fall || seen === now ? [] : [
+  ]).concat(read('v3.53-lima-pendekar') ? [] : [
     { text: '✦ New: Lima Pendekar ✦  Five heroes against five, three lanes, and the gelanggang in the middle. Open Gelanggang Rimba and choose Lima Pendekar. Play against bots offline, or with up to 10 friends on phones and computers. It is a Beta, and still growing.' }
-  ]).concat(seen === meal || seen === lima || seen === feel || seen === tower || seen === fall || seen === now ? [] : [
+  ]).concat(read('v3.51-meal') ? [] : [
     { text: '✦ New: a meal with Pelita ✦  Feed it raw durian, watch its face and listen to it munch. Then bring the dish it is craving: the picture beside its name on its card shows today\'s dish, and the card says where to find it.' },
     { text: 'On the farm, a watered plant keeps a dark patch at its stem, the path holds puddles in the monsoon, and you and Pelita are easier to see at night.' }
   ]).concat(caughtUp ? [] : [

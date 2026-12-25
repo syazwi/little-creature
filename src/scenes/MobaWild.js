@@ -329,6 +329,7 @@ window.LC = window.LC || {};
       switch (e.type) {
         case 'heal':
           if (e.amount >= 8 && this.sees(e.x, e.y, 20)) for (var i = 0; i < (e.amount >= 40 ? 5 : 1) && this.parts.length < 200; i++) this.parts.push({ x: e.x + (Math.random() - 0.5) * 26, y: e.y - 4 - Math.random() * 20, vx: 0, vy: -26, g: 0, t: 0, life: 0.5 + Math.random() * 0.4, c: 0x8fe388, s: 1, plus: true });
+          if (e.amount >= 40 && this.time.now - (this.healedAt || 0) > 900 && this.sees(e.x, e.y, 0)) { this.healedAt = this.time.now; this.say('pulih', mine ? 1 : 4, e.x, e.y); }
           if (mine || e.by === me.id) ui.number('heal' + e.who, e.x, e.y - 34, e.amount, 'heal');
           break;
         case 'none': if (mine) ui.refuse(e.slot); break;
@@ -345,7 +346,7 @@ window.LC = window.LC || {};
           else if (e.spell === 'penawar') { this.ring(e.x, e.y - 12, 6, 30, 0.45, 0x8fe388, 4, 0.35); this.burst(e.x, e.y - 12, 14, [0x8fe388, 0xd9ffc4], 60); }
           else this.ring(e.x, e.y, 10, 32, 0.35, 0xffe08a, 3);
           break;
-        case 'guard': if (this.sees(e.x, e.y, 40)) { this.say('besi', mine ? 0 : 3, e.x, e.y); this.ring(e.x, e.y - 14, 8, 32, 0.45, 0xffd166, 5, 0.3); this.burst(e.x, e.y - 14, 14, [0xffd166, 0xfff2c8], 70); } if (mine) ui.number('guard', e.x, e.y - 48, 'Loket Fajar!', 'gold'); break;
+        case 'guard': if (this.sees(e.x, e.y, 40)) { this.say('tangkis', mine ? 0 : 3, e.x, e.y); this.say('besi', mine ? 0 : 3, e.x, e.y); this.ring(e.x, e.y - 14, 8, 32, 0.45, 0xffd166, 5, 0.3); this.burst(e.x, e.y - 14, 14, [0xffd166, 0xfff2c8], 70); } if (mine) ui.number('guard', e.x, e.y - 48, 'Loket Fajar!', 'gold'); break;
         case 'soon': this.say('arenaGong', 0, 0, 0, true); ui.announce(e.kind === 'siren' ? 'Sea ghosts are coming' : 'The Gergasi is coming', null, 2); break;
         case 'rise':
           if (!this.sees(e.x, e.y, 60)) break;
