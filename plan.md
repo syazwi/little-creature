@@ -368,6 +368,15 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Lima Pendekar: items that get better, and the Gergasi's club (v3.61)
+The owner said the items were too few and should be upgradable, and that the Gergasi had lost his stick: he should swing it round and smash the ground.
+- **Why items first:** a hero earned about 3,600 manik in a match of bots and could spend about 2,000, so half was never used. Now about 300 is left.
+- **The rules:** `items`, `tiers`, `places` and `wishes` in `src/moba-data.js`, and `shop`, `price`, `nextItem` and `places` in `src/moba-sim.js`. `gear` holds one number for each of the three levels. The same `buy` buys an item or makes it better, and `tier` names the level that was meant, so a press that arrives twice does not buy twice. `h.tiers` runs beside `h.items`.
+- **The rule that sets the limit:** nobody may knock out a hero from full health in under 3 s before level 10. `tools/test-moba.mjs` checks it with 3,000 manik at level 9 (bots have about 2,700 then). Attack items gain less from a level than the others because of it.
+- **The shop:** `drawShop` in `src/moba-ui-more.js`. Tap an item to see it, then press the one large button, or tap it again. A star marks the suggestion.
+- **The club:** `src/scenes/MobaClub.js`. Where it is comes from the time since the blow began, so a guest sees the same swing as the host. The rules give the moment it lands (`blows` and `wait` in `moba-data.js`, `wind` for the one who marches): change both together. His four fighting poses are painted in `src/art-encounters.js` (`dune_giant_up`, `_down`, `_out`, `_back`). The farm and the duel do not use them.
+- Packets and numbers changed, so the rooms' `VERSION` is 3. Friends need the same version of the game to play together.
+
 ### Lima Pendekar: Sang Murai, the commentator (v3.60)
 The owner asked for someone who talks like a commentator, read the script and approved bird chatter with the words on screen. A recorded voice can come later.
 - **The words** are in `docs/sang-murai-script.md` (for people) and `src/moba-murai.js` (for the game). `tools/test-moba.mjs` fails when they differ.

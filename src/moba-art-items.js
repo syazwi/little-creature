@@ -10,6 +10,28 @@ window.LC = window.LC || {};
       wave(p, 2, 5, 17, 2, '#5fc4ba', 5); wave(p, 2, 5, 17, 2, '#a5f0e6', 2); wave(p, 4, 13, 15, 2, '#3f978f', 5); wave(p, 4, 13, 15, 2, '#79e6da', 2);
       [3, 6, 9].forEach(function (x) { p.rect(x + 9, 19, 1, 2, GOLD); }); p.line(1, 11, 5, 11, '#ffffff'); p.line(1, 20, 6, 20, '#ffffff');
     },
+    it_terompah: function (p) {   // a pair of wooden clogs, a peg between the toes
+      [[2, 3, 0], [11, 6, 1]].forEach(function (q) {
+        var x = q[0], y = q[1]; p.poly([[x + 1, y + 2], [x + 4, y], [x + 8, y + 2], [x + 8, y + 9], [x + 7, y + 14], [x + 2, y + 14], [x + 1, y + 9]], WOOD); p.poly([[x + 2, y + 2], [x + 4, y + 1], [x + 7, y + 3], [x + 7, y + 9], [x + 6, y + 13], [x + 3, y + 13], [x + 2, y + 9]], WOOD2);
+        p.rect(x + 3, y + 3, 2, 6, '#f0c37a'); p.ell(x + 4.5, y + 4, 1.6, 1.6, q[2] ? '#c33a32' : '#c33a32'); p.px(x + 4, y + 3, '#ffc0b0'); p.rect(x + 2, y + 14, 5, 2, DARK);
+      });
+      p.line(0, 19, 4, 19, '#ffffff'); p.line(1, 21, 8, 21, '#ffd694');
+    },
+    it_jamu: function (p) {   // a coconut-shell bowl of jamu, warm, with a leaf
+      p.line(7, 0, 6, 3, '#ffffff'); p.line(6, 3, 8, 6, '#ffffff'); p.line(14, 1, 13, 4, '#ffffff'); p.line(13, 4, 15, 6, '#ffffff');
+      p.ell(11, 10, 9.5, 3.4, '#4a3430'); p.poly([[2, 10], [20, 10], [17, 17], [13, 20], [8, 20], [5, 17]], '#6a4632'); p.poly([[3, 12], [11, 14], [11, 19], [8, 19], [5, 16]], WOOD); p.ell(11, 10, 7.6, 2.3, '#e0a23c'); p.ell(9, 9.6, 4, 1.1, '#ffd977');
+      p.poly([[13, 9], [17, 4], [21, 5], [18, 9]], '#4f9a49'); p.line(14, 9, 20, 5, '#a8e08a'); p.rect(7, 20, 8, 1, DARK);
+    },
+    it_landak: function (p) {   // a coat of porcupine quills
+      [[4, 6, 0, 3], [6, 4, 3, 0], [17, 6, 21, 3], [15, 4, 18, 0], [4, 11, 0, 10], [17, 11, 21, 10], [4, 16, 0, 17], [17, 16, 21, 17]].forEach(function (q) { p.line(q[0], q[1], q[2], q[3], '#fff6dd', 2); });
+      p.poly([[3, 5], [8, 3], [11, 8], [14, 3], [19, 5], [18, 20], [4, 20]], '#5d4034'); p.poly([[5, 6], [8, 5], [11, 10], [14, 5], [17, 6], [16, 18], [6, 18]], '#8a6048');
+      [[6, 11], [13, 11], [8, 14], [12, 15], [15, 15], [6, 17], [10, 18], [14, 19]].forEach(function (q) { p.rect(q[0], q[1] - 2, 1, 3, '#fff6dd'); p.px(q[0] + 1, q[1] - 3, '#ffffff'); p.px(q[0], q[1] + 1, DARK); });
+      p.line(8, 3, 11, 9, GOLD, 1); p.line(14, 3, 11, 9, GOLD, 1); p.rect(4, 19, 14, 2, GOLD);
+    },
+    it_lembing: function (p) {   // a bamboo spear, its point cut slantwise
+      p.line(1, 20, 15, 6, '#7f9a4a', 3); p.line(1, 19, 14, 6, '#c9d58a', 1); [[4, 17], [8, 13], [12, 9]].forEach(function (q) { p.line(q[0] - 1, q[1] - 1, q[0] + 1, q[1] + 1, '#4f6a34', 2); });
+      p.poly([[13, 6], [20, 0], [21, 1], [17, 9]], '#fbecc8'); p.poly([[15, 6], [20, 1], [17, 8]], '#ffffff'); p.poly([[10, 9], [13, 12], [9, 15], [8, 12]], '#c33a32'); p.poly([[10, 11], [12, 12], [9, 14]], '#ff8a72'); p.line(17, 13, 21, 10, '#ffffff'); p.line(9, 4, 12, 1, '#ffffff');
+    },
     it_gelang: function (p) {   // three rings of plaited rattan
       p.ell(11, 11, 9.5, 8.5, WOOD2); p.ell(11, 11, 7.5, 6.5, '#f0c37a'); p.ell(11, 11, 5.5, 4.5, WOOD); p.clear(7, 8, 8, 6); p.clear(6, 9, 10, 4);
       for (var a = 0; a < 6.28; a += 0.52) p.rect(10.5 + Math.cos(a) * 8, 10.5 + Math.sin(a) * 7, 2, 2, DARK);

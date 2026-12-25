@@ -20,22 +20,37 @@ window.LC = window.LC || {};
       raptor: { name: 'Pemburu Purba', count: 1, hp: 700, power: 40, rate: 0.8, range: 22, speed: 92, r: 9, first: 45, every: 75, pay: { manik: 60, xp: 60 } },
       zombie: { name: 'Graveyard zombies', count: 2, hp: 420, power: 26, rate: 0.75, range: 20, speed: 46, r: 8, first: 45, every: 75, pay: { manik: 60, xp: 60 } },
       siren: { name: 'Sea ghosts', count: 2, hp: 1100, power: 45, rate: 0.7, range: 78, speed: 58, r: 9, shot: 170, first: 90, every: 120, court: 0, gift: 50 },
-      gergasi: { name: 'Gergasi', count: 1, hp: 6500, grow: 400, power: 140, rate: 0.36, range: 40, speed: 40, r: 20, first: 240, every: 150, court: 2, gift: 150,
-        heavy: true, slam: { id: 'hentak', name: 'Hentak', shape: 'slam', r: 56, wait: 1 } }
+      gergasi: { name: 'Gergasi', count: 1, hp: 6500, grow: 400, power: 140, rate: 0.36, range: 54, speed: 40, r: 20, first: 240, every: 150, court: 2, gift: 150,
+        // by turns: the club goes all the way round and knocks everyone back, or comes down on the ground in front of him.
+        // part: the share of his power. ahead: how far in front of him it lands. swing: how long he takes over it
+        heavy: true, swing: 1.45, blows: [
+          { id: 'ayunan', name: 'Ayunan', shape: 'slam', r: 74, wait: 0.95, part: 0.8, push: 26 },
+          { id: 'hentak', name: 'Hentak', shape: 'spot', r: 42, wait: 1.05, part: 1.3, ahead: 38, stun: 0.6 }] }
     },
-    // Items: three places, one of each. gear is what they add up to: hp, power, def, speed, rate (share of attack speed), drain (share
-    // of damage to heroes that heals), sooner (share off every skill's cooldown). guard: a shield when health falls below a share
+    // Items: one of each, and every one has three levels: buy it, then make it better twice. gear holds one number for each level: hp, power, def,
+    // speed, rate (share of attack speed), drain (share of damage to heroes that heals), sooner (share off every skill's cooldown), mend (health
+    // a second), thorns (share of a hero's attack that goes back), pierce (share of a hero's defence that does not count).
+    // guard: a shield when health falls below a share
     items: {
-      selendang: { name: 'Selendang Angin', cost: 500, text: '+10 speed, hits 15% faster', gear: { speed: 10, rate: 0.15 } },
-      gelang: { name: 'Gelang Rotan', cost: 550, text: '+250 health, +10 defence', gear: { hp: 250, def: 10 } },
-      keris: { name: 'Keris Pusaka', cost: 650, text: '+35 Power', gear: { power: 35 } },
-      perisai: { name: 'Perisai Belulang', cost: 650, text: '+150 health, +30 defence', gear: { hp: 150, def: 30 } },
-      busur: { name: 'Busur Nibong', cost: 700, text: '+15 Power, hits 25% faster', gear: { power: 15, rate: 0.25 } },
-      rantai: { name: 'Rantai Mutiara', cost: 700, text: '+15 Power, hits on heroes heal', gear: { power: 15, drain: 0.12 } },
-      kitab: { name: 'Kitab Mantera', cost: 750, text: '+25 Power, skills 15% sooner', gear: { power: 25, sooner: 0.15 } },
-      loket: { name: 'Loket Fajar', cost: 800, text: '+200 health, shield when low', gear: { hp: 200 }, guard: { below: 0.3, shield: 200, last: 5, every: 60 } }
+      terompah: { name: 'Terompah Kayu', cost: 450, gear: { speed: [14, 20, 26], def: [8, 14, 20] } },
+      selendang: { name: 'Selendang Angin', cost: 500, gear: { speed: [10, 15, 20], rate: [0.15, 0.24, 0.35] } },
+      gelang: { name: 'Gelang Rotan', cost: 550, gear: { hp: [250, 400, 600], def: [10, 16, 24] } },
+      jamu: { name: 'Mangkuk Jamu', cost: 600, gear: { hp: [180, 290, 420], mend: [4, 7, 11] } },
+      keris: { name: 'Keris Pusaka', cost: 650, gear: { power: [35, 50, 70] } },
+      perisai: { name: 'Perisai Belulang', cost: 650, gear: { hp: [150, 240, 360], def: [30, 46, 66] } },
+      landak: { name: 'Baju Landak', cost: 650, gear: { hp: [120, 190, 280], def: [16, 25, 36], thorns: [0.15, 0.22, 0.3] } },
+      busur: { name: 'Busur Nibong', cost: 700, gear: { power: [15, 22, 30], rate: [0.25, 0.33, 0.44] } },
+      rantai: { name: 'Rantai Mutiara', cost: 700, gear: { power: [15, 23, 32], drain: [0.12, 0.16, 0.2] } },
+      lembing: { name: 'Lembing Buluh', cost: 700, gear: { power: [20, 30, 42], pierce: [0.2, 0.28, 0.36] } },
+      kitab: { name: 'Kitab Mantera', cost: 750, gear: { power: [25, 38, 54], sooner: [0.15, 0.2, 0.25] } },
+      loket: { name: 'Loket Fajar', cost: 800, gear: { hp: [200, 320, 480] }, guard: { below: 0.3, shield: [200, 300, 420], last: 5, every: 60 } }
     },
-    itemOrder: ['selendang', 'gelang', 'keris', 'perisai', 'busur', 'rantai', 'kitab', 'loket'], slots: 3, sellBack: 0.6,
+    itemOrder: ['terompah', 'selendang', 'gelang', 'jamu', 'keris', 'perisai', 'landak', 'busur', 'rantai', 'lembing', 'kitab', 'loket'],
+    tiers: [1, 0.6, 0.8],              // what each level costs, as a share of the item's price
+    places: [1, 1, 1, 6, 9],           // the hero level that opens each place
+    // what the shop suggests: [which of your items, to which level], in this order. Places that are still closed are skipped
+    wishes: [[0, 1], [1, 1], [0, 2], [2, 1], [1, 2], [2, 2], [3, 1], [0, 3], [1, 3], [4, 1], [3, 2], [2, 3], [4, 2], [3, 3], [4, 3]],
+    sellBack: 0.6,
     // Battle spells: one, chosen before the match
     spells: {
       langkah: { name: 'Langkah', text: 'A quick dash the way you walk.', cd: 90, dash: 60, time: 0.16 },
@@ -59,7 +74,7 @@ window.LC = window.LC || {};
       // Laskar Perkasa, the strongman. wind: how long he draws his fists back. brace: the share of a tower's harm that he feels. worth: his pay.
       // push: his harm to towers, in place of siege
       tank: { hp: 950, power: 30, def: 20, rate: 0.7, range: 20, speed: 42, r: 9, wind: 0.36, swing: 0.8, brace: 0.5, worth: 2, push: 1.5 },
-      giant: { hp: 3000, power: 60, def: 0, rate: 0.5, range: 26, speed: 34, r: 16, siege: 160, splash: 26 }   // the beaten Gergasi, on your side
+      giant: { hp: 3000, power: 60, def: 0, rate: 0.5, range: 26, speed: 34, r: 16, siege: 160, splash: 26, sweep: 52, wind: 0.55, swing: 1.05 }   // the beaten Gergasi, on your side. sweep: how far his club reaches round him
     },
     laskarGrow: { hp: 0.08, power: 0.06 }, siege: 3, wave: ['spear', 'spear', 'spear', 'pipe'],
     tankWave: ['tank', 'spear', 'spear', 'pipe'], tankEvery: 2,   // a strongman leads every second wave
@@ -94,7 +109,7 @@ window.LC = window.LC || {};
     heroes: {
       badang: {
         name: 'Badang', short: 'Badang', role: 'Tank', title: 'the strongman of the river', level: 'Easy', job: 'top', phase: 1,
-        build: ['gelang', 'perisai', 'loket'], spell: 'lari',
+        build: ['gelang', 'perisai', 'loket', 'landak', 'jamu'], spell: 'lari',
         hp: [900, 110], power: [48, 5], def: [30, 4], rate: 0.80, range: 22, speed: 76,
         passive: { name: 'Kulit Batu', text: 'After 6 seconds unhurt, the next hit does half damage.', after: 6, part: 0.5 },
         skills: [
@@ -107,8 +122,8 @@ window.LC = window.LC || {};
       },
       belalang: {
         name: 'Belalang', short: 'Belalang', role: 'Marksman', title: 'the blowpipe hunter', level: 'Easy', job: 'bottom', phase: 1,
-        build: ['busur', 'keris', 'rantai'], spell: 'langkah',
-        hp: [570, 65], power: [58, 7], def: [14, 2], rate: 1.00, range: 105, speed: 78, shot: 340,
+        build: ['busur', 'keris', 'rantai', 'lembing', 'selendang'], spell: 'langkah',
+        hp: [570, 68], power: [58, 6], def: [14, 2], rate: 1.00, range: 105, speed: 78, shot: 340,
         passive: { name: 'Damak Berbisa', text: 'Every third attack slows.', every: 3, slow: 0.25, last: 1 },
         skills: [
           { id: 'sumpit', name: 'Sumpit Tembus', text: 'A dart that goes through everyone.', cd: 7, shape: 'bolt', range: 120, width: 8, speed: 420, pierce: true,
@@ -121,7 +136,7 @@ window.LC = window.LC || {};
       },
       lampai: {
         name: 'Nek Lampai', short: 'Lampai', role: 'Mage', title: 'the witch of Pulau Kelam', level: 'Medium', job: 'mid', phase: 1,
-        build: ['kitab', 'keris', 'loket'], spell: 'penawar',
+        build: ['kitab', 'keris', 'loket', 'lembing', 'jamu'], spell: 'penawar',
         hp: [590, 65], power: [56, 8], def: [14, 2], rate: 0.75, range: 90, speed: 76, shot: 250,
         passive: { name: 'Pedas', text: 'Skills leave pepper that burns heroes.', part: 0.04, last: 3 },
         skills: [
@@ -135,7 +150,7 @@ window.LC = window.LC || {};
       },
       semaun: {
         name: 'Awang Semaun', short: 'Semaun', role: 'Fighter', title: 'the swift warrior', level: 'Easy', job: 'top', phase: 2,
-        build: ['keris', 'rantai', 'perisai'], spell: 'penawar',
+        build: ['keris', 'rantai', 'perisai', 'lembing', 'gelang'], spell: 'penawar',
         hp: [760, 90], power: [58, 7], def: [24, 3], rate: 0.95, range: 22, speed: 82,
         passive: { name: 'Semangat', text: 'Each hit on a hero makes the next one come faster.', zeal: 0.05, most: 0.25, last: 4 },
         skills: [
@@ -147,7 +162,7 @@ window.LC = window.LC || {};
       },
       pelita: {
         name: 'Pelita', short: 'Pelita', role: 'Support', title: 'your little lantern', level: 'Medium', job: 'bottom2', phase: 2,
-        build: ['kitab', 'gelang', 'loket'], spell: 'penawar',
+        build: ['kitab', 'gelang', 'loket', 'jamu', 'terompah'], spell: 'penawar',
         hp: [640, 70], power: [44, 5], def: [18, 2], rate: 0.80, range: 85, speed: 79, shot: 260,
         passive: { name: 'Hangat', text: 'Friends near you slowly heal.', aura: 70, mend: 0.01 },
         skills: [
@@ -159,7 +174,7 @@ window.LC = window.LC || {};
       },
       kancil: {
         name: 'Sang Kancil', short: 'Kancil', role: 'Trickster', title: 'the clever mousedeer', level: 'Hard', job: 'roam', phase: 2,
-        build: ['keris', 'selendang', 'kitab'], spell: 'langkah',
+        build: ['keris', 'selendang', 'kitab', 'lembing', 'terompah'], spell: 'langkah',
         hp: [620, 70], power: [60, 8], def: [16, 2], rate: 1.05, range: 20, speed: 90,
         passive: { name: 'Helah', text: 'Faster for 2 seconds after a skill.', haste: 0.15, last: 2 },
         skills: [
@@ -171,7 +186,7 @@ window.LC = window.LC || {};
       },
       kesuma: {
         name: 'Kesuma', short: 'Kesuma', role: 'Fighter', title: 'the silat master', level: 'Medium', job: 'top', phase: 2,
-        build: ['keris', 'rantai', 'gelang'], spell: 'lari',
+        build: ['keris', 'rantai', 'gelang', 'lembing', 'perisai'], spell: 'lari',
         hp: [700, 82], power: [60, 7], def: [20, 3], rate: 1.00, range: 20, speed: 85,
         passive: { name: 'Rentak', text: 'Every third hit in a row does more.', every: 3, more: 0.3 },
         skills: [
@@ -182,8 +197,8 @@ window.LC = window.LC || {};
       },
       bualang: {
         name: 'Sang Bualang', short: 'Bualang', role: 'Mage', title: 'the wind that rides a kite', level: 'Medium', job: 'mid', phase: 2,
-        build: ['kitab', 'gelang', 'keris'], spell: 'langkah',
-        hp: [600, 66], power: [52, 7], def: [15, 2], rate: 0.80, range: 88, speed: 80, shot: 270,
+        build: ['kitab', 'gelang', 'keris', 'terompah', 'lembing'], spell: 'langkah',
+        hp: [620, 68], power: [52, 7], def: [15, 2], rate: 0.80, range: 88, speed: 80, shot: 270,
         passive: { name: 'Angin Belakang', text: 'Friends near you walk faster.', aura: 80, breeze: 0.06 },
         skills: [
           { id: 'tiupan', name: 'Tiupan', text: 'A gust that pushes everyone back.', cd: 8, shape: 'bolt', range: 110, width: 13, speed: 320, pierce: true,
@@ -191,7 +206,7 @@ window.LC = window.LC || {};
           { id: 'pusaran', name: 'Pusaran', text: 'A whirlwind drifts away from you and slows.', cd: 12, shape: 'drift', range: 100, r: 28, last: 2, ticks: 6,
             dmg: [70, 9, 0.6], slow: 0.25, slowFor: 0.6 },
           { id: 'ribut', name: 'Ribut', text: 'A storm that hurts and slows a wide circle.', cd: 55, shape: 'lob', range: 110, r: 55, wait: 0.25, last: 2, ticks: 6,
-            dmg: [120, 20, 0.8], slow: 0.4, slowFor: 0.6 }
+            dmg: [130, 21, 0.8], slow: 0.4, slowFor: 0.6 }
         ]
       }
     }

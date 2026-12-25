@@ -299,7 +299,7 @@ Laskar take 60% of that. A tower that falls takes its beam with it, but a stone 
 - Knockout: 200 manik to the finisher, 200 split between everyone who helped in the last 8 s, and 40 + 14 x (their level) experience split between all of them.
 - Catching up: a hero on a streak of 3 or more is worth 100 extra. Each knockout in a row without scoring makes a hero worth 25% less, down to half.
 - Tower: 100 manik and 80 experience to everyone on the team.
-- Expected pace: level 4 near 2:30, first item (600 manik) near 1:45, three items between 6:10 and 7:20, level 10 near 9:30. The two heroes sharing the bottom lane are a little later. Measured over 400 bot matches with items, tower powers and Laskar Perkasa: average length 8:31, 3% reach 13:00, items at 2:17, 4:17 and 6:00, level 10 at 8:55, and the team with the first tower wins 69%.
+- Expected pace: level 4 near 2:30, first item (600 manik) near 1:45, three items between 6:10 and 7:20, level 10 near 9:30. The two heroes sharing the bottom lane are a little later. Measured over 300 bot matches in v3.61: average length 10:02, 5% reach 13:00, something bought at 2:18, 4:18 and 5:23, level 10 at 8:58, and the team with the first tower wins 66%.
 
 ### Camps
 
@@ -308,7 +308,14 @@ Laskar take 60% of that. A tower that falls takes its beam with it, but a stone 
 | Pemburu Purba (1 raptor) | 700 | 40 | 60 manik, 60 experience |
 | Graveyard zombies (2) | 420 each | 26 | 60 manik, 60 experience |
 | Sea ghosts (2 sirens) | 1100 each | 45 | 50 manik each, and **Sorakan**, the crowd's cheer: 20% faster while out of combat for 45 s, for the team |
-| Gergasi | 6500 + 400 per minute after 4:00 | 140, all within 56 px, 1 s warning | 150 manik each, and the giant marches for you |
+| Gergasi | 6500 + 400 per minute after 4:00 | 140, with his club, about 1 s warning (below) | 150 manik each, and the giant marches for you |
+
+**The Gergasi's club (v3.61).** A whole tree trunk. He strikes by turns, about every 2.8 s, and the ground shows red first:
+
+- **Round:** all the way round him, 74 px, lands after 0.95 s: 80% of his Power, and everyone is thrown back 26 px.
+- **Down:** on the ground 38 px in front of him, 42 px wide each way, lands after 1.05 s: 130% of his Power and a 0.6 s stun. The mark stays where he aimed, so you can step aside. If he is beaten with the club in the air, nothing lands.
+
+The one who marches for you does the same: round him (52 px, small push) or down on one spot. Against a tower he only smashes.
 
 A camp walks home and heals if dragged more than 120 px away. The Gergasi sleeps until it is hit. When beaten, a friendly giant (3000 health, 160 damage to towers every 2 s) walks from your core down the lane where the enemy has fewer towers left. On a tie it takes the middle lane.
 
@@ -328,18 +335,22 @@ Choose one before the match:
 
 ### Items (Phase 2B)
 
-Three slots, one of each item. Each item is one purchase with no parts to combine. You can buy anywhere while alive or waiting. Selling returns 60%.
+Twelve items, one of each, and three levels for every item (v3.61). Level 2 costs 60% of the price and level 3 costs 80%, with no parts to combine. You carry three items, a fourth from hero level 6 and a fifth from level 9. A full bag can still be made better. You can buy anywhere while alive or waiting. Selling returns 60% of all you paid for it.
 
-| Item | Cost | Gives |
+| Item | Cost | Level 1 / 2 / 3 |
 |---|---|---|
-| Selendang Angin | 500 | +10 speed, +15% attack speed |
-| Gelang Rotan | 550 | +250 health, +10 defence |
-| Keris Pusaka | 650 | +35 Power |
-| Perisai Belulang | 650 | +150 health, +30 defence |
-| Busur Nibong | 700 | +15 Power, +25% attack speed |
-| Rantai Mutiara | 700 | +15 Power, heals 12% of damage dealt to heroes |
-| Kitab Mantera | 750 | +25 Power, skills return 15% sooner |
-| Loket Fajar | 800 | +200 health. Below 30% health, a 200 shield, once every 60 s |
+| Terompah Kayu | 450 | +14 / 20 / 26 speed, +8 / 14 / 20 defence |
+| Selendang Angin | 500 | +10 / 15 / 20 speed, +15 / 24 / 35% attack speed |
+| Gelang Rotan | 550 | +250 / 400 / 600 health, +10 / 16 / 24 defence |
+| Mangkuk Jamu | 600 | +180 / 290 / 420 health, heals 4 / 7 / 11 a second, also in a fight |
+| Keris Pusaka | 650 | +35 / 50 / 70 Power |
+| Perisai Belulang | 650 | +150 / 240 / 360 health, +30 / 46 / 66 defence |
+| Baju Landak | 650 | +120 / 190 / 280 health, +16 / 25 / 36 defence, gives back 15 / 22 / 30% of a hero's attack |
+| Busur Nibong | 700 | +15 / 22 / 30 Power, +25 / 33 / 44% attack speed |
+| Rantai Mutiara | 700 | +15 / 23 / 32 Power, heals 12 / 16 / 20% of damage dealt to heroes |
+| Lembing Buluh | 700 | +20 / 30 / 42 Power, ignores 20 / 28 / 36% of a hero's defence |
+| Kitab Mantera | 750 | +25 / 38 / 54 Power, skills return 15 / 20 / 25% sooner |
+| Loket Fajar | 800 | +200 / 320 / 480 health. Below 30% health, a shield of 200 / 300 / 420, once every 60 s |
 
 ---
 
@@ -350,13 +361,13 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 | Hero | Role | Health | Power | Defence | Attacks per second | Range | Speed | Difficulty | Phase |
 |---|---|---|---|---|---|---|---|---|---|
 | Badang | Tank | 900 +110 | 48 +5 | 30 +4 | 0.80 | 22 | 76 | Easy | 1 |
-| Belalang | Marksman | 570 +65 | 58 +7 | 14 +2 | 1.00 | 105 | 78 | Easy | 1 |
+| Belalang | Marksman | 570 +68 | 58 +6 | 14 +2 | 1.00 | 105 | 78 | Easy | 1 |
 | Nek Lampai | Mage | 590 +65 | 56 +8 | 14 +2 | 0.75 | 90 | 76 | Medium | 1 |
 | Awang Semaun | Fighter | 760 +90 | 58 +7 | 24 +3 | 0.95 | 22 | 82 | Easy | 2A |
 | Pelita | Support | 640 +70 | 44 +5 | 18 +2 | 0.80 | 85 | 79 | Medium | 2A |
 | Sang Kancil | Trickster | 620 +70 | 60 +8 | 16 +2 | 1.05 | 20 | 90 | Hard | 2A |
 | Kesuma | Fighter | 700 +82 | 60 +7 | 20 +3 | 1.00 | 20 | 85 | Medium | 2A |
-| Sang Bualang | Mage | 600 +66 | 52 +7 | 15 +2 | 0.80 | 88 | 80 | Medium | 2A |
+| Sang Bualang | Mage | 620 +68 | 52 +7 | 15 +2 | 0.80 | 88 | 80 | Medium | 2A |
 
 **Badang**, the strongman of the river
 - Passive, *Kulit Batu:* after 6 s without being hit, the next hit does half damage.
@@ -404,22 +415,22 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 - Passive, *Angin Belakang:* allies within 80 px move 6% faster.
 - Skill 1, *Tiupan* (8 s): a gust 110 px long: 60 + 9/lv + 60%, and pushes everyone 25 px.
 - Skill 2, *Pusaran* (12 s): a whirlwind drifts 100 px over 2 s: 70 + 9/lv + 60% in total and a 25% slow.
-- Ultimate, *Ribut* (55 s): a storm of radius 55 within 110 px for 2 s: 120 + 20/lv + 80% in total and a 40% slow.
+- Ultimate, *Ribut* (55 s): a storm of radius 55 within 110 px for 2 s: 130 + 21/lv + 80% in total and a 40% slow.
 
 **How long fights should last** (one hero against one, all skills landing, equal level): one light hero (Belalang, Nek Lampai, Sang Kancil, Sang Bualang) beats another in 7 to 13 s at level 1 and 4 to 9 s from level 5. Badang lasts 11 to 24 s against anyone. If a single hero can remove another from full health in under 3 s before level 10, lower the damage.
 
 **Bots choose items in this order**
 
-- Badang: Gelang Rotan, Perisai Belulang, Loket Fajar
-- Belalang: Busur Nibong, Keris Pusaka, Rantai Mutiara
-- Nek Lampai: Kitab Mantera, Keris Pusaka, Loket Fajar
-- Awang Semaun: Keris Pusaka, Rantai Mutiara, Perisai Belulang
-- Pelita: Kitab Mantera, Gelang Rotan, Loket Fajar
-- Sang Kancil: Keris Pusaka, Selendang Angin, Kitab Mantera
-- Kesuma: Keris Pusaka, Rantai Mutiara, Gelang Rotan
-- Sang Bualang: Kitab Mantera, Gelang Rotan, Keris Pusaka
+- Badang: Gelang Rotan, Perisai Belulang, Loket Fajar, Baju Landak, Mangkuk Jamu
+- Belalang: Busur Nibong, Keris Pusaka, Rantai Mutiara, Lembing Buluh, Selendang Angin
+- Nek Lampai: Kitab Mantera, Keris Pusaka, Loket Fajar, Lembing Buluh, Mangkuk Jamu
+- Awang Semaun: Keris Pusaka, Rantai Mutiara, Perisai Belulang, Lembing Buluh, Gelang Rotan
+- Pelita: Kitab Mantera, Gelang Rotan, Loket Fajar, Mangkuk Jamu, Terompah Kayu
+- Sang Kancil: Keris Pusaka, Selendang Angin, Kitab Mantera, Lembing Buluh, Terompah Kayu
+- Kesuma: Keris Pusaka, Rantai Mutiara, Gelang Rotan, Lembing Buluh, Perisai Belulang
+- Sang Bualang: Kitab Mantera, Gelang Rotan, Keris Pusaka, Terompah Kayu, Lembing Buluh
 
-The same order is the suggestion shown to the player.
+Upgrades come in between: the first two items, the first to level 2, the third item, then the rest by turns (`wishes` in `moba-data.js`). The same order is the suggestion shown to the player.
 
 ### Bots
 
@@ -638,7 +649,7 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 
 **Knocked out:** the hero sits down, eyes shut and head up, with three stars going round. Nobody lies on their side or upside down. The scene fades to grey. Show the time left, who knocked you out and with what (three lines at most), and the shop. Choose one of your four teammates' faces to watch them.
 
-**Shop:** a panel from the left covering 60% of the screen, so you can still see your hero. In the left-handed touch layout it comes from the right, so the fight buttons stay free. The match keeps running. Suggested items come first with one large Buy button. All eight items sit below with one line each, then your three places: press one to sell it. Keys: P opens and closes it, 1 to 8 buy, the arrows and Enter choose.
+**Shop:** a panel from the left covering 60% of the screen, so you can still see your hero. In the left-handed touch layout it comes from the right, so the fight buttons stay free. The match keeps running. At the top is one item with what it gives now and what its next level gives ("+150 to 240 health"), and one large button: Buy or Upgrade. At first it is the suggestion, which also has a star in the grid. All twelve items sit below: tap one to see it, tap it again to buy. The beads and the frame show its level (bronze, silver, gold). Then come your five places, with the hero level that opens the closed ones, and Sell. Keys: P opens and closes it, 1 to 9, 0, - and = buy, the arrows and Enter choose, Delete sells.
 
 **Scoreboard:** both teams side by side, five rows each: hero, level, knockouts / falls / helps, manik, items. The match keeps running.
 
@@ -678,6 +689,7 @@ src/scenes/Moba.js   LC.MobaScene (key 'Moba'): the battlefield at zoom 2.5, cam
 src/scenes/MobaWild.js  more of the same scene: bushes, camp monsters, lit rings, the Phase 2A skill effects, the quake when the Gergasi wakes
 src/scenes/MobaFight.js  more of the same scene: ribbons behind blows, shot trails, the patterns of the skills, Laskar Perkasa, the towers' powers
 src/scenes/MobaFall.js  more of the same scene: towers that break down, the end at the Tiang Seri, stars over a knocked-out hero
+src/scenes/MobaClub.js  more of the same scene: the Gergasi, wild or marching, and his club
 src/scenes/MobaWind.js  more of the same scene: the wind in crowns, bushes, grass and banners
 src/scenes/MobaLand.js  more of the same scene: rings and splashes in the pools, glints, jumping fish, fireflies
 src/moba-wire.js     what travels between the host and the guests, and the guests' own copy of the match (Feed, Mirror, Hand). No Phaser, no connection

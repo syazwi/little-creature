@@ -2,7 +2,7 @@
 
 The plan is `docs/gelanggang-moba.md`. Read this note first, and update it last.
 
-**Working now:** nobody. Phases 1, 2A, 2B and 3 are finished (v3.53.0, Beta). v3.55.0 adds tower powers, Laskar Perkasa and the fighting style of the wider world, v3.56.0 falling towers and a proper end, v3.57.0 a world of water on the left, a world of rimba on the right and a quake when the Gergasi wakes, and v3.58.0 three songs and sounds you can hear (v3.58.1: the swing sound plays once per swing). v3.59.0 adds an MVP for each team, and bots that all defend their Tiang Seri. v3.60.0 adds Sang Murai, the commentator. What is left of Phase 4 needs real phones and real players.
+**Working now:** nobody. Phases 1, 2A, 2B and 3 are finished (v3.53.0, Beta). v3.55.0 adds tower powers, Laskar Perkasa and the fighting style of the wider world, v3.56.0 falling towers and a proper end, v3.57.0 a world of water on the left, a world of rimba on the right and a quake when the Gergasi wakes, and v3.58.0 three songs and sounds you can hear (v3.58.1: the swing sound plays once per swing). v3.59.0 adds an MVP for each team, and bots that all defend their Tiang Seri. v3.60.0 adds Sang Murai, the commentator. v3.61.0 adds twelve items with three levels each, and the Gergasi's club. What is left of Phase 4 needs real phones and real players.
 
 ## Finished
 
@@ -17,6 +17,7 @@ The plan is `docs/gelanggang-moba.md`. Read this note first, and update it last.
 - **After the phases (v3.58):** three songs that follow the match (Kevin MacLeod, CC BY 4.0: his credit must stay), and every attack, block, skill and tower sound rebuilt and balanced. How it works is in `plan.md`. `VERSION` stays 2.
 - **After the phases (v3.59):** an MVP of each team on a page of its own before the table, and all bots come home when their Tiang Seri is hit. How it works is in `plan.md`. `VERSION` stays 2.
 - **After the phases (v3.60):** Sang Murai tells the match in bird chatter, with his words on screen in Malay and English. How it works is in `plan.md`, and the script and how to record a voice are in `docs/sang-murai-script.md`. `VERSION` stays 2.
+- **After the phases (v3.61):** twelve items instead of eight, each with three levels, up to five places, a new shop, and the Gergasi swings his club round or smashes the ground. How it works is in `plan.md`. The rooms' `VERSION` went to 3.
 - Try it: GELANGGANG RIMBA on the home screen, Lima Pendekar 5v5, then Play with bots or Host room.
 
 ## Checked, 2026-12-25
@@ -25,12 +26,12 @@ Bots against bots, matches that were not used for tuning:
 
 | | Result | Wanted |
 |---|---|---|
-| Average length (400 matches) | 8:31 | 8:00 to 11:00 |
-| Reaching 13:00 | 3% | under 10% |
-| River wins | 48% | 45 to 55% |
-| First tower's team wins | 69% | 55 to 70% |
-| Lowest hero's experience at 6:00 | 66% of the highest | 65% |
-| Hero wins | 47% (Kancil, Kesuma, Bualang) to 55% (Belalang) | 43 to 57% |
+| Average length (300 matches, v3.61) | 10:02 | 8:00 to 11:00 |
+| Reaching 13:00 | 5% | under 10% |
+| River wins | 47% | 45 to 55% |
+| First tower's team wins | 66% | 55 to 70% |
+| Lowest hero's experience at 6:00 | 67% of the highest | 65% |
+| Hero wins | 46% (Bualang) to 54% (Belalang, Lampai) | 43 to 57% |
 | Hero picks | 10 to 15% | at least 5% |
 | Both teams contest the giant | 100% | 60% |
 | Hard beats Easy (220 matches, v3.53) | 98% | 85% |
@@ -53,6 +54,7 @@ And the rest:
 - Songs and sounds (v3.58): every sound was measured in full and as a phone speaker plays it (nothing under 350 Hz). On a phone speaker, your blows and skills are about 8 to 14 dB above the average of the songs. Ten heroes fighting at once peak at 0.6 of full scale, so nothing is cut off. Each song begins exactly on a bar line of the one before. Music off and on, knocked out, paused, the end, playing again, leaving, and a room of three. Nobody has judged the sounds on a real phone yet.
 - The MVPs and the defence (v3.59): 300 matches of ten Normal bots end after 10:16 on average, 9% at the time limit, sides 51% to 49%, and each hero is the MVP in 15 to 34% of its matches. In a real match, four teammates 550 to 700 px away stood at their Tiang Seri about 5 s after the first hit. The page fits phone, tablet and computer shapes, and in a room every screen names the same two.
 - Sang Murai (v3.60): in six matches of bots he said 3.4 lines a minute and never the same version twice in a row. In a room of three over a slow line, both sides heard their own towers, their own Tiang Seri and their own ending. The bubble fits phone, tablet and computer shapes, also left-handed and with a hint open. His chirps were measured, not heard: they are as loud as the fight sounds, also on a phone speaker.
+- Items and the club (v3.61): a hero ends a match with about 305 manik not used, where it was about 1,580, with 3.2 items made better 2.6 times. Each hero is the MVP in 13 to 25% of its matches. The shop was used by mouse, by keys and by touch, also left-handed and on a tablet: nothing overlaps, and a double tap buys once. Every step of the Gergasi's two blows was looked at in pictures, in all directions, wild and marching. In a room of three over a slow line, everyone had the same items and levels, and both guests saw his swing and his smash. Six whole matches, three of them with reduced motion, left no club behind.
 - Twelve matches in a row leave no extra sprites, textures or listeners. The farm save does not change. Offline from the folder and from the single file. Chrome 159 and Edge 159 on Windows.
 - Speed on an Intel Core i5-10500 with its built-in UHD 630, ten heroes in one ring, 72 laskar, every tower and camp. Measured for v3.53. With a dozen strongmen in that ring too, v3.55 takes about 8% longer over a frame than v3.54, side by side at phone size slowed four times (16.3 ms against 15.1):
 

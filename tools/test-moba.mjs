@@ -358,7 +358,7 @@ test('nobody can remove a hero from full health in under 3 s before level 10', (
   const quick = [];
   for (const n of [1, 5, 9]) for (const geared of [0, 1]) for (const k of D.order) for (const v of D.order) {
     const m = match([[k, 0, 800, 480], [v, 1, 822, 480]]), [a, b] = m.heroes; level(m, a, n); level(m, b, n);
-    if (geared) for (const h of m.heroes) { h.manik = 1e5; for (const id of D.heroes[h.kind].build.slice(0, n > 5 ? 3 : n > 1 ? 1 : 0)) S.step(m, m.heroes.map((o) => (o === h ? { buy: id } : {})), dt); }   // the items they would have by then
+    if (geared) for (const h of m.heroes) { h.manik = n > 5 ? 3000 : n > 1 ? 1100 : 0; for (let id; (id = S.nextItem(h)) && S.canBuy(h, id);) S.step(m, m.heroes.map((o) => (o === h ? { buy: id } : {})), dt); }   // what they can have by then: bots reach level 9 with about 2700
     Object.assign(a, { x: 800, y: 480 }); Object.assign(b, { x: 822, y: 480, hurtT: 0 }); const from = m.t;
     let t = 0;
     for (let i = 0; i < 90 && b.hp > 0; i++) { const slot = [2, 1, 0].find((s) => S.opened(a, s) && a.cds[s] <= 0), x = S.aim(m, a, slot ?? 0); S.step(m, [{ attack: true, cast: slot === undefined ? null : { slot, ax: x.ax, ay: x.ay } }], dt); t = m.t - from; }
@@ -410,13 +410,23 @@ test('the sea ghosts give Sorakan: 20% faster out of combat for 45 s', () => {
   s.forEach((g) => S.hurt(m, g, 1e4, a, 'attack')); near(b.manik - was, 50, 0.1, 'everyone on the team'); near(m.cheer[0] - m.t, 45, 0.1); assert.equal(m.cheer[1], 0);
   near(S.speed(m, b), 76 * 1.2, 0.01); near(S.speed(m, a), 76, 0.01, 'not in a fight'); near(S.speed(m, c), 90, 0.01); run(m, 46); near(S.speed(m, b), 76, 0.01);
 });
-test('the Gergasi sleeps until hit, warns before its blow, and does not leave its ring', () => {
+test('the Gergasi sleeps until hit, warns before each blow, and does not leave its ring', () => {
   const m = match([['belalang', 0, 800, 560], ['badang', 1, 800, 640]]), [a, b] = m.heroes; m.t = 360; const [g] = camp(m, 'gergasi');
   run(m, 1); assert.ok(g.asleep); near(g.max, 6500 + 800, 20); assert.equal(b.hp, b.max); b.hp = 0; a.y = 500; S.fill(m); assert.equal(S.pickTarget(m, a, 40), null, 'nobody walks up to it by accident'); a.y = 560; b.hp = b.max; S.fill(m);
   S.hurt(m, g, 50, a, 'attack'); assert.ok(!g.asleep && m.events.some((e) => e.type === 'wake'));
-  let warned = -1; const e = seen(m, 5, [], 0); const z = e.find((x) => x.type === 'burst' && x.kind === 'hentak'); assert.ok(z, 'it struck'); near(e.find((x) => x.what === 'hentak' && x.target === 2).amount, 140 * 100 / 130 / 2, 1, 'Kulit Batu halves the first');
+  let warned = 0; const e = seen(m, 5, [], 0), z = e.find((x) => x.type === 'burst' && x.kind === 'ayunan'); assert.ok(z, 'it struck'); near(e.find((x) => x.what === 'ayunan' && x.target === 2).amount, 140 * 0.8 * 100 / 130 / 2, 1, 'Kulit Batu halves the first');
   b.hp = 0; b.back = 1e9; a.y = 520; run(m, 6, [], () => { a.hp = a.max; warned = Math.max(warned, Math.hypot(g.x - g.hx, g.y - g.hy)); }); assert.ok(warned < 50, `it went ${warned}`);
   const c = match([['badang', 0, 760, 632]]), [q] = camp(c, 'gergasi'); once(c, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); run(c, 0.4); assert.ok(q.hp < q.max && !S.effect(q, 'stun'), 'too big to stun');
+});
+test('the Gergasi and his club: all the way round, then down on the ground, by turns', () => {
+  const m = match([['semaun', 0, 0, 0], ['lampai', 0, 0, 0]]), [a, b] = m.heroes, [g] = camp(m, 'gergasi'), hold = () => { a.hp = a.max; b.hp = b.max; };
+  const stand = (h, x, y) => Object.assign(h, { x: g.x + x, y: g.y + y, vx: 0, vy: 0, dash: null }); stand(a, 40, 0); stand(b, -64, 0); S.hurt(m, g, 10, a, 'attack');
+  const until = (act) => { for (let i = 0; i < 300 && !(g.act === act && g.actT < 0.05); i++) { S.step(m, [], dt); hold(); stand(a, 40, 0); stand(b, -64, 0); } assert.equal(g.act, act); };
+  until('attack'); let z = m.zones.find((o) => o.kind === 'ayunan'); assert.ok(z && z.r === 74 && Math.hypot(z.x - g.x, z.y - g.y) < 1, 'the whole circle is marked first'); let e = seen(m, 1.1, []);
+  for (const h of [a, b]) assert.ok(e.some((x) => x.what === 'ayunan' && x.target === h.id), 'in front of him and behind him'); assert.ok(a.x > g.x + 50 && b.x < g.x - 74, `both are thrown back: ${a.x - g.x}, ${b.x - g.x}`); assert.ok(!S.effect(a, 'stun')); hold();
+  until('cast'); z = m.zones.find((o) => o.kind === 'hentak'); near(z.x, g.x + 38, 1); near(z.y, g.y, 1); e = seen(m, 1.15, []); const hit = e.filter((x) => x.what === 'hentak'); assert.equal(hit.length, 1, 'only those in front'); assert.equal(hit[0].target, a.id); assert.ok(S.effect(a, 'stun')); hold();
+  until('attack'); until('cast'); const at = m.zones.find((o) => o.kind === 'hentak').x; stand(a, 0, 100); stand(b, -100, 0); e = []; for (let i = 0; i < 34; i++) { S.step(m, [], dt); const q = m.zones.find((o) => o.kind === 'hentak'); if (q) assert.equal(q.x, at, 'the mark does not follow you'); e.push(...m.events.filter((x) => x.t === m.t)); } assert.ok(!e.some((x) => x.type === 'hit' && x.what === 'hentak'), 'you can step aside');
+  until('attack'); until('cast'); S.hurt(m, g, 1e6, a, 'attack'); run(m, 1.2); assert.ok(!m.zones.some((o) => o.kind === 'hentak') && a.hp === a.max, 'a beaten giant does not finish his blow');
 });
 test('beating the Gergasi: 150 manik each and a giant in the weakest lane, or the middle on a tie', () => {
   const m = match([['badang', 0, 800, 610], ['lampai', 0, 40, 480]]), [a, b] = m.heroes, [g] = camp(m, 'gergasi'), was = b.manik; S.hurt(m, g, 1e5, a, 'attack');
@@ -426,18 +436,40 @@ test('beating the Gergasi: 150 manik each and a giant in the weakest lane, or th
 test('the friendly giant breaks towers and brings the escort with it', () => {
   const m = match([['badang', 0, 800, 610]]); S.hurt(m, camp(m, 'gergasi')[0], 1e5, m.heroes[0], 'attack'); const g = m.laskar[0], t = m.towers.find((o) => o.team === 1 && o.tier === 'outer' && o.lane === 1);
   g.x = 960; g.y = 480; const e = seen(m, 6.5, []); assert.ok(e.filter((x) => x.type === 'stomp').length >= 3); near(t.max - t.hp, 3 * 160 * 100 / 140, 60); assert.ok(t.escort);
-  S.fill(m); const l = laskar(m, 1, g.x + 12, g.y), k = laskar(m, 1, g.x + 20, g.y + 8); run(m, 3); assert.ok(l.hp < l.max && k.hp < k.max, 'its foot lands on more than one');
+  S.fill(m); const l = laskar(m, 1, g.x + 12, g.y), k = laskar(m, 1, g.x + 20, g.y + 8), j = laskar(m, 1, g.x - 40, g.y), blows = seen(m, 5, []).filter((x) => x.type === 'stomp'); assert.ok(l.hp < l.max && k.hp < k.max, 'it lands on more than one');
+  assert.ok(blows.some((x) => x.round) && j.hp < j.max, 'and his club goes round behind him too');
 });
 
 // ------------------------------------------------------------------ items
 const rich = (kinds) => { const m = match(kinds); m.heroes.forEach((h) => { h.manik = 1e5; }); return m; };
-test('items: bought anywhere, three at most, one of each, sold for 60%', () => {
+test('items: bought anywhere, one of each, sold for 60% of all you paid', () => {
   const m = rich([['badang', 0, 800, 480]]), h = m.heroes[0]; m.t = 5;   // before income starts
   once(m, 0, { buy: 'gelang' }); assert.equal(h.items.join(), 'gelang'); near(h.manik, 1e5 - 550, 0.01); assert.equal(h.max, 1150); assert.equal(h.hp, 1150); assert.equal(S.defence(m, h), 40);
-  once(m, 0, { buy: 'gelang' }); assert.equal(h.items.length, 1, 'one of each');
-  once(m, 0, { buy: 'keris' }); once(m, 0, { buy: 'perisai' }); once(m, 0, { buy: 'loket' }); assert.equal(h.items.join(), 'gelang,keris,perisai', 'three places'); assert.equal(S.power(h), 48 + 35);
-  const had = h.manik; once(m, 0, { sell: 'gelang' }); near(h.manik, had + 330, 0.01); assert.equal(h.max, 1050); assert.equal(h.hp, 1050);
+  once(m, 0, { buy: 'keris' }); once(m, 0, { buy: 'perisai' }); once(m, 0, { buy: 'loket' }); assert.equal(h.items.join(), 'gelang,keris,perisai', 'three places at first'); assert.equal(S.power(h), 48 + 35);
+  const had = h.manik; once(m, 0, { sell: 'gelang' }); near(h.manik, had + 330, 0.01); assert.equal(h.max, 1050); assert.equal(h.hp, 1050); assert.equal(h.tiers.length, h.items.length);
   h.manik = 100; once(m, 0, { buy: 'selendang' }); assert.equal(h.items.length, 2, 'not without the manik'); assert.ok(h.manik >= 0);
+});
+test('items: buy one again to make it better, up to level 3', () => {
+  const m = rich([['badang', 0, 800, 480]]), h = m.heroes[0]; m.t = 5; const e = seen(m, 0.1, [{ buy: 'gelang', tier: 1 }]); near(h.manik, 1e5 - 550, 0.01, 'a double tap buys once'); assert.equal(e.find((x) => x.type === 'buy').tier, 1);
+  assert.equal(S.price('gelang', 2), 330); assert.equal(S.price('gelang', 3), 440); once(m, 0, { buy: 'gelang', tier: 2 }); assert.equal(h.items.join(), 'gelang'); assert.equal(h.tiers.join(), '2'); assert.equal(h.max, 900 + 400); assert.equal(S.defence(m, h), 30 + 16);
+  once(m, 0, { buy: 'gelang', tier: 3 }); assert.equal(h.max, 900 + 600); near(h.manik, 1e5 - 550 - 330 - 440, 0.01); assert.ok(!S.allowed(h, 'gelang')); once(m, 0, { buy: 'gelang' }); near(h.manik, 1e5 - 1320, 0.01, 'three is the best there is');
+  once(m, 0, { sell: 'gelang' }); near(h.manik, 1e5 - 1320 * 0.4, 0.01); assert.equal(h.items.length + h.tiers.length, 0); assert.equal(h.max, 900);
+  once(m, 0, { buy: 'keris' }); once(m, 0, { buy: 'busur' }); once(m, 0, { buy: 'perisai' }); once(m, 0, { buy: 'busur' }); assert.equal(h.tiers.join(), '1,2,1', 'a full bag can still be made better'); once(m, 0, { sell: 'keris' }); assert.equal(h.items.join() + ' ' + h.tiers.join(), 'busur,perisai 2,1', 'each keeps its own level');
+});
+test('items: a fourth place at level 6 and a fifth at level 9', () => {
+  const m = rich([['badang', 0, 800, 480]]), h = m.heroes[0], all = D.itemOrder, fill = () => { for (const id of all) once(m, 0, h.items.includes(id) ? {} : { buy: id }); return h.items.length; };
+  assert.equal(fill(), 3); level(m, h, 5); assert.equal(fill(), 3); level(m, h, 6); assert.equal(fill(), 4); level(m, h, 8); assert.equal(fill(), 4); level(m, h, 9); assert.equal(fill(), 5); level(m, h, D.maxLevel || 10); assert.equal(fill(), 5);
+});
+test('items: twelve, each one better at every level, and each with a picture', () => {
+  assert.equal(D.itemOrder.length, 12); assert.deepEqual([...D.itemOrder].sort(), Object.keys(D.items).sort()); const art = readFileSync(new URL('../src/moba-art-items.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/moba-art.js', import.meta.url), 'utf8');
+  for (const id of D.itemOrder) { const q = D.items[id]; assert.ok(new RegExp(`it_${id}\\b`).test(art), id); for (const k in q.gear) { assert.equal(q.gear[k].length, 3, id); assert.ok(q.gear[k][0] < q.gear[k][1] && q.gear[k][1] < q.gear[k][2], `${id} ${k}`); } }
+  for (const k of D.order) { const b = D.heroes[k].build; assert.equal(new Set(b).size, 5, k); assert.ok(b.every((id) => D.items[id]), k); }
+});
+test('Baju Landak pricks an attacker, Lembing Buluh goes through defence, Mangkuk Jamu heals slowly', () => {
+  const m = rich([['lampai', 0, 700, 480], ['badang', 1, 780, 480]]), [a, b] = m.heroes; m.t = 5; b.hurtT = m.t; const plainHit = S.hurt(m, b, 200, a, 'attack'); assert.equal(a.hp, a.max, 'nothing yet');
+  once(m, 1, { buy: 'landak' }); b.hurtT = m.t; const did = S.hurt(m, b, 200, a, 'attack'); near(a.max - a.hp, did * 0.15 * 100 / (100 + S.defence(m, a)), 0.5); const now = a.hp; b.hurtT = m.t; S.hurt(m, b, 200, a, 'kawah'); S.hurt(m, b, 50, null, 'tower'); assert.equal(a.hp, now, 'only for attacks');
+  once(m, 1, { sell: 'landak' }); once(m, 0, { buy: 'lembing' }); b.hp = b.max; b.hurtT = m.t; const through = S.hurt(m, b, 200, a, 'attack'); near(plainHit, 200 * 100 / 130, 0.5); near(through, 200 * 100 / (100 + 30 * 0.8), 0.5);
+  once(m, 1, { buy: 'jamu' }); b.hp = 300; b.fightT = b.hurtT = m.t; const was = b.hp; for (let i = 0; i < 30; i++) { b.fightT = m.t; S.step(m, [], dt); } near(b.hp - was, 4, 0.6, 'also in a fight'); b.hp = 0; b.back = 1e9; run(m, 1); assert.equal(b.hp, 0, 'never brings you back');
 });
 test('items: also while waiting to come back, with full health on return', () => {
   const m = rich([['lampai', 0, 800, 480], ['badang', 1]]), h = m.heroes[0]; S.hurt(m, h, 1e5, m.heroes[1], 'attack');
@@ -450,13 +482,19 @@ test('items: speed, attack speed, cooldowns, healing from hits, and what a level
   once(m, 0, { buy: 'rantai' }); a.hp = 100; b.hurtT = m.t; const did = S.hurt(m, b, 200, a, 'attack'); near(a.hp, 100 + did * 0.12, 0.01);
   const n = rich([['badang', 0]]), h = n.heroes[0]; once(n, 0, { buy: 'gelang' }); level(n, h, 3); assert.equal(h.max, 900 + 220 + 250);
 });
-test('Loket Fajar shields once in 60 s, below 30% health', () => {
+test('Loket Fajar shields once in 60 s, below 30% health, and more at each level', () => {
   const m = rich([['kesuma', 0, 800, 480], ['badang', 1]]), [a, b] = m.heroes; once(m, 0, { buy: 'loket' }); a.hurtT = m.t;
   S.hurt(m, a, 100, b, 'attack'); assert.equal(a.shield, 0); a.hp = a.max * 0.31; S.hurt(m, a, 60, b, 'attack'); assert.equal(a.shield, 200); a.shield = 0;
-  S.hurt(m, a, 10, b, 'attack'); assert.equal(a.shield, 0, 'not twice'); m.t += 61; S.hurt(m, a, 10, b, 'attack'); assert.equal(a.shield, 200);
+  S.hurt(m, a, 10, b, 'attack'); assert.equal(a.shield, 0, 'not twice'); m.t += 61; S.hurt(m, a, 10, b, 'attack'); assert.equal(a.shield, 200); a.shield = 0;
+  once(m, 0, { buy: 'loket' }); once(m, 0, { buy: 'loket' }); m.t += 61; a.hp = a.max * 0.2; S.hurt(m, a, 10, b, 'attack'); assert.equal(a.shield, 420);
 });
-test('bots buy their three items in order, and the suggestion moves on', () => {
-  for (const k of D.order) { const m = rich([[k, 0, 200, 480]]); m.heroes[0].bot = true; const inputs = []; for (let i = 0; i < 60; i++) { MobaBots.fill(m, inputs, 'normal'); S.step(m, inputs, dt); } assert.equal(m.heroes[0].items.join(), D.heroes[k].build.join()); assert.equal(S.nextItem(m.heroes[0]), ''); }
+test('bots follow the suggestion: items, then better ones, until there is nothing left to buy', () => {
+  for (const k of D.order) {
+    const m = rich([[k, 0, 200, 480]]), h = m.heroes[0], shopping = () => { const inputs = []; for (let i = 0; i < 160; i++) { MobaBots.fill(m, inputs, 'normal'); S.step(m, inputs, dt); } }; h.bot = true;
+    shopping(); assert.equal(h.items.join(), D.heroes[k].build.slice(0, 3).join(), 'three places'); assert.equal(h.tiers.join(), '3,3,3'); assert.equal(S.nextItem(h), '');
+    level(m, h, 9); shopping(); assert.equal(h.items.join(), D.heroes[k].build.join()); assert.equal(h.tiers.join(), '3,3,3,3,3'); assert.equal(S.nextItem(h), '');
+  }
+  const m = match([['badang', 0]]), h = m.heroes[0], b = D.heroes.badang.build, order = []; for (let id; (id = S.nextItem(h));) { h.manik = 1e4; once(m, 0, { buy: id }); order.push(id); } assert.equal(order.slice(0, 5).join(), [b[0], b[1], b[0], b[2], b[1]].join(), 'two items, a better one, the third, ...');
 });
 
 // ------------------------------------------------------------------ battle spells and pings

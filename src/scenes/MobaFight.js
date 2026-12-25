@@ -216,6 +216,7 @@ window.LC = window.LC || {};
         case 'batu': this.motif('batu', x, y - 6, 22, dim, 0xb9b5bf); break;
         case 'bumi': this.motif('batu', x, y, e.r, dim, 0xd9a878); this.motif('batu', x, y, e.r * 0.55, dim, 0xb98757); break;
         case 'hentak': this.motif('batu', x, y, e.r, 1, 0xd9a878); break;
+        case 'ayunan': this.motif('angin', x, y, e.r * 0.9, 0.8, 0xd9a878); break;
         case 'kawah': this.motif('bulatan', x, y, e.r, dim); break;
         case 'undur': this.motif('bulatan', x, y, 28, dim); break;
         case 'tumbuk': if (by) this.stroke(by.x, by.y - 14, Math.atan2(y - by.y, x - by.x), 'thrust', 40, 0xf2802f, 0.34, dim); break;

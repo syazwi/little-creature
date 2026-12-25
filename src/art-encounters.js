@@ -45,7 +45,7 @@ window.LC = window.LC || {};
   }
 
   var SKIN = '#a87456', LIGHT = '#d49c6d', SHADE = '#85533e', HAIR = '#403039', CLOTH = '#35665f', TRIM = '#73977d';
-  function giantHead(p, x, y, asleep) {
+  function giantHead(p, x, y, asleep, roar) {
     p.ell(x - 17, y + 4, 5.2, 6.5, SHADE);
     p.ell(x + 18, y + 4, 5.2, 6.5, SKIN);
     p.ell(x, y, 19, 21, SHADE);
@@ -66,12 +66,12 @@ window.LC = window.LC || {};
     p.ell(x + 1, y + 6, 5, 4.5, LIGHT);
     p.poly([[x - 15, y + 10], [x - 7, y + 11], [x + 2, y + 10], [x + 13, y + 8], [x + 16, y + 17],
       [x + 10, y + 23], [x - 1, y + 24], [x - 11, y + 20]], HAIR);
-    p.line(x - 4, y + 13, x + 7, y + 12, asleep ? '#7f5546' : '#ad745d', 2);
+    if (roar) { p.ell(x + 1, y + 14, 7, 4.5, '#2a1a22'); p.rect(x - 4, y + 10, 11, 2, '#f0e0ba'); p.ell(x + 2, y + 16, 4, 1.8, '#a4504e'); }
+    else p.line(x - 4, y + 13, x + 7, y + 12, asleep ? '#7f5546' : '#ad745d', 2);
     p.line(x - 11, y + 17, x - 5, y + 20, '#685351', 2);
     p.px(x - 13, y + 6, '#c78967'); p.px(x + 14, y + 5, '#c78967');
   }
-  function standingGiant(p, pose) {
-    var lean = pose === 2 ? 3 : pose === 1 ? -1 : 0, step = pose === 1 ? -4 : pose === 2 ? 3 : 0;
+  function giantBody(p, step) {
     p.ell(35 + step, 100, 15, 6.5, '#614339'); p.ell(66 - step, 101, 16, 7, '#573e38');
     p.poly([[24, 76], [75, 76], [83, 86], [73 - step, 100], [53, 98], [50, 88], [44, 100], [20 + step, 99]], '#523d48');
     p.poly([[26, 74], [73, 72], [76, 83], [67, 92], [38, 87], [25, 92]], '#79525a');
@@ -79,6 +79,43 @@ window.LC = window.LC || {};
     p.poly([[32, 39], [63, 38], [76, 46], [78, 59], [66, 61], [49, 54], [33, 64], [24, 55]], TRIM);
     p.poly([[37, 54], [49, 63], [72, 70], [73, 78], [42, 69], [24, 62]], '#b07c4e');
     p.line(32, 63, 65, 75, '#dfb479', 2);
+  }
+  // Lima Pendekar: the giant at work with his club. 0 both arms up, 1 the club brought down, 2 one arm out, 3 his back as he spins
+  function arm(p, x0, y0, x1, y1, x2, y2, dark) {   // shoulder, elbow, hand
+    function limb(ax, ay, bx, by, w, v, c) { var d = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / d, ny = (bx - ax) / d; p.poly([[ax + nx * w, ay + ny * w], [bx + nx * v, by + ny * v], [bx - nx * v, by - ny * v], [ax - nx * w, ay - ny * w]], c); }
+    p.ell(x1, y1, 7, 7, SHADE); limb(x0, y0, x1, y1, 8.5, 7, SHADE); limb(x1, y1, x2, y2, 7, 6, SHADE);
+    if (!dark) { limb(x0 - 1, y0 - 1, x1 - 1, y1 - 1, 5.5, 4.5, SKIN); limb(x1 - 1, y1 - 1, x2 - 1, y2 - 1, 4.5, 4, SKIN); }
+    var d = Math.hypot(x2 - x1, y2 - y1) || 1, bx = x2 - (x2 - x1) / d * 7, by = y2 - (y2 - y1) / d * 7, nx = -(y2 - y1) / d * 5, ny = (x2 - x1) / d * 5;
+    if (dark !== false) p.line(bx - nx, by - ny, bx + nx, by + ny, '#c99c6e', 3);
+    p.ell(x2, y2, 6.5, 6.5, dark ? SKIN : LIGHT);
+  }
+  function fightingGiant(p, pose) {
+    if (pose === 3) {
+      giantBody(p, 2);
+      p.poly([[32, 36], [64, 36], [81, 44], [85, 64], [73, 84], [20, 82], [18, 58]], CLOTH); p.poly([[34, 40], [62, 39], [70, 50], [50, 58], [28, 52]], TRIM);
+      p.poly([[66, 48], [73, 54], [33, 80], [24, 76]], '#b07c4e'); p.line(67, 53, 30, 76, '#dfb479', 2);
+      arm(p, 24, 50, 10, 60, 17, 74, true); arm(p, 78, 50, 94, 56, 104, 64, true);
+      p.ell(34, 30, 5.2, 6.5, SHADE); p.ell(70, 30, 5.2, 6.5, SHADE); p.ell(52, 26, 19, 21, SHADE); p.ell(52, 21, 19.5, 19, HAIR); p.ell(52, 32, 15, 9, HAIR); p.line(42, 11, 52, 8, '#655153', 2); p.line(45, 20, 44, 34, '#52414a', 2); p.line(58, 18, 60, 33, '#52414a', 2);
+      return;
+    }
+    if (pose === 0) {
+      arm(p, 27, 47, 15, 22, 43, -6); arm(p, 77, 47, 91, 22, 61, -7);
+      giantBody(p, 0); p.ell(26, 45, 8, 7, SHADE); p.ell(25, 43, 5.5, 4.5, SKIN); p.ell(78, 45, 8, 7, SHADE); p.ell(77, 43, 5.5, 4.5, SKIN);
+      giantHead(p, 51, 29, false, true);
+      return;
+    }
+    if (pose === 1) {
+      giantBody(p, 4); giantHead(p, 57, 33, false, true);
+      arm(p, 28, 55, 45, 76, 79, 79, false); arm(p, 80, 53, 98, 64, 91, 80);
+      return;
+    }
+    giantBody(p, 3);
+    p.poly([[21, 44], [12, 51], [7, 71], [13, 83], [24, 78], [30, 62], [31, 53]], SHADE); p.poly([[21, 47], [15, 53], [11, 67], [17, 70], [23, 64], [28, 53]], SKIN); p.line(16, 71, 24, 74, '#c99c6e', 3);
+    giantHead(p, 54, 27, false, true); arm(p, 78, 50, 95, 54, 109, 60);
+  }
+  function standingGiant(p, pose) {
+    var lean = pose === 2 ? 3 : pose === 1 ? -1 : 0, step = pose === 1 ? -4 : pose === 2 ? 3 : 0;
+    giantBody(p, step);
     p.poly([[21, 44], [12, 51], [7, 71], [13, 83], [24, 78], [30, 62], [31, 53]], SHADE);
     p.poly([[21, 47], [15, 53], [11, 67], [17, 70], [23, 64], [28, 53]], SKIN);
     p.poly([[74, 44], [85, 44], [95, 56 - lean], [98, 70 - lean], [87, 76 - lean], [77, 64]], SHADE);
@@ -143,6 +180,9 @@ window.LC = window.LC || {};
     });
     [0, 1, 2].forEach(function (f) {
       make(scene, 'dune_giant_' + f, 108, 108, function (p) { standingGiant(p, f); }, INK);
+    });
+    ['up', 'down', 'out', 'back'].forEach(function (name, f) {   // wider and taller than the others: the same feet, 32 down and 16 across
+      make(scene, 'dune_giant_' + name, 140, 142, function (p, ctx) { ctx.save(); ctx.translate(16, 32); fightingGiant(p, f); ctx.restore(); }, INK);
     });
     if (!scene.anims.exists('dune_giant_walk')) scene.anims.create({ key: 'dune_giant_walk', frames: [{ key: 'dune_giant_0' }], frameRate: 1 });
     make(scene, 'dune_tree_club', 108, 27, treeClub, INK);

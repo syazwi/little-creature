@@ -153,11 +153,11 @@ window.LC = window.LC || {};
       this.clearFalls();
       this.heroViews.forEach(function (v) { v.spr.destroy(); v.mark.destroy(); });
       this.towerViews.forEach(function (v) { v.spr.destroy(); v.glow.destroy(); if (v.arm) { v.arm.destroy(); v.stone.destroy(); } });
-      this.beastViews.forEach(function (v) { v.spr.destroy(); }); this.pingIms.forEach(function (im) { im.setVisible(false); });
+      this.beastViews.forEach(function (v) { v.spr.destroy(); this.dropClub(v); }, this); this.pingIms.forEach(function (im) { im.setVisible(false); });
       this.decals.forEach(function (d) { d.ims.forEach(function (im) { im.destroy(); }); }); this.decals.clear(); this.copies.length = 0;
       this.echoes.forEach(function (e) { e.im.setVisible(false); this.echoPool.push(e.im); }, this); this.echoes.length = 0;
       this.heroViews = []; this.towerViews = []; this.beastViews = [];
-      this.laskarViews.forEach(function (v) { v.spr.setVisible(false); this.laskarPool.push(v); }, this); this.laskarViews.clear();
+      this.laskarViews.forEach(function (v) { v.spr.setVisible(false); this.dropClub(v); this.laskarPool.push(v); }, this); this.laskarViews.clear();
       this.shotViews.forEach(function (v) { v.spr.setVisible(false); this.shotPool.push(v); }, this); this.shotViews.clear();
       this.parts.length = this.rings.length = this.motifs.length = this.strokes.length = this.beams.length = 0;
       this.splats.forEach(function (s) { s.im.destroy(); }); this.splats.length = 0;
@@ -250,7 +250,7 @@ window.LC = window.LC || {};
       this.laskarViews.forEach(function (v, id) {
         if (v.seen === m.n) return;
         self.laskarViews.delete(id);
-        v.spr.setVisible(false); self.laskarPool.push(v);
+        v.spr.setVisible(false); self.dropClub(v); self.laskarPool.push(v);
         if (self.sees(v.x, v.y, 10)) self.burst(v.x, v.y - (v.giant ? 24 : v.tank ? 15 : 8), v.giant ? 30 : v.tank ? 14 : 6, [0xfff0c8, v.l.team ? 0xff9276 : 0x79e6da], 40);
       });
       m.shots.forEach(function (s) {
@@ -351,14 +351,11 @@ window.LC = window.LC || {};
         v.rx = ease(v.px, v.x, a); v.ry = ease(v.py, v.y, a);
         var on = self.sees(v.rx, v.ry, v.giant ? 60 : 30), l = v.l, spr = v.spr, key;
         spr.setVisible(on);
-        if (!on) return;
+        if (!on) { if (v.club) v.club.setVisible(false); return; }
         if (v.giant) {   // the beaten Gergasi, walking for one side: its ring and mark say whose
-          var T = D.teams[l.team], stamp = l.act === 'attack';
+          var T = D.teams[l.team];
           g.fillStyle(0x1a1520, 0.34).fillEllipse(v.rx, v.ry + 1, 46, 15); g.lineStyle(2.4, T.color, 0.95).strokeEllipse(v.rx, v.ry + 1, 54, 20);
-          key = 'dune_giant_' + (stamp && l.actT < 0.8 ? 2 : l.act === 'walk' ? Math.floor(l.actT * 5) % 2 : 0);
-          if (key !== v.key) { v.key = key; spr.setTexture(key); if (key === 'dune_giant_1' && !self.finale) self.tread(v.rx, v.ry); }
-          spr.setPosition(v.rx, v.ry + 2 - (stamp && l.actT < 0.5 ? Math.sin(l.actT / 0.5 * Math.PI) * 6 : 0)).setDepth(v.ry).setFlipX(l.fx < 0);
-          self.fade(v, dt);
+          self.drawGiant(g, o, v, l, 0.6, dt, time, 1); self.fade(v, dt);
           return;
         }
         if (v.tank) { self.drawTank(g, o, v, dt); return; }

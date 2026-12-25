@@ -66,6 +66,8 @@ window.LC = window.LC || {};
     splash: function (t) { A.noise(t, 0.32, 0.3, 'bandpass', 800, 2600); A.noise(t + 0.06, 0.26, 0.16, 'highpass', 2400, 4200); A.tone(t, 'triangle', 340, 130, 0.1, 0.2); },
     wailing: function (t) { A.tone(t, 'sine', near(520), 700, 0.24, 0.07); A.tone(t + 0.14, 'sine', near(690), 470, 0.3, 0.06); },
     roar: function (t) { A.tone(t, 'sawtooth', 92, 58, 0.7, 0.16); A.tone(t, 'sawtooth', 230, 140, 0.6, 0.09); A.tone(t, 'sine', 70, 40, 0.8, 0.26); A.noise(t, 0.6, 0.34, 'bandpass', 700, 300); },
+    belantan: function (t) { A.noise(t, 0.42, 0.5, 'bandpass', 260, near(1500)); A.noise(t + 0.1, 0.3, 0.3, 'bandpass', near(700), 300); A.tone(t, 'triangle', near(120), 210, 0.34, 0.3); },   // a whole tree on its way round
+    hentam: function (t) { A.tone(t, 'sine', 88, 30, 0.55, 0.44); A.tone(t, 'triangle', near(300), 62, 0.28, 0.5); A.noise(t, 0.04, 0.5, 'highpass', 1800, 2800); A.noise(t, 0.4, 0.6, 'bandpass', near(900), 220); A.tone(t + 0.01, 'square', near(190), 90, 0.07, 0.16); for (var i = 0; i < 6; i++) A.noise(t + 0.14 + i * 0.08, 0.05, 0.24 - i * 0.03, 'bandpass', near(1400), 650); },   // and down on the ground
     gempa: function (t) { A.noise(t, 1.7, 0.42, 'lowpass', 520, 80); A.tone(t, 'sine', 58, 30, 1.6, 0.36); for (var i = 0; i < 12; i++) A.noise(t + 0.08 + i * 0.11, 0.06, 0.34 - i * 0.02, 'bandpass', near(1300), 600); },
     kecipak: function (t) { A.noise(t, 0.13, 0.085, 'bandpass', near(1100), 2300); A.tone(t + 0.03, 'sine', near(520), 880, 0.07, 0.03); },   // feet in shallow water
     tread: function (t) { A.tone(t, 'sine', near(84), 38, 0.2, 0.26); A.tone(t, 'triangle', near(240), 80, 0.1, 0.2); A.noise(t, 0.12, 0.26, 'bandpass', 800, 260); },
@@ -107,7 +109,7 @@ window.LC = window.LC || {};
     buaya: 7.41, tumbuk: 5.44, sapu: 7.95, kunci: 2.63, tiupan: 2.51, pusaran: 4.46, ribut: 3.2, kick: 7.16, 
     stab: 6.38, zap: 3.79, puff: 9, bite: 5.89, sizzle: 3.3, kena: 5.31, tebuk: 6.38, ayun: 5.56, clash: 2.66, 
     tangkis: 2.14, pecah: 1.84, pulih: 1.14, degup: 4.57, kentung: 3.43, agung: 1.17, agungFoe: 1.05, pijar: 3.35, 
-    stamp: 6.38, poof: 9, splash: 2.23, wailing: 3.8, roar: 4.43, gempa: 2.33, kecipak: 5.01, tread: 2.4, 
+    stamp: 6.38, poof: 9, splash: 2.23, wailing: 3.8, roar: 4.43, gempa: 2.33, kecipak: 5.01, tread: 2.4, belantan: 5, hentam: 2.8, 
     manjanik: 1.97, boulder: 4.94, sinar: 1.82, beam: 3.71, thump: 4.17, stun: 3.35, tower: 2.69, warn: 3.02, 
     crack: 6.77, rumble: 2.29, shatter: 2.02, collapse: 1.41, fall: 2.04, ko: 1.99, down: 5.25, buy: 1.24, 
     sell: 2.51, ping: 1.28, sp_langkah: 9, sp_penawar: 1.95, sp_lari: 9, ready: 3.85, no: 9, recall: 1.55, 
@@ -115,7 +117,7 @@ window.LC = window.LC || {};
   };
   // the music makes room for these. [how much of it stays, for how long]
   var ROOM = { ouch: [0.75, 0.1], tower: [0.8, 0.12], pijar: [0.7, 0.14], manjanik: [0.75, 0.3], boulder: [0.5, 0.35], sinar: [0.7, 0.8], beam: [0.5, 0.4], tangkis: [0.75, 0.14], pecah: [0.6, 0.3], kentung: [0.45, 0.7],
-    agung: [0.4, 0.7], agungFoe: [0.4, 0.7], roar: [0.4, 0.8], gempa: [0.35, 1.4], ko: [0.5, 0.5], down: [0.35, 0.9], fall: [0.4, 0.9], crack: [0.6, 0.3], rumble: [0.3, 1.4], collapse: [0.25, 1.6], begin: [0.5, 1], arenaGong: [0.5, 0.9], levelup: [0.7, 0.4] };
+    agung: [0.4, 0.7], agungFoe: [0.4, 0.7], roar: [0.4, 0.8], gempa: [0.35, 1.4], hentam: [0.6, 0.35], ko: [0.5, 0.5], down: [0.35, 0.9], fall: [0.4, 0.9], crack: [0.6, 0.3], rumble: [0.3, 1.4], collapse: [0.25, 1.6], begin: [0.5, 1], arenaGong: [0.5, 0.9], levelup: [0.7, 0.4] };
   var desk = null;
   function out() {   // everything meets here: a soft limit keeps a team fight from becoming one loud crash
     if (desk && desk.context === A.ctx) return desk;

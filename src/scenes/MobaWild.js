@@ -60,11 +60,10 @@ window.LC = window.LC || {};
       });
     },
     beastFrame: function (b, age, time) {
-      var t = b.actT, hit = b.act === 'attack';
+      var t = b.actT, hit = b.act === 'attack';   // the Gergasi has his own: MobaClub.js
       if (b.kind === 'raptor') return 'wild_raptor_' + (hit && t < 0.45 ? 3 : b.act === 'walk' ? [0, 1, 0, 2][Math.floor(t * 8) % 4] : 0);
       if (b.kind === 'zombie') return 'grave_zombie_' + b.id % 8 + (age < 1 ? '_rise_' + Math.min(4, Math.floor(age * 5)) : hit && t < 0.45 ? '_2' : b.act === 'walk' ? '_' + Math.floor(t * 5) % 4 : '_0');
       if (b.kind === 'siren') return 'siren20_' + b.id % 3 + '_' + (hit && t < 0.45 ? 2 : Math.floor(time / 250 + b.id) % 3);
-      return b.asleep ? 'dune_giant_sleep_' + Math.floor(time / 670) % 2 : 'dune_giant_' + (hit && t < 1.3 ? 2 : b.act === 'walk' ? Math.floor(t * 6) % 2 : 0);
     },
     drawBeasts: function (g, o, a, dt, time) {
       var self = this, m = this.m;
@@ -73,7 +72,7 @@ window.LC = window.LC || {};
         v.rx = ease(v.px, v.x, a); v.ry = ease(v.py, v.y, a);
         v.on = fade > 0 && self.sees(v.rx, v.ry, 50);
         spr.setVisible(v.on);
-        if (!v.on) return;
+        if (!v.on) { if (v.club) v.club.setVisible(false); return; }
         var y = v.ry, up = 0, sx = 1, sy = 1, alpha = fade;
         if (b.kind === 'siren') {   // they fly in, then hover over a small pool of light
           var wave = (time / 740 + b.id * 0.3) % 1, k = part01(age / 0.9);
@@ -84,11 +83,7 @@ window.LC = window.LC || {};
           if (b.kind === 'zombie' && age < 1) g.fillStyle(0x614430, 0.5).fillEllipse(v.rx, y, 30 - age * 9, 11);
           else alpha *= part01(age / 0.5);
         }
-        if (b.kind === 'gergasi' && b.act === 'attack' && !gone) {   // it rises on its toes for a second, then stamps
-          var t = b.actT; up = t < 0.86 ? 12 * Math.sin(part01(t / 0.86) * Math.PI / 2) : t < 1 ? 12 * (1 - (t - 0.86) / 0.14) : 0;
-          if (t >= 1 && t < 1.2) { sy = 1 - 0.1 * (1 - (t - 1) / 0.2); sx = 2 - sy; }
-        } else if (b.asleep) {
-          sy = 1 + Math.sin(time / 640) * 0.015;
+        if (b.asleep) {
           for (var n = 0; n < 2; n++) {   // Z z
             var p = (time / 2600 + n * 0.5) % 1, zx = v.rx - 16 + p * 12, zy = y - 50 - p * 24, q = 3 + p * 3;
             o.lineStyle(1.6, 0xfff6dd, Math.sin(p * Math.PI)).beginPath(); o.moveTo(zx - q, zy - q); o.lineTo(zx + q, zy - q); o.lineTo(zx - q, zy + q); o.lineTo(zx + q, zy + q); o.strokePath();
@@ -97,9 +92,10 @@ window.LC = window.LC || {};
         if (gone) { sy = Math.max(0.3, fade); alpha = Math.min(1, fade * 1.6); }
         if (S.effect(b, 'slow')) g.lineStyle(1.5, 0x9fc4ff, 0.8).strokeEllipse(v.rx, y + 1, L.wide + 8, L.wide * 0.4 + 4);
         if (self.ui.lock === b.id && !gone) g.lineStyle(2, 0xffd166, 1).strokeEllipse(v.rx, y + 1, L.wide + 12, L.wide * 0.45 + 6);
+        if (b.kind === 'gergasi') { self.drawGiant(g, o, v, b, L.scale, dt, time, alpha, gone); self.fade(v, dt); return; }
         var key = self.beastFrame(b, age, time);
-        if (key !== v.key) { v.key = key; spr.setTexture(key); if (key === 'dune_giant_1') self.tread(v.rx, y); }
-        spr.setPosition(v.rx, y + 2 - up).setDepth(y + 0.1).setFlipX(b.kind === 'gergasi' && b.asleep ? false : b.fx < 0).setAlpha(part01(alpha));
+        if (key !== v.key) { v.key = key; spr.setTexture(key); }
+        spr.setPosition(v.rx, y + 2 - up).setDepth(y + 0.1).setFlipX(b.fx < 0).setAlpha(part01(alpha));
         spr.setScale(L.scale * sx, L.scale * sy);
         self.fade(v, dt);
       });
@@ -107,6 +103,12 @@ window.LC = window.LC || {};
     // ------------------------------------------------------------------ the ground shakes when the Gergasi wakes
     // The shock runs outward over the whole map, so everybody feels it: hard beside him, softer and a little later far away
     quake: function (x, y) {
+      this.quakes.push({ x: x, y: y, t: 0, felt: 0, cracks: this.splits(12, 30, 16, 3, 5, 1.2) });
+      this.cheerUntil = Math.max(this.cheerUntil, this.time.now + 1100);   // the crowd jumps up
+      this.say('gempa', 0, 0, 0, true);
+    },
+    crack: function (x, y, r) { if (this.quakes.length < 12) this.quakes.push({ x: x, y: y, t: 1.4, felt: 1, small: true, open: 0, cracks: this.splits(8, 3, 5, Math.round(r / 14), 3, 0.7) }); },   // only here, and sooner gone
+    splits: function (many, from, more, least, extra, thick) {   // cracks in the ground, running outward
       var cracks = [], i;
       function split(x0, y0, a, n, wide) {   // it zigzags as it goes, and one in two forks
         var pts = [[x0, y0]], way = Math.random() < 0.5 ? 1 : -1;
@@ -117,10 +119,8 @@ window.LC = window.LC || {};
         }
         cracks.push({ pts: pts, w: wide });
       }
-      for (i = 0; i < 12; i++) { var a = i * 0.5236 + (Math.random() - 0.5) * 0.36, r = 30 + Math.random() * 16; split(Math.cos(a) * r, Math.sin(a) * r * 0.8, a, 3 + Math.floor(Math.random() * 5), 1.2 + Math.random() * 0.8); }
-      this.quakes.push({ x: x, y: y, t: 0, felt: 0, cracks: cracks });
-      this.cheerUntil = Math.max(this.cheerUntil, this.time.now + 1100);   // the crowd jumps up
-      this.say('gempa', 0, 0, 0, true);
+      for (i = 0; i < many; i++) { var turn = Math.PI * 2 / many, a = i * turn + (Math.random() - 0.5) * turn * 0.7, r = from + Math.random() * more; split(Math.cos(a) * r, Math.sin(a) * r * 0.8, a, least + Math.floor(Math.random() * extra), thick + Math.random() * 0.8); }
+      return cracks;
     },
     drawQuakes: function (g, dt) {
       var n = 0, w = this.view;
@@ -130,6 +130,7 @@ window.LC = window.LC || {};
         if (q.t > 4.5) continue;
         this.quakes[n++] = q;
         if (this.sees(q.x, q.y, 110)) this.drawCracks(g, q);
+        if (q.small) { q.open += dt; continue; }
         if (k < 1) { g.lineStyle(3 + 9 * (1 - k), 0xfff0c8, 0.4 * (1 - k)).strokeCircle(q.x, q.y, 20 + k * 860); g.lineStyle(2, 0x6b4a30, 0.35 * (1 - k)).strokeCircle(q.x, q.y, 10 + k * 846); }
         if (!q.felt && q.t * 900 >= far) { q.felt = q.t; this.shake(4.5 + 5 * near, 850 + 450 * near); }
         var left = q.felt ? 1 - (q.t - q.felt) / (0.8 + 0.5 * near) : 0;
@@ -140,7 +141,7 @@ window.LC = window.LC || {};
       this.quakes.length = n;
     },
     drawCracks: function (g, q) {
-      var grow = part01(q.t / 0.4), a = part01((4.5 - q.t) / 1.4);
+      var grow = part01(q.small ? q.open / 0.12 : q.t / 0.4), a = part01((4.5 - q.t) / 1.4);
       q.cracks.forEach(function (c) {
         var pts = c.pts, show = grow * (pts.length - 1);
         for (var i = 0; i < show; i++) {
@@ -304,7 +305,8 @@ window.LC = window.LC || {};
         case 'lompat': this.say('stamp', r, x, y); this.ring(x, y, 6, e.r, 0.34, 0xfff2d8, 5, 0.4); this.burst(x, y, 18, [0x8a5f3f, 0x6a4632, 0xfff2d8], 100); break;
         case 'bayang': this.say('poof', r, x, y); this.ring(x, y - 6, 6, e.r, 0.4, 0x8d7fb4, 6, 0.5); this.burst(x, y - 8, 26, [0xe9e2f4, 0xc6b8dc, 0x8d7fb4], 100); break;
         case 'buaya': this.say('splash', r, x, y); for (i = 0; i < 5; i++) { var q = 12 + i * 26, bx = x + e.ax * q, by = y + e.ay * q; this.ring(bx, by, 4, 22, 0.35 + i * 0.04, 0xbfe8ee, 3); this.burst(bx, by - 4, 8, [0xd8fbff, 0x8fdbe0, 0x6a9a58], 90); } if (near) this.shake(3, 160); break;
-        case 'hentak': this.say('bumi', r, x, y); this.ring(x, y, 14, e.r, 0.4, 0xffe0a0, 6); this.ring(x, y, 6, e.r * 0.7, 0.3, 0xb98757, 4); this.burst(x, y, 30, [0xb98757, 0x8a5f3f, 0xe6c583], 130); this.puffsAt(x, y + 2, 8, e.r * 1.5, 11, 0.7, 0.5); if (near) this.shake(7, 340); else if (this.sees(x, y, 60)) this.shake(3.5, 260); break;
+        case 'ayunan': this.clubRound(x, y, e.r); if (near) this.shake(4, 200); break;
+        case 'hentak': this.clubLands(x, y, e.r, near); if (near) this.shake(7, 340); else if (this.sees(x, y, 60)) this.shake(3.5, 260); break;
         default: return false;
       }
       return true;
@@ -336,7 +338,7 @@ window.LC = window.LC || {};
         case 'buy': case 'sell':
           if (!mine) break;
           ui.bought(); this.say(e.type, 0, 0, 0, true);
-          if (e.type === 'buy') { ui.number('item' + e.id, me.x, me.y - 48, D.items[e.item].name, 'gold'); this.ring(me.x, me.y - 10, 8, 26, 0.45, 0xffd166, 3); }
+          if (e.type === 'buy') { ui.number('item' + e.id, me.x, me.y - 48, D.items[e.item].name + (e.tier > 1 ? ', level ' + e.tier : ''), 'gold'); this.ring(me.x, me.y - 10, 8, 26, 0.45, 0xffd166, 3); }
           break;
         case 'ping': if (e.team !== this.side) break; this.say('ping', 0, 0, 0, true); ui.announce((mine ? 'You' : who.name) + ': ' + D.pings[e.kind].say, null, e.team); break;
         case 'spell':
@@ -369,7 +371,7 @@ window.LC = window.LC || {};
           lane = ['top', 'middle', 'bottom'][e.lane]; ours = e.team === this.side;
           this.say('roar', 1, 0, 0, true); ui.announce(ours ? 'Gergasi won! It takes the ' + lane + ' lane' : 'Enemy Gergasi in the ' + lane + ' lane!', null, e.team);
           break;
-        case 'stomp': if (this.sees(e.x, e.y, 30)) { this.say('stamp', 3, e.x, e.y); this.ring(e.x, e.y, 6, 26, 0.3, 0xe6c583, 4); this.burst(e.x, e.y, 10, [0xb98757, 0xe6c583], 70); this.shake(3.5, 240); } break;
+        case 'stomp': if (this.sees(e.x, e.y, 30)) { if (e.round) this.clubRound(e.x, e.y, D.laskar.giant.sweep); else this.clubLands(e.x, e.y, 26, false); this.shake(e.round ? 2 : 3.5, 220); } break;
         default: return false;
       }
       return true;

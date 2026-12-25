@@ -13,7 +13,7 @@ window.LC = window.LC || {};
   var NEAR = 400, HEAR = 440, ME = 1, UNITS = 2, DOTS = 4, TOWERS = 8, STATS = 16, SHOTS = 32, HITS = 64, EVENTS = 128;
   var ACTS = ['stand', 'walk', 'attack', 'cast', 'ult', 'hurt', 'ko', 'sleep'], LASKAR = ['spear', 'pipe', 'giant', 'tank'];
   var MARKS = ['stun', 'slow', 'burn', 'fury', 'shown', 'run', 'haste'];   // effects that can be seen, one bit each
-  var WHAT = ['attack', 'laskar', 'tower', 'burn', 'claw', 'wail', 'hentak'];
+  var WHAT = ['attack', 'laskar', 'tower', 'burn', 'claw', 'wail', 'hentak', 'ayunan', 'duri'];
   D.order.forEach(function (k) { (D.heroes[k].skills || []).forEach(function (sk) { WHAT.push(sk.id); }); });
   WHAT.push('manjanik', 'sinar');
   // news everyone must hear, and in order: sent apart, on the other connection
@@ -138,7 +138,7 @@ window.LC = window.LC || {};
       if (parts & UNITS) {
         list = m.laskar.filter(function (l) { return Math.hypot(l.x - w.x, l.y - w.y) < NEAR || l.kind === 'giant'; });
         u8(list.length);
-        list.forEach(function (l) { n16(l.id); u8(l.team | LASKAR.indexOf(l.kind) << 1 | (l.act === 'attack' ? 2 : l.act === 'walk' ? 1 : 0) << 3 | (l.fx < 0 ? 0 : 32)); u16(l.x * 32); u16(l.y * 32); u8(Math.max(1, l.hp / l.max * 255)); });
+        list.forEach(function (l) { n16(l.id); u8(l.team | LASKAR.indexOf(l.kind) << 1 | (l.act === 'cast' ? 3 : l.act === 'attack' ? 2 : l.act === 'walk' ? 1 : 0) << 3 | (l.fx < 0 ? 0 : 32)); u16(l.x * 32); u16(l.y * 32); u8(Math.max(1, l.hp / l.max * 255)); });
         count = at; u8(0); k = 0;
         m.camps.forEach(function (c, n) {
           if (c.hp <= 0 || Math.hypot(c.x - w.x, c.y - w.y) >= NEAR) return;
@@ -152,7 +152,7 @@ window.LC = window.LC || {};
         this.alive();
       }
       if (parts & TOWERS) m.towers.forEach(function (t) { u16(Math.ceil(t.hp)); u8(t.target && t.target <= 10 ? t.target : 0); });
-      if (parts & STATS) m.heroes.forEach(function (q) { u16(q.max); u8(q.kos); u8(q.falls); u8(q.helps); u16(Math.floor(q.manik)); k = 0; q.items.forEach(function (id, n) { k |= D.itemOrder.indexOf(id) + 1 << n * 4; }); u16(k); u8(q.bot ? 1 : 0); });
+      if (parts & STATS) m.heroes.forEach(function (q) { u16(q.max); u8(q.kos); u8(q.falls); u8(q.helps); u16(Math.floor(q.manik)); u8((q.bot ? 128 : 0) | q.items.length); q.items.forEach(function (id, n) { u8(D.itemOrder.indexOf(id) | q.tiers[n] << 5); }); });
       if (parts & SHOTS) {
         u8(g.shots.length);
         g.shots.forEach(function (q) { var s = q.s; u8(m.n - q.n); u8(s.line ? 4 + s.slot : ['attack', 'laskar', 'tower', 'wail'].indexOf(s.kind)); n16(s.by); u16(q.x * 32); u16(q.y * 32); if (s.line) u16((Math.atan2(s.ty, s.tx) / Math.PI + 1) * 32000); else n16(s.target); });
@@ -168,7 +168,7 @@ window.LC = window.LC || {};
       return done();
     },
     alive: function () { var bits = 0; this.m.camps.forEach(function (c, n) { if (c.hp > 0) bits |= 1 << n; }); n16(bits); },
-    statsKey: function () { return this.m.heroes.map(function (q) { return [q.max, q.kos, q.falls, q.helps, q.items.join('+'), q.bot].join('.'); }).join(); },
+    statsKey: function () { return this.m.heroes.map(function (q) { return [q.max, q.kos, q.falls, q.helps, q.items.join('+'), q.tiers.join('+'), q.bot].join('.'); }).join(); },
     news: function (g) { var out = g.news; g.news = []; return out; },
     // all a guest needs to begin in the middle, after losing the connection
     resume: function () {
@@ -177,7 +177,7 @@ window.LC = window.LC || {};
     },
     result: function () {   // the end, the same numbers on every screen
       var m = this.m;
-      return { n: m.n, winner: m.winner, reason: m.reason, towers: m.towers.map(function (t) { return Math.ceil(t.hp); }), heroes: m.heroes.map(function (h) { return STATE.map(function (k) { return short(h[k]); }).concat([h.items.slice()]); }) };
+      return { n: m.n, winner: m.winner, reason: m.reason, towers: m.towers.map(function (t) { return Math.ceil(t.hp); }), heroes: m.heroes.map(function (h) { return STATE.map(function (k) { return short(h[k]); }).concat([h.items.slice(), h.tiers.slice()]); }) };
     }
   };
   function plain(z) { var o = {}; ['id', 'kind', 'team', 'by', 'slot', 'shape', 'x', 'y', 'ax', 'ay', 'r', 'len', 'wait', 'full', 'left', 'bound', 'trap', 'copy', 'vx', 'vy', 'hp', 'level'].forEach(function (k) { if (z[k] !== undefined && z[k] !== false) o[k] = short(z[k]); }); return o; }
@@ -198,7 +198,7 @@ window.LC = window.LC || {};
       s.me = { cds: [r.u16() / 400, r.u16() / 400, r.u16() / 400], spellCd: r.u16() / 400, speed: r.u16() / 64, stuck: r.u8(), manik: r.u16(), xp: r.u16() };
       if (s.parts & UNITS) {
         s.laskar = []; s.beasts = [];
-        for (n = r.u8(); n > 0; n--) { q = { id: r.u16() }; k = r.u8(); q.team = k & 1; q.kind = LASKAR[k >> 1 & 3] || 'spear'; q.act = ['stand', 'walk', 'attack', 'stand'][k >> 3 & 3]; q.fx = k & 32 ? 1 : -1; q.x = r.u16() / 32; q.y = r.u16() / 32; q.hp = r.u8(); s.laskar.push(q); }
+        for (n = r.u8(); n > 0; n--) { q = { id: r.u16() }; k = r.u8(); q.team = k & 1; q.kind = LASKAR[k >> 1 & 3] || 'spear'; q.act = ['stand', 'walk', 'attack', 'cast'][k >> 3 & 3]; q.fx = k & 32 ? 1 : -1; q.x = r.u16() / 32; q.y = r.u16() / 32; q.hp = r.u8(); s.laskar.push(q); }
         for (n = r.u8(); n > 0; n--) { q = { i: r.u8() }; k = r.u8(); q.act = ACTS[k & 7]; q.fx = k & 8 ? 1 : -1; q.asleep = !!(k & 16); q.homeward = !!(k & 32); q.actT = r.u8() / 40; q.x = r.u16() / 32; q.y = r.u16() / 32; q.hp = r.u16(); q.max = r.u16(); if (q.i < camps) s.beasts.push(q); }
         s.alive = r.u16();
       }
@@ -206,7 +206,7 @@ window.LC = window.LC || {};
       if (s.parts & TOWERS) { s.towers = []; for (i = 0; i < towers; i++) s.towers.push([r.u16(), r.u8()]); }
       if (s.parts & STATS) {
         s.stats = [];
-        for (i = 0; i < heroes; i++) { q = { max: r.u16(), kos: r.u8(), falls: r.u8(), helps: r.u8(), manik: r.u16(), items: [] }; k = r.u16(); for (n = 0; n < 3; n++) { var id = D.itemOrder[(k >> n * 4 & 15) - 1]; if (id) q.items.push(id); } q.bot = !!r.u8(); s.stats.push(q); }
+        for (i = 0; i < heroes; i++) { q = { max: r.u16(), kos: r.u8(), falls: r.u8(), helps: r.u8(), manik: r.u16(), items: [], tiers: [] }; k = r.u8(); q.bot = !!(k & 128); for (k &= 127; k > 0; k--) { n = r.u8(); var id = D.itemOrder[n & 31]; if (id) { q.items.push(id); q.tiers.push(clamp(n >> 5, 1, D.tiers.length)); } } s.stats.push(q); }
       }
       s.shots = []; s.hits = []; s.events = [];
       if (s.parts & SHOTS) for (n = r.u8(); n > 0; n--) { q = { n: s.n - r.u8(), code: r.u8(), by: r.u16(), x: r.u16() / 32, y: r.u16() / 32 }; k = r.u16(); if (q.code >= 4) q.face = (k / 32000 - 1) * Math.PI; else q.target = k; s.shots.push(q); }
@@ -272,7 +272,7 @@ window.LC = window.LC || {};
     score: function (h, q) {
       h.max = q.max || h.max; h.kos = q.kos; h.falls = q.falls; h.helps = q.helps; h.bot = q.bot;
       if (h !== this.me) h.manik = q.manik;
-      if (q.items.join() !== h.items.join()) { h.items = q.items; h.gear = S.gear(q.items); }
+      if (q.items.join() !== h.items.join() || q.tiers.join() !== h.tiers.join()) { h.items = q.items; h.tiers = q.tiers; h.gear = S.gear(q.items, q.tiers); }
     },
     takeUnits: function (s) {
       var here = {}, units = this.units, beasts = this.beasts;
@@ -410,7 +410,7 @@ window.LC = window.LC || {};
         if (!l) l = u.l = { id: id, type: 'laskar', team: q.team, kind: q.kind, lane: 1, max: 255, act: q.act, actT: 0, effects: [] };
         l.x = p.x; l.y = p.y; l.fx = q.fx; l.hp = hp.q.hp;
         if (l.act !== q.act) { l.act = q.act; l.actT = 0; } else l.actT += STEP;
-        if (l.act === 'attack' && l.actT > 1) l.actT = 0;
+        if ((l.act === 'attack' || l.act === 'cast') && l.actT > (l.kind === 'giant' ? 2 : 1)) l.actT = 0;
         m.laskar[n++] = l;
       });
       m.laskar.length = n;
@@ -515,7 +515,7 @@ window.LC = window.LC || {};
     end: function () {
       var m = this.m, r = this.over;
       this.over = null;
-      r.heroes.forEach(function (v, i) { var h = m.heroes[i]; STATE.forEach(function (k, n) { if (Number.isFinite(v[n])) h[k] = v[n]; }); if (Array.isArray(v[STATE.length])) h.items = v[STATE.length].filter(function (id) { return D.items[id]; }); });
+      r.heroes.forEach(function (v, i) { var h = m.heroes[i]; STATE.forEach(function (k, n) { if (Number.isFinite(v[n])) h[k] = v[n]; }); var got = v[STATE.length], level = v[STATE.length + 1]; if (Array.isArray(got) && Array.isArray(level)) { h.items = got.filter(function (id) { return D.items[id]; }); h.tiers = h.items.map(function (id, n) { return clamp(level[n] | 0, 1, D.tiers.length); }); } });
       if (Array.isArray(r.towers)) r.towers.forEach(function (hp, i) { if (m.towers[i]) m.towers[i].hp = hp; });
       m.t = r.n * STEP; m.winner = r.winner === 0 || r.winner === 1 ? r.winner : -1; m.reason = String(r.reason); m.phase = 'done';
       this.emit({ type: 'end', winner: m.winner, reason: m.reason });
@@ -536,9 +536,9 @@ window.LC = window.LC || {};
       if (feed) { feed.ack = q.n; feed.age = 0; if (q.watch < 10 && feed.team && feed.team(q.watch)) feed.watch = q.watch; }
       return true;
     },
-    ask: function (a) { if (a && typeof a === 'object' && this.asks.length < 8) this.asks.push({ buy: a.buy, sell: a.sell, ping: a.ping }); },
+    ask: function (a) { if (a && typeof a === 'object' && this.asks.length < 8) this.asks.push({ buy: a.buy, tier: a.tier, sell: a.sell, ping: a.ping }); },
     input: function (h, t) {   // what to give the match this step
-      var a = this.asks.shift() || {}, out = { x: this.x, y: this.y, attack: this.attack, target: this.target, cast: null, spell: false, recall: !!this.recall, buy: a.buy, sell: a.sell, ping: a.ping }, busy = h.hp <= 0 || h.root > 0 || S.effect(h, 'stun');
+      var a = this.asks.shift() || {}, out = { x: this.x, y: this.y, attack: this.attack, target: this.target, cast: null, spell: false, recall: !!this.recall, buy: a.buy, tier: a.tier, sell: a.sell, ping: a.ping }, busy = h.hp <= 0 || h.root > 0 || S.effect(h, 'stun');
       this.recall = null;
       if (this.cast) {
         out.cast = this.cast;

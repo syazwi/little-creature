@@ -30,7 +30,7 @@ function lineup(n) {
 }
 function play(from, to) {
   const log = { length: [], reasons: {}, wins: [0, 0, 0], hero: {}, spread: [], firstTower: [0, 0], kos: [], lv4: [], lv10: [], stuck: 0, worst: 0, ms: 0, steps: 0,
-    first: 0, bought: [[], [], []], prizes: {}, prizeKinds: [], spells: 0, mvp: {},
+    first: 0, bought: [[], [], []], bags: [], left: [], prizes: {}, prizeKinds: [], spells: 0, mvp: {},
     five: 0, contested: 0, giants: [], giantWin: [0, 0], ghosts: 0, jungle: 0, times: [[], [], [], []], fallen: [] };
   for (const k of ready) { log.hero[k] = { n: 0, w: 0, dealt: 0, kos: 0, falls: 0, prizes: 0 }; }
   for (let n = from; n < to; n++) {
@@ -65,7 +65,7 @@ function play(from, to) {
       });
       if (!spread && m.t >= 360) spread = mean([0, 1].map((t) => { const x = m.heroes.filter((h) => h.team === t).map((h) => h.xp); return Math.min(...x) / Math.max(...x); }));
     }
-    log.ms += performance.now() - start;
+    log.ms += performance.now() - start; for (const h of m.heroes) { log.bags.push([h.items.length, h.tiers.reduce((n, t) => n + t - 1, 0)]); log.left.push(h.manik); }
     if (m.t >= 300) { log.five++; if (contest) log.contested++; log.giants.push(giants); }
     if (giant >= 0 && m.winner >= 0) log.giantWin[giant === m.winner ? 0 : 1]++;
     log.fallen.push(m.towers.filter((t) => t.hp <= 0).length);
@@ -86,7 +86,7 @@ function play(from, to) {
 function merge(a, b) {
   for (const k in b) {
     if (Array.isArray(b[k]) && (k === 'wins' || k === 'firstTower' || k === 'giantWin')) b[k].forEach((v, i) => { a[k][i] += v; });
-    else if (k === 'bought') b[k].forEach((v, i) => a[k][i].push(...v));
+    else if (k === 'bought') b[k].forEach((v, i) => a[k][i].push(...v)); else if (k === 'bags' || k === 'left') a[k].push(...b[k]);
     else if (k === 'prizes' && !Object.keys(a[k]).length) a[k] = b[k];
     else if (k === 'prizes' && typeof b[k] === 'object') { for (const p in b[k]) { a[k][p] ||= {}; for (const j in b[k][p]) a[k][p][j] = (a[k][p][j] || 0) + b[k][p][j]; } }
     else if (k === 'times') b[k].forEach((v, i) => a[k][i].push(...v));
@@ -121,7 +121,7 @@ function report(log) {
   console.log(`camps       ${(log.jungle / matches).toFixed(1)} jungle camps and ${(log.ghosts / matches).toFixed(1)} pairs of ghosts cleared a match`);
   console.log(`towers      ${mean(log.fallen).toFixed(1)} fall a match; the first four at ${log.times.map((t) => clock(mean(t))).join(', ')}`);
   for (const [k, r] of Object.entries(log.hero)) console.log(`${D.heroes[k].short.padEnd(11)} wins ${pc(r.w, r.n)}, in ${pc(r.n, matches * 10)} of places, knocks out ${(r.kos / r.n).toFixed(1)}, falls ${(r.falls / r.n).toFixed(1)}, damage ${(r.dealt / r.n).toFixed(0)}`);
-  console.log(`items       first at ${clock(mean(log.bought[0]))}, second at ${clock(mean(log.bought[1]))}, third at ${clock(mean(log.bought[2]))} (${pc(log.bought[2].length, matches * 10)} get there); battle spells used ${(log.spells / matches).toFixed(1)} a match`);
+  console.log(`items       bought something at ${clock(mean(log.bought[0]))}, ${clock(mean(log.bought[1]))} and ${clock(mean(log.bought[2]))}; at the end ${mean(log.bags.map((q) => q[0])).toFixed(1)} items, made better ${mean(log.bags.map((q) => q[1])).toFixed(1)} times, and ${Math.round(log.left.sort((x, y) => x - y)[log.left.length >> 1])} manik not used; battle spells used ${(log.spells / matches).toFixed(1)} a match`);
   console.log(`highlights  ${mean(log.prizeKinds).toFixed(1)} kinds of hero earn one in a match, fewest ${Math.min(...log.prizeKinds)}`);
   console.log(`mvp         ${ready.map((k) => `${D.heroes[k].short} ${pc(log.mvp[k] || 0, log.hero[k].n)}`).join(', ')}   (how often a hero is the best of the team when it plays; even would be 20%)`);
   for (const [p, r] of Object.entries(log.prizes)) console.log(`  ${p.padEnd(16)} ${Object.entries(r).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${D.heroes[k].short} ${v}`).join(', ')}`);

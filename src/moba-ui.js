@@ -39,8 +39,8 @@ window.LC = window.LC || {};
     { id: 'menu', top: true, touch: function (w) { return [w - 52, 48, 26, 43]; }, keys: function (w) { return [w - 52, 48, 26]; } }
   ];
   // who knocked you out, when it was not a hero
-  var BLAME = { tower: ['A tower', 'fell to a tower'], manjanik: ['A tower\'s stone', 'fell to a tower\'s stone'], sinar: ['A tower\'s beam', 'fell to a tower\'s beam'], laskar: ['The laskar', 'fell to the laskar'], claw: ['A jungle beast', 'fell in the jungle'], wail: ['A sea ghost', 'fell to a sea ghost'], hentak: ['The Gergasi', 'fell to the Gergasi'] };
-  var SOURCE = { tower: 'Tower', raptor: 'Pemburu Purba', zombie: 'Zombie', siren: 'Sea ghost', gergasi: 'Gergasi', giant: 'Gergasi' }, POWER = { manjanik: 'Tower stone', sinar: 'Tower beam' };
+  var BLAME = { tower: ['A tower', 'fell to a tower'], manjanik: ['A tower\'s stone', 'fell to a tower\'s stone'], sinar: ['A tower\'s beam', 'fell to a tower\'s beam'], laskar: ['The laskar', 'fell to the laskar'], claw: ['A jungle beast', 'fell in the jungle'], wail: ['A sea ghost', 'fell to a sea ghost'], hentak: ['The Gergasi', 'fell to the Gergasi'], ayunan: ['The Gergasi', 'fell to the Gergasi\'s club'] };
+  var SOURCE = { tower: 'Tower', raptor: 'Pemburu Purba', zombie: 'Zombie', siren: 'Sea ghost', gergasi: 'Gergasi', giant: 'Gergasi' }, POWER = { manjanik: 'Tower stone', sinar: 'Tower beam', hentak: 'Gergasi, ground smash', ayunan: 'Gergasi, club swing' };
   // the help of a first match: shown when it matters, gone once done
   var HINTS = [
     { id: 'move', touch: 'Slide your left thumb to walk. Follow the gold arrow', keys: 'Walk with {up} {left} {down} {right}. Follow the gold arrow', when: function () { return true; } },
@@ -365,8 +365,8 @@ window.LC = window.LC || {};
     }
     // asked for once before each step of the match
     takeInput() {
-      var out = { x: 0, y: 0, attack: false, target: 0, cast: null, recall: false, spell: false, buy: '', sell: '', ping: null }, h = this.hero(), self = this, asked = this.asked;
-      this.asked = {}; out.buy = asked.buy || ''; out.sell = asked.sell || ''; out.ping = asked.ping || null;   // these work while waiting to come back, too
+      var out = { x: 0, y: 0, attack: false, target: 0, cast: null, recall: false, spell: false, buy: '', tier: 0, sell: '', ping: null }, h = this.hero(), self = this, asked = this.asked;
+      this.asked = {}; out.buy = asked.buy || ''; out.tier = asked.tier || 0; out.sell = asked.sell || ''; out.ping = asked.ping || null;   // these work while waiting to come back, too
       if (this.panel || !h || h.hp <= 0) { this.cast = null; this.wantRecall = false; this.wantSpell = 0; return out; }
       function on(act) { return self.held(act) ? 1 : 0; }
       out.x = on('right') - on('left'); out.y = on('down') - on('up');
@@ -801,7 +801,7 @@ window.LC = window.LC || {};
       this.boardFoot = this.put(t(22, QUIET, 0.5), 'Knockouts / falls / helps, items and manik');
       this.boardRows = [];
       for (var i = 0; i < 10; i++) this.boardRows.push({ face: this.add.image(0, 0, 'moba', 'badang_face').setDepth(55).setScale(1.25).setVisible(false), level: t(22, QUIET, 0.5), name: t(22, TXT, 0), score: t(22, TXT, 1), manik: t(22, '#ffd166', 1),
-        items: [0, 1, 2].map(function () { return self.add.image(0, 0, 'moba', 'ic_it_keris').setDepth(55).setVisible(false); }) });
+        items: D.places.map(function () { return self.add.image(0, 0, 'moba', 'ic_it_keris').setDepth(55).setVisible(false); }) });
     }
     placeBoard() {
       var b = this.box.board, g = this.boardG.clear(), half = (b.w - 36) / 2;
@@ -833,7 +833,7 @@ window.LC = window.LC || {};
         r.face.setFrame(h.kind + '_face').setAlpha(out ? 0.4 : 1);
         self.put(r.level, out ? Math.max(1, Math.ceil(h.back - m.t)) + ' s' : h.level, 0, out ? '#ff8a72' : QUIET);   // out: the seconds until they are back
         self.put(r.name, h.name).setAlpha(out ? 0.55 : 1); self.put(r.score, h.kos + ' / ' + h.falls + ' / ' + h.helps); self.put(r.manik, Math.floor(h.manik));
-        r.items.forEach(function (im, i) { var id = h.items[i]; im.setVisible(!!id); if (id) im.setFrame('ic_it_' + id).setAlpha(out ? 0.5 : 1); });
+        r.items.forEach(function (im, i) { var id = h.items[i]; im.setVisible(!!id); if (!id) return; im.setFrame('ic_it_' + id).setAlpha(out ? 0.5 : 1); if (h.tiers[i] > 1) g.lineStyle(2, h.tiers[i] > 2 ? 0xffd166 : 0xd5e2f0, out ? 0.5 : 1).strokeRoundedRect(im.x - 12, im.y - 11, 24, 22, 5); });   // silver: level 2, gold: level 3
       });
     }
 
@@ -847,7 +847,7 @@ window.LC = window.LC || {};
       d.recap.forEach(function (r, i) {
         var by = S.find(m, +r.from), y = b.y + 92 + i * 32, hero = by && by.type === 'hero', sk = hero && D.heroes[by.kind].skills.find(function (q) { return q.id === r.what; });
         if (hero) self.pic(b.x + 30, y - 1, by.kind + '_face', 1.1);
-        self.label(b.x + 54, y, hero ? by.name + ': ' + (sk ? sk.name : r.what === 'burn' ? 'Pepper' : 'Attacks') : POWER[r.what] || SOURCE[r.from] || 'Laskar', 22, TXT); self.label(b.x + b.w - 20, y, r.amount, 22, '#ff8a72', { ox: 1 });
+        self.label(b.x + 54, y, hero ? by.name + ': ' + (sk ? sk.name : r.what === 'burn' ? 'Pepper' : r.what === 'duri' ? 'Baju Landak' : 'Attacks') : POWER[r.what] || SOURCE[r.from] || 'Laskar', 22, TXT); self.label(b.x + b.w - 20, y, r.amount, 22, '#ff8a72', { ox: 1 });
       });
       // watch a teammate
       var mates = m.heroes.filter(function (q) { return q.team === self.world.side && q.id !== self.hero().id; }), x0 = w / 2 - mates.length * 42, y0 = h - 168 - this.safe.b;

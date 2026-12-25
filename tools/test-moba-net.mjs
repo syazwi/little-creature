@@ -93,9 +93,9 @@ test('one guest, a good connection: the copy keeps up', () => {
 test('a press is one press: skills, spells, items and pings all arrive once', () => {
   const m = S.create({ seed: 1, heroes: [{ kind: 'belalang', team: 0, spell: 'lari' }] }), h = m.heroes[0], hand = new W.Hand(), f = new W.Feed(m), g = f.join(0); Object.assign(h, { x: 800, y: 480, manik: 5000 });
   const p = (o) => W.readInput(W.packInput({ n: 1, x: 0, y: 0, attack: false, target: 0, watch: 0, cast: null, spell: 0, recall: 0, ...o }));
-  hand.take(p({ n: 5, cast: { id: 1, slot: 0, ax: 1, ay: 0 }, spell: 1 }), m.t, g); hand.take(p({ n: 6, cast: { id: 1, slot: 0, ax: 1, ay: 0 }, spell: 1 }), m.t, g); hand.ask({ buy: 'keris' }); hand.ask({ ping: { kind: 'attack', x: 5, y: 5 } });
+  hand.take(p({ n: 5, cast: { id: 1, slot: 0, ax: 1, ay: 0 }, spell: 1 }), m.t, g); hand.take(p({ n: 6, cast: { id: 1, slot: 0, ax: 1, ay: 0 }, spell: 1 }), m.t, g); hand.ask({ buy: 'keris', tier: 1 }); hand.ask({ buy: 'keris', tier: 1 }); hand.ask({ ping: { kind: 'attack', x: 5, y: 5 } });
   let casts = 0, spells = 0; for (let i = 0; i < 30; i++) { S.step(m, [hand.input(h, m.t)], STEP); casts += m.events.filter((e) => e.type === 'cast' && e.t === m.t).length; spells += m.events.filter((e) => e.type === 'spell' && e.t === m.t).length; }
-  assert.equal(casts, 1); assert.equal(spells, 1); assert.equal(h.items.join(), 'keris'); assert.equal(m.pings.length, 1);
+  assert.equal(casts, 1); assert.equal(spells, 1); assert.equal(h.items.join(), 'keris'); assert.equal(h.tiers.join(), '1', 'the same press twice buys once'); assert.equal(m.pings.length, 1);
   hand.take(p({ n: 4, x: 1 }), m.t, g); assert.equal(hand.x, 0, 'an older packet does not turn you round'); assert.equal(g.ack, 6);
 });
 
@@ -108,12 +108,19 @@ test('a guest sees the strongman, the stones and the beams where the host has th
   } });
   assert.deepEqual([...kinds].sort(), ['manjanik', 'sinar', 'tank']); assert.ok(blows > 20, `${blows} blows`);
 });
+test('a guest sees both blows of the Gergasi, and his club at the same moment', () => {
+  const acts = new Set(), zones = new Set(); play({ who: [1], delay: 0.04, seconds: 780, seed: 33, until: () => acts.size > 3 && zones.size > 1, watch: (g, m) => {
+    const o = m.camps.find((c) => c.kind === 'gergasi'), q = g.mirror.m.camps.find((c) => c.kind === 'gergasi'); if (q && q.hp > 0 && (q.act === 'attack' || q.act === 'cast')) acts.add('wild ' + q.act);
+    if (q && q.hp > 0 && o.hp > 0 && q.act === o.act && (q.act === 'attack' || q.act === 'cast') && o.actT > 0.6) assert.ok(o.actT - q.actT > -0.1 && o.actT - q.actT < 0.5, `${q.actT} and ${o.actT}`);
+    g.mirror.m.laskar.forEach((l) => { if (l.kind === 'giant' && (l.act === 'attack' || l.act === 'cast')) acts.add('march ' + l.act); }); g.mirror.m.zones.forEach((z) => { if (z.kind === 'ayunan' || z.kind === 'hentak') zones.add(z.kind); }); } });
+  assert.deepEqual([...acts].sort(), ['march attack', 'march cast', 'wild attack', 'wild cast']); assert.equal(zones.size, 2);
+});
 test('back after losing the connection: a new copy in the middle of the match', () => {
   const { m, feed } = play({ who: [1], delay: 0.05, seconds: 150, seed: 12 }), start = plain({ seed: 12, heroes: m.heroes.map((h) => ({ kind: h.kind, team: h.team, job: h.job, name: h.name, spell: h.spell })), you: 1, resume: feed.resume() });
   const g = feed.join(1), q = new W.Mirror(start); let now = 900; const inputs = [];
   for (let i = 0; i < 90; i++) { now += STEP; m.heroes[1].bot = true; B.fill(m, inputs, 'normal'); S.step(m, inputs, STEP); feed.look(); if (i % 2 === 0) q.take(feed.pack(g), now); q.news(feed.news(g)); q.step({}, now); }
   assert.ok(Math.abs(q.m.t - m.t) < 0.4, 'the same time'); assert.equal(q.m.phase, 'play');
-  q.m.heroes.forEach((h, i) => { const o = m.heroes[i]; if (o.hp > 0 && h.hp > 0 && (h.seen || h.team === q.me.team)) assert.ok(S.dist(h, o) < 45, `hero ${i} off by ${S.dist(h, o)}`); assert.equal(h.max, o.max); assert.equal(h.items.join(), o.items.join()); });
+  q.m.heroes.forEach((h, i) => { const o = m.heroes[i]; if (o.hp > 0 && h.hp > 0 && (h.seen || h.team === q.me.team)) assert.ok(S.dist(h, o) < 45, `hero ${i} off by ${S.dist(h, o)}`); assert.equal(h.max, o.max); assert.equal(h.items.join(), o.items.join()); assert.equal(h.tiers.join(), o.tiers.join()); });
   assert.deepEqual(q.m.towers.map((t) => Math.ceil(t.hp)), m.towers.map((t) => Math.ceil(t.hp))); assert.ok(q.m.laskar.length + q.m.far.length > m.laskar.length * 0.7);
   assert.equal(q.m.events.filter((e) => e.type === 'start').length, 0, 'no second beginning');
 });
@@ -125,7 +132,7 @@ test(`a whole match with ${count} guests, ${delay * 2000} ms there and back, ${l
   let up = 0; const rows = [];
   for (const g of guests) {
     const c = g.mirror.m; assert.equal(c.phase, 'done', `guest ${g.i} saw no end`); assert.equal(c.winner, m.winner); assert.equal(c.reason, m.reason);
-    assert.deepEqual(c.heroes.map((h) => [h.kos, h.falls, h.helps, h.level, h.items.join()]), m.heroes.map((h) => [h.kos, h.falls, h.helps, h.level, h.items.join()])); assert.deepEqual(plain(S.honours(c)), plain(S.honours(m))); assert.deepEqual(plain(S.mvp(c)), plain(S.mvp(m)), 'the same best players on every screen');
+    assert.deepEqual(c.heroes.map((h) => [h.kos, h.falls, h.helps, h.level, h.items.join(), h.tiers.join()]), m.heroes.map((h) => [h.kos, h.falls, h.helps, h.level, h.items.join(), h.tiers.join()])); assert.ok(m.heroes.some((h) => h.items.length > 3 && h.tiers.includes(2)), 'more than three items, and better ones'); assert.deepEqual(plain(S.honours(c)), plain(S.honours(m))); assert.deepEqual(plain(S.mvp(c)), plain(S.mvp(m)), 'the same best players on every screen');
     // bytes: the packets, the news, and about 95 bytes round each packet, plus one small answer for every two inputs
     const wrapped = g.feed.sent * 95 + g.packets / 2 * 95; up += (g.feed.bytes + g.news$ + wrapped) * 8 / m.t / 1000;
     rows.push([g.i, (g.feed.bytes / g.feed.sent).toFixed(0), ((g.feed.bytes + g.news$ + wrapped) * 8 / m.t / 1000).toFixed(0), part(g.own, 0.5).toFixed(1), part(g.own, 0.95).toFixed(1), part(g.far, 0.5).toFixed(2), part(g.far, 0.95).toFixed(1), part(g.seen, 0.5), g.jumps, m.heroes[g.i].kos + '/' + m.heroes[g.i].falls]);
