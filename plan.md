@@ -368,6 +368,14 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Lima Pendekar: an MVP for each team, and everyone defends the Tiang Seri (v3.59)
+The owner asked for an MVP of both teams at the end of a match, and for all bots to help when their main tower is attacked, because that is urgent.
+- **Who is the MVP:** `mvp` in `src/moba-sim.js`. Each kind of work counts as a share of the hero's own team (`WORK`), minus the share of falls, minus what that hero collects in any match (`USUAL`). It uses the numbers as a room sends them, so every screen names the same two. When the numbers of a hero change, run `node tools/sim-moba.mjs 300` and read the line `mvp`: each hero should be the best of its team in about 10 to 35% of its matches.
+- **The page:** `src/moba-ui-mvp.js`. It opens before the table with everyone, with the two heroes on a stage and the two best reasons. Next, Enter, Esc or the phone's back button go on to the table, where the MVPs carry a sign.
+- **The alarm:** `alarm` and `answers` in `src/moba-bots.js`. It goes off when a Tiang Seri loses health and an attacker is still there, not when someone only walks past. All five come, by the way home if that is quicker, fight more bravely than elsewhere, and leave the fountain at 60% health. Two exceptions: one or two laskar call only the nearest two bots, and a bot at the enemy's Tiang Seri that is about to fall finishes it first. `hear` is how long each level takes to notice.
+- An alarm for every enemy hero who came near was tried first: 41% of matches then ran to the time limit. With real hits only, 9% do, and a match takes 10:16 on average instead of 8:31.
+- Nothing in the packets or in `moba-data.js` changed, so the rooms' `VERSION` stays 2. The bots of a room follow the host's version.
+
 ### Lima Pendekar: three songs, and sounds you can hear (v3.58)
 The owner asked for music of its own for the 5v5, for the start, the middle and the end of a match, found among free music, and for the sounds of attacking, defending, towers and abilities.
 - **The songs:** `src/moba-songs.js` (2.3 MB: the recordings, their maker and what was changed) and `src/moba-music.js` (`LC.MobaMusic`: when each one plays). All three are by Kevin MacLeod under CC BY 4.0, so his credit in the match menu and in `README.md` must stay.

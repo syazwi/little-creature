@@ -393,7 +393,7 @@ Both parts close Season 1. Chapter 21 will open Season 2. See [Story seasons](do
 
 ### Lima Pendekar 5v5 (v3.53, Beta)
 
-Two teams of five heroes, three lanes, and one goal: bring down the enemy's Tiang Seri. A match takes about nine minutes. Open **Gelanggang Rimba** and choose **Lima Pendekar 5v5**.
+Two teams of five heroes, three lanes, and one goal: bring down the enemy's Tiang Seri. A match takes about ten minutes. Open **Gelanggang Rimba** and choose **Lima Pendekar 5v5**.
 
 - **Heroes:** Badang, Sang Belalang, Nek Lampai, Awang Semaun, Pelita, Sang Kancil, Kesuma and Sang Bualang. Each has two skills and an ultimate. Your hero grows from level 1 to 10 in each match, and nothing is carried over: your farm is never touched.
 - **Towers fight back (v3.55).** Outer towers hurl stones, inner towers burn a line of light, and the Tiang Seri does both. The ground is marked first: step off it.
@@ -402,6 +402,8 @@ Two teams of five heroes, three lanes, and one goal: bring down the enemy's Tian
 - **Two worlds (v3.57).** The left half is a world of water: boardwalks, mangroves, lotus pools and houses on stilts. The right half is a world of rimba: giant trees, ferns, mushrooms and fireflies. It is only a look, so both sides play the same. When the Gergasi wakes, the ground shakes and cracks.
 - **Three songs (v3.58)** follow the match: calm gamelan at the start, big drums from the first fallen tower or the Gergasi's arrival at 4:00, and a fast one when a Tiang Seri can be hit or the last dusk comes. **Music** in the match menu turns them off, and the battle music volume sets how loud they are.
 - **Every blow can be heard (v3.58).** Each weapon, skill and tower has its own sound. You also hear a shield block or break, your heart when little health is left, and the **kentung**, the village drum that calls when a tower of yours is under attack somewhere else.
+- **An MVP for each team (v3.59).** After a match you first see the best player of both teams, and why. Knockouts, helps, damage, blows taken, healing, towers and camps all count, so a healer or a tank can earn it too.
+- **Everyone defends the Tiang Seri (v3.59).** When it is hit, all bots of that team drop what they are doing and come home. You hear the kentung and read **Defend your Tiang Seri!** Win a fight before you attack theirs.
 - **The gelanggang is the middle of the map.** Clear the sea ghosts for the crowd's cheer, or wake the Gergasi. Beat it and it marches on the enemy's towers for you.
 - **Items and battle spells:** spend manik in the shop anywhere on the map, up to three items. Pick one battle spell before the match.
 - **Play with bots** (Easy, Normal or Hard) works offline. **Host room** gives a five-character code for up to 10 people, on phones and computers together. Play on one team against bots, or split into two teams. Bots take the empty places.

@@ -125,7 +125,7 @@ test(`a whole match with ${count} guests, ${delay * 2000} ms there and back, ${l
   let up = 0; const rows = [];
   for (const g of guests) {
     const c = g.mirror.m; assert.equal(c.phase, 'done', `guest ${g.i} saw no end`); assert.equal(c.winner, m.winner); assert.equal(c.reason, m.reason);
-    assert.deepEqual(c.heroes.map((h) => [h.kos, h.falls, h.helps, h.level, h.items.join()]), m.heroes.map((h) => [h.kos, h.falls, h.helps, h.level, h.items.join()])); assert.deepEqual(plain(S.honours(c)), plain(S.honours(m)));
+    assert.deepEqual(c.heroes.map((h) => [h.kos, h.falls, h.helps, h.level, h.items.join()]), m.heroes.map((h) => [h.kos, h.falls, h.helps, h.level, h.items.join()])); assert.deepEqual(plain(S.honours(c)), plain(S.honours(m))); assert.deepEqual(plain(S.mvp(c)), plain(S.mvp(m)), 'the same best players on every screen');
     // bytes: the packets, the news, and about 95 bytes round each packet, plus one small answer for every two inputs
     const wrapped = g.feed.sent * 95 + g.packets / 2 * 95; up += (g.feed.bytes + g.news$ + wrapped) * 8 / m.t / 1000;
     rows.push([g.i, (g.feed.bytes / g.feed.sent).toFixed(0), ((g.feed.bytes + g.news$ + wrapped) * 8 / m.t / 1000).toFixed(0), part(g.own, 0.5).toFixed(1), part(g.own, 0.95).toFixed(1), part(g.far, 0.5).toFixed(2), part(g.far, 0.95).toFixed(1), part(g.seen, 0.5), g.jumps, m.heroes[g.i].kos + '/' + m.heroes[g.i].falls]);

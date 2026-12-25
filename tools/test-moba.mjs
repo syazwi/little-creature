@@ -486,6 +486,30 @@ test('bots answer a ping: they come to help, and go to the Gergasi together', ()
   inputs[0] = { ping: { kind: 'help', x: 0, y: 0 } }; go(8); assert.ok(m.heroes.filter((h) => h.bot && S.dist(h, m.heroes[0]) < 160).length >= 3, 'three come to help');
   m.t = 300; const g = m.camps.find((b) => b.kind === 'gergasi'); g.back = 0; inputs[0] = { ping: { kind: 'giant', x: 0, y: 0 } }; go(10); assert.ok(m.heroes.filter((h) => h.bot && S.dist(h, g) < 200).length >= 3, 'three go to the giant');
 });
+// five bots of the River team far from home, with their Tiang Seri open. foes: who stands beside it
+function siege(level, foes) {
+  const at = [['badang', 700, 784], ['semaun', 760, 176], ['bualang', 800, 480], ['pelita', 640, 784], ['kancil', 700, 300]], m = match(at.map(([k, x, y]) => [k, 0, x, y]).concat([['kesuma', 1, 1500, 480]])), inputs = [];
+  m.heroes.forEach((h, i) => { h.bot = i < 5; h.job = [...D.jobOrder, 'mid'][i]; }); m.towers.filter((t) => t.lane === 1 && t.team === 0 && t.tier !== 'core').forEach((t) => { t.hp = 0; });
+  const core = m.towers.find((t) => t.team === 0 && t.tier === 'core'), units = foes(m, core);
+  const go = (s, hit) => { for (let i = 0; i < s * 30; i++) { MobaBots.fill(m, inputs, level); S.step(m, inputs, dt); if (hit && i % 15 === 0) S.hurt(m, core, 10, units[0], 'laskar'); units.forEach((u) => { u.hp = u.max; }); } };
+  return { m, core, go, home: () => m.heroes.filter((h) => h.bot && S.dist(h, core) < 200).length };
+}
+test('bots: when their Tiang Seri is hit, the whole team comes home', () => {
+  const hero = (m, c) => { const h = m.heroes[5]; h.x = c.x + 80; h.y = c.y; h.max = h.hp = 1e5; return [h]; };
+  for (const [level, seconds] of [['easy', 13], ['normal', 11], ['hard', 11]]) { const q = siege(level, hero); q.go(seconds, true); assert.equal(q.home(), 5, `${level}: everyone comes`); }
+  const calm = siege('normal', hero); calm.go(3, false); assert.equal(calm.m.alarm[0].on, false, 'nothing was hit yet'); assert.ok(calm.m.heroes.every((h) => !h.recall) && !calm.home(), 'nobody hurries home');
+  const few = siege('normal', (m, c) => [laskar(m, 1, c.x + 70, c.y)]); few.go(4, true); assert.ok(few.m.alarm[0].on); assert.equal(few.m.alarm[0].crew.length, 2, 'one laskar is work for two');
+  const shut = siege('normal', hero); shut.m.towers.forEach((t) => { if (!t.team && t.tier !== 'core') t.hp = t.max; }); shut.go(3, true); assert.equal(shut.m.alarm[0].on, false, 'behind its towers it is safe');
+});
+test('the best player of each team', () => {
+  const m = match([['badang', 0], ['lampai', 0], ['pelita', 0], ['belalang', 1], ['semaun', 1], ['kancil', 1]]), [a, b, c, d, e, f] = m.heroes, ids = () => S.mvp(m).map((q) => q.id);
+  Object.assign(b, { kos: 9, helps: 3, dealt: 12000, taken: 6000, falls: 2 }); Object.assign(a, { kos: 1, helps: 4, dealt: 3000, taken: 9000 }); Object.assign(c, { helps: 5, mended: 2000, dealt: 1500, taken: 5000 });
+  Object.assign(e, { kos: 4, helps: 4, dealt: 6000, taken: 8000 }); Object.assign(d, { kos: 3, helps: 1, dealt: 7000, taken: 6000, falls: 6 }); Object.assign(f, { helps: 2, taken: 7000, falls: 3 });
+  assert.deepEqual(plain(ids()), [b.id, e.id]); assert.equal(S.mvp(m)[0].why[0].what, 'kos'); assert.ok(S.mvp(m).every((q) => q.why.every((p) => p.points > 0 && p.share <= 1)));
+  Object.assign(b, { kos: 2, helps: 1, dealt: 5000, falls: 7 }); Object.assign(c, { helps: 9, mended: 7000, taken: 7000, falls: 1 }); assert.equal(ids()[0], c.id, 'a healer can be the best');
+  m.heroes.forEach((h) => { h.kos = h.helps = h.dealt = h.taken = h.mended = h.falls = 0; }); a.kos = 3; const one = S.mvp(m)[0]; assert.equal(one.id, a.id); assert.equal(one.why[0].share, 1, 'three of three is all of them');
+  m.heroes.forEach((h) => { h.kos = h.helps = h.dealt = h.taken = h.mended = h.falls = 0; }); assert.equal(new Set(ids()).size, 2, 'there is always one in each team');
+});
 test('highlights: the best at each thing, and nobody for nothing', () => {
   const m = match([['badang', 0], ['lampai', 1], ['pelita', 0]]); m.heroes.forEach((h) => { h.manik = 0; }); assert.deepEqual(Object.values(plain(S.honours(m))), [[], [], []]);
   m.heroes[1].kos = 3; m.heroes[2].mended = 900; m.heroes[2].helps = 3; const got = S.honours(m); assert.equal(got[2][0], 'Most knockouts'); assert.equal(got[3][0], 'Best healer'); assert.equal(got[1].length, 0);
@@ -553,4 +577,4 @@ test('three whole matches end properly', () => {
   for (const seed of [21, 22, 23]) { const m = bots(seed, 800); assert.equal(m.phase, 'done'); assert.ok(m.reason); assert.ok(m.t >= 300, `over at ${m.t}`); assert.ok(m.heroes.every((h) => Number.isFinite(h.x + h.y + h.hp + h.xp + h.manik) && !M.blocked(h.x, h.y, 7.9))); }
 });
 
-console.log(`Lima Pendekar: ${checks} checks passed (map, damage, towers and their powers, Laskar Perkasa, rewards, skills, bushes, camps, items, battle spells, pings, highlights, bad input, endings, same seed same match).`);
+console.log(`Lima Pendekar: ${checks} checks passed (map, damage, towers and their powers, Laskar Perkasa, rewards, skills, bushes, camps, items, battle spells, pings, defending the Tiang Seri, best players, highlights, bad input, endings, same seed same match).`);

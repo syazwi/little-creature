@@ -880,6 +880,7 @@ window.LC = window.LC || {};
     }
     back() {   // Esc on a phone: the Android back button
       if (this.world.skipFinale()) return;
+      if (this.panel === this.drawMvp) { this.toTable(); return; }
       if (this.world.mode === 'play') { if (this.panel) this.resume(); else this.openMenu(); } else if (this.room && this.panel === this.drawPick) this.toRoom(false); else this.world.leave();
     }
     resume() { this.closePanel(); this.panelKeys = null; this.world.paused = false; this.deadW = ''; this.cursorIs = null; }
@@ -896,9 +897,10 @@ window.LC = window.LC || {};
       this.says = [{ text: this.world.m.winner === this.world.side ? 'The enemy Tiang Seri falls!' : 'Your Tiang Seri falls!', tone: this.world.m.winner < 0 ? 2 : this.world.m.winner }];
     }
     openResult() {
-      if (this.world.mode !== 'done' || this.panel === this.drawResult) return;
-      this.hideSay(); this.focus = 0; this.panel = this.drawResult; this.drawResult(); this.appear();
+      if (this.world.mode !== 'done' || this.panel === this.drawResult || this.panel === this.drawMvp) return;
+      this.hideSay(); this.showMvp();   // moba-ui-mvp.js: the best of each team first, then the whole table
     }
+    toTable() { this.focus = 0; this.panel = this.drawResult; this.drawResult(); this.appear(); }
     tickFinale(dt) {   // only the news and two dark bands, so that nothing hides the tower
       var F = this.world.finale, g = this.hud, q = F.shown ? 0 : 1, b;
       this.bands += (q - this.bands) * Math.min(1, dt * 7); b = Math.round(54 * this.bands);
@@ -914,7 +916,7 @@ window.LC = window.LC || {};
       return me.level >= 10 ? 'Reached level 10' : 'Never gave up';
     }
     drawResult() {
-      var self = this, m = this.world.m, w = Math.min(920, this.W - 24), h = 520, x = Math.round(this.W / 2 - w / 2), y = Math.round(this.H / 2 - h / 2), focus = this.focus, won = m.winner === this.world.side, kos = [0, 0], prizes = S.honours(m);
+      var self = this, m = this.world.m, w = Math.min(920, this.W - 24), h = 520, x = Math.round(this.W / 2 - w / 2), y = Math.round(this.H / 2 - h / 2), focus = this.focus, won = m.winner === this.world.side, kos = [0, 0], prizes = S.honours(m), best = S.mvp(m).map(function (b) { return b.id; });
       m.heroes.forEach(function (q) { kos[q.team] += q.kos; });
       this.clearScreen(); this.focus = focus;
       var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);
@@ -931,7 +933,7 @@ window.LC = window.LC || {};
         m.heroes.filter(function (q) { return q.team === t; }).forEach(function (q, i) {
           var ry = ty + 36 + i * 54, mine = q.id === self.hero().id;
           g.fillStyle(mine ? C.pick : C.row, 1).fillRoundedRect(tx, ry, half, 48, 10); if (mine) g.lineStyle(2, C.gold, 1).strokeRoundedRect(tx + 1, ry + 1, half - 2, 46, 10);
-          self.pic(tx + 28, ry + 23, q.kind + '_face', 1.5); var nm = self.label(tx + 54, ry + 24, q.name, 22, mine ? '#fff2d2' : TXT); self.label(tx + half * 0.44, ry + 24, 'Lv ' + q.level, 22, QUIET);
+          var top = best[t] === q.id; self.pic(tx + 28, ry + (top ? 17 : 23), q.kind + '_face', 1.5); if (top) self.mvpMark(tx + 28, ry + 41); var nm = self.label(tx + 54, ry + 24, q.name, 22, mine ? '#fff2d2' : TXT); self.label(tx + half * 0.44, ry + 24, 'Lv ' + q.level, 22, QUIET);
           if (prizes[q.id].length) self.pic(tx + 66 + nm.width, ry + 22, 'ic_star', 1);   // best at something
           self.label(tx + half * 0.73, ry + 24, q.kos + ' / ' + q.falls + ' / ' + q.helps, 22, TXT, { ox: 0.5 }); self.label(tx + half - 10, ry + 24, Math.floor(q.manik), 22, '#ffd166', { ox: 1 });
         });

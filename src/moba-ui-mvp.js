@@ -1,0 +1,90 @@
+/* Lima Pendekar: after a match, the best player of each team, before the table with everyone. Who that is comes from
+ * mvp() in moba-sim.js, and is worked out on every screen from the same numbers. */
+window.LC = window.LC || {};
+(function (LC) {
+  'use strict';
+  var D = LC.MobaData, S = LC.Moba, TXT = '#fbecc8', QUIET = '#c9b48e', GOLD = '#ffd694', CARD = 402;
+  var STAGE = [0x1c3f45, 0x4a2430], LIGHT = [0x2f6a6c, 0x7a3a40];   // behind the hero, in the team's own colour
+  function many(n, one, more) { return n + ' ' + (n === 1 ? one : more); }
+  function part(p) { return Math.round(p.share * 100) + '%'; }
+  // why it is this one, in words. h: the hero, p: the share of the team's work
+  var WHY = {
+    kos: function (h, p) { return part(p) + ' of the team\'s knockouts'; },
+    helps: function (h) { return 'Helped in ' + many(h.helps, 'knockout', 'knockouts'); },
+    dealt: function (h, p) { return part(p) + ' of the team\'s damage'; },
+    taken: function (h, p) { return 'Took ' + part(p) + ' of the blows'; },
+    mended: function (h) { return 'Healed ' + Math.round(h.mended) + ' health for the team'; },
+    razed: function (h) { return 'Brought down ' + many(h.razed, 'tower', 'towers'); },
+    held: function (h) { return 'Stopped enemies for ' + many(Math.round(h.held), 'second', 'seconds'); },
+    camps: function (h) { return 'Cleared ' + many(h.camps, 'camp', 'camps'); },
+    lasts: function (h) { return 'Finished ' + many(h.lasts, 'laskar', 'laskar'); }
+  };
+
+  Object.assign(LC.MobaUIScene.prototype, {
+    showMvp: function () {
+      this.focus = 0; this.mvpAt = this.time.now; this.panel = this.drawMvp; this.drawMvp(); this.appear();
+      LC.MobaSound.play('janji', 0.8, 0, false);
+    },
+    mvpMark: function (x, y) {   // the small sign on a portrait in the table
+      var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);
+      g.fillStyle(0x181425, 1).fillRoundedRect(x - 24, y - 10, 48, 20, 7); g.fillStyle(0xffd166, 1).fillRoundedRect(x - 22, y - 8, 44, 16, 5);
+      this.label(x, y, 'MVP', 22, '#3b2433', { ox: 0.5 });
+    },
+    drawMvp: function () {
+      var self = this, W = this.W, m = this.world.m, s = this.safe, best = S.mvp(m), won = m.winner === this.world.side, focus = this.focus, me = this.hero(), mine = best[me.team].id === me.id;
+      var gap = 20, cw = Math.min(430, (W - s.l - s.r - 24 - gap) / 2), all = 100 + CARD + 16 + 60, top = Math.round(s.t + Math.max(8, (this.H - s.t - s.b - all) / 2)), y = top + 100, views = [];
+      this.clearScreen(); this.focus = focus;
+      var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);
+      g.fillStyle(0x0f0b16, 0.74).fillRect(0, 0, W, this.H);
+      this.label(W / 2, top + 30, m.winner < 0 ? 'A draw' : won ? 'Victory' : 'Defeat', 46, m.winner < 0 ? TXT : won ? '#ffd166' : '#ff9276', { ox: 0.5, stroke: 5 });
+      this.label(W / 2, top + 72, mine ? 'You are the best of your team!' : 'The best player of each team', 26, mine ? '#ffd166' : TXT, { ox: 0.5, stroke: 4 });
+      [0, 1].forEach(function (t) {
+        var x = Math.round(W / 2 + (t ? gap / 2 : -gap / 2 - cw)), mid = x + cw / 2, h = S.find(m, best[t].id), H = D.heroes[h.kind], first = m.winner === t, floor = y + 216;
+        self.frame(g, { x: x, y: y, w: cw, h: CARD }, 0x211a2c, first ? 0xffd694 : 0xa47a62);
+        if (first) g.lineStyle(2, 0xffd694, 0.5).strokeRoundedRect(x - 3, y - 3, cw + 6, CARD + 6, 14);
+        self.mark(g, t, x + 28, y + 25, 9); self.label(x + 46, y + 25, D.teams[t].name, 24, D.teams[t].css);
+        if (m.winner >= 0) self.label(x + cw - 18, y + 25, first ? 'Winners' : 'Runners-up', 22, first ? GOLD : QUIET, { ox: 1 });
+        // the stage: light turning slowly behind the hero, and a round of stone to stand on
+        g.fillStyle(STAGE[t], 1).fillRoundedRect(x + 12, y + 46, cw - 24, 204, 10);
+        var rays = LC.MobaArt.quick(self.add.graphics()); self.screen.add(rays);
+        var o = LC.MobaArt.quick(self.add.graphics()); self.screen.add(o);
+        o.fillStyle(0x181425, 0.35).fillEllipse(mid, floor + 12, 196, 40); o.fillStyle(0x6d5a5e, 1).fillEllipse(mid, floor + 6, 176, 36); o.fillStyle(0x93808a, 1).fillEllipse(mid, floor, 176, 34); o.lineStyle(2, 0xffd694, 0.8).strokeEllipse(mid, floor, 150, 25); o.fillStyle(0x181425, 0.32).fillEllipse(mid, floor + 1, 92, 16);
+        var spr = self.pic(mid, floor + 4, h.kind + '_stand0', 4); spr.setOrigin(0.5, LC.MobaArt.anchor[h.kind + '_stand0']).setFlipX(t === 1);
+        // the ribbon, over the front of the stone
+        var r = LC.MobaArt.quick(self.add.graphics()), ry = y + 226; self.screen.add(r);
+        [-1, 1].forEach(function (d) { r.fillStyle(0xb9812f, 1).fillTriangle(mid + d * 62, ry + 7, mid + d * 104, ry + 7, mid + d * 62, ry + 43).fillTriangle(mid + d * 104, ry + 43, mid + d * 62, ry + 43, mid + d * 62, ry + 7).fillTriangle(mid + d * 62, ry + 7, mid + d * 104, ry + 7, mid + d * 90, ry + 25).fillTriangle(mid + d * 62, ry + 43, mid + d * 104, ry + 43, mid + d * 90, ry + 25); });
+        r.fillStyle(0x181425, 0.4).fillRoundedRect(mid - 74, ry + 3, 148, 40, 8); r.fillStyle(0xffd166, 1).fillRoundedRect(mid - 74, ry, 148, 40, 8); r.lineStyle(2, 0xfff2d2, 0.9).strokeRoundedRect(mid - 71, ry + 3, 142, 34, 6);
+        self.label(mid, ry + 20, 'MVP', 34, '#3b2433', { ox: 0.5 });
+        // who, and why
+        self.label(mid, y + 288, h.name, 30, h.id === me.id ? '#ffd166' : '#fff2d2', { ox: 0.5 });
+        self.label(mid, y + 315, H.short + ', level ' + h.level + '.  ' + h.kos + ' / ' + h.falls + ' / ' + h.helps, 22, QUIET, { ox: 0.5 });
+        best[t].why.slice(0, 2).forEach(function (p, i) { self.label(mid, y + 348 + i * 28, WHY[p.what](h, p), 24, TXT, { ox: 0.5 }); });
+        views.push({ spr: spr, rays: rays, kind: h.kind, x: mid, y: y + 148, w: cw / 2 - 12, t: t });
+      });
+      this.button(g, W / 2 - 140, y + CARD + 16, 280, 58, 'Next', function () { self.toTable(); }, { main: 1, size: 28 });
+      this.panelKeys = function (c) { if (c === 'Escape') { self.toTable(); return true; } return false; };
+      this.screenTick = function (time) { views.forEach(function (v) { self.moveMvp(v, (time - self.mvpAt) / 1000 - v.t * 0.35); }); };
+      this.screenTick(this.time.now);
+      this.drawFocus();
+    },
+    // the light behind, and the hero: stands, then shows what it can do
+    moveMvp: function (v, t) {
+      var g = v.rays.clear(), calm = this.world.calm, turn = calm ? 0.2 : t * 0.16, i, a, b, c = LIGHT[v.t], top = v.y - 102, left = v.x - v.w, far = Math.hypot(v.w, 102), box = v.w;
+      function edge(q) {   // where a line from the middle leaves the stage
+        var x = Math.cos(q), y = Math.sin(q), k = Math.min(box / Math.max(1e-6, Math.abs(x)), 102 / Math.max(1e-6, Math.abs(y)));
+        return [v.x + x * k, v.y + y * k];
+      }
+      g.fillStyle(c, 0.75);
+      for (i = 0; i < 9; i++) { a = edge(turn + i * 0.698); b = edge(turn + i * 0.698 + 0.3); g.fillTriangle(v.x, v.y, a[0], a[1], b[0], b[1]); }
+      g.fillStyle(0xffe9b8, 0.16).fillCircle(v.x, v.y + 10, 92).fillCircle(v.x, v.y + 10, 66);
+      if (!calm) for (i = 0; i < 9; i++) {   // sparks that rise
+        var k = (t * 0.22 + i * 0.37) % 1, x = left + 16 + (i * 97 % 89) / 89 * (box * 2 - 32), size = 3 * Math.sin(k * Math.PI);
+        if (k > 0 && size > 0.4) g.fillStyle(0xffd694, 0.75 * Math.sin(k * Math.PI)).fillRect(x - size / 2, top + 190 - k * 172, size, size);
+      }
+      if (far && v.spr.active) {
+        var q = Math.max(0, t) % 3.4, f = q < 1.7 ? '_stand' + Math.floor(q * 3) % 2 : q < 1.86 ? '_ult0' : q < 2.05 ? '_ult1' : q < 2.7 ? '_ult2' : '_stand' + Math.floor(q * 3) % 2;
+        v.spr.setFrame(v.kind + f);
+      }
+    }
+  });
+})(window.LC);

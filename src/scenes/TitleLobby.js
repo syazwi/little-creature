@@ -634,14 +634,17 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs'], seen;   // oldest first
+  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp'], seen;   // oldest first
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   var at = NOTES.indexOf(seen), caughtUp = at >= 0;
   function read(id) { return at >= NOTES.indexOf(id); }   // this note, or a later one, has been read
   LC.NEWS = { id: NOTES[NOTES.length - 1], lines: [
+    { text: '✦ New in Lima Pendekar: an MVP for each team ✦  After every match, the best player of both teams steps onto the stage. Healing, shielding and helping count as well as knockouts, so anyone can earn it.' },
+    { text: 'Hit a Tiang Seri, and all of its bots now drop everything and come home to defend it. The same goes for yours. Win a fight first, then strike!' }
+  ].concat(read('v3.58-songs') ? [] : [
     { text: '✦ New in Lima Pendekar: music and stronger sounds ✦  Three songs follow the match: calm gamelan at the start, big drums when the first tower falls or the giant comes, and a fast one when a Tiang Seri can be hit. Turn them off with Music in the match menu.' },
     { text: 'Every weapon, skill and tower now has a clear sound of its own. Listen for a shield that blocks or breaks, your heart when little health is left, and the kentung that calls when your tower is under attack.' }
-  ].concat(read('v3.57-two-worlds') ? [] : [
+  ]).concat(read('v3.57-two-worlds') ? [] : [
     { text: '✦ New in Lima Pendekar: two worlds ✦  The left side is now a world of water, with boardwalks, mangroves and houses on stilts. The right side is a world of rimba, with giant trees, ferns and fireflies. And when the Gergasi wakes, the ground shakes!' }
   ]).concat(read('v3.56-towers-fall') ? [] : [
     { text: '✦ New in Lima Pendekar: towers come crashing down ✦  A beaten tower shudders, leans and breaks apart. When a Tiang Seri falls, the camera takes you there to watch it. And a hero who is knocked out now sits down and sees stars.' }

@@ -1060,7 +1060,29 @@ window.LC = window.LC || {};
     return out;
   }
 
-  LC.Moba = { create: create, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, nextItem: nextItem, worth: worth, honours: honours, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill,
+  // ------------------------------------------------------------------ the best player of each team: [{ id, why }, { id, why }]
+  // Every kind of work counts as a share of what the whole team did, so a healer or a shield can earn it too, and so can the
+  // best of the team that lost. [what, points for all of it, how much there must be at least before the share is full]
+  var WORK = [['kos', 26, 4], ['helps', 26, 4], ['dealt', 22, 3000], ['taken', 24, 3000], ['mended', 9, 2500], ['razed', 8, 3], ['held', 8, 12], ['camps', 6, 6], ['lasts', 4, 40]];
+  // some heroes collect more of this than others in every match, so that much is expected of them (tools/sim-moba.mjs: mvp)
+  var USUAL = { badang: 16, pelita: 19, bualang: 15, belalang: 19, kancil: 14, lampai: 21, kesuma: 12, semaun: 12 };
+  function mvp(m) {
+    return [0, 1].map(function (team) {
+      var list = m.heroes.filter(function (h) { return h.team === team; }), best = null;
+      function got(h, k) { return Math.round((h[k] || 0) * 100) / 100; }   // as a room sends it, so that every screen names the same one
+      var all = WORK.map(function (w) { return list.reduce(function (n, h) { return n + got(h, w[0]); }, 0); });
+      var falls = Math.max(5, list.reduce(function (n, h) { return n + h.falls; }, 0));
+      list.forEach(function (h) {
+        var parts = WORK.map(function (w, i) { return { what: w[0], share: all[i] ? got(h, w[0]) / all[i] : 0, points: w[1] * got(h, w[0]) / Math.max(w[2], all[i]) }; });
+        var sum = parts.reduce(function (n, p) { return n + p.points; }, 0) - 16 * h.falls / falls - (USUAL[h.kind] || 15);
+        if (!best || sum > best.sum + 1e-9) best = { id: h.id, sum: sum, why: parts };
+      });
+      best.why = best.why.filter(function (p) { return p.points > 0; }).sort(function (a, b) { return b.points - a.points; });
+      return best;
+    });
+  }
+
+  LC.Moba = { create: create, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill,
     guarded: guarded, standing: standing, targetable: targetable, power: powerOf, defence: defenceOf, damage: damage, speed: speedOf,
     skill: skillOf, opened: opened, effect: effect, form: form, inZone: inZone, sight: sight, rate: rateOf, mend: mend, heavy: heavy, landing: landing, dist: dist, clean: clean, hurt: hurt, gain: gain, random: random,
     xpPart: function (h) { return h.level >= 10 ? 1 : (h.xp - D.xp[h.level - 1]) / (D.xp[h.level] - D.xp[h.level - 1]); } };

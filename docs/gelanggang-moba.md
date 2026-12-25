@@ -442,6 +442,8 @@ Every empty place is filled by a bot, so a match is always 5v5. Offline you play
 
 The player picks a job before the match and the bots take the rest. After the first two outer towers fall, or at 6:00, bots stop holding lanes and group up in threes to fives. Teammate bots follow pings.
 
+**Their Tiang Seri is hit (v3.59):** all bots of that team drop everything, go home the quicker way (walking or the way home) and fight there until the attackers are gone. This comes before pings. One or two laskar call only the nearest two. Easy bots notice after 2.5 s, Normal after 1.2 s and Hard after 0.6 s.
+
 ---
 
 ## 7. UI and UX
@@ -640,6 +642,8 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 
 **Scoreboard:** both teams side by side, five rows each: hero, level, knockouts / falls / helps, manik, items. The match keeps running.
 
+**The MVPs (v3.59):** first a page with the best player of each team on a stage, their knockouts, falls and helps, and the two best reasons. **Next** goes on to the result.
+
 **Result:** Victory or Defeat, the score, one highlight for the player ("Most towers", "Best healer", "Longest streak"), a table, then **Play again** and **Leave**. Play again keeps the hero and settings and starts within 3 seconds.
 
 **First match help.** Six short hints, each shown when it matters, each gone once you do it, with "Skip hints": move, attack a laskar, use Skill 1, stay behind your laskar near a tower, step off ground a tower has marked, return home to heal. The words match the layout in use: "Hold Attack" or "Hold the left mouse button". The map also marks your lane with a gold arrow for the first 30 seconds.
@@ -677,6 +681,7 @@ src/scenes/MobaLand.js  more of the same scene: rings and splashes in the pools,
 src/moba-wire.js     what travels between the host and the guests, and the guests' own copy of the match (Feed, Mirror, Hand). No Phaser, no connection
 src/moba-net.js      rooms over PeerJS: who is in, which team, losing the connection and coming back
 src/moba-ui-room.js  more of the MobaUI scene: the Room, "Waiting for the host", a match that ended without a result
+src/moba-ui-mvp.js   more of the MobaUI scene: the best player of each team, before the result
 tools/test-moba.mjs  rule tests
 tools/test-moba-net.mjs  a match with guests over a pretend bad connection: node tools/test-moba-net.mjs [guests] [delay ms] [loss %]
 tools/sim-moba.mjs   bot against bot, for balance (MOBA_LEVELS=hard,easy sets the level of each team)

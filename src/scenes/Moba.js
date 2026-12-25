@@ -556,7 +556,7 @@ window.LC = window.LC || {};
       var m = this.m, n = 0;
       if (this.leaving) return '';
       if (this.mode === 'pick' || !m) return 'start';
-      if (this.mode === 'done') return this.ui.panel === this.ui.drawResult ? 'start' : '';   // the Tiang Seri comes down without music, then the results are quiet
+      if (this.mode === 'done') return this.ui.panel === this.ui.drawResult || this.ui.panel === this.ui.drawMvp ? 'start' : '';   // the Tiang Seri comes down without music, then the results are quiet
       if (m.t >= D.camps.gergasi.first || m.towers.some(function (t) { return t.hp <= 0; })) n = 1;   // the giant is here, or the first tower is down
       if (m.t >= D.times.dusk || m.towers.some(function (t) { return t.tier === 'core' && !S.guarded(m, t); })) n = 2;   // last dusk, or a Tiang Seri can be hit
       this.stage = Math.max(this.stage || 0, n);
@@ -572,14 +572,15 @@ window.LC = window.LC || {};
       if (CLOSE[me.kind]) { if (me.act === 'attack' && (!this.swung || me.actT < this.swung)) this.say('ayun', 1, me.x, me.y); this.swung = me.act === 'attack' ? me.actT + 0.001 : 0; }   // once for each swing
       if (me.hp > 0 && left < 0.25 && m.t > this.beatAt) { this.beatAt = m.t + (left < 0.12 ? 0.62 : 0.92); this.say('degup', 0, 0, 0, true); }
       this.towerViews.forEach(function (v, i) {
-        var t = v.t, part = t.hp / t.max, step = part > 0.75 ? 0 : part > 0.45 ? 1 : part > 0.18 ? 2 : 3;
+        var t = v.t, part = t.hp / t.max, step = part > 0.75 ? 0 : part > 0.45 ? 1 : part > 0.18 ? 2 : 3, core = t.tier === 'core';
         if (t.team !== self.side || t.hp <= 0) return;
+        if (core && part < 0.995) step++;   // the Tiang Seri calls at the first hit
         if (self.calls[i] === undefined) { self.calls[i] = step; return; }
         if (step <= self.calls[i] || m.t - self.callAt < 9) return;
         self.calls[i] = step;
         if (self.sees(t.x, t.y, 0)) return;   // you are there and see it
         self.callAt = m.t; self.say('kentung', 0, 0, 0, true);
-        self.ui.announce(t.tier === 'core' ? 'Your Tiang Seri is under attack!' : 'Your ' + ['top', 'middle', 'bottom'][t.lane] + ' tower is under attack!', null, 1 - self.side);
+        self.ui.announce(core ? 'Defend your Tiang Seri!' : 'Your ' + ['top', 'middle', 'bottom'][t.lane] + ' tower is under attack!', null, 1 - self.side);
       });
     }
     shake(px, ms) { if (!this.calm && this.ui.store.shake && LC.HitFeel) LC.HitFeel.shake(this, px, ms); }
