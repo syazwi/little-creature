@@ -2,7 +2,7 @@
 
 The plan is `docs/gelanggang-moba.md`. Read this note first, and update it last.
 
-**Working now:** nobody. Phases 1, 2A, 2B and 3 are finished (v3.53.0, Beta). v3.55.0 adds tower powers, Laskar Perkasa and the fighting style of the wider world, v3.56.0 falling towers and a proper end, v3.57.0 a world of water on the left, a world of rimba on the right and a quake when the Gergasi wakes, and v3.58.0 three songs and sounds you can hear. What is left of Phase 4 needs real phones and real players.
+**Working now:** nobody. Phases 1, 2A, 2B and 3 are finished (v3.53.0, Beta). v3.55.0 adds tower powers, Laskar Perkasa and the fighting style of the wider world, v3.56.0 falling towers and a proper end, v3.57.0 a world of water on the left, a world of rimba on the right and a quake when the Gergasi wakes, and v3.58.0 three songs and sounds you can hear (v3.58.1: the swing sound plays once per swing). What is left of Phase 4 needs real phones and real players.
 
 ## Finished
 

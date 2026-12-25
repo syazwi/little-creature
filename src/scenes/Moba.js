@@ -569,7 +569,7 @@ window.LC = window.LC || {};
     }
     listen(m) {   // things that have no event of their own: your fist on its way, your heart, and a tower that calls for help
       var self = this, me = m.heroes[this.me], left = me.hp / me.max;
-      if (CLOSE[me.kind]) { if (me.act === 'attack' && !this.swung) this.say('ayun', 1, me.x, me.y); this.swung = me.act === 'attack' && me.actT < 0.3; }
+      if (CLOSE[me.kind]) { if (me.act === 'attack' && (!this.swung || me.actT < this.swung)) this.say('ayun', 1, me.x, me.y); this.swung = me.act === 'attack' ? me.actT + 0.001 : 0; }   // once for each swing
       if (me.hp > 0 && left < 0.25 && m.t > this.beatAt) { this.beatAt = m.t + (left < 0.12 ? 0.62 : 0.92); this.say('degup', 0, 0, 0, true); }
       this.towerViews.forEach(function (v, i) {
         var t = v.t, part = t.hp / t.max, step = part > 0.75 ? 0 : part > 0.45 ? 1 : part > 0.18 ? 2 : 3;
