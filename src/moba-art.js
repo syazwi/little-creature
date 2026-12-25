@@ -196,9 +196,50 @@ window.LC = window.LC || {};
     return s.c;
   }
 
+  // Laskar Perkasa, the strongman who leads every second wave: 48 x 44, feet on 41. Bare arms and chest, a sash and wristbands in
+  // his side's colour, its lantern on his belt. He has no tanjak and no moustache, so nobody takes him for Badang
+  function drawTank(team, act, f) {
+    var s = sheet(48, 44), cx = 22, g = 41, glow = team ? '#ff9276' : '#79e6da', deep = team ? '#b8503e' : '#2f8f8a', skin = team ? '#a8683f' : '#bd7d50', dark = team ? '#7d4629' : '#935a38', light = team ? '#cb8a5b' : '#dfa274', hair = '#2a1a22';
+    var hit = act === 'attack', step = hit ? 0 : [0, 3, 0, -3][f], up = !hit && f % 2 ? 1 : 0, lean = hit ? [-2, 4, 3][f] : 1, low = hit ? [-1, 3, 2][f] : -up;
+    var hip = g - 11 + low, top = hip - 14, x = cx + lean;   // top: the line of the shoulders
+    var near = hit ? [[x + 8, top - 9], [x + 17, top + 11], [x + 14, top + 13]][f] : [[x + 12, top + 9], [x + 10, top + 10], [x + 8, top + 11], [x + 10, top + 10]][f];
+    var far = hit ? [[x - 1, top - 10], [x + 11, top + 12], [x + 9, top + 14]][f] : [[x - 13, top + 11], [x - 12, top + 10], [x - 11, top + 9], [x - 12, top + 10]][f];
+    function arm(p, sx, sy, at, c, hi, out) {   // a great shoulder, a round biceps, and a fist
+      var ex = (sx + at[0]) / 2 + out, ey = (sy + at[1]) / 2 + (hit && !f ? -1 : 1);
+      p.line(sx, sy, ex, ey, c, 6); p.line(ex, ey, at[0], at[1], c, 4); p.ell(sx, sy, 4.6, 4.2, c); p.ell((sx + ex) / 2 + out * 0.2, (sy + ey) / 2, 3.6, 3.4, c);
+      p.rect(sx - 2, sy - 3, 3, 2, hi); p.px((sx + ex) / 2 + out * 0.3, (sy + ey) / 2 - 1, hi);
+      p.rect(at[0] - 3, at[1] - 3, 7, 6, c); p.rect(at[0] - 3, at[1] - 3, 7, 1, hi); [-1, 1, 3].forEach(function (k) { p.px(at[0] + k, at[1] + 1, dark); });
+      var wx = at[0] + (ex - at[0]) * 0.36, wy = at[1] + (ey - at[1]) * 0.36; p.rect(wx - 2, wy - 2, 5, 3, glow); p.rect(wx - 2, wy, 5, 1, deep);   // the wristband
+    }
+    s.layer(function (p) { arm(p, x - 7, top + 3, far, dark, skin, -3); });
+    s.layer(function (p) {   // legs like posts, bare feet, a short wrap
+      var a = hit ? -7 : -4 - step, b = hit ? 6 : 4 + step;
+      p.line(x - 4, hip, cx + a, g - 3 - (step > 0 ? 1 : 0), dark, 6); p.rect(cx + a - 3, g - 3, 7, 3, dark);
+      p.line(x + 3, hip, cx + b, g - 3 - (step < 0 ? 1 : 0), skin, 6); p.rect(cx + b - 3, g - 3, 8, 3, skin);
+      p.poly([[x - 7, hip - 3], [x + 7, hip - 3], [x + 8, hip + 5], [x + 1, hip + 4], [x - 8, hip + 5]], team ? '#5f4438' : '#35525e'); p.line(x - 7, hip + 4, x + 7, hip + 4, '#2f2430');
+    });
+    s.layer(function (p) {   // the chest: wide at the shoulders, narrow at the waist
+      p.poly([[x - 11, top], [x + 11, top], [x + 9, top + 7], [x + 6, hip], [x - 6, hip], [x - 9, top + 7]], skin); p.poly([[x - 11, top], [x - 7, top], [x - 4, hip], [x - 6, hip], [x - 9, top + 7]], dark);
+      p.ell(x - 2.5, top + 4, 4.4, 3.2, light); p.ell(x + 5, top + 4, 4, 3.2, light); p.line(x - 6, top + 7, x, top + 7, dark); p.line(x + 2, top + 7, x + 8, top + 7, dark); p.line(x + 1, top + 1, x + 1, hip - 3, dark);
+      [9, 11].forEach(function (y) { p.rect(x - 3, top + y, 3, 1, dark); p.rect(x + 3, top + y, 3, 1, dark); });
+      p.rect(x - 7, hip - 3, 14, 3, glow); p.rect(x - 7, hip - 1, 14, 1, deep); p.poly([[x - 6, hip - 1], [x - 3, hip - 1], [x - 4, hip + 6], [x - 7, hip + 5]], glow);   // the sash, and its loose end
+      p.rect(x + 4, hip, 4, 5, glow); p.rect(x + 5, hip + 1, 2, 3, '#fffbe0'); p.rect(x + 4, hip - 1, 4, 1, deep);   // the lantern
+    });
+    s.layer(function (p) {   // a small head on a thick neck
+      var y = top - 5 + (hit && f ? 2 : 0), hx = x + 1 + (hit && f ? 1 : 0);
+      p.rect(hx - 4, y + 2, 8, 5, dark); p.ell(hx, y, 5, 4.8, skin); p.rect(hx - 3, y + 2, 7, 3, skin); p.rect(hx - 4, y + 4, 8, 1, dark);
+      p.poly([[hx - 5, y - 1], [hx - 5, y - 4], [hx - 1, y - 6], [hx + 4, y - 5], [hx + 5, y - 3], [hx, y - 3]], hair); p.ell(hx - 2, y - 7, 2.2, 2, hair);   // hair tied in a knot
+      p.line(hx - 5, y - 2, hx + 5, y - 3, glow, 2); p.px(hx - 6, y - 1, deep);
+      p.rect(hx + 1, y - 1, 1, 2, hair); p.rect(hx + 4, y - 1, 1, 2, hair); if (hit) p.rect(hx + 1, y + 2, 4, 2, hair); else p.rect(hx + 2, y + 2, 3, 1, dark);
+    });
+    s.layer(function (p) { arm(p, x + 8, top + 3, near, skin, light, 3); });
+    return s.c;
+  }
+
   // ------------------------------------------------------------------ towers: 48 x 72, standing on 66. state 0 whole, 1 cracked, 2 fallen
+  // The outer ones throw stones (their arm is a picture of its own, 'arm'), the inner ones hold a crystal that burns
   function drawTower(team, tier, state) {
-    var core = tier === 'core', W = core ? 72 : 48, H = core ? 104 : 74, s = sheet(W, H), cx = W / 2, g = H - 8;
+    var core = tier === 'core', lens = tier === 'inner', W = core ? 72 : 48, H = core ? 104 : 74, s = sheet(W, H), cx = W / 2, g = H - 8;
     var glow = team ? '#ff9276' : '#79e6da', deep = team ? '#a8443a' : '#2a7f80', wood = '#8a5f3f', dark = '#5b3c30', light = '#b98757', stone = team ? '#6f6a5c' : '#66707c';
     function mark(p, x, y, r) { if (team) { p.ell(x, y, r, r, glow); p.ell(x, y, r - 2, r - 2, deep); } else { p.poly([[x, y - r - 1], [x + r, y], [x, y + r + 1], [x - r, y]], glow); p.poly([[x, y - r + 2], [x + r - 3, y], [x, y + r - 2], [x - r + 3, y]], deep); } }
     s.layer(function (p) {   // the stone foot
@@ -224,12 +265,22 @@ window.LC = window.LC || {};
         p.rect(cx - 12, g - 37, 24, 4, light); p.rect(cx - 12, g - 34, 24, 1, dark);
       }
     });
-    s.layer(function (p) {   // the lantern: the brightest thing about it
+    if (lens) {
+      s.layer(function (p) {   // a stone collar and two horns that hold the crystal
+        p.rect(cx - 11, g - 40, 22, 5, stone); p.rect(cx - 11, g - 40, 22, 1, team ? '#a49d86' : '#a3afbb'); p.rect(cx - 11, g - 36, 22, 1, '#4b4652');
+        [-1, 1].forEach(function (k) { p.line(cx + k * 9, g - 40, cx + k * 12, g - 50, '#c9963f', 3); p.line(cx + k * 12, g - 50, cx + k * 8, g - 59, '#e9c46a', 2); });
+      });
+      s.layer(function (p) {   // the crystal: cut for the river, round for the forest
+        var y = g - 52, k = state ? deep : glow;
+        if (team) { p.ell(cx, y, 8, 9, k); p.ell(cx, y - 1, 5.5, 6.5, state ? glow : '#fff4e4'); p.ell(cx - 2, y - 4, 2, 2, '#ffffff'); p.line(cx - 6, y + 4, cx + 6, y + 4, deep); }
+        else { p.poly([[cx, y - 13], [cx + 8, y - 2], [cx + 4, y + 9], [cx - 4, y + 9], [cx - 8, y - 2]], k); p.poly([[cx, y - 10], [cx + 4, y - 2], [cx + 1, y + 7], [cx - 3, y + 6], [cx - 5, y - 2]], state ? glow : '#f2fffb'); p.line(cx + 1, y - 10, cx + 3, y + 7, deep); p.line(cx - 7, y - 2, cx + 7, y - 2, deep); }
+      });
+    } else s.layer(function (p) {   // the lantern: the brightest thing about it
       var y = core ? g - 72 : g - 45, w = core ? 9 : 7, h = core ? 11 : 9;
       p.rect(cx - w, y - h / 2, w * 2, h + 3, deep); p.rect(cx - w + 2, y - h / 2 + 1, w * 2 - 4, h, state ? deep : glow);
       p.rect(cx - w + 4, y - h / 2 + 2, w * 2 - 8, h - 2, state ? glow : '#fffbe4'); p.rect(cx - 1, y - h / 2, 2, h + 2, deep);
     });
-    s.layer(function (p) {   // the roof: pointed for the river, round for the forest
+    if (!lens) s.layer(function (p) {   // the roof: pointed for the river, round for the forest
       var y = core ? g - 78 : g - 51, w = core ? 24 : 16, h = core ? 16 : 12;
       if (team) { p.ell(cx, y + 1, w, h * 0.8, '#57713d'); p.rect(cx - w, y + 1, w * 2, h, '#00000000'); p.clear(0, y + 3, W, h); p.ell(cx - 3, y - 2, w * 0.6, h * 0.4, '#7d9a52'); for (var i = -w + 3; i < w; i += 5) p.rect(cx + i, y + 1, 3, 4, '#46602f'); p.rect(cx - 1, y - h, 2, 4, light); }
       else { p.poly([[cx - w - 2, y - 3], [cx - w + 3, y + 3], [cx + w - 3, y + 3], [cx + w + 2, y - 3], [cx + 5, y - h + 3], [cx, y - h - 3], [cx - 5, y - h + 3]], '#a5763f'); p.line(cx - w + 2, y + 2, cx + w - 3, y + 2, '#6e4a2c', 2); p.line(cx - 2, y - h + 4, cx - w + 6, y - 2, '#d3a25c', 2); p.line(cx + 3, y - h + 5, cx + w - 5, y - 1, '#8a5f34'); }
@@ -242,6 +293,10 @@ window.LC = window.LC || {};
   // ------------------------------------------------------------------ props that stand on the ground, and flying things
   var PROPS = {
     pillar: [28, 38, function (p) { p.rect(3, 10, 22, 26, '#654e4c'); p.rect(5, 9, 17, 25, '#a78c73'); p.rect(6, 10, 4, 23, '#c3a686'); p.rect(2, 5, 24, 5, '#d1b08b'); p.rect(2, 9, 24, 1, '#8b6f5e'); p.rect(3, 31, 22, 5, '#765853'); p.rect(11, 17, 6, 6, '#8b6f5e'); p.rect(13, 19, 2, 2, '#d1b08b'); }],
+    arm: [50, 16, function (p) {   // the throwing arm. It turns round (14, 8), and the cup is on the right
+      p.line(8, 8, 41, 8, '#5b3c30', 4); p.line(8, 7, 41, 7, '#b98757', 2); p.rect(2, 2, 9, 12, '#66606e'); p.rect(3, 3, 7, 3, '#8f8a98'); p.rect(12, 4, 5, 8, '#e0b45c'); p.rect(13, 6, 3, 4, '#5b3c30');
+      p.rect(24, 5, 2, 6, '#e8d3a0'); p.rect(33, 5, 2, 6, '#e8d3a0'); p.poly([[39, 4], [47, 2], [47, 5], [43, 7], [43, 9], [47, 11], [47, 14], [39, 12]], '#8a5f3f'); }],
+    boulder: [18, 17, function (p) { p.ell(9, 8.5, 8, 7.5, '#7c7886'); p.ell(7.5, 6, 5.5, 4, '#aaa6b2'); p.ell(6, 4.5, 2.5, 1.6, '#d2ced8'); p.line(10, 9, 13, 12, '#55515e'); p.line(5, 11, 8, 13, '#55515e'); p.rect(12, 5, 2, 2, '#605c6a'); }],
     torch: [14, 34, function (p) { p.rect(6, 12, 3, 20, '#7a5338'); p.rect(4, 11, 7, 3, '#513b3a'); p.poly([[3, 11], [7, 1], [11, 11]], '#f2802f'); p.poly([[5, 11], [7, 4], [9, 11]], '#ffd977'); p.rect(4, 31, 7, 2, '#5b3c30'); }],
     banner0: [18, 40, function (p) { p.rect(1, 2, 16, 2, '#dbad73'); p.rect(8, 0, 2, 40, '#7a5338'); p.poly([[2, 4], [16, 4], [16, 25], [9, 31], [2, 25]], '#38746a'); p.poly([[9, 8], [14, 15], [9, 22], [4, 15]], '#79e6da'); p.poly([[9, 11], [12, 15], [9, 19], [6, 15]], '#38746a'); }],
     banner1: [18, 40, function (p) { p.rect(1, 2, 16, 2, '#dbad73'); p.rect(8, 0, 2, 40, '#7a5338'); p.poly([[2, 4], [16, 4], [16, 25], [9, 31], [2, 25]], '#964936'); p.ell(9, 15, 5, 5, '#ff9276'); p.ell(9, 15, 3, 3, '#964936'); }],
@@ -280,13 +335,39 @@ window.LC = window.LC || {};
     star: function (p) { p.poly([[11, 1], [14, 8], [21, 8], [15, 13], [18, 20], [11, 16], [4, 20], [7, 13], [1, 8], [8, 8]], '#ffd166'); }
   };
 
+  // ------------------------------------------------------------------ what the wind moves: scenes/MobaWind.js picks the frames
+  // name + 'w' + how far it leans. Crowns come in two lights, like the ground they lie on: 0 near the edges of the map, 1 further in
+  var CROWN = { w: 38, h: 29, pad: 3 }, DIM = [0.245, 0.07], TUFTS = 4;
+  function tuft(n) {   // a little grass by the road. Much smaller than a bush, so nobody hopes to hide in it
+    var s = sheet(16, 14), T = [['#456839', '#6d984e', '#a3cb6c'], ['#3f6440', '#629055', '#92bd68'], ['#4c6f3f', '#7ba655', '#b4d67c'], ['#456839', '#6d984e', '#8ab75f']][n], blades = [[-5, 8], [5, 7], [-3, 10], [3, 11], [0, 12]];
+    s.layer(function (p) { blades.slice(n % 2).forEach(function (b, i) { p.line(8 + b[0] * 0.35, 13, 8 + b[0], 13 - b[1], T[i % 3], 1); p.line(9 + b[0] * 0.35, 13, 8 + b[0], 13 - b[1] + 2, T[0], 1); }); p.rect(5, 13, 7, 1, '#3b5a34'); if (n === 3) [[3, 4], [8, 1], [11, 3]].forEach(function (f) { p.rect(f[0], f[1], 2, 2, '#ffd166'); p.px(f[0], f[1], '#fff6d8'); }); }, false);
+    return s.c;
+  }
+  function leaning(pic, reach, pad) { var c = canvas(pic.width + pad * 2, pic.height); LC.Wind.bent(c.getContext('2d'), pic, pad, reach); return c; }
+  function flying(pic, phase) {   // a banner: its cloth ripples, its bar and its foot do not
+    var c = canvas(pic.width, pic.height), x = c.getContext('2d');
+    for (var y = 0; y < pic.height; y++) x.drawImage(pic, 0, y, pic.width, 1, y > 4 && y < 33 ? Math.round(Math.sin(y * 0.27 - phase * Math.PI / 2) * (y - 3) / 28 * 1.7) : 0, y, pic.width, 1);
+    return c;
+  }
+  function windy(add) {
+    var i, b, k;
+    crowns().forEach(function (pic, n) { DIM.forEach(function (dim, l) {
+      var c = canvas(CROWN.w, CROWN.h), x = c.getContext('2d');
+      x.drawImage(pic, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(52,38,86,' + dim + ')'; x.fillRect(0, 0, CROWN.w, CROWN.h);
+      for (b = -2; b <= 2; b++) add('crown' + n + '_' + l + 'w' + b, leaning(c, b, CROWN.pad));
+    }); });
+    ['bush0', 'bush1'].forEach(function (name) { var q = PROPS[name], s = sheet(q[0], q[1]); s.layer(q[2], false); for (b = -2; b <= 2; b++) if (b) add(name + 'w' + b, leaning(s.c, b * 1.5, 3), q[1] - 2); });
+    for (i = 0; i < TUFTS; i++) for (b = -3; b <= 3; b++) add('tuft' + i + 'w' + b, leaning(tuft(i), b, 3), 14);
+    ['banner0', 'banner1'].forEach(function (name) { var q = PROPS[name], s = sheet(q[0], q[1]); s.layer(q[2]); for (k = 0; k < 4; k++) add(name + 'w' + k, flying(s.c, k), q[1] - 2); });
+  }
+
   // ------------------------------------------------------------------ the atlas
   var MORE = [], HEIGHT = { badang: 36, belalang: 32, lampai: 33 };   // more heroes, props and icons: see moba-art-more.js
   function more(m) { MORE.push(m); Object.assign(HEIGHT, m.height); }
   var ANCHOR = {};   // frame name: where its foot is, as a share of its size
   function ensure(scene) {
     if (scene.textures.exists('moba')) return;
-    var W = 1024, H = 1536, c = canvas(W, H), ctx = c.getContext('2d'), x = 1, y = 1, row = 0, spots = [];
+    var W = 1024, H = 2048, c = canvas(W, H), ctx = c.getContext('2d'), x = 1, y = 1, row = 0, spots = [];
     function add(name, pic, foot) {
       if (x + pic.width + 1 > W) { x = 1; y += row + 1; row = 0; }
       ctx.drawImage(pic, x, y);
@@ -310,9 +391,11 @@ window.LC = window.LC || {};
     });
     [0, 1].forEach(function (team) {
       ['spear', 'pipe'].forEach(function (kind) { for (var i = 0; i < 4; i++) { add('laskar' + team + '_' + kind + '_walk' + i, drawLaskar(team, kind, 'walk', i), 25); if (i < 2) add('laskar' + team + '_' + kind + '_attack' + i, drawLaskar(team, kind, 'attack', i), 25); } });
-      ['outer', 'core'].forEach(function (tier) { for (var st = 0; st < 3; st++) { var t = drawTower(team, tier, st); add('tower' + team + '_' + tier + st, t, t.height - 8); } });
+      for (var i = 0; i < 4; i++) { add('laskar' + team + '_tank_walk' + i, drawTank(team, 'walk', i), 41); if (i < 3) add('laskar' + team + '_tank_attack' + i, drawTank(team, 'attack', i), 41); }
+      ['outer', 'inner', 'core'].forEach(function (tier) { for (var st = 0; st < 3; st++) { var t = drawTower(team, tier, st); add('tower' + team + '_' + tier + st, t, t.height - 8); } });
     });
     Object.keys(PROPS).forEach(function (k) { var q = PROPS[k], s = sheet(q[0], q[1]); s.layer(q[2], q[3] === false ? false : undefined); add(k, s.c, q[1] - 2); });
+    windy(add);
     Object.keys(ICONS).forEach(function (k) { var s = sheet(22, 22); s.layer(ICONS[k], '#241a2c'); add('ic_' + k, s.c); });
     // the villagers of the lower stands, from behind: hat or hair, and shoulders, in two poses
     BACKS.forEach(function (b, i) { [0, 1].forEach(function (pose) { var s = sheet(16, 17); s.layer(function (p) { back(p, b, pose); }, '#422e37'); add('back' + i + '_' + pose, s.c, 17); }); });
@@ -451,23 +534,30 @@ window.LC = window.LC || {};
       else for (i = 0; i < 2; i++) { x.fillStyle = i % 2 ? '#69493f' : '#5c4037'; x.fillRect(w[0] + 1 + i * 15, w[1] + 1, 14, w[3] - 2); x.fillStyle = '#8f6550'; x.fillRect(w[0] + 14 + i * 15, w[1] + 1, 2, w[3] - 2); }
     });
   }
-  function forest(x, r) {
+  function crowns() {   // six kinds of tree crown
     var tones = [['#1d3a2c', '#28492f', '#355c38', '#4d7a44'], ['#1a342c', '#234232', '#2f5339', '#456f45'], ['#243f2a', '#31522f', '#426a38', '#5f8a45']], kinds = [];
     for (var i = 0; i < 6; i++) kinds.push(clump(i, tones[i % 3]));
-    function fill(w, over) {
+    return kinds;
+  }
+  var SWAY = [];   // the crowns the wind may move: [x, y, kind, light, how much of it shows]. They are painted on the ground as well
+  function forest(x, r) {
+    var kinds = crowns(), i;
+    SWAY.length = 0;
+    function fill(w, over, edge) {   // edge: 1 when only its lowest row can be seen from the field, -1 when only its highest
       x.fillStyle = 'rgba(20,24,30,0.45)'; rounded(x, w[0] - 2, w[1] + 4, w[2] + 5, w[3] + 3, 8); x.fill();
       x.fillStyle = '#14261f'; rounded(x, w[0], w[1] - 1, w[2], w[3], 8); x.fill();
       for (var y = w[1] - over; ; y += 10) {
         y = Math.min(y, w[1] + w[3] - 32);
         var n = Math.max(2, Math.round((w[2] - 28) / 15) + 1), row = Math.round((y - w[1]) / 10);
         var order = []; for (var k = 0; k < n; k++) order.splice(Math.floor(r() * (k + 1)), 0, k);
-        for (var o = 0; o < n; o++) { k = order[o]; var px = w[0] - 3 + (w[2] - 32) * k / (n - 1) + (k && k < n - 1 ? (row % 2 ? 5 : -5) + r() * 5 : 0); x.drawImage(kinds[Math.floor(r() * 6)], Math.round(px), Math.round(y + r() * 2)); }
+        for (var o = 0; o < n; o++) { k = order[o]; var px = w[0] - 3 + (w[2] - 32) * k / (n - 1) + (k && k < n - 1 ? (row % 2 ? 5 : -5) + r() * 5 : 0); var kind = Math.floor(r() * 6), at = [Math.round(px), Math.round(y + r() * 2)], last = y >= w[1] + w[3] - 32; x.drawImage(kinds[kind], at[0], at[1]);
+          if ((!edge || edge > 0 && last || edge < 0 && !row) && !(edge && at[0] > 715 && at[0] < 850)) SWAY.push([at[0], at[1], kind, edge ? 0 : 1, edge < 0 ? 11 : CROWN.h]); }   // not over the well or the barn
         if (y >= w[1] + w[3] - 32) break;
       }
       for (k = 0; k < w[2] / 24; k++) { px = w[0] + 8 + r() * (w[2] - 16); x.fillStyle = '#0f1d19'; x.fillRect(Math.round(px), w[1] + w[3] - 3, 4, 4); x.fillStyle = '#4a3430'; x.fillRect(Math.round(px) + 1, w[1] + w[3] - 3, 2, 4); }
     }
     M.trees.forEach(function (w) { fill(w, 4); });
-    fill([-10, -8, M.w + 20, 72], 6); fill([-10, 896, M.w + 20, 74], 4);
+    fill([-10, -8, M.w + 20, 72], 6, 1); fill([-10, 896, M.w + 20, 74], 4, -1);
     for (i = 0; i < 60; i++) { var fx = r() * M.w, fy = r() < 0.5 ? r() * 52 : 902 + r() * 50; x.fillStyle = r() < 0.5 ? '#ffe9a0' : '#8ff0d8'; x.fillRect(Math.round(fx), Math.round(fy), 1, 1); }   // fireflies
   }
   function landmarks(x) {   // a well by the top lane, a rice barn by the bottom one
@@ -506,7 +596,7 @@ window.LC = window.LC || {};
   }
 
   LC.MobaArt = {
-    quick: quick, ensure: function (scene) { ensure(scene); ground(scene); }, atlas: ensure, anchor: ANCHOR, torches: TORCHES, banners: BANNERS, backs: BACKS.length,
+    quick: quick, ensure: function (scene) { ensure(scene); ground(scene); }, atlas: ensure, anchor: ANCHOR, torches: TORCHES, banners: BANNERS, backs: BACKS.length, crown: CROWN, sway: SWAY, tufts: TUFTS,
     tools: { sheet: sheet, bend: bend, w: HW, h: HH, cx: CX, floor: FLOOR }, add: more,
     frames: { stand: 2, walk: 4, attack: 3, cast: 2, castb: 2, ult: 3, hurt: 1, ko: 2 }, height: HEIGHT,
     release: function (scene) { ['moba_ground', 'moba_map'].forEach(function (k) { if (scene.textures.exists(k)) scene.textures.remove(k); }); } };

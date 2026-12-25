@@ -363,10 +363,16 @@ The owner asked for "add friend" and for inviting friends to Gelanggang Rimba; t
 - **Tests:** two `--session`s of the browser skill (separate profiles, so separate codes) against the live PeerJS server. Covered: request and accept, a reload (proof), the duel invite, the farm invite, remove, and re-adding from the recent list during co-op.
 
 ### Lima Pendekar 5v5 (v3.53)
-The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. The whole plan is [docs/gelanggang-moba.md](docs/gelanggang-moba.md), and what is done, checked and decided is in [docs/gelanggang-moba-progress.md](docs/gelanggang-moba-progress.md). Read those before changing any `src/moba-*.js`, `src/scenes/Moba.js` or `src/scenes/MobaWild.js`.
+The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. The whole plan is [docs/gelanggang-moba.md](docs/gelanggang-moba.md), and what is done, checked and decided is in [docs/gelanggang-moba-progress.md](docs/gelanggang-moba-progress.md). Read those before changing any `src/moba-*.js` or `src/scenes/Moba*.js`.
 - It never reads or writes the farm save. Its own settings are in `localStorage` `littleCreature.moba`.
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
+
+### Lima Pendekar: tower powers, Laskar Perkasa and the fighting style (v3.55)
+The owner asked for the fighting style of `docs/combat-and-wind.gif` in the 5v5, towers with abilities of their own (stones like a catapult, a laser), and a tank in every second wave, drawn as a muscular man.
+- **Rules:** `towerPowers`, `laskar.tank`, `tankWave` and `tankEvery` in `src/moba-data.js`; `loose` in `src/moba-sim.js` aims a tower's power. A power is an ordinary zone (`manjanik` or `sinar`), so bots step out of it and guests see it without new packets. The rooms' `VERSION` is 2: v3.53 and v3.54 cannot join.
+- **One painter for both:** `src/combat-art.js` is split so that `swing`, `ribbon` and `motif` only paint. The farm and the duel draw exactly what they drew before. `LC.Wind` (`wind.js`) bends pictures and says how the wind blows at a place.
+- **On screen:** `src/scenes/MobaFight.js` and `src/scenes/MobaWind.js`. Sections 5 and 9 of the design document have the numbers and the look.
 
 ### The weight of a blow, status marks and a phone fight panel (v3.54)
 Step 3 of the Astra roadmap, drafted as v3.50.0 and merged after v3.53.0.

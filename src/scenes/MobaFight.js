@@ -1,0 +1,226 @@
+/* Lima Pendekar, on screen: the fighting style of the wider world (combat-art.js), painted for ten heroes at once. Ribbons
+ * behind blows, trails behind shots, the patterns of the powers, Laskar Perkasa's fists, and what the towers throw and burn.
+ * Everything here is worked out from the match as it is shown, so a guest sees the same as the host. */
+window.LC = window.LC || {};
+(function (LC) {
+  'use strict';
+  var D = LC.MobaData, S = LC.Moba, A = LC.CombatArt, STEP = D.step;
+  function ease(a, b, k) { return a + (b - a) * k; }
+  function part01(v) { return Math.max(0, Math.min(1, v)); }
+  // how each hero strikes: the kind of blow, how far its trail reaches, its colour
+  var BLOWS = {
+    badang: ['heavy', 28, 0xff9a3c], semaun: ['cut', 32, 0xffb52e], kesuma: ['thrust', 30, 0xff7a5c], kancil: ['cut', 25, 0xffd23f],
+    belalang: ['release', 16, 0x7fd6df], lampai: ['release', 16, 0x9ae06c], pelita: ['release', 16, 0xffa53d], bualang: ['release', 16, 0x9ccfff]
+  }, BOLD = 1.8;
+  // what flies leaves a trail: its length, width and colour. Bolts take the colour of their side
+  var TRAILS = { dart: [13, 2, 0xa4cdd1], bigdart: [30, 3, 0x8fe388], spell: [15, 3, 0x91cb69], spark: [15, 3, 0xffa945], wind: [17, 3, 0xa5d0ff], percik: [20, 3, 0xffb347], gust: [22, 3, 0xa5e9e4],
+    rock: [17, 4, 0xc9a877], wail: [15, 3, 0x5aa8c8], bolt0: [18, 3, 0x79e6da], bolt1: [18, 3, 0xff9276] };
+  var LAMP = { outer: 40, inner: 52, core: 66 }, PIVOT = { outer: 37, core: 44 }, CUP = 30, RELEASE = 0.16;
+
+  Object.assign(LC.MobaScene.prototype, {
+    lampOf: function (t) { return LAMP[t.tier]; },
+
+    // ------------------------------------------------------------------ patterns and strokes that play out by themselves
+    motif: function (kind, x, y, r, dim, color) {
+      if (this.motifs.length < 40) this.motifs.push({ kind: kind, x: x, y: y, r: r, t: 0, life: A.lasts(kind) / 1000, dim: dim || 1, color: color || A.colors[kind], n: Math.max(3, LC.Display.effectCount(r > 34 ? 14 : 9)) });
+    },
+    // v: the hero whose blow it is. It then moves along with them, and (x, y) is counted from their feet
+    stroke: function (x, y, face, kind, reach, color, life, dim, v, turn) { if (this.strokes.length < 24) this.strokes.push({ x: x, y: y, face: face, kind: kind, reach: reach, color: color, t: 0, life: life, dim: dim || 1, v: v, sign: (turn || 1) * (Math.cos(face) < -0.01 ? -1 : 1) }); },
+    paintSwing: function (o, x, y, face, kind, t, sign, reach, color, dim) {
+      o.save(); o.translateCanvas(x, y); o.rotateCanvas(face);
+      A.swing(o, kind, A.beat(kind, t, sign), sign, reach, color, false, dim, BOLD, this.parts8);
+      o.restore();
+    },
+    drawFight: function (g, o, dt) {
+      var i, n = 0, q, P = LC.Display.preset();
+      this.parts8 = !P.flicker ? 4 : P.density < 1 ? 5 : 0;   // rounder on High
+      for (i = 0; i < this.motifs.length; i++) {
+        q = this.motifs[i]; q.t += dt;
+        if (q.t >= q.life) continue;
+        this.motifs[n++] = q;
+        o.save(); o.translateCanvas(q.x, q.y); A.motif(o, q.kind, q.t / q.life, q.r, q.n, q.color, q.dim); o.restore();
+      }
+      this.motifs.length = n; n = 0;
+      for (i = 0; i < this.strokes.length; i++) {
+        q = this.strokes[i]; q.t += dt;
+        if (q.t >= q.life) continue;
+        this.strokes[n++] = q; this.paintSwing(o, q.x + (q.v ? q.v.rx : 0), q.y + (q.v ? q.v.ry : 0), q.face, q.kind, q.t / q.life, q.sign, q.reach, q.color, q.dim);
+      }
+      this.strokes.length = n; n = 0;
+      for (i = 0; i < this.beams.length; i++) {
+        q = this.beams[i]; q.t += dt;
+        if (q.t >= q.life) continue;
+        this.beams[n++] = q; this.drawBeam(g, o, q);
+      }
+      this.beams.length = n;
+    },
+    // the time an action has run, smooth between two steps of the match
+    since: function (actT) { return Math.max(0, actT - STEP + (this.paused ? STEP : Math.min(STEP, this.acc))); },
+
+    // ------------------------------------------------------------------ a hero's blow. Returns how far the body leans into it
+    blow: function (o, v) {
+      var h = v.h, at = this.since(h.actT), B = BLOWS[h.kind], land, dim = h.team === this.side && h.id !== this.me + 1 ? 0.75 : 1;
+      if (h.act !== v.was || h.actT < v.wasT) { v.sign = -(v.sign || -1); v.struck = false; }   // one from the left, one from the right
+      v.was = h.act; v.wasT = h.actT;
+      if (h.act === 'cast') return at < 0.09 ? -2.5 : 4 * part01(1 - (at - 0.09) / 0.2);
+      if (h.act !== 'attack' || !B) return 0;
+      land = Math.min(0.26, 0.3 / S.rate(h));
+      if (!v.struck && at > land - 0.1) {   // the trail starts just before the blow lands
+        var far = B[0] === 'release' ? 12 : 2, face = Math.atan2(h.fy, h.fx);
+        v.struck = true;
+        this.stroke(Math.cos(face) * far, Math.sin(face) * far - (h.kind === 'kancil' ? 12 : 15), face, B[0], B[1], B[2], B[0] === 'heavy' ? 0.38 : B[0] === 'release' ? 0.26 : 0.34, dim, v, v.sign);
+      }
+      if (at < land) return -2.6 * Math.sin(Math.PI / 2 * at / land);   // draw back, then in
+      return (B[0] === 'release' ? -2.4 : B[0] === 'heavy' ? 7 : 5) * part01(1 - (at - land) / 0.2);
+    },
+    // The same look as LC.CombatArt.trail, from triangles: a line costs Phaser several times as much, and here a volley has twenty
+    streak: function (o, x, y, dx, dy, len, width, color, alpha, small) {
+      var w = width / 2, n = len * 0.65;
+      o.fillStyle(color, 0.8 * alpha).fillTriangle(x - dx * len, y - dy * len, x - dy * w, y + dx * w, x + dy * w, y - dx * w);
+      if (!small) o.fillStyle(0xffefbe, 0.88 * alpha).fillTriangle(x - dx * n, y - dy * n, x - dy * 0.7, y + dx * 0.7, x + dy * 0.7, y - dx * 0.7);
+    },
+    trail: function (o, v) {
+      var T = TRAILS[v.kind], x = v.rx, y = v.ry - v.lift;
+      if (v.drawn && T) {
+        var dx = x - v.wx, dy = y - v.wy, d = Math.hypot(dx, dy);
+        if (d > 0.4) { v.tx = dx / d; v.ty = dy / d; }
+        if (v.tx !== undefined) { v.flown = Math.min(40, (v.flown || 0) + d); this.streak(o, x, y, v.tx, v.ty, Math.min(v.flown, T[0] * (v.spr.scaleX < 1 ? 0.7 : 1)), v.spr.scaleX < 1 ? 1.4 : T[1] * 1.3, T[2], v.spr.alpha, v.spr.scaleX < 1); }
+      }
+      v.drawn = true; v.wx = x; v.wy = y;
+    },
+
+    // ------------------------------------------------------------------ Laskar Perkasa
+    drawTank: function (g, o, v, dt) {
+      var l = v.l, T = D.teams[l.team], C = D.laskar.tank, spr = v.spr, at = this.since(l.actT), hit = l.act === 'attack', left = l.fx < 0, push = 0;
+      g.fillStyle(0x1a1520, 0.34).fillEllipse(v.rx, v.ry + 1, 27, 9);
+      if (!this.parts8) g.lineStyle(1.4, T.color, 0.75).strokeEllipse(v.rx, v.ry + 1, 30, 11);
+      var key = 'laskar' + l.team + '_tank_' + (hit ? 'attack' + (at < C.wind - 0.03 ? 0 : at < C.wind + 0.16 ? 1 : 2) : 'walk' + (l.act === 'walk' ? Math.floor(l.actT * 6 + l.id) % 4 : 0));
+      if (key !== v.key) { v.key = key; spr.setFrame(key); }
+      if (hit) {
+        push = at < C.wind ? -2.5 * at / C.wind : 5 * part01(1 - (at - C.wind) / 0.25);
+        var t = (at - C.wind + 0.12) / 0.4;
+        if (t > 0 && t < 1) this.paintSwing(o, v.rx + (left ? -3 : 3), v.ry - 17, left ? Math.PI : 0, 'heavy', t, left ? -1 : 1, 24, 0xff9a3c, 0.9);
+        if (at >= C.wind && v.fist < C.wind) {   // both fists come down
+          var x = v.rx + (left ? -18 : 18);
+          this.ring(x, v.ry, 3, 15, 0.26, 0xe6c583, 3); this.burst(x, v.ry - 2, 6, [0xb98757, 0xe6c583], 50); this.say('thump', 5, x, v.ry);
+        }
+        v.fist = at;
+      } else v.fist = 0;
+      spr.setOrigin(left ? 26 / 48 : 22 / 48, LC.MobaArt.anchor[key]).setFlipX(left).setPosition(v.rx + (left ? -push : push), v.ry + 2).setDepth(v.ry);
+      this.fade(v, dt);
+    },
+
+    // ------------------------------------------------------------------ the towers' own powers
+    armTower: function (v) {   // the outer towers and the core throw stones
+      var t = v.t;
+      if (PIVOT[t.tier] === undefined) return;
+      v.arm = this.add.image(t.x, t.y - PIVOT[t.tier], 'moba', 'arm').setOrigin(14 / 50, 0.5).setDepth(t.y + 5);
+      v.stone = this.add.image(t.x, t.y, 'moba', 'boulder').setDepth(t.y + 6);
+      v.swing = 0; v.flew = null;
+    },
+    drawTowers: function (g, o, dt, time) {
+      var self = this, live = {};
+      this.m.zones.forEach(function (z) { if (z.kind === 'manjanik' || z.kind === 'sinar') live[z.by] = z; });
+      this.towerViews.forEach(function (v, i) {
+        var t = v.t, z = live[t.id], p = z && z.full ? part01(1 - (z.wait - (self.paused ? 0 : self.acc)) / z.full) : 0, up = t.hp > 0;
+        if (v.arm) self.drawArm(g, v, z && z.kind === 'manjanik' ? z : null, p, dt, up);
+        if (!z || z.kind !== 'sinar' || !up || p >= 1 || !self.sees(t.x, t.y - 30, 60)) { if (v.hot) { v.hot = false; v.glow.setScale(v.glow0); } return; }
+        // the crystal fills with light
+        var y = t.y - LAMP[t.tier], c = D.teams[t.team].color, a = Math.random() * 6.28, far = 18 + Math.random() * 12;
+        v.hot = true; v.glow.setScale(v.glow0 * (1 + p * 1.3)).setAlpha(0.5 + p * 0.45);
+        o.fillStyle(c, 0.35 * p).fillCircle(t.x, y, 5 + p * 7).fillStyle(0xffffff, 0.9 * p).fillCircle(t.x, y, 1.5 + p * 4 + Math.sin(time / 30 + i) * 0.7);
+        if (Math.random() < 0.7) self.part(t.x + Math.cos(a) * far, y + Math.sin(a) * far, -Math.cos(a) * far * 3.4, -Math.sin(a) * far * 3.4, 0, 0.28, Math.random() < 0.5 ? 0xffffff : c, 1);
+      });
+    },
+    drawArm: function (g, v, z, p, dt, up) {
+      var t = v.t, way = t.team ? -1 : 1, py = t.y - PIVOT[t.tier];
+      if (z) { way = Math.abs(z.x - t.x) > 6 ? z.x < t.x ? -1 : 1 : v.way || way; v.way = way; v.flew = z.id; v.swing = Math.pow(part01(p / RELEASE), 2); }
+      else { way = v.way || way; v.swing = Math.max(0, v.swing - dt * 0.7); if (!v.swing) { v.flew = null; v.way = 0; } }   // wound back, and loaded again
+      var turn = (way > 0 ? Math.PI - 0.34 : 0.34) + way * v.swing * 2.55, cx = t.x + Math.cos(turn) * CUP, cy = py + Math.sin(turn) * CUP;
+      v.arm.setVisible(up).setRotation(turn);
+      if (z && p > RELEASE && p < 1) {   // in the air
+        var end = (way > 0 ? Math.PI - 0.34 : 0.34) + way * 2.55, q = (p - RELEASE) / (1 - RELEASE), x0 = t.x + Math.cos(end) * CUP, y0 = py + Math.sin(end) * CUP, x = ease(x0, z.x, q), y = ease(y0, z.y - 5, q) - Math.sin(Math.PI * q) * 44;
+        g.fillStyle(0x1a1520, 0.12 + q * 0.26).fillEllipse(ease(t.x, z.x, q), ease(t.y, z.y, q), 8 + q * 14, 4 + q * 6);
+        v.stone.setVisible(true).setPosition(x, y).setDepth(1900).setRotation(q * 7 * way).setScale(1.05 + Math.sin(Math.PI * q) * 0.35);
+        if (LC.Display.preset().flicker && Math.random() < 0.6) this.part(x, y, (Math.random() - 0.5) * 14, 8, 30, 0.35, Math.random() < 0.5 ? 0xb9b5bf : 0xb98757, 1);
+      } else v.stone.setVisible(up && (z ? p <= RELEASE : !v.flew)).setPosition(cx, cy).setDepth(t.y + 6).setRotation(turn).setScale(1);
+    },
+    newZone: function (z) {   // a tower has just aimed
+      if (z.kind !== 'manjanik' && z.kind !== 'sinar') return;
+      var t = S.find(this.m, z.by), me = this.m.heroes[this.me];
+      if (!t || !this.sees(t.x, t.y - 20, 40)) return;
+      this.say(z.kind, 2, t.x, t.y, true);
+      if (z.team !== this.side && me.hp > 0 && S.inZone(z, me.x, me.y, 8)) this.say('warn', 0, 0, 0, true);
+    },
+    drawBeam: function (g, o, q) {   // it burns a line along the ground, outward from the tower
+      var k = q.t / q.life, run = part01(q.t / 0.2), out = 1 - (1 - run) * (1 - run), tx = q.x + q.ax * (q.near + (q.len - q.near) * out), ty = q.y + q.ay * (q.near + (q.len - q.near) * out), left = 1 - part01((k - 0.45) / 0.55), on = q.t < 0.3 ? 1 : part01(1 - (q.t - 0.3) / 0.1);
+      var band = this.band(q.x + q.ax * q.near, q.y + q.ay * q.near, q.ax, q.ay, Math.max(1, (q.len - q.near) * out), q.r);
+      g.fillStyle(q.c, 0.42 * left).fillPoints(band, true);
+      o.lineStyle(3, q.c, 0.75 * left).lineBetween(q.x + q.ax * q.near, q.y + q.ay * q.near, tx, ty); o.lineStyle(1.2, 0xffffff, 0.9 * left).lineBetween(q.x + q.ax * q.near, q.y + q.ay * q.near, tx, ty);
+      if (!on) return;
+      var w = 1 + Math.sin(q.t * 110) * 0.16;
+      o.lineStyle(9 * w, q.c, 0.32 * on).lineBetween(q.x, q.top, tx, ty); o.lineStyle(5 * w, q.c, 0.8 * on).lineBetween(q.x, q.top, tx, ty); o.lineStyle(2.2, 0xffffff, on).lineBetween(q.x, q.top, tx, ty);
+      o.fillStyle(q.c, 0.5 * on).fillCircle(tx, ty, 8 * w).fillStyle(0xffffff, on).fillCircle(tx, ty, 3.4); o.fillStyle(0xffffff, 0.9 * on).fillCircle(q.x, q.top, 5 * w);
+      for (var i = 0; i < 2; i++) this.part(tx, ty - 2, (Math.random() - 0.5) * 110, -30 - Math.random() * 70, 190, 0.35, Math.random() < 0.5 ? 0xffffff : q.c, Math.random() < 0.4 ? 2 : 1);
+    },
+    towerBurst: function (e, near) {   // where a tower's power lands. true when it was one
+      var t = S.find(this.m, e.by), T;
+      if (!t || t.type !== 'tower') return false;
+      T = D.teams[t.team].color;
+      if (e.kind === 'sinar') {
+        this.beams.push({ x: t.x, y: t.y, top: t.y - LAMP[t.tier], ax: e.ax, ay: e.ay, len: e.len, near: D.towers[t.tier].r, r: e.r, c: T, t: 0, life: 0.7 });
+        this.say('beam', near ? 1 : 3, e.x, e.y);
+      } else {
+        this.motif('batu', e.x, e.y, e.r, 1, 0xb9b5bf); this.ring(e.x, e.y, 8, e.r + 4, 0.34, 0xe6c583, 5, 0.35); this.burst(e.x, e.y - 3, 22, [0x8d8a94, 0xb9b5bf, 0xb98757, 0x686474], 110);
+        this.say('boulder', near ? 1 : 3, e.x, e.y);
+        if (near) this.shake(3, 170);
+      }
+      return true;
+    },
+
+    // ------------------------------------------------------------------ the powers of the wider world, on the heroes' skills
+    castArt: function (id, e, who, quiet) {
+      var x = e.x, y = e.y, ux = e.ax, uy = e.ay, dim = quiet ? 0.55 : 1, to;
+      switch (id) {
+        case 'batu': this.motif('batu', x + ux * 10, y - 4 + uy * 10, 17, dim, 0xb9b5bf); break;
+        case 'besi': this.motif('pantul', x, y - 14, 25, dim, 0xdfe9ff); break;
+        case 'bumi': this.motif('langkah', x, y, 26, dim); break;
+        case 'sumpit': this.stroke(x + ux * 14, y - 14 + uy * 14, Math.atan2(uy, ux), 'thrust', 34, 0x8fe388, 0.3, dim); break;
+        case 'undur': this.motif('bulatan', x, y, 24, dim); break;
+        case 'hujan': this.motif('angin', x, y - 16, 18, dim, 0xe8d3a0); break;
+        case 'lada': this.motif('lada', x + ux * 44, y + uy * 44, 36, dim); break;
+        case 'bulatan': this.motif('bulatan', e.tx, e.ty, 36, dim); break;
+        case 'kawah': this.motif('lada', x, y - 12, 20, dim, 0x91cb69); break;
+        case 'langkah': this.motif('langkah', x, y - 4, 24, dim); break;
+        case 'libas': this.motif('langkah', x, y - 4, 36, dim, 0xffc65c); break;
+        case 'janji': this.motif('suria', x, y - 6, 46, dim); break;
+        case 'percik': this.motif('suria', x + ux * 12, y - 12 + uy * 12, 16, dim); break;
+        case 'suluh': to = S.find(this.m, e.on) || who; this.motif('restu', to.x, to.y - 4, 20, dim, 0x8fe388); break;
+        case 'purnama': this.motif('suria', x, y, 84, dim, 0xffe9a8); this.heroViews.forEach(function (v) { if (v.h.team === who.team && v.h.hp > 0 && S.dist(v.h, who) <= 112) this.motif('restu', v.h.x, v.h.y - 4, 18, dim); }, this); break;
+        case 'lompat': this.motif('angin', x, y, 20, dim, 0xe6c583); break;
+        case 'bayang': this.motif('hilai', x, y - 6, 24, dim); break;
+        case 'buaya': this.motif('naga', x, y - 2, 22, dim); break;
+        case 'tumbuk': this.motif('langkah', x, y - 2, 18, dim); break;
+        case 'sapu': this.motif('angin', x, y, 38, dim, 0xd9a878); break;
+        case 'kunci': to = S.find(this.m, e.on); if (to) this.motif('pantul', to.x, to.y - 14, 22, dim, 0xffd166); break;
+        case 'tiupan': this.motif('angin', x + ux * 14, y - 10 + uy * 14, 22, dim); break;
+        case 'pusaran': this.motif('angin', x, y - 4, 30, dim); break;
+        case 'ribut': this.motif('angin', e.tx, e.ty, 54, dim, 0xa8ccf0); break;
+      }
+    },
+    landArt: function (e) {
+      var i, x = e.x, y = e.y, by = S.find(this.m, e.by), dim = by && by.team === this.side && by.id !== this.me + 1 ? 0.6 : 1;
+      switch (e.kind) {
+        case 'batu': this.motif('batu', x, y - 6, 22, dim, 0xb9b5bf); break;
+        case 'bumi': this.motif('batu', x, y, e.r, dim, 0xd9a878); this.motif('batu', x, y, e.r * 0.55, dim, 0xb98757); break;
+        case 'hentak': this.motif('batu', x, y, e.r, 1, 0xd9a878); break;
+        case 'kawah': this.motif('bulatan', x, y, e.r, dim); break;
+        case 'undur': this.motif('bulatan', x, y, 28, dim); break;
+        case 'tumbuk': if (by) this.stroke(by.x, by.y - 14, Math.atan2(y - by.y, x - by.x), 'thrust', 40, 0xf2802f, 0.34, dim); break;
+        case 'lompat': this.motif('batu', x, y, e.r, dim, 0xe6c583); break;
+        case 'bayang': this.motif('hilai', x, y - 4, e.r, dim); break;
+        case 'buaya': for (i = 0; i < 3; i++) this.motif('naga', x + e.ax * (20 + i * 38), y + e.ay * (20 + i * 38), 22, dim); break;
+      }
+    }
+  });
+})(window.LC);

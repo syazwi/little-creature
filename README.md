@@ -396,6 +396,8 @@ Both parts close Season 1. Chapter 21 will open Season 2. See [Story seasons](do
 Two teams of five heroes, three lanes, and one goal: bring down the enemy's Tiang Seri. A match takes about nine minutes. Open **Gelanggang Rimba** and choose **Lima Pendekar 5v5**.
 
 - **Heroes:** Badang, Sang Belalang, Nek Lampai, Awang Semaun, Pelita, Sang Kancil, Kesuma and Sang Bualang. Each has two skills and an ultimate. Your hero grows from level 1 to 10 in each match, and nothing is carried over: your farm is never touched.
+- **Towers fight back (v3.55).** Outer towers hurl stones, inner towers burn a line of light, and the Tiang Seri does both. The ground is marked first: step off it.
+- **Laskar Perkasa (v3.55)**, a strongman, leads every second wave of your laskar. Towers do him only half the harm, so walk behind him.
 - **The gelanggang is the middle of the map.** Clear the sea ghosts for the crowd's cheer, or wake the Gergasi. Beat it and it marches on the enemy's towers for you.
 - **Items and battle spells:** spend manik in the shop anywhere on the map, up to three items. Pick one battle spell before the match.
 - **Play with bots** (Easy, Normal or Hard) works offline. **Host room** gives a five-character code for up to 10 people, on phones and computers together. Play on one team against bots, or split into two teams. Bots take the empty places.

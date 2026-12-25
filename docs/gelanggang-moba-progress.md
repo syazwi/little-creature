@@ -2,7 +2,7 @@
 
 The plan is `docs/gelanggang-moba.md`. Read this note first, and update it last.
 
-**Working now:** nobody. Phases 1, 2A, 2B and 3 are finished and released as v3.53.0 (Beta). What is left of Phase 4 needs real phones and real players.
+**Working now:** nobody. Phases 1, 2A, 2B and 3 are finished (v3.53.0, Beta). v3.55.0 adds tower powers, Laskar Perkasa and the fighting style of the wider world. What is left of Phase 4 needs real phones and real players.
 
 ## Finished
 
@@ -11,6 +11,7 @@ The plan is `docs/gelanggang-moba.md`. Read this note first, and update it last.
 - **Phase 2B, choices.** Eight items with quick buy and a shop, three battle spells, four pings, Easy, Normal and Hard bots, the left-handed layout, tap or drag aiming, changing the keys, ten kinds of highlight.
 - **Phase 3, with friends.** Private rooms by code for 1 to 10 people, one team or two, heroes and teams chosen in the Room, bots in the empty places, coming back after losing the connection, invites from the Friends list.
 - **Phase 4, in part:** README, plan, What's New, version 3.53.0. The Beta tag stays until the owner removes it.
+- **After the phases (v3.55):** towers throw stones (Manjanik) and burn lines (Sinar), a strongman leads every second wave, blows leave ribbons, skills have patterns, and the plants move in the wind. The rooms' `VERSION` went to 2.
 - Try it: GELANGGANG RIMBA on the home screen, Lima Pendekar 5v5, then Play with bots or Host room.
 
 ## Checked, 2026-12-25
@@ -19,15 +20,15 @@ Bots against bots, matches that were not used for tuning:
 
 | | Result | Wanted |
 |---|---|---|
-| Average length (400 matches) | 8:56 | 8:00 to 11:00 |
-| Reaching 13:00 | 4% | under 10% |
+| Average length (400 matches) | 8:31 | 8:00 to 11:00 |
+| Reaching 13:00 | 3% | under 10% |
 | River wins | 48% | 45 to 55% |
 | First tower's team wins | 69% | 55 to 70% |
-| Lowest hero's experience at 6:00 | 68% of the highest | 65% |
-| Hero wins | 46% (Badang, Kesuma) to 54% (Belalang, Pelita) | 43 to 57% |
-| Hero picks | 11 to 15% | at least 5% |
-| Both teams contest the giant | 99% | 60% |
-| Hard beats Easy (220 matches) | 98% | 85% |
+| Lowest hero's experience at 6:00 | 66% of the highest | 65% |
+| Hero wins | 47% (Kancil, Kesuma, Bualang) to 55% (Belalang) | 43 to 57% |
+| Hero picks | 10 to 15% | at least 5% |
+| Both teams contest the giant | 100% | 60% |
+| Hard beats Easy (220 matches, v3.53) | 98% | 85% |
 | Different heroes that earn a highlight | 5.5 a match, all eight over the run | five |
 
 With friends, in real browser windows:
@@ -40,10 +41,10 @@ With friends, in real browser windows:
 
 And the rest:
 
-- `node tools/test-moba.mjs`: 64 checks. `node tools/test-arena.mjs` passes and a duel opens.
+- `node tools/test-moba.mjs`: 71 checks, and `node tools/test-moba-net.mjs` 8. `node tools/test-arena.mjs` passes and a duel opens.
 - Eight screen sizes, right- and left-handed, with the shop, pings, menu and keys open, and the Room with ten long names: no overlaps, nothing off screen, no text under 22 px.
 - Twelve matches in a row leave no extra sprites, textures or listeners. The farm save does not change. Offline from the folder and from the single file. Chrome 159 and Edge 159 on Windows.
-- Speed on an Intel Core i5-10500 with its built-in UHD 630, ten heroes in one ring, 72 laskar, every tower and camp:
+- Speed on an Intel Core i5-10500 with its built-in UHD 630, ten heroes in one ring, 72 laskar, every tower and camp. Measured for v3.53. With a dozen strongmen in that ring too, v3.55 takes about 8% longer over a frame than v3.54, side by side at phone size slowed four times (16.3 ms against 15.1):
 
 | | Frames a second | A step |
 |---|---|---|

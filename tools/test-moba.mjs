@@ -147,6 +147,44 @@ test('a level 1 hero survives four tower shots', () => {
     assert.ok(n >= 4 && n <= 8, `${k} falls after ${n} shots`);
   }
 });
+// one tower ready to use its power, and shots that do nothing, so that only the power is measured
+const armed = (m, tier, lane = 1) => { const t = m.towers.find((o) => o.team === 1 && o.tier === tier && (tier === 'core' || o.lane === lane)); t.cd = 0; t.powerCd = 0; return t; };
+test('Manjanik: a marked circle, a second to step out, then the stone lands', () => {
+  const P = D.towerPowers.manjanik, seenZone = (still) => {
+    const m = match([['belalang', 0, 975, 480]]), h = m.heroes[0], t = armed(m, 'outer'); h.hp = h.max = 1e5;
+    S.step(m, [], dt); const z = m.zones[0]; assert.ok(z && z.kind === 'manjanik' && z.team === 1 && z.by === t.id); near(z.wait, P.wait, 0.04, 'warning');
+    t.cd = 1e9; m.shots.length = 0; assert.ok(Math.hypot(z.x - h.x, z.y - h.y) <= P.r, 'aimed at the hero');
+    const list = seen(m, P.wait + 0.1, still ? [] : [{ x: -1, y: 0 }]); return { lost: 1e5 - h.hp, list, h };
+  };
+  const hit = seenZone(true), dodged = seenZone(false);
+  assert.ok(hit.lost > 60, `only ${hit.lost}`); assert.ok(hit.h.effects.some((e) => e.kind === 'slow')); assert.ok(hit.list.some((e) => e.type === 'burst'));
+  assert.equal(dodged.lost, 0, 'walking away is enough');
+});
+test('Sinar: a marked line from the tower, and stepping aside is enough', () => {
+  const P = D.towerPowers.sinar, go = (input) => {
+    const m = match([['belalang', 0, 1170, 480]]), h = m.heroes[0]; m.towers.find((o) => o.team === 1 && o.tier === 'outer' && o.lane === 1).hp = 0; const t = armed(m, 'inner'); h.hp = h.max = 1e5;
+    S.step(m, [], dt); const z = m.zones[0]; assert.ok(z && z.kind === 'sinar' && z.shape === 'line'); near(z.wait, P.wait, 0.04, 'warning'); near(Math.hypot(z.ax, z.ay), 1, 1e-6, 'direction');
+    t.cd = 1e9; m.shots.length = 0; run(m, P.wait + 0.1, input); return 1e5 - h.hp;
+  };
+  assert.ok(go([]) > 70); assert.equal(go([{ x: 0.3, y: 0.95 }]), 0);
+});
+test('tower powers: one every 8 s, the core takes turns, nothing beyond the reach of a shot', () => {
+  const m = match([['badang', 0, 1410, 480]]), h = m.heroes[0]; m.towers.forEach((o) => { if (o.team === 1 && o.tier !== 'core') o.hp = 0; }); h.hp = h.max = 1e7; const t = armed(m, 'core'), kinds = [];
+  run(m, 25, [], () => { h.x = 1410; h.y = 480; h.hp = 1e7; const z = m.zones.find((o) => o.by === t.id); if (z && !z.told) { z.told = true; kinds.push([z.kind, m.t]); if (z.kind === 'manjanik') assert.ok(Math.hypot(z.x - t.x, z.y - t.y) + z.r <= D.towers.core.range + 0.01); } });
+  assert.deepEqual(kinds.map((k) => k[0]), ['manjanik', 'sinar', 'manjanik', 'sinar']); for (let i = 1; i < kinds.length; i++) assert.ok(kinds[i][1] - kinds[i - 1][1] >= 8 - 0.05);
+  for (const P of [D.towerPowers.manjanik, D.towerPowers.sinar]) assert.ok((P.range || 0) <= D.towers.outer.range);
+});
+test('tower powers: not at once on arrival, and never at someone hidden', () => {
+  const m = match([['belalang', 0, 975, 480]]), t = m.towers.find((o) => o.team === 1 && o.tier === 'outer' && o.lane === 1); m.heroes[0].hp = m.heroes[0].max = 1e6; t.cd = 0;
+  run(m, D.towerPowers.first - 0.2); assert.equal(m.zones.length, 0); run(m, 1.3); assert.equal(m.zones.length, 1);
+});
+test('tower powers: laskar take less, and a falling tower takes its beam with it', () => {
+  const m = match([['badang', 0, 60, 60]]), l = laskar(m, 0, 1170, 480, { hp: 1e4, max: 1e4, cd: 1e9 }); m.towers.find((o) => o.team === 1 && o.tier === 'outer' && o.lane === 1).hp = 0;
+  const t = armed(m, 'inner'), power = D.towerPowers.sinar.dmg; S.step(m, [], dt); assert.equal(m.zones.length, 1); t.cd = 1e9; m.shots.length = 0; l.x = 1170; run(m, 1, [], () => { l.x = 1170; l.y = 480; });
+  near(1e4 - l.hp, power[0] * D.towerPowers.sinar.laskar, power[1], 'to a laskar');
+  const n = match([['belalang', 0, 1170, 480]]), h = n.heroes[0]; n.towers.find((o) => o.team === 1 && o.tier === 'outer' && o.lane === 1).hp = 0; const b = armed(n, 'inner'); h.hp = h.max = 1e5;
+  S.step(n, [], dt); assert.equal(n.zones.length, 1); n.shots.length = 0; const was = h.hurtT; S.hurt(n, b, 1e6, h, 'attack'); run(n, 1.2); assert.equal(h.hurtT, was, 'burnt by a fallen tower');
+});
 test('inner towers and the core wait their turn, and heroes alone do 35%', () => {
   const m = match([['badang', 0, 1040, 470]]), a = m.heroes[0], get = (tier, lane) => m.towers.find((o) => o.team === 1 && o.tier === tier && (tier === 'core' || o.lane === lane));
   const outer = get('outer', 1), inner = get('inner', 1), core = get('core');
@@ -465,6 +503,21 @@ test('bad input changes nothing and throws nothing', () => {
 });
 
 // ------------------------------------------------------------------ laskar, dusk and the endings
+test('Laskar Perkasa leads every second wave, in place of one spear', () => {
+  const m = match([], { quiet: false }); m.towers.forEach((t) => { t.cd = 1e9; }); const told = [], waves = [];
+  run(m, D.times.wave + 30 * 3 + 1, [], () => { m.events.forEach((e) => { if (e.type === 'wave' && e.t === m.t) told.push(!!e.tank); }); if (m.waves > waves.length) waves.push(m.laskar.filter((l) => l.act === 'walk' && l.actT < 0.05 || l.actT === 0).map((l) => l.kind)); });
+  assert.deepEqual(told, [false, true]); assert.ok(waves.length >= 3);
+  assert.equal(D.tankWave.length, D.wave.length); assert.equal(D.tankWave.filter((k) => k === 'tank').length, 1); assert.equal(D.tankWave[0], 'tank');
+  const n = match([], { quiet: false }); n.towers.forEach((t) => { t.cd = 1e9; }); const count = []; let was = 0, ids = new Set();
+  run(n, D.times.wave + 95, [], () => { if (n.waves !== was) { was = n.waves; count.push(n.laskar.filter((l) => !ids.has(l.id) && l.kind === 'tank').length); n.laskar.forEach((l) => ids.add(l.id)); } });
+  assert.deepEqual(count.slice(0, 4), [0, 6, 0, 6]);
+});
+test('Laskar Perkasa: towers do half to him, heroes do not, and everyone near earns double', () => {
+  const m = match([['badang', 0, 100, 100], ['badang', 1, 700, 480]]), C = D.laskar.tank, a = m.heroes[0], tower = m.towers.find((t) => t.team === 0), get = () => laskar(m, 1, 720, 480, { kind: 'tank', hp: C.hp, max: C.hp });
+  const l = get(), byTower = S.hurt(m, l, 100, tower, 'tower'), byHero = S.hurt(m, l, 100, a, 'attack'); near(byTower, byHero * C.brace, 0.01, 'from a tower');
+  const pay = (kind) => { const h = m.heroes[0]; Object.assign(h, { x: 700, y: 480 }); m.heroes[1].x = 1500; const o = laskar(m, 1, 720, 480, { kind, hp: 10, max: 10 }), was = h.manik; S.hurt(m, o, 1e5, h, 'attack'); return h.manik - was - D.laskarPay.last; };
+  near(pay('tank'), pay('spear') * C.worth, 0.01, 'pay'); near(pay('spear'), D.laskarPay.manik, 0.01, 'a spear');
+});
 test('laskar: waves of twelve a side, held back at 72', () => {
   const m = match([], { quiet: false }); m.towers.forEach((t) => { t.cd = 1e9; });
   let most = 0; run(m, 15.1); assert.equal(m.laskar.length, 24);
@@ -500,4 +553,4 @@ test('three whole matches end properly', () => {
   for (const seed of [21, 22, 23]) { const m = bots(seed, 800); assert.equal(m.phase, 'done'); assert.ok(m.reason); assert.ok(m.t >= 300, `over at ${m.t}`); assert.ok(m.heroes.every((h) => Number.isFinite(h.x + h.y + h.hp + h.xp + h.manik) && !M.blocked(h.x, h.y, 7.9))); }
 });
 
-console.log(`Lima Pendekar: ${checks} checks passed (map, damage, towers, rewards, skills, bushes, camps, items, battle spells, pings, highlights, bad input, endings, same seed same match).`);
+console.log(`Lima Pendekar: ${checks} checks passed (map, damage, towers and their powers, Laskar Perkasa, rewards, skills, bushes, camps, items, battle spells, pings, highlights, bad input, endings, same seed same match).`);

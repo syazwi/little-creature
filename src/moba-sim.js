@@ -51,10 +51,10 @@ window.LC = window.LC || {};
     }
   }
   function heavy(e) { return e.type === 'beast' && !!D.camps[e.kind].heavy || e.kind === 'giant'; }   // too big to stop or push
-  function skillOf(h, slot) { return h.type === 'beast' ? D.camps[h.kind].slam : spec(h).skills[slot]; }
+  function skillOf(h, slot) { return h.type === 'beast' ? D.camps[h.kind].slam : h.type === 'tower' ? D.towerPowers[D.towers[h.tier].powers[slot]] : spec(h).skills[slot]; }
   function opened(h, slot) { return h.level >= D.unlock[slot]; }
   function cooldown(h, slot) { return slot === 3 ? D.spells[h.spell].cd : skillOf(h, slot).cd * (1 - h.gear.sooner); }   // 3 is the battle spell
-  function damage(h, sk) { return h.type === 'beast' ? h.power : sk.dmg ? sk.dmg[0] + sk.dmg[1] * (h.level - 1) + sk.dmg[2] * powerOf(h) : 0; }
+  function damage(h, sk, m) { return h.type === 'beast' ? h.power : h.type === 'tower' ? sk.dmg[0] + sk.dmg[1] * m.t / 60 : sk.dmg ? sk.dmg[0] + sk.dmg[1] * (h.level - 1) + sk.dmg[2] * powerOf(h) : 0; }
 
   // ------------------------------------------------------------------ who is near: a grid of 64 px cells, filled each step
   var cells = [], pools = [[], [], [], [], [], []], pool = 0, byId = new Map();
@@ -128,7 +128,7 @@ window.LC = window.LC || {};
     [0, 1].forEach(function (team) {
       M.towerSpots(team).forEach(function (s) {
         m.towers.push({ id: 11 + m.towers.length, type: 'tower', team: team, lane: s.lane, tier: s.tier, x: s.x, y: s.y,
-          hp: D.towers[s.tier].hp, max: D.towers[s.tier].hp, target: 0, cd: 0, ramp: 0, escort: false, warn: 0 });
+          hp: D.towers[s.tier].hp, max: D.towers[s.tier].hp, target: 0, cd: 0, ramp: 0, escort: false, warn: 0, powerCd: D.towerPowers.first, turn: 0 });
       });
     });
     M.camps.concat([{ kind: 'siren' }, { kind: 'gergasi' }]).forEach(function (c, n) {
@@ -200,6 +200,7 @@ window.LC = window.LC || {};
       if (guarded(m, e)) return 0;
       if (byHero && !e.escort) amount *= D.alone;
     }
+    if (e.type === 'laskar' && from && from.type === 'tower') amount *= D.laskar[e.kind].brace || 1;
     if (hero) {
       var skin = spec(e).passive;
       if (skin.after && what !== 'burn' && m.t - e.hurtT >= skin.after) { amount *= skin.part; emit(m, 'skin', { who: e.id, x: e.x, y: e.y }); }
@@ -266,7 +267,7 @@ window.LC = window.LC || {};
     var enemy = 1 - e.team;
     if (e.type === 'laskar') {
       var sharers = m.heroes.filter(function (h) { return h.team === enemy && h.hp > 0 && dist(h, e) <= D.share; });
-      var part = sharers.length > 1 ? D.sharePart : 1;
+      var part = (sharers.length > 1 ? D.sharePart : 1) * (D.laskar[e.kind].worth || 1);
       sharers.forEach(function (h) { gain(m, h, D.laskarPay.xp * part, D.laskarPay.manik * part); });
       if (from && from.type === 'hero') {
         from.manik += D.laskarPay.last; from.lasts++;
@@ -383,7 +384,7 @@ window.LC = window.LC || {};
 
   // ------------------------------------------------------------------ skills
   function harm(m, h, sk, target) {   // what a landed skill does to one enemy
-    hurt(m, target, damage(h, sk), h, sk.id);
+    hurt(m, target, damage(h, sk, m) * (sk.laskar && target.type === 'laskar' ? sk.laskar : 1), h, sk.id);
     if (sk.stun) { afflict(m, target, 'stun', sk.stun); if (target.type === 'hero' && h.type === 'hero') h.held += sk.stun; }
     if (sk.slow) afflict(m, target, 'slow', sk.slowFor, sk.slow);
     if (sk.show) afflict(m, target, 'shown', sk.show);
@@ -529,6 +530,7 @@ window.LC = window.LC || {};
   }
   function stepZone(m, z, dt) {   // false when it is over
     var h = find(m, z.by), sk = skillOf(h, z.slot);
+    if (h.type === 'tower' && h.hp <= 0 && z.shape === 'line') return false;   // no lantern, no beam. A stone already in the air still lands
     if (z.wait > 0) {
       if (z.bound) { if (h.hp <= 0 || effect(h, 'stun')) return false; z.x = h.x; z.y = h.y; }
       z.wait -= dt;
@@ -743,17 +745,17 @@ window.LC = window.LC || {};
     if (m.t < m.nextWave) return;
     var size = D.wave.length * 6, giants = m.laskar.filter(function (l) { return l.kind === 'giant'; }).length;
     if (m.laskar.length - giants + size > D.maxLaskar) { m.nextWave = m.t + 1; return; }   // too many: hold this wave back
-    var minute = m.t / 60, first = m.waves === 0;
+    var minute = m.t / 60, first = m.waves === 0, tanks = (m.waves + 1) % D.tankEvery === 0, W = tanks ? D.tankWave : D.wave;
     m.waves++;
     m.nextWave = Math.max(m.nextWave, D.times.wave + D.times.waveEvery * (m.waves - 1)) + D.times.waveEvery;
-    for (var k = 0; k < D.wave.length; k++) for (var lane = 0; lane < 3; lane++) for (var j = 0; j < 2; j++) {
-      var team = m.waves + lane & 1 ? j : 1 - j, S = D.laskar[D.wave[k]], from = 34 + (D.wave.length - 1 - k) * 13;
+    for (var k = 0; k < W.length; k++) for (var lane = 0; lane < 3; lane++) for (var j = 0; j < 2; j++) {
+      var team = m.waves + lane & 1 ? j : 1 - j, S = D.laskar[W[k]], from = 34 + (W.length - 1 - k) * 13;
       var p = M.lanePoint(lane, team ? M.laneLen[lane] - from : from), hp = Math.round(S.hp * (1 + D.laskarGrow.hp * minute));
-      m.laskar.push({ id: ++m.lastId, type: 'laskar', team: team, kind: D.wave[k], lane: lane, x: p.x, y: p.y + (k % 2 ? 5 : -5), fx: team ? -1 : 1,
+      m.laskar.push({ id: ++m.lastId, type: 'laskar', team: team, kind: W[k], lane: lane, x: p.x, y: p.y + (k % 2 ? 5 : -5), fx: team ? -1 : 1,
         hp: hp, max: hp, power: S.power * (1 + D.laskarGrow.power * minute), act: 'walk', actT: 0, cd: 0, wind: 0, target: 0, side: (k % 3 - 1) * 7,
         effects: [], hurtT: -99 });
     }
-    if (first) emit(m, 'wave', {});
+    if (first || m.waves === D.tankEvery) emit(m, 'wave', first ? {} : { tank: true });
   }
   function lookFor(m, l, sight) {
     var list = near(l.x, l.y, sight, 1 - l.team), foe = null, hero = null, best = 1e9, bestHero = 1e9;
@@ -774,10 +776,10 @@ window.LC = window.LC || {};
     return hero ? hero.id : 0;
   }
   function blow(m, l, t, S) {   // what a laskar's hit does. The giant's lands on everyone round its target
-    var tower = t.type === 'tower', power = S.siege ? (tower ? S.siege : l.power) : l.power * (m.dusk ? D.dusk.hit : 1) * (tower ? D.siege : 1);
+    var tower = t.type === 'tower', power = S.siege ? (tower ? S.siege : l.power) : l.power * (m.dusk ? D.dusk.hit : 1) * (tower ? S.push || D.siege : 1);
     if (S.shot) return shoot(m, l, t, 'laskar', S.shot, power);
     if (dist(l, t) > reach(S.range, t) + 10) return;
-    if (!S.splash || tower) hurt(m, t, power, l, 'laskar');
+    if (!S.splash || tower) hurt(m, t, power, l, 'laskar');   // Laskar Perkasa has no splash: one man at a time
     else near(t.x, t.y, S.splash, 1 - l.team).slice().forEach(function (u) { hurt(m, u, power, l, 'laskar'); });
     if (S.splash) emit(m, 'stomp', { who: l.id, x: Math.round(t.x), y: Math.round(t.y) });
   }
@@ -798,8 +800,8 @@ window.LC = window.LC || {};
     var gx, gy, pace = S.speed * (1 - (slow ? slow.amount : 0)) * dt, d;
     if (t && (d = dist(l, t)) <= reach(S.range, t)) {
       if (Math.abs(t.x - l.x) > 1) l.fx = t.x > l.x ? 1 : -1;
-      if (l.cd <= 0) { l.cd = 1 / S.rate; l.wind = S.splash ? 0.5 : 0.18; l.act = 'attack'; l.actT = 0; }
-      else if (l.act !== 'attack' || l.actT > (S.splash ? 1 : 0.4)) l.act = 'stand';
+      if (l.cd <= 0) { l.cd = 1 / S.rate; l.wind = S.wind || (S.splash ? 0.5 : 0.18); l.act = 'attack'; l.actT = 0; }
+      else if (l.act !== 'attack' || l.actT > (S.swing || (S.splash ? 1 : 0.4))) l.act = 'stand';
       gx = gy = 0;
     } else if (t) { gx = (t.x - l.x) / d; gy = (t.y - l.y) / d; }
     else {
@@ -919,6 +921,22 @@ window.LC = window.LC || {};
   }
 
   // ------------------------------------------------------------------ towers
+  // Manjanik throws a stone where most of them stand, Sinar burns the line that crosses most of them. A hero counts as three.
+  // They stay where they were aimed. Nothing lands further out than the tower's shots reach
+  function loose(m, t, T, list) {
+    var slot = t.turn % T.powers.length, sk = skillOf(t, slot), line = sk.shape === 'line', best = null, most = 0;
+    list = list.filter(function (u) { return u.seen !== false; });
+    list.forEach(function (u) {
+      var d = dist(u, t) || 1, far = line ? d : Math.min(d, T.range - sk.r), ax = (u.x - t.x) / d, ay = (u.y - t.y) / d;
+      var spot = { x: t.x + (line ? 0 : ax * far), y: t.y + (line ? 0 : ay * far), ax: ax, ay: ay, r: sk.r, len: sk.range, shape: sk.shape }, n = -d * 0.001;
+      list.forEach(function (o) { if (inZone(spot, o.x, o.y, 2)) n += o.type === 'hero' ? 3 : 1; });
+      if (n > most) { most = n; best = spot; }
+    });
+    if (!best) return;
+    var z = zone(m, t, sk, slot, best.x, best.y);
+    if (line) { z.shape = 'line'; z.len = sk.range; z.ax = best.ax; z.ay = best.ay; }
+    t.powerCd = sk.cd; t.turn++;
+  }
   function stepTower(m, t, dt) {
     var T = D.towers[t.tier], foe = 1 - t.team, list, i, u;
     if ((m.n + t.id) % 5 === 0) {   // is there anyone with the attackers to draw its fire?
@@ -926,7 +944,7 @@ window.LC = window.LC || {};
       list = near(t.x, t.y, T.range, foe);
       for (i = 0; i < list.length; i++) if (list[i].type === 'laskar') { t.escort = true; break; }
     }
-    t.cd -= dt;
+    t.cd -= dt; t.powerCd -= dt;
     if (t.cd > 0) return;
     var target = find(m, t.target), pick = null, angry = null, best = 1e9;
     list = near(t.x, t.y, T.range, foe);
@@ -947,7 +965,8 @@ window.LC = window.LC || {};
         if (d < best) { best = d; pick = u; }
       }
     }
-    if (!pick) { t.target = 0; t.ramp = 0; t.cd = 0.1; return; }
+    if (!pick) { t.target = 0; t.ramp = 0; t.cd = 0.1; t.powerCd = Math.max(t.powerCd, D.towerPowers.first); return; }
+    if (t.powerCd <= 0) loose(m, t, T, list);
     if (pick.id !== t.target) { t.ramp = 0; t.target = pick.id; }
     var power = T.power + T.grow * m.t / 60;
     if (pick.type === 'hero') { power *= 1 + Math.min(D.towerRampMax, D.towerRamp * t.ramp); t.ramp++; }

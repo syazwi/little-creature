@@ -11,10 +11,11 @@ window.LC = window.LC || {};
   'use strict';
   var D = LC.MobaData, M = LC.MobaMap, S = LC.Moba, STEP = D.step;
   var NEAR = 400, HEAR = 440, ME = 1, UNITS = 2, DOTS = 4, TOWERS = 8, STATS = 16, SHOTS = 32, HITS = 64, EVENTS = 128;
-  var ACTS = ['stand', 'walk', 'attack', 'cast', 'ult', 'hurt', 'ko', 'sleep'], LASKAR = ['spear', 'pipe', 'giant'];
+  var ACTS = ['stand', 'walk', 'attack', 'cast', 'ult', 'hurt', 'ko', 'sleep'], LASKAR = ['spear', 'pipe', 'giant', 'tank'];
   var MARKS = ['stun', 'slow', 'burn', 'fury', 'shown', 'run', 'haste'];   // effects that can be seen, one bit each
   var WHAT = ['attack', 'laskar', 'tower', 'burn', 'claw', 'wail', 'hentak'];
   D.order.forEach(function (k) { (D.heroes[k].skills || []).forEach(function (sk) { WHAT.push(sk.id); }); });
+  WHAT.push('manjanik', 'sinar');
   // news everyone must hear, and in order: sent apart, on the other connection
   var NEWS = { ko: 1, tower: 1, wave: 1, dusk: 1, cleared: 1, giant: 1, soon: 1, wake: 1 };
   var STATE = ['kos', 'falls', 'helps', 'streak', 'best', 'razed', 'dealt', 'mended', 'taken', 'held', 'lasts', 'camps', 'level', 'manik', 'max'];

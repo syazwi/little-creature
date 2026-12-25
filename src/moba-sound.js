@@ -45,6 +45,12 @@ window.LC = window.LC || {};
     splash: function (t) { A.noise(t, 0.32, 0.24, 'bandpass', 900, 2600); A.noise(t + 0.08, 0.26, 0.14, 'highpass', 2400, 4200); },
     wailing: function (t) { A.tone(t, 'sine', near(520), 700, 0.24, 0.07); A.tone(t + 0.14, 'sine', near(690), 470, 0.3, 0.06); },
     roar: function (t) { A.tone(t, 'sawtooth', 92, 58, 0.7, 0.16); A.tone(t, 'sine', 70, 40, 0.8, 0.26); A.noise(t, 0.6, 0.2, 'lowpass', 600, 180); },
+    // the towers' powers, and Laskar Perkasa's fists
+    manjanik: function (t) { A.noise(t, 0.12, 0.2, 'bandpass', 700, 300); A.tone(t, 'triangle', near(190), 90, 0.12, 0.2); A.noise(t + 0.1, 0.42, 0.15, 'bandpass', 500, 1500); },
+    boulder: function (t) { A.tone(t, 'sine', 110, 36, 0.36, 0.38); A.noise(t, 0.24, 0.34, 'lowpass', 1300, 160); [0.07, 0.13, 0.2].forEach(function (d) { A.noise(t + d, 0.05, 0.12, 'bandpass', near(1100), 500); }); },
+    sinar: function (t) { A.tone(t, 'sine', 240, 960, 0.85, 0.09); A.tone(t + 0.1, 'triangle', 480, 1440, 0.75, 0.04); A.noise(t + 0.3, 0.55, 0.06, 'highpass', 2600, 5200); },
+    beam: function (t) { A.tone(t, 'sawtooth', 1500, 190, 0.3, 0.08); A.tone(t, 'sine', 760, 95, 0.34, 0.2); A.noise(t, 0.32, 0.12, 'highpass', 3400, 1200); },
+    thump: function (t) { A.tone(t, 'sine', near(120), 52, 0.14, 0.2); A.noise(t, 0.08, 0.2, 'bandpass', near(900), 420); },
     stun: function (t) { A.bell(880, t, 0.3, 0.07); A.bell(988, t + 0.09, 0.3, 0.06); A.bell(880, t + 0.18, 0.3, 0.05); },
     tower: function (t) { A.tone(t, 'triangle', 520, 170, 0.14, 0.13); A.noise(t, 0.09, 0.1, 'bandpass', 1000, 400); },
     warn: function (t) { A.tone(t, 'square', 440, 430, 0.09, 0.05); A.tone(t + 0.13, 'square', 440, 430, 0.09, 0.05); },

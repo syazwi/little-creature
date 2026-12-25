@@ -69,6 +69,9 @@ The screen half can start on a made-up match state while the rules half is unfin
 | Tiang Seri | the core you must destroy | `core` |
 | Menara | tower | `tower` |
 | Laskar | lane soldiers | `laskar` |
+| Laskar Perkasa | the strongman who leads every second wave | `tank` |
+| Manjanik | the towers' catapult | `manjanik` |
+| Sinar | the towers' beam of light | `sinar` |
 | Manik | match money (beads), gone after the match | `manik` |
 | Gelanggang Tengah | the arena at the centre of the map | `court` |
 | Gergasi | the sleeping giant in the gelanggang | `giant` |
@@ -252,27 +255,40 @@ Holding Attack picks a target within range in this order: your locked target, th
 
 A wave has 3 spears and 1 blowpipe in each lane, so 12 for each team. Never have more than 72 alive: hold back the next wave instead.
 
+Every second wave is led by **Laskar Perkasa** in place of one spear: a strongman, bare-chested, with a sash and headband in his team's colour. He walks in front and takes the blows meant for the rest.
+
 | | Health | Power | Defence | Attacks per second | Range | Speed |
 |---|---|---|---|---|---|---|
 | Spear | 320 | 14 | 0 | 1.0 | 18 | 42 |
 | Blowpipe | 210 | 20 | 0 | 0.9 | 80 | 42 |
+| Laskar Perkasa | 950 | 30 | 20 | 0.7 | 20 | 42 |
 
-Each minute they gain 8% health and 6% power. They do three times their damage to towers and cores. They fight the nearest enemy laskar, then towers, then a hero within 62 px when nothing else is near, and turn on a hero who hits an allied hero near them.
+Each minute they gain 8% health and 6% power. They do three times their damage to towers and cores, Laskar Perkasa one and a half. He feels only half of what a tower does to him, so walk behind him. Everyone near when he falls earns double. They fight the nearest enemy laskar, then towers, then a hero within 62 px when nothing else is near, and turn on a hero who hits an allied hero near them.
 
 ### Towers and core
 
 | | Health | Defence | Damage | Range |
 |---|---|---|---|---|
-| Outer tower | 1900 | 60 | 110 + 8 per minute | 110 |
-| Inner tower | 2500 | 75 | 110 + 8 per minute | 110 |
-| Tiang Seri | 3300 | 60 | 90 + 8 per minute | 110 |
+| Outer tower | 2100 | 60 | 110 + 8 per minute | 110 |
+| Inner tower | 2700 | 75 | 110 + 8 per minute | 110 |
+| Tiang Seri | 3600 | 60 | 90 + 8 per minute | 110 |
 
-Before there were items these were 1600, 2100 and 2700 health with 40, 50 and 40 defence.
+Before there were items these were 1600, 2100 and 2700 health with 40, 50 and 40 defence, and before Laskar Perkasa 1900, 2500 and 3300 health.
 
 - One shot a second. Each shot in a row at the same hero does 25% more, up to +150%. A level 1 hero survives 5 to 7 shots.
 - Towers shoot laskar first. They switch to an enemy hero who hurts an allied hero inside their range.
 - An inner tower cannot be hurt while the outer tower in its lane stands. The core cannot be hurt until one inner tower has fallen.
 - Heroes do only 35% damage to a tower or core when no allied laskar or giant is within its range.
+
+**Their powers** come on top of the shots, once in 8 s and only while the tower has someone to shoot at. The first comes 2.5 s after somebody walks in. Both are aimed where they catch most (a hero counts as three laskar), then stay where they were aimed, so stepping out of the mark is always enough. Neither reaches further than a shot does.
+
+| Power | Who has it | What it does |
+|---|---|---|
+| Manjanik | Outer towers | A circle of radius 26 is marked. After 1 s a stone lands: 110 + 9 per minute, and 30% slower for 1 s |
+| Sinar | Inner towers | A line 110 long and 18 wide is marked, from the tower outward. After 0.9 s a beam burns it: 130 + 10 per minute |
+| Both, by turns | Tiang Seri | |
+
+Laskar take 60% of that. A tower that falls takes its beam with it, but a stone in the air still lands.
 
 ### Experience and manik
 
@@ -283,7 +299,7 @@ Before there were items these were 1600, 2100 and 2700 health with 40, 50 and 40
 - Knockout: 200 manik to the finisher, 200 split between everyone who helped in the last 8 s, and 40 + 14 x (their level) experience split between all of them.
 - Catching up: a hero on a streak of 3 or more is worth 100 extra. Each knockout in a row without scoring makes a hero worth 25% less, down to half.
 - Tower: 100 manik and 80 experience to everyone on the team.
-- Expected pace: level 4 near 2:30, first item (600 manik) near 1:45, three items between 6:10 and 7:20, level 10 near 9:30. The two heroes sharing the bottom lane are a little later. Measured over 400 bot matches with items: average length 8:56, 4% reach 13:00, items at 2:17, 4:20 and 6:12, level 10 at 9:18, and the team with the first tower wins 69%.
+- Expected pace: level 4 near 2:30, first item (600 manik) near 1:45, three items between 6:10 and 7:20, level 10 near 9:30. The two heroes sharing the bottom lane are a little later. Measured over 400 bot matches with items, tower powers and Laskar Perkasa: average length 8:31, 3% reach 13:00, items at 2:17, 4:17 and 6:00, level 10 at 8:55, and the team with the first tower wins 69%.
 
 ### Camps
 
@@ -622,7 +638,7 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 
 **Result:** Victory or Defeat, the score, one highlight for the player ("Most towers", "Best healer", "Longest streak"), a table, then **Play again** and **Leave**. Play again keeps the hero and settings and starts within 3 seconds.
 
-**First match help.** Five short hints, each shown when it matters, each gone once you do it, with "Skip hints": move, attack a laskar, use Skill 1, stay behind your laskar near a tower, return home to heal. The words match the layout in use: "Hold Attack" or "Hold the left mouse button". The map also marks your lane with a gold arrow for the first 30 seconds.
+**First match help.** Six short hints, each shown when it matters, each gone once you do it, with "Skip hints": move, attack a laskar, use Skill 1, stay behind your laskar near a tower, step off ground a tower has marked, return home to heal. The words match the layout in use: "Hold Attack" or "Hold the left mouse button". The map also marks your lane with a gold arrow for the first 30 seconds.
 
 **Menu:** Resume, Sound, Controls (Automatic / Touch / Keyboard and mouse), Aim (Tap only / Drag / Both, for touch), Left-handed layout, Full screen, Screen shake, Damage numbers, Leave match. Offline, the menu pauses the game. Online it does not.
 
@@ -647,6 +663,8 @@ src/moba-ui.js       LC.MobaUIScene (key 'MobaUI'), on top of the match: all inp
 src/moba-ui-more.js  more of the same scene: quick buy, shop, pings, battle spell, menu, changing the keys
 src/scenes/Moba.js   LC.MobaScene (key 'Moba'): the battlefield at zoom 2.5, camera, effects, local match loop
 src/scenes/MobaWild.js  more of the same scene: bushes, camp monsters, lit rings, the Phase 2A skill effects
+src/scenes/MobaFight.js  more of the same scene: ribbons behind blows, shot trails, the patterns of the skills, Laskar Perkasa, the towers' powers
+src/scenes/MobaWind.js  more of the same scene: the wind in crowns, bushes, grass and banners
 src/moba-wire.js     what travels between the host and the guests, and the guests' own copy of the match (Feed, Mirror, Hand). No Phaser, no connection
 src/moba-net.js      rooms over PeerJS: who is in, which team, losing the connection and coming back
 src/moba-ui-room.js  more of the MobaUI scene: the Room, "Waiting for the host", a match that ended without a result
@@ -728,10 +746,19 @@ LC.Moba.step(m, inputs, 1 / 30)                                // inputs by hero
 - Give each a coloured ring on the ground in the team colour, with the team mark. Do not recolour the hero.
 - Each skill needs its own icon, readable at 44 px.
 - Laskar are small lantern bearers. Both teams share the body, with a different head shape and lantern colour.
-- Towers are timber posts with a lantern: bright, then cracked below 50%, then dark rubble.
+- Laskar Perkasa is as wide as Badang but bareheaded, with a topknot: all shoulders and arms. He strikes with both fists.
+- Towers are timber posts: bright, then cracked below 50%, then dark rubble. What they carry tells their power from afar: a lantern and a catapult arm (outer), a crystal in a golden cradle (inner), a lantern and an arm on the great post (Tiang Seri).
 - The Sunnyside pack's licence covers use inside the game's code only. Never commit its files.
 
 **Hit effects.** Use `LC.HitFeel` for flash, sparks and squash. Never pause the simulation: hold only the two sprites, for 50 ms. Shake the screen only when your own hero takes more than 12% of its health in one hit (4 px) or when a tower falls near you (6 px). Damage numbers show only for damage you deal or take, and numbers landing within 200 ms are added together.
+
+**Fighting style.** The same as in the wider world, from `src/combat-art.js` and `src/wind.js`, so that a duel, a boar hunt and a 5v5 look like one game.
+
+- A blow draws back, then sweeps a ribbon through the target, from the left and from the right by turns. Here the ribbon is broader, in a stronger colour and with a dark edge, because ten fight at once. Teammates' ribbons are fainter than yours.
+- Each skill has the pattern of its power: shards for stone, whirls for wind, sparks for fire, leaves for the forest.
+- One Graphics under everyone and one over everyone paint all of it. Below High a ribbon has fewer pieces and a strongman no ring. On Low, and with reduced motion, the plants stand still.
+- Only the crowns and grass in view have a picture of their own. The crowns are also painted on the ground, so nothing is missing when the moving ones stay away.
+- Never send an effect to the guests: work it out from the match (`act`, `actT`, `zones`, `events`).
 
 **Sound.** Made in code with the helpers in `src/audio.js`, as elsewhere in the game. Use the battle music through `LC.Audio.setBattle`. At most 6 new sounds in 100 ms, choosing your own hero first, then hits on you, then teammates, then laskar. Sounds from off screen are silent, except towers, knockouts and the giant.
 
@@ -754,6 +781,8 @@ LC.Moba.step(m, inputs, 1 / 30)                                // inputs by hero
 - The map: every camp, tower and core reachable from both fountains; lanes clear; the two halves match; no tower reaches the court and no bush is in it.
 - The same seed and inputs give the same final state.
 - The damage formula, shields, tower order, inner tower and core protection, the 35% rule.
+- Tower powers: the warning, walking out of it, one in 8 s, the core's turns, never beyond a shot's reach, never at someone hidden, less to laskar, a beam gone with its tower.
+- Laskar Perkasa: in every second wave and never more than one a lane, half damage from towers, double pay.
 - Rewards: sharing, last hit, helpers, streaks and the lower limit.
 - Skills: range, cooldown, cancel, nothing while stunned or knocked out.
 - Bad input (`NaN`, huge numbers, unknown items, wrong types) changes nothing and throws nothing.

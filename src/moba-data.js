@@ -56,14 +56,25 @@ window.LC = window.LC || {};
     laskar: {
       spear: { hp: 320, power: 14, def: 0, rate: 1.0, range: 18, speed: 42, r: 6 },
       pipe: { hp: 210, power: 20, def: 0, rate: 0.9, range: 80, speed: 42, r: 6, shot: 230 },
+      // Laskar Perkasa, the strongman. wind: how long he draws his fists back. brace: the share of a tower's harm that he feels. worth: his pay.
+      // push: his harm to towers, in place of siege
+      tank: { hp: 950, power: 30, def: 20, rate: 0.7, range: 20, speed: 42, r: 9, wind: 0.36, swing: 0.8, brace: 0.5, worth: 2, push: 1.5 },
       giant: { hp: 3000, power: 60, def: 0, rate: 0.5, range: 26, speed: 34, r: 16, siege: 160, splash: 26 }   // the beaten Gergasi, on your side
     },
     laskarGrow: { hp: 0.08, power: 0.06 }, siege: 3, wave: ['spear', 'spear', 'spear', 'pipe'],
+    tankWave: ['tank', 'spear', 'spear', 'pipe'], tankEvery: 2,   // a strongman leads every second wave
     laskarPay: { xp: 30, manik: 12, last: 8 },
     towers: {
-      outer: { hp: 1900, def: 60, power: 110, grow: 8, range: 110, r: 12 },
-      inner: { hp: 2500, def: 75, power: 110, grow: 8, range: 110, r: 12 },
-      core: { hp: 3300, def: 60, power: 90, grow: 8, range: 110, r: 22 }
+      outer: { hp: 2100, def: 60, power: 110, grow: 8, range: 110, r: 12, powers: ['manjanik'] },
+      inner: { hp: 2700, def: 75, power: 110, grow: 8, range: 110, r: 12, powers: ['sinar'] },
+      core: { hp: 3600, def: 60, power: 90, grow: 8, range: 110, r: 22, powers: ['manjanik', 'sinar'] }   // by turns
+    },
+    // What a tower does besides its shots. Both show where they will land, for `wait` seconds, so you can step aside.
+    // dmg: [base, for each minute of the match]. laskar: the share of it that laskar feel. first: how long after someone comes near
+    towerPowers: {
+      first: 2.5,
+      manjanik: { id: 'manjanik', name: 'Manjanik', shape: 'lob', r: 26, wait: 1, cd: 8, dmg: [110, 9], laskar: 0.6, slow: 0.3, slowFor: 1 },
+      sinar: { id: 'sinar', name: 'Sinar', shape: 'line', range: 110, r: 9, wait: 0.9, cd: 8, dmg: [130, 10], laskar: 0.6 }
     },
     towerRamp: 0.25, towerRampMax: 1.5, alone: 0.35,   // heroes without laskar do 35% to a tower
     jobs: {

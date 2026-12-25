@@ -25,7 +25,7 @@ window.LC = window.LC || {};
       var self = this;
       this.bushes = M.bushes.map(function (b) {
         var rows = [], n = Math.round(b[3] / 12), gap = b[3] / n;
-        for (var i = 0; i < n; i++) rows.push(self.frame(b[0] + b[2] / 2, b[1] + (i + 1) * gap + 1, b[2] > 36 ? 'bush0' : 'bush1').setFlipX(i % 2 === 1));
+        for (var i = 0; i < n; i++) { var key = b[2] > 36 ? 'bush0' : 'bush1'; rows.push(self.frame(b[0] + b[2] / 2, b[1] + (i + 1) * gap + 1, key).setFlipX(i % 2 === 1).setData('key', key)); }
         return { x: b[0] + b[2] / 2, y: b[1] + b[3] / 2, rows: rows, stir: 0, alpha: 1 };
       });
     },
@@ -130,7 +130,7 @@ window.LC = window.LC || {};
       var self = this, m = this.m;
       m.zones.forEach(function (z) {
         var d = self.decals.get(z.id);
-        if (!d) { d = { z: z, x: z.x, y: z.y, ims: [] }; self.decals.set(z.id, d); }
+        if (!d) { d = { z: z, x: z.x, y: z.y, ims: [] }; self.decals.set(z.id, d); self.newZone(z); }
         d.px = d.x; d.py = d.y; d.x = z.x; d.y = z.y; d.seen = m.n;
         if (d.ims.length) return;
         if (z.copy) d.ims.push(self.add.image(z.x, z.y, 'moba', 'kancil_walk0').setOrigin(0.5, LC.MobaArt.anchor.kancil_walk0));

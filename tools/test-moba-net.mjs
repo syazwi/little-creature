@@ -99,6 +99,15 @@ test('a press is one press: skills, spells, items and pings all arrive once', ()
   hand.take(p({ n: 4, x: 1 }), m.t, g); assert.equal(hand.x, 0, 'an older packet does not turn you round'); assert.equal(g.ack, 6);
 });
 
+test('a guest sees the strongman, the stones and the beams where the host has them', () => {
+  const kinds = new Set(), host = new Map(); let blows = 0, was = new Map();
+  play({ who: [1], delay: 0.04, seconds: 600, seed: 21, until: () => kinds.has('tank') && kinds.has('manjanik') && kinds.has('sinar') && blows > 20, watch: (g, m) => {
+    m.zones.forEach((z) => host.set(z.id, plain(z)));
+    g.mirror.m.laskar.forEach((l) => { if (l.kind !== 'tank') return; kinds.add('tank'); if (l.act === 'attack' && (was.get(l.id) ?? 9) > l.actT) blows++; was.set(l.id, l.act === 'attack' ? l.actT : 9); });
+    g.mirror.m.zones.forEach((z) => { if (z.kind !== 'manjanik' && z.kind !== 'sinar') return; kinds.add(z.kind); const o = host.get(z.id); assert.ok(o, 'a zone the host never had'); for (const k of ['by', 'team', 'shape', 'x', 'y', 'r', 'len', 'ax', 'ay', 'full']) if (o[k] !== undefined && typeof o[k] === 'number') assert.ok(Math.abs(o[k] - z[k]) < 0.02, `${z.kind} ${k}: ${z[k]} and ${o[k]}`); });
+  } });
+  assert.deepEqual([...kinds].sort(), ['manjanik', 'sinar', 'tank']); assert.ok(blows > 20, `${blows} blows`);
+});
 test('back after losing the connection: a new copy in the middle of the match', () => {
   const { m, feed } = play({ who: [1], delay: 0.05, seconds: 150, seed: 12 }), start = plain({ seed: 12, heroes: m.heroes.map((h) => ({ kind: h.kind, team: h.team, job: h.job, name: h.name, spell: h.spell })), you: 1, resume: feed.resume() });
   const g = feed.join(1), q = new W.Mirror(start); let now = 900; const inputs = [];

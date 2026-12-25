@@ -1,7 +1,7 @@
 /* Lima Pendekar: the match on screen. Steps the simulation (moba-sim.js) 30 times a second, draws it smoothly at any
  * frame rate, and turns its events into effects and sound, each once. The buttons, bars and menus are in moba-ui.js,
- * a second scene on top of this one. Monsters, bushes and the newer heroes' effects are in MobaWild.js. Nothing here
- * changes the match except through the inputs. */
+ * a second scene on top of this one. Monsters, bushes and the newer heroes' effects are in MobaWild.js, blows and the
+ * towers' powers in MobaFight.js, and the wind in MobaWind.js. Nothing here changes the match except through the inputs. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
@@ -31,10 +31,11 @@ window.LC = window.LC || {};
       this.add.image(0, 0, 'moba_ground').setOrigin(0).setDepth(-10);
       this.under = LC.MobaArt.quick(this.add.graphics(), ZOOM).setDepth(-5);
       this.over = LC.MobaArt.quick(this.add.graphics(), ZOOM).setDepth(2000);
-      this.sprites = []; this.shotPool = []; this.shotViews = new Map(); this.parts = []; this.rings = []; this.splats = [];
+      this.sprites = []; this.shotPool = []; this.shotViews = new Map(); this.parts = []; this.rings = []; this.splats = []; this.motifs = []; this.strokes = []; this.beams = []; this.flags = []; this.view = null;
       this.buildProps();
       this.buildCrowd();
       this.buildBushes();
+      this.buildWind();
       this.pingIms = []; this.beastViews = []; this.copies = []; this.decals = new Map(); this.echoes = []; this.echoPool = [];
       this.heroViews = []; this.towerViews = []; this.laskarViews = new Map(); this.laskarPool = [];
       var cam = this.cameras.main;
@@ -49,7 +50,7 @@ window.LC = window.LC || {};
         self.scene.stop('MobaUI');
         self.shotViews.clear(); self.laskarViews.clear(); self.decals.clear();
         self.bushes = []; self.beastViews = []; self.copies = []; self.echoes = []; self.echoPool = [];
-        self.heroViews = []; self.towerViews = []; self.laskarPool = []; self.shotPool = []; self.fans = []; self.fires = []; self.parts = []; self.rings = []; self.splats = [];
+        self.heroViews = []; self.towerViews = []; self.laskarPool = []; self.shotPool = []; self.fans = []; self.fires = []; self.parts = []; self.rings = []; self.splats = []; self.motifs = []; self.strokes = []; self.beams = []; self.flags = []; self.tufts = []; self.crownPool = [];
         self.hfSparks = self.hfSquash = self.arrow = self.greyFx = null;
         self.m = null; self.room = self.mirror = null;
         LC.ArenaLobby.reset();
@@ -68,7 +69,7 @@ window.LC = window.LC || {};
     buildProps() {
       var self = this;
       M.pillars.forEach(function (p) { self.frame(p[0] + p[2] / 2, p[1] + p[3], 'pillar'); });
-      LC.MobaArt.banners.forEach(function (b) { self.frame(b[0], b[1], 'banner' + b[2]); });
+      LC.MobaArt.banners.forEach(function (b) { self.flags.push(self.frame(b[0], b[1], 'banner' + b[2]).setData('key', 'banner' + b[2])); });
       this.fires = LC.MobaArt.torches.map(function (t, i) {
         self.frame(t[0], t[1], 'torch');
         return self.add.image(t[0], t[1] - 25, 'glow').setScale(0.9).setTint(0xffa94e).setAlpha(0.5).setBlendMode(Phaser.BlendModes.ADD).setDepth(1500).setData('n', i);
@@ -128,9 +129,10 @@ window.LC = window.LC || {};
         return v;
       });
       this.towerViews = this.m.towers.map(function (t) {
-        var k = 'tower' + t.team + '_' + (t.tier === 'core' ? 'core' : 'outer'), v = { t: t, key: k, state: 0 };
+        var k = 'tower' + t.team + '_' + t.tier, v = { t: t, key: k, state: 0, glow0: t.tier === 'core' ? 1.6 : t.tier === 'inner' ? 1.25 : 1.1 };
         v.spr = self.add.image(t.x, t.y + 5, 'moba', k + '0').setOrigin(0.5, LC.MobaArt.anchor[k + '0']).setDepth(t.y + 4);
-        v.glow = self.add.image(t.x, t.y - (t.tier === 'core' ? 66 : 40), 'glow').setScale(t.tier === 'core' ? 1.6 : 1.1).setTint(D.teams[t.team].color).setAlpha(0.45).setBlendMode(Phaser.BlendModes.ADD).setDepth(1500);
+        v.glow = self.add.image(t.x, t.y - self.lampOf(t), 'glow').setScale(v.glow0).setTint(D.teams[t.team].color).setAlpha(0.45).setBlendMode(Phaser.BlendModes.ADD).setDepth(1500);
+        self.armTower(v);
         return v;
       });
       this.buildBeasts();
@@ -142,14 +144,14 @@ window.LC = window.LC || {};
     }
     clearViews() {
       this.heroViews.forEach(function (v) { v.spr.destroy(); v.mark.destroy(); });
-      this.towerViews.forEach(function (v) { v.spr.destroy(); v.glow.destroy(); });
+      this.towerViews.forEach(function (v) { v.spr.destroy(); v.glow.destroy(); if (v.arm) { v.arm.destroy(); v.stone.destroy(); } });
       this.beastViews.forEach(function (v) { v.spr.destroy(); }); this.pingIms.forEach(function (im) { im.setVisible(false); });
       this.decals.forEach(function (d) { d.ims.forEach(function (im) { im.destroy(); }); }); this.decals.clear(); this.copies.length = 0;
       this.echoes.forEach(function (e) { e.im.setVisible(false); this.echoPool.push(e.im); }, this); this.echoes.length = 0;
       this.heroViews = []; this.towerViews = []; this.beastViews = [];
       this.laskarViews.forEach(function (v) { v.spr.setVisible(false); this.laskarPool.push(v); }, this); this.laskarViews.clear();
       this.shotViews.forEach(function (v) { v.spr.setVisible(false); this.shotPool.push(v); }, this); this.shotViews.clear();
-      this.parts.length = this.rings.length = 0;
+      this.parts.length = this.rings.length = this.motifs.length = this.strokes.length = this.beams.length = 0;
       this.splats.forEach(function (s) { s.im.destroy(); }); this.splats.length = 0;
       if (this.hfSparks) this.hfSparks.splice(0).forEach(function (k) { k.r.destroy(); });
       this.hfSquash = null;
@@ -200,6 +202,7 @@ window.LC = window.LC || {};
       if (LC.HitFeel) LC.HitFeel.update(this, dt);
       this.moveCamera(dt, time);
       this.render(this.paused || !m ? 1 : Math.min(1, this.acc / STEP), dt, time);
+      this.wind(time);
       this.updateCrowd(time);
       this.flushSounds(time);
       if (this.ui.sys.isActive()) this.ui.tick(time, delta);
@@ -223,7 +226,7 @@ window.LC = window.LC || {};
         if (!v) {
           v = self.laskarPool.pop() || { spr: self.add.image(0, 0, 'moba', 'laskar0_spear_walk0') };
           v.l = l; v.x = l.x; v.y = l.y; v.hurt = -99; v.hp = l.hp; v.key = ''; v.hurtT = 0;
-          v.giant = l.kind === 'giant';
+          v.giant = l.kind === 'giant'; v.tank = l.kind === 'tank'; v.fist = 0;
           v.spr.setTexture(v.giant ? 'dune_giant_0' : 'moba', v.giant ? undefined : 'laskar0_spear_walk0').setVisible(true).clearTint().setScale(v.giant ? 0.6 : 1).setAlpha(1);
           if (v.giant) v.spr.setOrigin(0.5, 0.97);
           self.laskarViews.set(l.id, v);
@@ -235,7 +238,7 @@ window.LC = window.LC || {};
         if (v.seen === m.n) return;
         self.laskarViews.delete(id);
         v.spr.setVisible(false); self.laskarPool.push(v);
-        if (self.sees(v.x, v.y, 10)) self.burst(v.x, v.y - (v.giant ? 24 : 8), v.giant ? 30 : 6, [0xfff0c8, v.l.team ? 0xff9276 : 0x79e6da], 40);
+        if (self.sees(v.x, v.y, 10)) self.burst(v.x, v.y - (v.giant ? 24 : v.tank ? 15 : 8), v.giant ? 30 : v.tank ? 14 : 6, [0xfff0c8, v.l.team ? 0xff9276 : 0x79e6da], 40);
       });
       m.shots.forEach(function (s) {
         var v = self.shotViews.get(s.id);
@@ -243,7 +246,7 @@ window.LC = window.LC || {};
           v = self.shotPool.pop() || { spr: self.add.image(0, 0, 'moba', 'dart') };
           var by = S.find(m, s.by), k = s.kind === 'attack' ? THROW[by.kind] || 'dart' : s.kind === 'tower' ? 'bolt' + s.team : FLY[s.kind] || 'dart';
           if (s.kind === 'attack' && s.by === self.me + 1) self.say(k === 'dart' ? 'dart' : 'spell', 1, 0, 0, true); else if (s.kind === 'wail') self.say('wailing', 4, s.x, s.y);
-          v.lift = by && by.type === 'tower' ? by.tier === 'core' ? 66 : 40 : k === 'rock' ? 16 : 14; v.lift0 = v.lift;
+          v.lift = by && by.type === 'tower' ? self.lampOf(by) : k === 'rock' ? 16 : 14; v.lift0 = v.lift; v.drawn = false; v.tx = undefined; v.flown = 0;
           v.x = s.x; v.y = s.y; v.kind = k; v.spin = k === 'rock';
           v.spr.setFrame(k).setOrigin(0.5).setScale(s.kind === 'laskar' ? 0.6 : 1).setRotation(0).setVisible(true)
             .setAlpha(s.team === self.side && s.by !== self.me + 1 && s.kind !== 'attack' && s.kind !== 'tower' ? 0.55 : 1);
@@ -305,6 +308,7 @@ window.LC = window.LC || {};
       this.fires.forEach(function (f, i) { if (flick) f.setAlpha(0.42 + Math.sin(time / 90 + i * 2.1) * 0.06 + Math.sin(time / 37 + i) * 0.04); });
       if (!m) return;
       this.towerViews.forEach(function (v, i) { if (flick && v.state < 2) v.glow.setAlpha((v.state ? 0.22 : 0.4) + Math.sin(time / 260 + i) * 0.06 + (v.state ? Math.sin(time / 47 + i) * 0.08 : 0)); });
+      this.drawTowers(g, o, dt, time);
       // enemy towers whose reach you are near
       m.towers.forEach(function (t) {
         var R = D.towers[t.tier].range;
@@ -333,6 +337,7 @@ window.LC = window.LC || {};
           self.fade(v, dt);
           return;
         }
+        if (v.tank) { self.drawTank(g, o, v, dt); return; }
         g.fillStyle(0x1a1520, 0.3).fillEllipse(v.rx, v.ry + 1, 13, 5);
         var n = l.act === 'attack' ? (l.actT < 0.16 ? 0 : l.actT < 0.32 ? 1 : 0) : l.act === 'walk' ? Math.floor(l.actT * 8 + l.id) % 4 : 0;
         key = 'laskar' + l.team + '_' + l.kind + '_' + (l.act === 'attack' ? 'attack' : 'walk') + n;
@@ -362,7 +367,8 @@ window.LC = window.LC || {};
         if (time >= v.hold) { var key = self.frameOf(h, v); if (key !== v.key) { v.key = key; spr.setFrame(key); } }
         var air = h.dash && h.dash.over ? Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - h.dash.left / 0.3))) * 24 : 0;   // a leap goes up and over
         v.lift = ease(v.lift, air, Math.min(1, dt * 28));
-        spr.setPosition(v.rx, y + 2 - v.lift).setDepth(y + (mine ? 0.6 : 0.2)).setFlipX(v.flip)
+        var lean = h.hp > 0 ? self.blow(o, v) : 0;
+        spr.setPosition(v.rx + h.fx * lean, y + 2 - v.lift + h.fy * lean * 0.6).setDepth(y + (mine ? 0.6 : 0.2)).setFlipX(v.flip)
           .setAlpha(h.hp <= 0 ? h.actT > 2.4 ? Math.max(0, 1 - (h.actT - 2.4) * 2) : 1 : h.team === self.side && !h.seen ? 0.55 : 1);   // see-through while the enemy cannot see you
         self.marks(g, o, v, time, dt);
         if (v.mark.visible) v.mark.setPosition(v.rx + Math.sin(time / 130) * 3, y - LC.MobaArt.height[h.kind] - 8).setDepth(1600);
@@ -378,8 +384,10 @@ window.LC = window.LC || {};
         v.rx = ease(v.px, v.x, a); v.ry = ease(v.py, v.y, a);
         v.spr.setPosition(v.rx, v.ry - v.lift).setDepth(v.ry + 20);
         if (v.spin) v.spr.rotation += dt * 11;
+        if (self.sees(v.rx, v.ry, 40)) self.trail(o, v); else v.drawn = false;
       });
       this.laneArrow(me, time);
+      this.drawFight(g, o, dt);
       this.drawParts(o, dt);
     }
     fade(v, dt) {   // the white flash of a hit
@@ -474,9 +482,9 @@ window.LC = window.LC || {};
         if (p.t >= p.life) continue;
         k = p.t / p.life; this.rings[n++] = p;
         if (p.turn) {
-          var head = p.from + p.turn * Math.min(1, k * 1.5), tail = head - p.turn * 0.5 * (1 - k), rim = [], back = [];
-          for (var s = 0; s <= 14; s++) { var q = ease(tail, head, s / 14), w = s / 14 * 0.42; rim.push({ x: p.x + Math.cos(q) * p.r1, y: p.y + Math.sin(q) * p.r1 * p.flat }); back.unshift({ x: p.x + Math.cos(q) * p.r1 * (1 - w), y: p.y + Math.sin(q) * p.r1 * p.flat * (1 - w) }); }
-          o.fillStyle(p.c, 0.75 * (1 - k)).fillPoints(rim.concat(back), true); o.lineStyle(2.4, 0xffffff, 1 - k).strokePoints(rim, false);
+          var head = p.from + p.turn * Math.min(1, k * 1.5), long = p.turn * 0.5 * (1 - k), fade = 1 - k, mid = head - long * 0.5, R = LC.CombatArt.ribbon;   // in two halves, so that it stays round
+          R(o, head - long, mid, p.r1, 5, p.c, 0.6 * fade, p.x, p.y, p.flat); R(o, mid, head, p.r1, 9, p.c, 0.86 * fade, p.x, p.y, p.flat);
+          R(o, head - long * 0.7, head, p.r1 + 1, 2, 0xfff9e3, fade, p.x, p.y, p.flat); R(o, head - long, head - long * 0.25, p.r1 - 9, 2.4, p.c, 0.7 * fade, p.x, p.y, p.flat);
           continue;
         }
         if (p.fill) o.fillStyle(p.c, p.fill * (1 - k)).fillCircle(p.x, p.y, ease(p.r0, p.r1, 1 - (1 - k) * (1 - k)));
@@ -530,7 +538,7 @@ window.LC = window.LC || {};
       if (this.playMore(e, who, me, mine)) return;
       switch (e.type) {
         case 'start': this.say('begin', 0, 0, 0, true); this.cheer(true); break;
-        case 'wave': ui.announce('The laskar are marching!'); break;
+        case 'wave': ui.announce(e.tank ? 'Laskar Perkasa leads this wave!' : 'The laskar are marching!'); break;
         case 'hit': this.playHit(e, me); break;
         case 'cast': this.playCast(e, who, view, mine); break;
         case 'burst': this.playBurst(e, me); break;
@@ -572,7 +580,9 @@ window.LC = window.LC || {};
       } else if (byMe) {
         var from = m.heroes[this.me];
         this.say(e.what === 'attack' ? BLOW[from.kind] || 'hit' : 'hit', 0, 0, 0, true);
-        if (this.sees(e.x, e.y, 0) && LC.HitFeel) LC.HitFeel.sparks(this, e.x, e.y - 14, target.type === 'hero' ? 7 : 4, e.x - me.x, e.y - me.y);
+        var weight = LC.HitFeel && LC.HitFeel.impact(true, from.kind === 'badang' || e.what === 'bumi'), big = target.type === 'hero';
+        if (this.sees(e.x, e.y, 0) && weight) LC.HitFeel.sparks(this, e.x, e.y - 14, big ? weight.sparks + 2 : 4, e.x - me.x, e.y - me.y);
+        if (big && weight) this.shake(weight.pixels * 0.35, weight.ms * 0.7);   // a third of the farm's: here you strike all the time
         if (target.type === 'laskar') this.ui.did('attack');
       } else this.say('hit', target.team === this.side ? 4 : 5, e.x, e.y);
       if (target.type === 'tower' && this.sees(e.x, e.y, 0)) this.burst(target.x + (Math.random() - 0.5) * 16, target.y - 16, 4, [0xb98757, 0x8a5f3f], 40);
@@ -583,6 +593,7 @@ window.LC = window.LC || {};
       if (mine) this.ui.did('skill' + e.slot);
       if (view) view.slot = e.slot;
       if (!on) return;
+      this.castArt(sk.id, e, who, who.team === this.side && !mine);
       if (e.slot === 2) this.ui.number('ult' + e.id, e.x, e.y - 44, sk.name + '!', who.team !== this.side ? 'foe' : 'ally');
       var quiet = who.team === this.side && !mine;
       this.castMore(sk.id, e, who, quiet);
@@ -597,6 +608,8 @@ window.LC = window.LC || {};
     }
     playBurst(e, me) {
       var near = Math.hypot(me.x - e.x, me.y - e.y) < e.r + 30;
+      if (this.towerBurst(e, near)) return;
+      if (this.sees(e.x, e.y, 60)) this.landArt(e);
       if (this.burstMore(e, me, near)) return;
       if (e.kind === 'bumi') { this.say('bumi', near ? 1 : 3, e.x, e.y); this.ring(e.x, e.y, 10, e.r, 0.4, 0xffe0a0, 5); this.ring(e.x, e.y, 4, e.r * 0.7, 0.3, 0xb98757, 4); this.burst(e.x, e.y, 26, [0xb98757, 0x8a5f3f, 0xe6c583], 120); if (near) this.shake(4, 220); }
       else if (e.kind === 'kawah') { this.ring(e.x, e.y, 10, e.r, 0.45, 0x8fe06a, 5); this.burst(e.x, e.y - 6, 30, [0x8fe06a, 0xd9ffc4, 0x3f8a3c], 110); this.say('crash', near ? 1 : 3, e.x, e.y); }
