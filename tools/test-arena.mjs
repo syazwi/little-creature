@@ -156,6 +156,7 @@ const zombie = neutral.gates[0].mob;
 Object.assign(zombie, { x: 240, y: 139, age: 2, wind: frame / 2 });
 Object.assign(neutral.players[0], { x: 233, y: 139 });
 Object.assign(neutral.players[1], { x: 247, y: 139, hp: 5 });
+Object.assign(neutral, { healDrop: null, nextHeal: 99 });   // healing drops at random, and could land on them
 advance(neutral, frame);
 assert.equal(neutral.players[0].hp, A.hp - 10);
 assert.equal(neutral.players[1].hp, 0);
