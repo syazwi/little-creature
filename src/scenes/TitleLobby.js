@@ -634,14 +634,16 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night'], seen;   // oldest first
+  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits'], seen;   // oldest first
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   var at = NOTES.indexOf(seen), caughtUp = at >= 0;
   function read(id) { return at >= NOTES.indexOf(id); }   // this note, or a later one, has been read
   LC.NEWS = { id: NOTES[NOTES.length - 1], lines: [
+    { text: '✦ New in Lima Pendekar: hits you can feel ✦  Every blow now lands with a bright flash and sparks, and whoever is hit staggers back. Swings and shots leave a bolder trail, and in a fight the view leans toward your enemy.' }
+  ].concat(read('v3.69-day-and-night') ? [] : [
     { text: '✦ New in Lima Pendekar: day and night ✦  When night falls, the sea princesses of Ulek Mayang drift over the River, and more zombies walk the Rimba. They guard their home: yours never hurt you, but take care on the enemy\'s side! They are gone at sunrise.' },
     { text: 'Playing with friends? Everyone needs this new version.' }
-  ].concat(read('v3.68-kraken') ? [] : [
+  ]).concat(read('v3.68-kraken') ? [] : [
     { text: '✦ New in Lima Pendekar: the Kraken rises ✦  The giant octopus of Storm Reef comes to the upper ring! Its arms burst out of the ground under up to three of you, and it squirts ink all round. Spread out, step off the red marks, and beat it: then your hits slow the enemy.' }
   ]).concat(read('v3.67-harimau-cahaya') ? [] : [
     { text: '✦ New in Lima Pendekar: Pelita becomes the tiger of light ✦  Just like in Chapter 20! Pelita\'s ultimate is now Harimau Cahaya. For 8 seconds you claw, run faster and leap on your enemies, and friends near you get a shield.' }

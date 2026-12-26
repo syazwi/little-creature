@@ -5,7 +5,7 @@
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
-  var D = LC.MobaData, S = LC.Moba, MV = LC.MobaMoves, STEP = D.step, TURN = 0.1, MOST = 0.33;
+  var D = LC.MobaData, S = LC.Moba, MV = LC.MobaMoves, STEP = D.step, TURN = 0.1, MOST = 0.33, REEL = 0.28;
   function part01(v) { return Math.max(0, Math.min(1, v)); }
   function kindOf(h) { return MV.look(h, h.actT); }   // whose pictures: Pelita may be a tiger just now
   function limit(v, m) { return Math.max(-m, Math.min(m, v)); }
@@ -36,6 +36,7 @@ window.LC = window.LC || {};
       var k = h.act;
       if (this.finale && h.hp > 0) return MV.frame(kindOf(h), 'stand', this.time.now / 1000, { id: h.id });   // the match is over
       if (h.hold && h.root > 0) return h.kind + '_ult2';   // Kunci: he does not let go
+      if (h.hp > 0 && this.time.now - v.flinchAt < 160 && (k === 'stand' || k === 'walk')) return MV.frame(kindOf(h), 'hurt', 0);   // just hit. A blow or a skill of their own goes on
       return MV.frame(kindOf(h), k, k === 'stand' ? this.m.t : this.since(h.actT), { land: k === 'attack' ? this.landing(h) : 0, turn: v.turn, slot: v.slot, part: v.part, far: v.far, id: h.id });
     },
 
@@ -113,8 +114,21 @@ window.LC = window.LC || {};
     // a hit pushes the body away from where it came from. hard: 0 to 1
     jolt: function (v, from, hard) {
       var b = v.body, h = v.h; if (!b || this.calm || h.hp <= 0) return;
-      var x = from ? h.x - from.x : 0, y = from ? h.y - from.y : 0, d = Math.hypot(x, y) || 1, k = 0.5 + hard;
+      var x = from ? h.x - from.x : 0, y = from ? h.y - from.y : 0, d = Math.hypot(x, y) || 1, k = 0.75 + hard;
       b.vkx += x / d * 95 * k; b.vky += y / d * 60 * k; b.vr += (x < 0 ? -1 : 1) * Math.min(1, Math.abs(x) / d + 0.2) * 3.4 * k; b.vsy -= 3.6 * k; b.vsx += 3.2 * k;
+    },
+    // the laskar and the monsters have no springs: pushed back, squashed, and up again. (x, y): the way the blow goes, hard: 0 to 1
+    shove: function (v, x, y, hard) {
+      var d = Math.hypot(x, y) || 1;
+      if (this.calm) return;
+      v.reelT = REEL; v.reelX = x / d * hard; v.reelY = y / d * hard; v.reelK = hard;
+    },
+    reel: function (v, dt) {   // after it has been drawn at its place
+      var s = v.spr, k, w;
+      if (v.l && !v.giant) s.setScale(1);   // the others are given their size anew each time
+      if ((v.reelT -= dt) <= 0) { s.setRotation(0); return; }
+      k = v.reelT / REEL; k *= k; w = Math.cos((1 - v.reelT / REEL) * 7) * k * v.reelK;
+      s.setPosition(s.x + v.reelX * 7 * k, s.y + v.reelY * 4 * k).setScale(s.scaleX * (1 + 0.26 * w), s.scaleY * (1 - 0.24 * w)).setRotation(v.reelX * 0.26 * k);
     },
 
     // ------------------------------------------------------------------ cloth that follows

@@ -368,6 +368,14 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Lima Pendekar: hits you can feel (v3.69.1)
+The owner wanted fights that feel better, and v3.68.2 did that for the story and the 1v1. This is the same for the 5v5, where up to ten heroes and forty laskar strike at once, so most of the work is in leaving things out. Looks only: the rules and the rooms' `VERSION` (9) did not change.
+- **Where it is:** `playHit` in `src/scenes/Moba.js` decides, `impactBurst`, `drawImpact`, `trail` and `BOLD` in `src/scenes/MobaFight.js` draw, and `jolt`, `shove` and `reel` in `src/scenes/MobaMoves.js` move the bodies.
+- **Every hit on a hero, and every hit of yours:** a star and a short ring where the blow lands, bigger for heavy blows (Badang, Laskar Perkasa, the Gergasi, bosses, towers). The hero shows the hurt picture for 160 ms, at most every 420 ms, and never in the middle of a blow or a skill. Laskar and monsters are pushed back and squashed for 0.28 s.
+- **Only your own fights** shake the screen (at most every 220 ms), throw the big sparks and move the camera. The small spears of the laskar do none of these: they come all the time.
+- **The camera** leans up to 36 by 24 pixels toward the one you fight (`focusOn`, `lookAtFight`). A hero comes before a laskar, and the one you strike before the one who strikes you, so it does not swing about in a crowd. It never leans toward an enemy you cannot see, because that would give them away.
+- **Reduced motion** turns off the lean, the push, the squash and the shake.
+
 ### Lima Pendekar: day and night (v3.69)
 The owner asked for day and night in the 5v5, with more zombies at night in the Rimba on the right and ghosts like the Ulek Mayang on the River on the left, who do not harm the players of that side. The numbers are in [docs/gelanggang-moba.md](docs/gelanggang-moba.md).
 - **Rules:** `src/moba-night.js`. `LC.MobaNight.at(t)` works out day or night from the match time alone, so guests need no packet for it. The spirits are in `m.camps` with `home`: the team they belong to. Anything that looks for something to hit must leave out whoever has `home` equal to its own team. `near`, `hurt` and `targetable` in `src/moba-sim.js` do.

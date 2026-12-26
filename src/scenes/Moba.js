@@ -46,6 +46,7 @@ window.LC = window.LC || {};
       this.buildNight();
       this.pingIms = []; this.signs = []; this.beastViews = []; this.copies = []; this.decals = new Map(); this.echoes = []; this.echoPool = [];
       this.heroViews = []; this.towerViews = []; this.laskarViews = new Map(); this.laskarPool = [];
+      this.impacts = []; this.combatFocus = null; this.focusOffset = { x: 0, y: 0 }; this.hitShakeAt = -Infinity;
       this.pieces = []; this.puffs = []; this.quakes = []; this.finale = null; this.zoom = ZOOM; this.bornAt = 0;
       var cam = this.cameras.main;
       cam.setBackgroundColor('#14261f').setZoom(ZOOM).setRoundPixels(false);
@@ -166,6 +167,7 @@ window.LC = window.LC || {};
       this.laskarViews.forEach(function (v) { v.spr.setVisible(false); this.dropClub(v); this.laskarPool.push(v); }, this); this.laskarViews.clear();
       this.shotViews.forEach(function (v) { v.spr.setVisible(false); this.shotPool.push(v); }, this); this.shotViews.clear();
       this.parts.length = this.rings.length = this.motifs.length = this.strokes.length = this.beams.length = 0;
+      this.impacts.length = 0; this.combatFocus = null; this.focusOffset.x = this.focusOffset.y = 0; this.hitShakeAt = -Infinity;
       this.splats.forEach(function (s) { s.im.destroy(); }); this.splats.length = 0;
       if (this.hfSparks) this.hfSparks.splice(0).forEach(function (k) { k.r.destroy(); });
       this.hfSquash = null;
@@ -242,7 +244,7 @@ window.LC = window.LC || {};
         var v = self.laskarViews.get(l.id);
         if (!v) {
           v = self.laskarPool.pop() || { spr: self.add.image(0, 0, 'moba', 'laskar0_spear_walk0') };
-          v.l = l; v.x = l.x; v.y = l.y; v.hurt = -99; v.hp = l.hp; v.key = ''; v.hurtT = 0;
+          v.l = l; v.x = l.x; v.y = l.y; v.reelT = 0; v.spr.setRotation(0); v.hurt = -99; v.hp = l.hp; v.key = ''; v.hurtT = 0;
           v.giant = l.kind === 'giant'; v.tank = l.kind === 'tank'; v.fist = 0;
           v.spr.setTexture(v.giant ? 'dune_giant_0' : 'moba', v.giant ? undefined : 'laskar0_spear_walk0').setVisible(true).clearTint().setScale(v.giant ? 0.6 : 1).setAlpha(1);
           if (v.giant) v.spr.setOrigin(0.5, 0.97);
@@ -298,6 +300,7 @@ window.LC = window.LC || {};
       else if (this.chief) this.freeLook(dt);
       else if (this.m) { var v = this.heroViews[this.watch], a = this.paused ? 1 : Math.min(1, this.acc / STEP); x = ease(v.px, v.x, a); y = ease(v.py, v.y, a) - 8; }
       else { x = 800 + Math.sin(time / 9000) * 330; y = 480 + Math.sin(time / 6100) * 170; }
+      if (this.m && !this.finale && !this.chief) { this.lookAtFight(x, y, dt, time); x += this.focusOffset.x; y += this.focusOffset.y; }
       if (!this.finale && !(this.m && this.chief)) {
         var far = Math.hypot(x - this.look.x, y - this.look.y), k = far > 320 ? 1 : 1 - Math.exp(-dt * (this.m ? 14 : 3));
         this.look.x = ease(this.look.x, x, k); this.look.y = ease(this.look.y, y, k);
@@ -308,6 +311,21 @@ window.LC = window.LC || {};
       cx = Math.round(cx * Z) / Z; cy = Math.round(cy * Z) / Z;
       cam.setScroll(cx - cam.width / 2, cy - cam.height / 2);
       this.view = { x: cx - w / 2, y: cy - h / 2, w: w, h: h };
+    }
+    // in a fight the camera leans a little toward the one you fight, and comes back when it is over
+    lookAtFight(x, y, dt, time) {
+      var f = this.combatFocus, u = f && time < f.until ? S.find(this.m, f.target) : null, ox = 0, oy = 0, part;
+      if (u && u.hp > 0 && (u.type !== 'hero' || u.seen) && this.watch === this.me && this.own().hp > 0 && !this.calm) {   // never toward someone you cannot see
+        part = u.type === 'laskar' ? 0.12 : 0.28;
+        ox = Math.max(-36, Math.min(36, (u.x - x) * part)); oy = Math.max(-24, Math.min(24, (u.y - y) * part));
+      }
+      part = 1 - Math.exp(-dt * (u ? 5 : 3)); this.focusOffset.x = ease(this.focusOffset.x, ox, part); this.focusOffset.y = ease(this.focusOffset.y, oy, part);
+    }
+    // whom it leans to. A hero comes before a laskar or a monster, and the one you strike before the one who strikes you, so that it does not swing about in a crowd
+    focusOn(u, mine) {
+      var f = this.combatFocus, now = this.time.now, was = f && now < f.until && f.target !== u.id ? S.find(this.m, f.target) : null, worth = (u.type === 'hero' ? 2 : 0) + (mine ? 1 : 0);
+      if (was && was.hp > 0 && f.worth >= worth) return;
+      this.combatFocus = { target: u.id, worth: worth, until: now + 1400 };
     }
     sees(x, y, room) { var v = this.view, r = room || 0; return !!v && x > v.x - r && x < v.x + v.w + r && y > v.y - r && y < v.y + v.h + r; }
     toScreen(x, y) { return { x: (x - this.view.x) * this.zoom, y: (y - this.view.y) * this.zoom }; }
@@ -419,6 +437,7 @@ window.LC = window.LC || {};
       this.drawParts(o, dt);
     }
     fade(v, dt) {   // the white flash of a hit
+      if (v.reelT > 0) this.reel(v, dt);
       if (v.hurtT > 0 && (v.hurtT -= dt) <= 0) v.spr.clearTint();
     }
     laneArrow(me, time) {   // for the first half minute, an arrow at your feet shows the way to your lane
@@ -643,8 +662,23 @@ window.LC = window.LC || {};
       if (v && this.sees(e.x, e.y, 20)) this.flash(v, byMe || onMe ? 0 : 1);
       if (target.type === 'post' && v) v.jolt = 1.4;
       var from = e.from ? S.find(m, e.from) : null, hv = target.type === 'hero' ? v : null;
+      // how hard it looks and feels. The small spears of the laskar come all the time: they only spark
+      var local = byMe || onMe, now = this.time.now, byHero = !!from && from.type === 'hero', small = !!from && from.type === 'laskar' && from.kind !== 'tank' && from.kind !== 'giant';
+      var melee = byHero && !!CLOSE[kindOf(from)], heavy = !!from && (byHero ? kindOf(from) === 'badang' || e.what === 'bumi' : from.type === 'tower' || from.kind === 'tank' || from.kind === 'giant' || from.type === 'beast' && D.camps[from.kind].court !== undefined), impact = LC.HitFeel.impact(melee, heavy);
+      var dx = from ? e.x - from.x : 0, dy = from ? e.y - from.y : 0, shown = this.sees(e.x, e.y, 20) && (!hv || target.seen || target.team === this.side);
+      if (shown && (hv || byMe)) {
+        this.impactBurst(e.x - dx / (Math.hypot(dx, dy) || 1) * 5, e.y - 14, Math.atan2(dy, dx), heavy, local && !small);   // on the side the blow comes from
+        if (local && !small) LC.HitFeel.sparks(this, e.x, e.y - 14, impact.sparks, dx, dy); else this.burst(e.x, e.y - 14, 3, [0xffffff, 0xffd166], 55);
+      }
+      if (hv && hv.on && target.hp > 0 && !small && now - (hv.flinchAt || -999) > 420) {   // caught in the hurt pose for a moment, but not all the time
+        hv.flinchAt = now; hv.hold = 0;
+        hv.key = this.frameOf(target, hv); hv.spr.setFrame(hv.key);
+      }
+      if (!hv && v && v.spr && shown && !small) this.shove(v, dx, dy, target.type === 'laskar' ? target.kind === 'giant' ? 0.3 : target.kind === 'tank' ? 0.7 : 1 : D.camps[target.kind] && D.camps[target.kind].court !== undefined ? 0.35 : 0.8);
+      if (local && !small && (byMe || from)) this.focusOn(byMe ? target : from, byMe);
+      if (local && !small && now - this.hitShakeAt >= 220) { this.shake(impact.pixels * (hv ? 1.15 : 0.55), impact.ms); this.hitShakeAt = now; }
       if (hv && hv.on) this.jolt(hv, from, Math.min(1, e.amount / target.max * 6));
-      if (hv && e.what === 'attack' && from && from.type === 'hero' && from.act === 'attack' && CLOSE[kindOf(from)]) this.bite(this.heroViews[from.id - 1], byMe ? 45 : 25);
+      if (e.what === 'attack' && from && from.type === 'hero' && from.act === 'attack' && melee) this.bite(this.heroViews[from.id - 1], byMe ? 75 : 40);
       var shield = hv && hv.shWas > target.shield + 0.5, rank = byMe || onMe ? 0 : target.type === 'hero' ? 3 : target.team === this.side ? 5 : 6;
       this.say(target.type === 'tower' || target.type === 'post' ? 'tebuk' : e.what === 'attack' ? from && BLOW[kindOf(from)] || 'hit' : LAND[e.what] || 'hit', rank, e.x, e.y);
       if (shield) { this.say(target.shield < 1 ? 'pecah' : 'tangkis', byMe || onMe ? 0 : 3, e.x, e.y); hv.shWas = target.shield; }   // the shield took it
@@ -653,10 +687,6 @@ window.LC = window.LC || {};
         if (!shield) this.say('ouch', 1, 0, 0, true);
         if (e.amount > me.max * 0.12) this.shake(4, 200);
       } else if (byMe) {
-        from = this.own();
-        var weight = LC.HitFeel && LC.HitFeel.impact(true, from.kind === 'badang' || e.what === 'bumi'), big = target.type === 'hero';
-        if (this.sees(e.x, e.y, 0) && weight) LC.HitFeel.sparks(this, e.x, e.y - 14, big ? weight.sparks + 2 : 4, e.x - me.x, e.y - me.y);
-        if (big && weight) this.shake(weight.pixels * 0.35, weight.ms * 0.7);   // a third of the farm's: here you strike all the time
         if (target.type === 'laskar') this.ui.did('attack');
       }
       if ((target.type === 'tower' || target.type === 'post') && this.sees(e.x, e.y, 0)) this.burst(target.x + (Math.random() - 0.5) * 16, target.y - 16, 4, [0xb98757, 0x8a5f3f], 40);

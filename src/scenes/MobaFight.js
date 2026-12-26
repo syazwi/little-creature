@@ -7,7 +7,7 @@ window.LC = window.LC || {};
   var D = LC.MobaData, S = LC.Moba, A = LC.CombatArt, STEP = D.step;
   function ease(a, b, k) { return a + (b - a) * k; }
   function part01(v) { return Math.max(0, Math.min(1, v)); }
-  var BOLD = 1.8;
+  var BOLD = 2.4;
   // what flies leaves a trail: its length, width and colour. Bolts take the colour of their side
   var TRAILS = { dart: [13, 2, 0xa4cdd1], bigdart: [30, 3, 0x8fe388], spell: [15, 3, 0x91cb69], spark: [15, 3, 0xffa945], wind: [17, 3, 0xa5d0ff], percik: [20, 3, 0xffb347], gust: [22, 3, 0xa5e9e4],
     rock: [17, 4, 0xc9a877], wail: [15, 3, 0x5aa8c8], bolt0: [18, 3, 0x79e6da], bolt1: [18, 3, 0xff9276] };
@@ -27,6 +27,22 @@ window.LC = window.LC || {};
       A.swing(o, kind, A.beat(kind, t, sign), sign, reach, color, false, dim, BOLD, this.parts8);
       o.restore();
     },
+    // where a blow lands: a star with its long points along the blow, and a ring that opens. local: you gave it or took it
+    impactBurst: function (x, y, face, heavy, local) {
+      if (this.impacts.length >= 32) return;
+      this.impacts.push({ x: x, y: y, face: face, t: 0, life: (heavy ? 0.27 : 0.21) * (local ? 1 : 0.8), size: (heavy ? 19 : 15) * (local ? 1 : 0.65), alpha: local ? 1 : 0.7, heavy: heavy });
+    },
+    drawImpact: function (o, q) {   // gold round a white heart, with a dark edge: whoever is hit flashes white, and the sand is bright
+      var p = q.t / q.life, out = 1 - Math.pow(1 - p, 3), a = (1 - p * p) * q.alpha, thin = 1 - p, s = q.size * (0.6 + 0.5 * out), i, n, c;
+      function star(len, wide, color, alpha) {
+        o.fillStyle(color, alpha).fillTriangle(-len * 0.75, 0, 0, -wide, 0, wide).fillTriangle(len * 1.3, 0, 0, -wide, 0, wide).fillTriangle(0, -len * 0.85, -wide, 0, wide, 0).fillTriangle(0, len * 0.85, -wide, 0, wide, 0);
+      }
+      o.save(); o.translateCanvas(q.x, q.y); o.rotateCanvas(q.face);
+      if (p < 0.6) o.lineStyle(0.6 + 2.4 * thin, 0xffa53d, 0.8 * (1 - p / 0.6) * q.alpha).strokeCircle(0, 0, s * 0.8);   // gone early: the one who is hit must be seen
+      star(s + 2, 5.5 * thin + 1.4, 0x3a1f2b, 0.5 * a); star(s, 5.5 * thin, 0xff9a3c, a); star(s * 0.72, 3.4 * thin, 0xfffbe6, a);
+      if (q.heavy) for (i = 0, n = 6; i < n; i++) { c = i / n * 6.283 + 0.5; o.lineStyle(2 * thin + 0.4, 0xffe0a0, a).lineBetween(Math.cos(c) * s * 0.95, Math.sin(c) * s * 0.95, Math.cos(c) * s * 1.35, Math.sin(c) * s * 1.35); }
+      o.restore();
+    },
     drawFight: function (g, o, dt) {
       var i, n = 0, q, P = LC.Display.preset();
       this.parts8 = !P.flicker ? 4 : P.density < 1 ? 5 : 0;   // rounder on High
@@ -43,6 +59,12 @@ window.LC = window.LC || {};
         this.strokes[n++] = q; this.paintSwing(o, q.x + (q.v ? q.v.rx : 0), q.y + (q.v ? q.v.ry : 0), q.face, q.kind, q.t / q.life, q.sign, q.reach, q.color, q.dim);
       }
       this.strokes.length = n; n = 0;
+      for (i = 0; i < this.impacts.length; i++) {
+        q = this.impacts[i]; q.t += dt;
+        if (q.t >= q.life) continue;
+        this.impacts[n++] = q; this.drawImpact(o, q);
+      }
+      this.impacts.length = n; n = 0;
       for (i = 0; i < this.beams.length; i++) {
         q = this.beams[i]; q.t += dt;
         if (q.t >= q.life) continue;
@@ -64,7 +86,8 @@ window.LC = window.LC || {};
       if (v.drawn && T) {
         var dx = x - v.wx, dy = y - v.wy, d = Math.hypot(dx, dy);
         if (d > 0.4) { v.tx = dx / d; v.ty = dy / d; }
-        if (v.tx !== undefined) { v.flown = Math.min(40, (v.flown || 0) + d); this.streak(o, x, y, v.tx, v.ty, Math.min(v.flown, T[0] * (v.spr.scaleX < 1 ? 0.7 : 1)), v.spr.scaleX < 1 ? 1.4 : T[1] * 1.3, T[2], v.spr.alpha, v.spr.scaleX < 1); }
+        var thin = v.spr.scaleX < 1;   // a laskar's
+        if (v.tx !== undefined) { v.flown = Math.min(60, (v.flown || 0) + d); this.streak(o, x, y, v.tx, v.ty, Math.min(v.flown, T[0] * (thin ? 0.7 : 1.7)), thin ? 1.4 : T[1] * 2, T[2], v.spr.alpha, thin); }
       }
       v.drawn = true; v.wx = x; v.wy = y;
     },
