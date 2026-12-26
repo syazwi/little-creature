@@ -20,8 +20,11 @@
     FLASH: 0.05,            // 3 frames at 60fps
     SQUASH_W: 1.38, SQUASH_H: 0.62,
     impact: function (melee, heavy) {
-      if (heavy) return { pixels: 8, ms: 210, sparks: 10 };
-      return melee ? { pixels: 2.5, ms: 110, sparks: 5 } : { pixels: 1.25, ms: 85, sparks: 3 };
+      if (heavy) return { pixels: 7, ms: 190, sparks: 12 };
+      return melee ? { pixels: 3.5, ms: 130, sparks: 7 } : { pixels: 1.75, ms: 95, sparks: 4 };
+    },
+    reducedMotion: function () {
+      return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     },
 
     // A blow from you lands on monster e at (x, y). o: { dx, dy: which way the blow travels, melee: a close blow }
@@ -30,7 +33,9 @@
       var melee = !!o.melee, impact = H.impact(melee, o.heavy || e.stoneT > 0);
       H.flash(e);
       H.sparks(scene, x, y, impact.sparks, o.dx, o.dy);
-      H.squash(scene, e, e.stoneT > 0 ? 0.5 : 1);
+      H.squash(scene, e, e.stoneT > 0 ? 0.5 : 1, o.dx);
+      LC.CombatArt.impact(scene, x, y, Math.atan2(o.dy || 0, o.dx || 0), !!o.heavy || e.stoneT > 0);
+      scene.hfFocus = { enemy: e, until: scene.time.now + 1800 };
       H.stop(scene, melee ? H.STOP : H.STOP_FAR, e, melee);
       H.shake(scene, impact.pixels, impact.ms);
       e.hfHp = e.hp;   // so the catch-all below does not count this blow twice
@@ -39,7 +44,7 @@
     // 1. A shake of px screen pixels that dies away fast. Phaser moves the picture by intensity x width x zoom x zoom.
     shake: function (scene, px, ms) {
       var cam = scene.cameras && scene.cameras.main;
-      if (!cam || !cam.shakeEffect) return;
+      if (!cam || !cam.shakeEffect || H.reducedMotion()) return;
       var z = cam.zoom || 1, base = px / (cam.width * z * z), fx = cam.shakeEffect;
       if (fx.isRunning && fx.intensity.x > base) return;
       cam.shake(ms, base, true);
@@ -107,13 +112,15 @@
     },
 
     // 6. Squash flat and wide, then a springy bounce back. A killing blow just squashes: the death puff takes over.
-    squash: function (scene, e, amt) {
+    squash: function (scene, e, amt, dx) {
       var s = e.spr;
       if (!s || !s.active || H.scaleTween(scene, s)) return;
       var list = H.list(scene, 'hfSquash'), q = null;
       for (var i = 0; i < list.length; i++) if (list[i].e === e) q = list[i];
-      if (!q) list.push(q = { e: e, bx: s.scaleX, by: s.scaleY });
+      if (!q) list.push(q = { e: e, bx: s.scaleX, by: s.scaleY, rotation: s.rotation });
       q.t = 0; q.amt = amt;
+      q.tilt = e.stoneT > 0 || H.reducedMotion() ? 0 : (dx || 0) * 0.24;
+      s.setRotation(q.rotation + q.tilt);
       s.setScale(q.bx * (1 + (H.SQUASH_W - 1) * amt), q.by * (1 - (1 - H.SQUASH_H) * amt));
     },
     scaleTween: function (scene, s) {
@@ -128,7 +135,7 @@
         if (!scene.hfClean) {
           scene.hfClean = true;
           scene.events.once('shutdown', function () {
-            scene.hfSparks = scene.hfSquash = scene.hfStop = scene.hfShake = null;
+            scene.hfSparks = scene.hfSquash = scene.hfStop = scene.hfShake = scene.hfFocus = null;
             scene.hfClean = false;
           });
         }
@@ -151,13 +158,14 @@
       }
       if (sq) for (i = sq.length - 1; i >= 0; i--) {
         var q = sq[i], s = q.e.spr;
-        if (q.e.dead || !s.active) { sq.splice(i, 1); continue; }   // the death puff owns the scale now
-        if (H.scaleTween(scene, s)) { s.setScale(q.bx, q.by); sq.splice(i, 1); continue; }
+        if (q.e.dead || !s.active) { if (s.active) s.setRotation(q.rotation); sq.splice(i, 1); continue; }
+        if (H.scaleTween(scene, s)) { s.setScale(q.bx, q.by).setRotation(q.rotation); sq.splice(i, 1); continue; }
         if (scene.hitStop > 0 && q.t === 0) continue;   // hold the squash while everything is stopped
         q.t += dt;
-        if (q.t >= 0.42) { s.setScale(q.bx, q.by); sq.splice(i, 1); continue; }
+        if (q.t >= 0.42) { s.setScale(q.bx, q.by).setRotation(q.rotation); sq.splice(i, 1); continue; }
         var w = Math.exp(-q.t * 9) * Math.cos(q.t * 30) * q.amt;
         s.setScale(q.bx * (1 + (H.SQUASH_W - 1) * w), q.by * (1 - (1 - H.SQUASH_H) * w));
+        s.setRotation(q.rotation + q.tilt * Math.exp(-q.t * 10) * Math.cos(q.t * 20));
       }
       if (sh) {
         var fx = scene.cameras.main.shakeEffect;
@@ -165,6 +173,23 @@
         if (!fx.isRunning || sh.t >= sh.dur) scene.hfShake = null;
         else fx.intensity.set(sh.base * Math.pow(1 - sh.t / sh.dur, 3));
       }
+      if (scene.player) H.focusCamera(scene, dt);
+    },
+    focusCamera: function (scene, dt) {
+      var cam = scene.cameras.main, focus = scene.hfFocus, p = scene.player;
+      if (cam._follow !== p) {
+        if (focus) { cam.setFollowOffset(0, 0); scene.hfFocus = null; }
+        return;
+      }
+      var target = focus && focus.enemy, dx = 0, dy = 0;
+      var active = focus && scene.time.now < focus.until && target.spr.active && !target.dead && !target.away &&
+        !scene.cutscene && !scene.sleeping && !scene.leaving && !H.reducedMotion();
+      if (active) {
+        dx = Phaser.Math.Clamp((p.x - target.spr.x) * 0.28, -22, 22);
+        dy = Phaser.Math.Clamp((p.y - target.spr.y) * 0.28, -16, 16);
+      }
+      var blend = 1 - Math.exp(-dt * (active ? 5 : 3));
+      cam.setFollowOffset(Phaser.Math.Linear(cam.followOffset.x, dx, blend), Phaser.Math.Linear(cam.followOffset.y, dy, blend));
     }
   };
 

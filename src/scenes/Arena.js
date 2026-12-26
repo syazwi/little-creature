@@ -112,6 +112,7 @@ window.LC = window.LC || {};
       this.pieces.list.forEach((piece) => this.tweens.killTweensOf(piece));
       this.pieces.removeAll(true);
       this.sparks = []; this.freeze = null; this.quake = null;
+      this.combatFocus = null; this.focusBlend = 0;
       this.actors.clear();
       this.bolts.clear();
     }
@@ -294,6 +295,7 @@ window.LC = window.LC || {};
       var w = this.scale.width, h = this.scale.height, safe = LC.safeArea();
       var center = Math.round(w / 2);
       var zoom = Math.min(w / (A.width - 16), h / (A.height - 22));
+      this.fieldZoom = zoom;
       this.fieldAt = { x: Math.round((w - A.width * zoom) / 2), y: Math.round((h - A.height * zoom) / 2) };
       this.field.setPosition(this.fieldAt.x, this.fieldAt.y).setScale(zoom);
       this.paintSurround(w, h, zoom);
@@ -787,8 +789,16 @@ window.LC = window.LC || {};
       this.freeze = { until: Math.max(now + stop, going ? this.freeze.until : 0), ids: ids };
       var mine = this.myId();
       var impact = H.impact(melee, e.heavy || (e.weapon && LC.CombatArt.style(e.weapon, false) === 'heavy'));
-      if (mine != null && (e.target === mine || e.from === mine)) this.shakeField(impact.pixels, impact.ms);
+      if (mine != null && (e.target === mine || e.from === mine)) {
+        this.shakeField(impact.pixels, impact.ms);
+        this.combatFocus = { from: e.from, target: e.target, until: now + 1800 };
+      }
       var dx = from ? e.x - from.x : 0, dy = from ? e.y - from.y : 0, d = Math.hypot(dx, dy);
+      if (sprite && !sprite.statue) {
+        sprite.shoveUntil = now + stop + 230;
+        sprite.shoveTilt = H.reducedMotion() ? 0 : (d ? dx / d : 1) * 0.26;
+      }
+      LC.CombatArt.impact(this, e.x, e.y - height * 0.45, Math.atan2(dy, dx), impact.sparks >= 10, this.pieces);
       this.burstSparks(e.x - (d ? dx / d * 5 : 0), e.y - height * 0.45, d ? dx / d : 0, d ? dy / d : 0, impact.sparks);
       this.floatNumber(e.x + (e.id % 3 - 1) * 7, e.y - height - 5, '-' + e.amount, '#ffd38e');
     }
@@ -805,6 +815,7 @@ window.LC = window.LC || {};
       return Math.exp(-t * 9) * Math.cos(t * 30) * s.squashAmt;
     }
     shakeField(px, ms) {
+      if (LC.HitFeel.reducedMotion()) return;
       var now = this.time.now;
       if (this.quake && now < this.quake.end && this.quake.px > px) return;
       this.quake = { px: px, start: now, end: now + ms };
@@ -832,13 +843,24 @@ window.LC = window.LC || {};
         if (k.big && f > 0.5) { k.big = false; k.r.setScale(1); }
       }
       var q = this.quake, at = this.fieldAt, now = this.time.now;
-      if (!q || !at) return;
-      if (now < q.end) {
+      if (!at) return;
+      var focus = this.combatFocus, from = focus && this.actors.get(focus.from), target = focus && this.actors.get(focus.target);
+      var active = focus && now < focus.until && from && target && this.room?.state.phase === 'fight' &&
+        !this.exitPrompt && !LC.HitFeel.reducedMotion();
+      this.focusBlend = Phaser.Math.Linear(this.focusBlend || 0, active ? 1 : 0, 1 - Math.exp(-dt * (active ? 4 : 3)));
+      var zoom = this.fieldZoom * (1 + this.focusBlend * 0.055);
+      var fx = active ? (from.x + target.x) / 2 : A.width / 2, fy = active ? (from.y + target.y) / 2 : A.height / 2;
+      this.focusX = Phaser.Math.Linear(this.focusX ?? A.width / 2, fx, 1 - Math.exp(-dt * 4));
+      this.focusY = Phaser.Math.Linear(this.focusY ?? A.height / 2, fy, 1 - Math.exp(-dt * 4));
+      var x = at.x - (zoom - this.fieldZoom) * this.focusX;
+      var y = at.y - (zoom - this.fieldZoom) * this.focusY;
+      this.field.setScale(zoom);
+      if (q && now < q.end) {
         var amp = q.px * Math.pow(1 - (now - q.start) / (q.end - q.start), 3);
-        this.field.setPosition(Math.round(at.x + (Math.random() * 2 - 1) * amp), Math.round(at.y + (Math.random() * 2 - 1) * amp));
+        this.field.setPosition(Math.round(x + (Math.random() * 2 - 1) * amp), Math.round(y + (Math.random() * 2 - 1) * amp));
       } else {
         this.quake = null;
-        this.field.setPosition(at.x, at.y);
+        this.field.setPosition(x, y);
       }
     }
 

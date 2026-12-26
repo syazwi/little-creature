@@ -19,6 +19,7 @@ window.LC = window.LC || {};
     createEnemies: function () {
       var self = this, S = this.S;
       this.enemies = []; this.invuln = 0; this.swingCd = 0; this.battleT = 0; this.hitStop = 0; this.groupCheck = 0;
+      this.hfFocus = null;
       this.weaponShots = [];
       this.enemyMarks = this.add.graphics().setDepth(2);
       this.statusMarks = this.add.graphics().setDepth(9502);
@@ -356,6 +357,8 @@ window.LC = window.LC || {};
       p.setTint(0xff7070);
       var impact = LC.HitFeel.impact(true, !!(e.def && (e.def.boss || e.def.charge)));
       LC.HitFeel.shake(this, impact.pixels, impact.ms);
+      this.hfFocus = { enemy: e, until: this.time.now + 1800 };
+      LC.CombatArt.impact(this, p.x, p.y - 10, Math.atan2(p.y - e.spr.y, p.x - e.spr.x), false);
       this.ui.hurtFlash();
       this.ui.floatText(p.x, p.y - 22, '-' + dmg, '#ff8a8a');
       var dx = p.x - e.spr.x, dy = p.y - e.spr.y, d = Math.hypot(dx, dy) || 1;

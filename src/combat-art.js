@@ -89,10 +89,26 @@
       icon.setPosition(x + Math.cos(angle) * extension, y + Math.sin(angle) * extension)
         .setRotation(angle + (/^keris$/.test(id) ? Math.PI / 2 : Math.PI / 4)).setAlpha(fade);
       if (b.drive) g.setRotation(face);
-      swing(g, kind, b, sign, reach, color, item.arc < 0);
+      swing(g, kind, b, sign, reach, color, item.arc < 0, 1, heavy ? 1.6 : 1.35);
+      if (b.drive && !ranged) {
+        var edge = b.local, tip = reach + 3;
+        g.lineStyle(heavy ? 2 : 1, 0xfff5d6, fade * 0.8)
+          .lineBetween(Math.cos(edge) * tip, Math.sin(edge) * tip,
+            Math.cos(edge) * (tip + 5), Math.sin(edge) * (tip + 5));
+      }
     });
     g.once('destroy', function () { if (icon.active) icon.destroy(); });
     return g;
+  }
+  function impact(scene, x, y, face, heavy, group) {
+    return animate(scene, x, y, group ? 499 : 9600, heavy ? 240 : 180, group, function (g, t) {
+      var fade = (1 - t) * (1 - t), size = (heavy ? 17 : 11) * (0.4 + t);
+      g.setRotation(face);
+      g.lineStyle(heavy ? 2 : 1, 0xffd18a, fade * 0.7).strokeEllipse(0, 0, size * 1.4, size * 1.4);
+      g.fillStyle(0xfff6df, fade).fillTriangle(-size, 0, 0, -3 * (1 - t), size, 0)
+        .fillTriangle(-size, 0, 0, 3 * (1 - t), size, 0);
+      g.lineStyle(2, 0xfff6df, fade).lineBetween(0, -size * 0.6, 0, size * 0.6);
+    });
   }
   function shotTrail(g, x, y, face, shot) {
     var dx = Math.cos(face), dy = Math.sin(face), orb = shot === 'suria_orb', slow = shot === 'damar_shot' || shot === 'serbuk_lada';
@@ -180,5 +196,5 @@
     }
   }
   LC.CombatArt = { style: style, pose: pose, strike: strike, shotTrail: shotTrail, cast: cast, playerCast: playerCast, statusMark: statusMark,
-    ribbon: ribbon, beat: beat, swing: swing, motif: motif, colors: colors, lasts: lasts };
+    ribbon: ribbon, beat: beat, swing: swing, impact: impact, motif: motif, colors: colors, lasts: lasts };
 })(window.LC);
