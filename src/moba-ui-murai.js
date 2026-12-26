@@ -53,7 +53,7 @@ window.LC = window.LC || {};
       var W = this.world, m = W.m, F = W.finale, s = this.store, away = s.talk === 'off' || !m || this.panel === this.drawResult || this.panel === this.drawMvp;
       if (away) { if (this.murai.visible) this.hideMurai(); return; }
       if (!W.paused || W.online) {
-        if (W.mode === 'play') { var item = !W.chief && S.nextItem(this.hero()); this.talk.watch(m, this.hero(), item && S.canBuy(this.hero(), item)); }
+        if (W.mode === 'play') { var item = !W.chief && S.nextItem(this.hero()); this.talk.watch(m, this.hero(), W.chief ? W.chief.bekal >= 300 : item && S.canBuy(this.hero(), item)); }
         this.stepMurai(dt);
       }
       var line = this.talk.line, n = this.talk.piece(), key = line ? line.id + n + line.from + this.W + (F ? 'f' : '') : 'sits' + this.W + (F ? 'f' : ''), box = this.box.score, calm = W.calm;

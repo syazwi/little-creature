@@ -14,8 +14,8 @@ let checks = 0;
 function test(name, run) { try { run(); checks++; } catch (e) { console.error(`FAILED: ${name}`); throw e; } }
 
 // a match with the given heroes. quiet: no laskar, no camps, and towers do not shoot
-function match(kinds, { quiet = true, seed = 7 } = {}) {
-  const m = S.create({ seed, heroes: kinds.map(([kind, team, x, y], i) => ({ kind, team, job: 'mid', name: `H${i}` })) });
+function match(kinds, { quiet = true, seed = 7, leaders } = {}) {
+  const m = S.create({ seed, leaders, heroes: kinds.map(([kind, team, x, y], i) => ({ kind, team, job: 'mid', name: `H${i}` })) });
   kinds.forEach(([, , x, y], i) => { if (x !== undefined) Object.assign(m.heroes[i], { x, y }); });
   if (quiet) { m.nextWave = 1e9; m.towers.forEach((t) => { t.cd = 1e9; }); m.camps.forEach((b) => { b.back = 1e9; }); }
   S.fill(m);
@@ -653,6 +653,7 @@ test('Sang Murai: his words are those of the script, and every rule has a line',
   }
   for (const g of Object.keys(Murai.RULES)) assert.ok(Murai.GROUPS[g], `${g} has no line`);
   for (const k of D.order) assert.ok(Murai.GROUPS[`hero_${k}`], `${k} is not greeted`);
+  for (const k of ['nakhoda', 'panglima']) assert.ok(Murai.GROUPS[`chief_${k}`], `${k} is not greeted`);
 });
 test('Sang Murai: one line at a time, with rests, and never the same version twice in a row', () => {
   const m = S.create({ seed: 5, heroes: MobaBots.lineup('badang', 'top', 5).map((h) => ({ ...h, bot: true })) }), inputs = [], ears = [0, 5].map((i) => ({ me: m.heroes[i], talk: new Murai.Talk(), said: [] })); let last = 0;
@@ -685,6 +686,26 @@ test('Sang Murai: the Tiang Seri and the end cut him off, and old news is droppe
   core.hp -= 50; t.watch(m, me); assert.deepEqual(go(20), [], 'the dusk is old news, and he does not call twice'); go(25); core.hp -= 50; t.watch(m, me); assert.deepEqual(go(0.1), ['core_own_low'], 'after 40 s he calls again');
   t.say('core_crack'); t.say('you_ko'); assert.deepEqual(go(0.1, true), ['core_crack']); t.say('core_fall'); t.say('win'); assert.deepEqual(go(0.1, true), ['core_fall'], 'the shout lands on the crash'); assert.deepEqual(go(4, true), ['win_1']); assert.equal(Murai.pieces('win_1', true).length, 1); assert.equal(Murai.pieces('win_1').length, 2);
   const q = new Murai.Talk(() => 0), quiet = []; for (let i = 0; i < 200 / dt; i++) { q.watch(m, me, false); const l = q.tick(dt); if (l) quiet.push([l.group, Math.round(l.from)]); } assert.equal(quiet.filter((l) => l[0] === 'quiet').length, 2, 'two quiet lines a match at most'); assert.ok(quiet[0][1] >= 40);
+});
+
+test('Sang Murai: what the Commanders do', () => {
+  const m = match([['badang', 0], ['lampai', 1]], { leaders: [{ name: 'Ana', bot: false }, { bot: true }] }), hero = m.heroes[0], chief = { type: 'leader', kind: 'nakhoda', id: m.leaders[0].id, team: 0, hp: 0 }, foe = m.heroes[1];
+  const ear = (me) => { const t = new Murai.Talk(() => 0); t.t = 50; t.free = 40; return { t, me, go: (s) => { const said = []; for (let i = 0; i < Math.round(s / dt); i++) { t.watch(m, me, false); const l = t.tick(dt); if (l) said.push(l.id); } return said; } }; };
+  const hear = (me, e) => { const q = ear(me); q.t.hear(e, m, me); const l = q.t.tick(dt); return l && l.id; };
+  assert.deepEqual([hear(chief, { type: 'post', team: 0 }), hear(hero, { type: 'post', team: 0 }), hear(chief, { type: 'post', team: 1 })], ['post_own_1', null, null]);
+  const s = ear(chief); s.t.hear({ type: 'start' }, m, chief); assert.deepEqual(s.go(9), ['start_1', 'chief_nakhoda'], 'a welcome, then the Commander');
+  // the first tower, once, for the whole team, and never about theirs
+  const build = { type: 'order', do: 'build', team: 0 }; m.posts[0].hp = m.posts[0].max = 500; assert.deepEqual([hero, chief, foe].map((h) => hear(h, build)), ['built_1', 'built_1', null]);
+  m.posts[1].hp = m.posts[1].max = 500; assert.equal(hear(hero, build), null, 'the second is no news, not even to someone who has just come back');
+  // a tower nearly lost: only once it is safe
+  const t = m.towers.find((q) => q.team === 0 && q.tier === 'outer'), a = ear(hero), b = ear(foe); a.go(1); b.go(1); t.hp = t.max * 0.2; assert.deepEqual(a.go(4), []); t.hp -= 50; assert.deepEqual(a.go(4.5), [], 'hit again: not safe yet'); assert.deepEqual(a.go(1.5), ['saved_1']); assert.deepEqual(b.go(6), [], 'not the enemy');
+  const c = ear(hero); c.go(1); t.hp -= 50; c.go(1); t.hp = 0; assert.deepEqual(c.go(8), [], 'it fell');
+  // a strike counts what stands in its circles when it lands
+  const strike = (n, me) => { const q = ear(me); for (let i = 0; i < n; i++) laskar(m, 1, 1000 + i * 4, 480); m.zones.push({ id: 900, kind: D.command.strike.id, team: 0, x: 1006, y: 480, r: 28, wait: 1 }); q.go(0.6); m.zones.length = 0; m.laskar.length = 0; return q.go(1)[0]; };
+  assert.deepEqual([strike(4, chief), strike(3, chief), strike(5, foe)], ['strike_1', undefined, undefined]); { const q = ear(hero); for (let i = 0; i < 4; i++) laskar(m, 1, 1000, 480); m.zones.push({ id: 901, kind: D.command.strike.id, team: 0, x: 1000, y: 480, r: 28, wait: 1 }); q.go(0.6); m.zones.length = 0; m.laskar.length = 0; assert.equal(q.go(5)[0], 'strike_1', 'heroes hear it too'); }
+  // a wave on our half that comes to nothing
+  const wave = (n, x, hurt, me = chief) => { const q = ear(me), post = m.posts[3]; post.hp = post.max = 500; q.go(1); for (let i = 0; i < n; i++) laskar(m, 1, x + i * 5, 480); q.go(1); if (hurt) post.hp -= 40; q.go(1); m.laskar.length = 0; return q.go(5)[0]; };
+  assert.equal(m.posts[3].lane, 1); assert.deepEqual([wave(4, 600), wave(3, 600), wave(4, 1000), wave(4, 600, true), wave(4, 600, false, hero)], ['held_1', undefined, undefined, undefined, undefined]);
 });
 
 // ------------------------------------------------------------------ rubbish from outside

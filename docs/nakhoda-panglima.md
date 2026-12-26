@@ -1,6 +1,6 @@
 # Nakhoda and Panglima: tower defence inside Lima Pendekar
 
-**Status:** steps 1 to 3 are built (Beta): the rules, the bot Commander and matches with bots (v3.64.0), and rooms of 12 with friends (v3.65.0). Step 4, polish, is left. The owner chose the first answer to each question in section 10.
+**Status:** built (Beta): the rules, the bot Commander and matches with bots (v3.64.0), rooms of 12 with friends (v3.65.0), and Sang Murai's lines (v3.66.0). Of step 4, only trying it on real phones is left. The owner chose the first answer to each question in section 10.
 
 Each team gets one more place, the **Commander**. The five heroes fight as they do now. The Commander has no body on the field: they look down on the map, build towers beside the lanes, make them better, repair them and call help. **Nakhoda** commands the River on the left from his ship. **Panglima** commands the Rimba on the right from a lookout in a giant tree.
 
@@ -158,7 +158,7 @@ These are for the River. The Rimba's are mirrored: `x` becomes `1600 - x`.
 
 Panglima Garong of Chapter 17 was considered. He is a comic thief, so he fits a guard of the Rimba less well.
 
-Sang Murai gets new lines in Malay and English: the first tower built, a wave stopped without loss, a good strike, a tower saved at the last moment.
+Sang Murai gets new lines in Malay and English: the first tower built, a wave stopped without loss, a good strike, a tower saved at the last moment. (Built in v3.66: the words are in [sang-murai-script.md](sang-murai-script.md).)
 
 ## 6. The bot Commander
 
@@ -182,18 +182,20 @@ What holds it in check: heroes and soldiers can break built towers, repairs stop
 
 So the numbers come first, before any pictures. The match is played by bots 330 times, old rules against new on the same seeds, and must reach this:
 
-| | Before | Wanted | v3.64 |
-|---|---|---|---|
-| Average length | 10:21 | 8:30 to 11:00 | 10:29 |
-| Reaching 13:00 | 11% | under 12% | 9% |
-| River wins | 44% | 45 to 55% | 51% |
-| First tower's team wins | 60% | 55 to 70% | 57% |
-| Knockouts in a match | 33 | at least 27 | 33.5 |
-| Team with a Hard Commander against an Easy one, same heroes | | wins 60 to 70% | 60% |
-| Team with a Hard Commander against one who does nothing | | | 73% |
-| Each kind of tower, share of all built | | at least 15% | Lela 15%, Damak 39%, Jaring 27%, Kentung 19% |
-| Hero knockouts by built towers | | under 10% | 0% |
-| Bekal left at the end | | under 15% of what came in | 3% |
+| | Before | Wanted | v3.64 | v3.66, other seeds |
+|---|---|---|---|---|
+| Average length | 10:21 | 8:30 to 11:00 | 10:29 | 10:34 |
+| Reaching 13:00 | 11% | under 12% | 9% | 9% |
+| River wins | 44% | 45 to 55% | 51% | 49% |
+| First tower's team wins | 60% | 55 to 70% | 57% | 55% |
+| Knockouts in a match | 33 | at least 27 | 33.5 | 33.5 |
+| Team with a Hard Commander against an Easy one, same heroes | | wins 60 to 70% | 60% | not run again |
+| Team with a Hard Commander against one who does nothing | | | 73% | not run again |
+| Each kind of tower, share of all built | | at least 15% | Lela 15%, Damak 39%, Jaring 27%, Kentung 19% | Lela 15%, Damak 40%, Jaring 26%, Kentung 18% |
+| Hero knockouts by built towers | | under 10% | 0% | 0% |
+| Bekal left at the end | | under 15% of what came in | 3% | 2% |
+
+No number of the rules changed between the two. At phone size, slowed four times, a frame in the busiest fight with all 18 places built to level 3 takes 23.4 ms, against 22.5 ms in v3.63.2 (4% more). For a Commander who looks at the whole map it is 24.6 ms (9% more). That is within the 10% of section 9.
 
 What kept matches from getting longer was the health of the old towers: with all of it 16 to 19% ran to 13:00, with 90% 13%, with 80% 9 to 12%. Weaker built towers and laskar that hit them harder hardly helped.
 

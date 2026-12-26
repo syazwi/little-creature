@@ -4,6 +4,7 @@
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
+  var D = LC.MobaData, M = LC.MobaMap;
   // [what he says, the English under it, mood]. | parts a line into pieces that are shown one after the other.
   // mood: shout, glad, low (worried) or soft
   var LINES = {
@@ -18,6 +19,17 @@ window.LC = window.LC || {};
     hero_kancil: ['Sang Kancil!|Bijak sungguh, jangan leka!', 'Sang Kancil!|So clever. Don\'t look away!', 'glad'],
     hero_kesuma: ['Kesuma!|Lihat langkah silatnya!', 'Kesuma!|Watch that silat footwork!', 'glad'],
     hero_bualang: ['Sang Bualang!|Angin pun ikut katanya!', 'Sang Bualang!|Even the wind obeys!', 'glad'],
+    chief_nakhoda: ['Nakhoda sudah di haluan!|Meriam pun sedia!', 'The Nakhoda is at the bow!|The guns are ready!', 'glad'],
+    chief_panglima: ['Panglima sudah di atas pokok!|Dari sana semuanya nampak!', 'The Panglima is up in the tree!|You can see it all from there!', 'glad'],
+    built_1: ['Menara baru sudah tegak!', 'A new tower stands!', 'glad'],
+    built_2: ['Wah, menara pertama!|Kemas buatannya!', 'Wow, the first tower!|Neatly built!', 'glad'],
+    post_own_1: ['Menara baru kita roboh!|Bina semula!', 'Our new tower is down!|Build it again!', 'low'],
+    strike_1: ['Tepat kena sasaran!', 'Right on target!', 'shout'],
+    strike_2: ['Berdentum!|Cantik bidikannya!', 'What a boom!|Beautifully aimed!', 'shout'],
+    held_1: ['Satu gelombang ranap!|Tiada yang lepas!', 'A whole wave flattened!|Not one got through!', 'glad'],
+    held_2: ['Kukuh sungguh!|Macam akar bakau!', 'So strong!|Like mangrove roots!', 'glad'],
+    saved_1: ['Fuh, nyaris-nyaris!|Menara kita selamat!', 'Phew, that was close!|Our tower is safe!', 'glad'],
+    saved_2: ['Masih tegak!|Syabas, semua!', 'Still standing!|Well done, everyone!', 'glad'],
     wave_1: ['Laskar sudah mara!', 'The laskar are marching!', 'glad'],
     tank_1: ['Laskar Perkasa di depan!|Besarnya badan!', 'Laskar Perkasa leads the way!|Look at the size of him!', 'glad'],
     tank_2: ['Perkasa sudah datang!|Ikut di belakangnya!', 'Here comes Perkasa!|Walk behind him!', 'glad'],
@@ -63,6 +75,7 @@ window.LC = window.LC || {};
     quiet_1: ['Senyap saja.|Semua orang tidur?', 'So quiet.|Is everyone asleep?', 'soft'],
     quiet_2: ['Manik sudah banyak?|Jangan lupa ke kedai!', 'Plenty of manik?|Don\'t forget the shop!', 'soft'],
     quiet_3: ['Cantik juga hutan ini waktu senja.', 'The forest is lovely at dusk.', 'soft'],
+    quiet_4: ['Bekal sudah banyak?|Bina satu lagi!', 'Plenty of bekal?|Build one more!', 'soft'],
     core_crack: ['Tiang Seri sudah retak…', 'The Tiang Seri is cracking…', 'low'],
     core_fall: ['RUNTUH!', 'DOWN IT COMES!', 'shout'],
     win_1: ['Menang!|Lima pendekar, satu hati!', 'Victory!|Five pendekar, one heart!', 'shout'],
@@ -78,13 +91,15 @@ window.LC = window.LC || {};
   var RULES = {
     core_crack: [0], core_fall: [0], win: [0], lose: [0], draw: [0],
     core_own_low: [1, 40], you_down: [2], first: [3, 0, 1], you_ko: [3], streak3: [3], streak5: [3], ended: [3],
-    gergasi_soon: [4], gergasi_wake: [4], gergasi_own: [4], gergasi_foe: [4], dusk: [4], minute: [4, 0, 1],
-    tower_foe: [5], tower_own: [5], core_foe_low: [5, 0, 1],
+    gergasi_soon: [4], gergasi_wake: [4, 60], gergasi_own: [4], gergasi_foe: [4], dusk: [4], minute: [4, 0, 1],
+    tower_foe: [5], tower_own: [5], core_foe_low: [5, 0, 1], saved: [5, 60], post_own: [5, 45],
+    built: [6, 0, 1], strike: [6, 90], held: [6, 90],
     start: [6], wave: [6, 0, 1], tank: [6, 0, 1], siren_soon: [6], harimau_soon: [6], ketam_soon: [6], naga_soon: [6], kala_soon: [6], cheer_own: [6], cheer_foe: [6], boon_own: [6], boon_foe: [6], back: [6, 60],
     mate_ko: [7, 60], mate_down: [7, 60], quiet: [8, 0, 2]
   };
   var REST = [0, 0, 0.8, 0.8, 2, 2, 4, 8, 8];               // seconds of silence before a line of each importance
   var OLD = [9, 3.5, 3.5, 3.5, 3.5, 3.5, 2, 2, 2], QUIET = 40;   // a line that waited longer than this is old news
+  var LOOK = 0.25, NEARLY = 0.25, SAFE = 5, MANY = 4;   // the towers and lanes: looked at this often, a tower with this much of its health is nearly lost, safe after this long, and this many laskar are a wave
 
   function lasts(ms, en) { return Math.max(1.25, Math.min(2.8, 0.7 + 0.046 * Math.max(ms.length, en.length))); }
   // whole: in one piece, where there is room for it (the end of a match)
@@ -98,6 +113,7 @@ window.LC = window.LC || {};
   function Talk(random) {
     this.random = random || Math.random; this.t = 0; this.free = -99; this.line = null; this.waiting = [];
     this.lastId = {}; this.lastT = {}; this.count = {}; this.fightT = -99; this.own = null;
+    this.built = false; this.lookT = 0; this.was = {}; this.close = {}; this.lanes = [0, 0, 0].map(function () { return { most: 0, hurt: false }; }); this.aimed = 0;
   }
   Talk.prototype = {
     say: function (group, more) {
@@ -107,12 +123,12 @@ window.LC = window.LC || {};
       if (r[0] === 7 && (this.waiting.length || this.line)) return;   // about others only when there is nothing else
       this.waiting.push(Object.assign({ group: group, rank: r[0], at: this.t, rest: REST[r[0]] }, more || {}));
     },
-    // something happened in the match. m: the match, me: your hero
+    // something happened in the match. m: the match, me: your hero, or who stands for you when you command (type 'leader')
     hear: function (e, m, me) {
       var ours = me.team, who, by;
       switch (e.type) {
-        case 'start': this.say('start'); this.say('hero_' + me.kind, { after: 'start', rest: 0.5 }); break;
-        case 'wave': this.say(e.tank ? 'tank' : 'wave'); break;
+        case 'start': this.say('start'); this.say((me.type === 'leader' ? 'chief_' : 'hero_') + me.kind, { after: 'start', rest: 0.5 }); break;
+        case 'wave': this.say(e.tank ? 'tank' : 'wave', { old: 6 }); break;
         case 'hit': if (e.target === me.id || e.from === me.id) this.fightT = this.t; break;
         case 'ko':
           who = m.heroes[e.who - 1]; by = e.by ? m.heroes[e.by - 1] : null;
@@ -129,6 +145,12 @@ window.LC = window.LC || {};
         case 'cleared': if (e.court && e.kind !== 'gergasi' && e.team >= 0) this.say((e.kind === 'siren' ? 'cheer' : 'boon') + (e.team === ours ? '_own' : '_foe')); break;
         case 'giant': this.say(e.team === ours ? 'gergasi_own' : 'gergasi_foe'); break;
         case 'dusk': this.say('dusk'); break;
+        case 'order':   // the first one is often built while he is still greeting: it can wait a little
+          if (e.do !== 'build' || e.team !== ours || this.built) break;
+          this.built = true;
+          if (m.t < 150 && m.posts.filter(function (p) { return p.team === ours && p.hp > 0; }).length < 2) this.say('built', { old: 14 });
+          break;
+        case 'post': if (e.team === ours && me.type === 'leader') this.say('post_own'); break;
       }
     },
     // what no event tells. shop: there is something you can buy
@@ -141,11 +163,42 @@ window.LC = window.LC || {};
       if (own && this.own !== null && own < this.own - 1) this.say('core_own_low');
       this.own = own;
       if (m.t >= 720 && m.phase === 'play') this.say('minute');
-      if (!this.line && !this.waiting.length && this.t - Math.max(this.free, 0) > QUIET && this.t - this.fightT > 6 && me.hp > 0) this.say('quiet', { shop: !!shop });
+      if (this.t - this.lookT >= LOOK) { this.lookT = this.t; this.guard(m, me); }
+      if (!this.line && !this.waiting.length && this.t - Math.max(this.free, 0) > QUIET && this.t - this.fightT > 6 && (me.hp > 0 || me.type === 'leader')) this.say('quiet', { shop: !!shop, chief: me.type === 'leader' });
+    },
+    // the towers and the lanes: a strike that hits many, a tower saved at the last moment, and for a Commander a wave stopped before it hurt anything
+    guard: function (m, me) {
+      var self = this, lanes = this.lanes, foes = m.laskar.filter(function (l) { return l.team !== me.team && l.hp > 0; }), aimed = 0, falling = false;
+      m.zones.forEach(function (z) {
+        if (z.kind !== D.command.strike.id || z.team !== me.team || !(z.wait > 0)) return;
+        falling = true; aimed += foes.filter(function (l) { return Math.hypot(l.x - z.x, l.y - z.y) <= z.r; }).length;
+      });
+      if (falling) this.aimed = aimed; else { if (this.aimed >= MANY) this.say('strike', me.type === 'leader' ? { rank: 3, rest: REST[3] } : null); this.aimed = 0; }   // it has landed
+      m.towers.concat(m.posts).forEach(function (t) {
+        if (t.team !== me.team || t.tier === 'core') return;
+        var had = self.was[t.id], hit = had > 0 && t.hp < had - 0.5; self.was[t.id] = t.hp;
+        if (hit && lanes[t.lane]) lanes[t.lane].hurt = true;
+        if (t.hp <= 0) delete self.close[t.id];
+        else if (hit && (t.hp < t.max * NEARLY || self.close[t.id])) self.close[t.id] = self.t;
+        else if (self.close[t.id] && self.t - self.close[t.id] > SAFE) { delete self.close[t.id]; self.say('saved'); }
+      });
+      if (me.type !== 'leader') return;
+      var now = [0, 0, 0];
+      foes.forEach(function (l) {
+        if ((l.x < D.w / 2) !== !me.team) return;
+        for (var lane = 0, best = 0, off = 1e9; lane < 3; lane++) { var a = M.along(lane, l.x, l.y); if (a.off < off) { off = a.off; best = lane; } }
+        now[best]++;
+      });
+      lanes.forEach(function (q, i) {
+        q.most = Math.max(q.most, now[i]);
+        if (now[i]) return;
+        if (q.most >= MANY && !q.hurt) self.say('held');
+        q.most = 0; q.hurt = false;
+      });
     },
     choose: function (q) {   // a version, never the one that was used last
       var self = this, list = GROUPS[q.group] || [], pick;
-      if (q.group === 'quiet') list = q.shop ? ['quiet_2'] : ['quiet_1', 'quiet_3'];
+      if (q.group === 'quiet') list = q.shop ? [q.chief ? 'quiet_4' : 'quiet_2'] : ['quiet_1', 'quiet_3'];
       pick = list.filter(function (id) { return id !== self.lastId[q.group]; });
       if (!pick.length) pick = list;
       return pick[Math.floor(this.random() * pick.length)];
@@ -157,7 +210,7 @@ window.LC = window.LC || {};
       if (this.line && this.t >= this.line.end) { this.free = this.line.end; this.line = null; }
       this.waiting = this.waiting.filter(function (w) {
         if (w.after) { if (self.line && self.line.group === w.after || self.waiting.some(function (o) { return o.group === w.after; })) { w.at = self.t; return true; } }
-        return self.t - w.at <= OLD[w.rank];
+        return self.t - w.at <= (w.old || OLD[w.rank]);
       });
       this.waiting.forEach(function (w) {
         if (w.after && self.line) return;

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const LC = {};
-for (const file of ['moba-data', 'moba-map', 'moba-command', 'moba-sim', 'moba-bots', 'moba-command-bot', 'moba-wire']) runInNewContext(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8'), { window: { LC }, TextEncoder, TextDecoder, console });
+for (const file of ['moba-data', 'moba-map', 'moba-command', 'moba-sim', 'moba-bots', 'moba-command-bot', 'moba-wire', 'moba-murai']) runInNewContext(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8'), { window: { LC }, TextEncoder, TextDecoder, console });
 const { Moba: S, MobaBots: B, MobaWire: W, MobaData: D, MobaCommand: C } = LC, STEP = 1 / 30;
 let checks = 0;
 function test(name, run) { try { run(); checks++; } catch (e) { console.error(`FAILED: ${name}`); throw e; } }
@@ -184,6 +184,13 @@ test('a Commander comes back in the middle: the same towers, the same bekal', ()
 test('a quick double press at a slow shop buys one level', () => {
   let bought = 0, n = 0; const { m } = play({ who: [1], delay: 0.15, loss: 0, seconds: 12, seed: 6, watch: (g, m) => { if (m.n === 5) m.heroes[1].manik = 5000; }, input: (g) => { const h = g.mirror.me, id = 'keris'; n++; return n === 30 || n === 33 ? (bought++, { buy: id, tier: S.tier(h, id) + 1 }) : {}; } });
   assert.equal(bought, 2); assert.equal(m.heroes[1].tiers.join(), '1');
+});
+
+test('Sang Murai tells a guest what he tells the host: the first tower, good strikes, waves stopped and towers saved', () => {
+  const told = [], ear = (me) => { const t = new LC.Murai.Talk(() => 0), said = [], say = t.say; let last = 0; t.say = function (g) { said.push(g); return say.apply(t, arguments); }; told.push(said); return (m) => { for (const e of m.events) if (e.id > last) { last = e.id; t.hear(e, m, me); } t.watch(m, me, false); t.tick(STEP); }; };
+  const chief = { type: 'leader', kind: 'nakhoda', team: 0, id: C.LEADER, hp: 0 }, own = ear(chief), copy = ear(chief); play({ who: [10], delay: 0.075, loss: 0.02, seconds: 420, seed: 31, watch: (g, m) => { own(m); copy(g.mirror.m); } });
+  const [a, b] = told.map((l) => ['built', 'post_own', 'strike', 'held', 'saved'].map((g) => l.filter((s) => s === g).length)); assert.ok(a[0] === 1 && b[0] === 1, 'the first tower, once'); assert.ok(a[2] > 0 && a[3] > 0, a.join());
+  a.forEach((n, i) => assert.ok(Math.abs(n - b[i]) <= 1, `the host ${a}, the guest ${b}`)); console.log(`Sang Murai, built / broken / strikes / stopped / saved: the host ${a.join(' ')}, a guest ${b.join(' ')}`);
 });
 
 const count = +(process.argv[2] || 11), delay = +(process.argv[3] || 150) / 2000, loss = +(process.argv[4] || 2) / 100, who = [1, 5, 10, 2, 6, 11, 3, 7, 4, 8, 9].slice(0, count);

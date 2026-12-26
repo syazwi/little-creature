@@ -634,14 +634,16 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends'], seen;   // oldest first
+  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders'], seen;   // oldest first
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   var at = NOTES.indexOf(seen), caughtUp = at >= 0;
   function read(id) { return at >= NOTES.indexOf(id); }   // this note, or a later one, has been read
   LC.NEWS = { id: NOTES[NOTES.length - 1], lines: [
+    { text: '✦ New in Lima Pendekar: Sang Murai watches the towers ✦  He now greets the Commanders, and calls the first tower, a good strike, a wave stopped in time and a tower saved at the last moment. Command well, and he will say so!' }
+  ].concat(read('v3.65-commanders-friends') ? [] : [
     { text: '✦ New in Lima Pendekar: Commanders with friends ✦  Each team in a room now has a Commander\'s place. Press Take it, build towers while your friends fight, or command against a friend. A room holds up to 12 people, and bots take the empty places.' },
-    { text: 'Playing with friends? Everyone needs this new version.' }
-  ].concat(read('v3.64-commanders') ? [] : [
+    { text: 'Playing with friends? Everyone needs v3.65 or later.' }
+  ]).concat(read('v3.64-commanders') ? [] : [
     { text: '✦ New in Lima Pendekar: play as the Commander ✦  Nakhoda Idris commands the River from his ship, Panglima Jelutong the Rimba from his lookout. Build towers beside the lanes, make them better, repair them, call a strike and send help, while your five heroes fight.' },
     { text: 'Choose Commander or Hero before the match. Play as a hero and a Commander builds for you too.' }
   ]).concat(read('v3.63-stand-together') ? [] : [

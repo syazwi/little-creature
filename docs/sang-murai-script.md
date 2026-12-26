@@ -2,7 +2,7 @@
 
 The commentator for Lima Pendekar 5v5. Sang Murai speaks Malay, and the English words show on screen.
 
-**Status:** in the game since v3.60.0. He chirps like a bird, and his words show on screen. No voice is recorded yet.
+**Status:** in the game since v3.60.0, with lines for the Commanders since v3.66.0. He chirps like a bird, and his words show on screen. No voice is recorded yet.
 
 - To record the voice, read sections 1 to 3.
 - To build it into the game, also read section 4.
@@ -58,6 +58,24 @@ Only the hero you chose is called.
 | `hero_kancil` | Sang Kancil | Sang Kancil! Bijak sungguh, jangan leka! | Sang Kancil! So clever. Don't look away! | Sly, with a smile |
 | `hero_kesuma` | Kesuma | Kesuma! Lihat langkah silatnya! | Kesuma! Watch that silat footwork! | Proud and respectful |
 | `hero_bualang` | Sang Bualang | Sang Bualang! Angin pun ikut katanya! | Sang Bualang! Even the wind obeys! | Airy, in wonder |
+
+### The Commanders
+
+A Commander hears their own greeting instead of a hero's. *Everyone in the team* means the five heroes and the Commander.
+
+| Clip | When | Sang Murai says | English on screen | How to say it |
+|---|---|---|---|---|
+| `chief_nakhoda` ★ | You command the River, just after the welcome | Nakhoda sudah di haluan! Meriam pun sedia! | The Nakhoda is at the bow! The guns are ready! | Proud and respectful |
+| `chief_panglima` ★ | You command the Rimba, just after the welcome | Panglima sudah di atas pokok! Dari sana semuanya nampak! | The Panglima is up in the tree! You can see it all from there! | Proud and respectful |
+| `built_1` ★ | Your team's first built tower. Everyone in the team | Menara baru sudah tegak! | A new tower stands! | Pleased |
+| `built_2` | Another version | Wah, menara pertama! Kemas buatannya! | Wow, the first tower! Neatly built! | Impressed |
+| `post_own_1` | A tower you built is broken. Only the Commander | Menara baru kita roboh! Bina semula! | Our new tower is down! Build it again! | Shocked, then brave |
+| `strike_1` ★ | Your team's strike hits four laskar or more. Everyone in the team | Tepat kena sasaran! | Right on target! | Fast and loud |
+| `strike_2` | Another version | Berdentum! Cantik bidikannya! | What a boom! Beautifully aimed! | Delighted |
+| `held_1` ★ | A whole wave is stopped before it hurts a tower. Only the Commander | Satu gelombang ranap! Tiada yang lepas! | A whole wave flattened! Not one got through! | Triumphant |
+| `held_2` | Another version | Kukuh sungguh! Macam akar bakau! | So strong! Like mangrove roots! | Proud |
+| `saved_1` ★ | A tower that was nearly gone is safe again. Everyone in the team | Fuh, nyaris-nyaris! Menara kita selamat! | Phew, that was close! Our tower is safe! | A big sigh, then happy |
+| `saved_2` | Another version | Masih tegak! Syabas, semua! | Still standing! Well done, everyone! | Warm |
 
 ### Laskar
 
@@ -135,6 +153,7 @@ Only when nothing has happened for a while.
 | `quiet_1` | Senyap saja. Semua orang tidur? | So quiet. Is everyone asleep? | Bored, then giggling |
 | `quiet_2` | Manik sudah banyak? Jangan lupa ke kedai! | Plenty of manik? Don't forget the shop! | A friendly reminder |
 | `quiet_3` | Cantik juga hutan ini waktu senja. | The forest is lovely at dusk. | Dreamy |
+| `quiet_4` | Bekal sudah banyak? Bina satu lagi! | Plenty of bekal? Build one more! | A friendly reminder, only for a Commander |
 
 ### The end
 
@@ -182,7 +201,7 @@ Each line plays as short bird chatter made in code: one chirp for each syllable.
 - One line at a time, never two over each other. Before news about you there is about 1 second of silence, before towers and the Gergasi 2 seconds, before other news 4 seconds, and before small talk about teammates 8 seconds. In a match between bots he speaks about 3 times a minute.
 - If two things happen together, say the more important one and drop the other. The order: the end of the match, `core_own_low`, you being knocked out, your own knockouts, the Gergasi, towers, everything else.
 - These may cut off a line that is playing: `core_own_low`, `core_crack` and the lines after it. News about you may cut off small news after 1 second.
-- A line that has waited too long is old news and is dropped: after 3.5 seconds for you, the towers and the Gergasi, and after 2 seconds for the rest.
+- A line that has waited too long is old news and is dropped: after 3.5 seconds for you, the towers and the Gergasi, and after 2 seconds for the rest. The first built tower may wait 14 seconds and a wave 6, because they come while he is still greeting.
 - Don't use the same version twice in a row.
 - `mate_ko_1` and `mate_down_1`: at most once a minute, and only when nothing else is waiting.
 - A quiet line only after 40 seconds without any other line, at most twice a match, and never while you are fighting.
@@ -192,7 +211,12 @@ Each line plays as short bird chatter made in code: one chirp for each syllable.
 
 | Clips | Event in the match |
 |---|---|
-| `start_*`, then `hero_*` | `start` |
+| `start_*`, then `hero_*` or `chief_*` | `start` |
+| `built_*` | `order` with `do` `build`, by your team: once a match |
+| `post_own_1` | `post`, by your team, for a Commander: at most every 45 seconds |
+| `strike_*` | No event. Your strike has landed with four laskar or more in its circles: at most every 90 seconds |
+| `held_*` | No event. Four laskar or more were in one lane on your half, all are gone, and no tower in that lane lost health. For a Commander, at most every 90 seconds |
+| `saved_*` | No event. A tower, but not the Tiang Seri, was hit with under a quarter of its health left, and then nothing hit it for 5 seconds: at most once a minute |
 | `wave_1` / `tank_*` | `wave`, without / with `tank`. The game sends each of them once a match |
 | `first_*` | `ko` with `first` |
 | `you_ko_*`, `streak3_*`, `streak5_1`, `ended_1` | `ko` where `by` is you. Then look at `streak` (3 or 4, 5 or more) and `ended` |
@@ -204,7 +228,7 @@ Each line plays as short bird chatter made in code: one chirp for each syllable.
 | `siren_soon_*`, `harimau_soon_1`, `ketam_soon_1`, `naga_soon_1`, `kala_soon_1`, `gergasi_soon_1` | `soon`, by `kind` |
 | `cheer_*` | `cleared` with `kind` `siren`, by `team` |
 | `boon_*` | `cleared` with any other boss of the upper ring, by `team` |
-| `gergasi_wake_*` | `wake` with `kind` `gergasi` |
+| `gergasi_wake_*` | `wake` with `kind` `gergasi`: at most once a minute |
 | `gergasi_own_1`, `gergasi_foe_1` | `giant`, by `team` |
 | `dusk_1` | `dusk` |
 | `minute_1` | No event. When the match clock reaches 12:00 |
