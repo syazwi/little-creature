@@ -601,18 +601,18 @@ Positions are in game pixels. The game is always 640 high or more, and `w` is th
 | Battle spell (Phase 2B) | `w-349`, `h-184` | r 43 | |
 | Balik (recall) | `w-367`, `h-62` | r 43 | |
 | Cancel aim | `w-104`, `h-418` | r 40 | Only while aiming |
-| Your health, level, shield | box centred, top `h-82` | up to 340 x 70 | Fits between x 268 and `w-418`: shift or shrink it on narrow screens |
+| What the last boss left (Cheer and others) | box centred, top `h-50` | 124 x 32 | Only while it lasts. Between x 268 and `w-418` on narrow screens |
 
 **Keyboard and mouse layout.** The minimap, quick buy, score, announcement, record, scoreboard and menu stay where they are. The stick, Attack and Cancel buttons are gone. The rest becomes one row at the bottom centre:
 
 | Element | Centre or box | Size | Key |
 |---|---|---|---|
-| Your health, level, shield | box at `w/2-330`, top `h-80` | 300 x 70 | |
-| Skill 1 | `w/2+8`, `h-34` | r 26 | Q |
-| Skill 2 | `w/2+72`, `h-34` | r 26 | E |
-| Ultimate | `w/2+138`, `h-34` | r 28 | R |
-| Battle spell (Phase 2B) | `w/2+206`, `h-34` | r 26 | C |
-| Balik (recall) | `w/2+268`, `h-34` | r 24 | B |
+| What the last boss left | box at `w/2-310`, top `h-50` | 124 x 32 | |
+| Skill 1 | `w/2-130`, `h-34` | r 26 | Q |
+| Skill 2 | `w/2-66`, `h-34` | r 26 | E |
+| Ultimate | `w/2`, `h-34` | r 28 | R |
+| Battle spell (Phase 2B) | `w/2+68`, `h-34` | r 26 | C |
+| Balik (recall) | `w/2+130`, `h-34` | r 24 | B |
 
 The key name sits in a small badge on the top edge of each button. When an enemy hero stands behind the row, fade the row to 40%.
 
@@ -656,7 +656,7 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 | Pressed while not ready | Small shake and a soft click |
 | Stunned | All skills dim, with a chain mark |
 
-**Above each hero:** level, health bar in pieces of 100 health with a stronger line at every 1,000 (v3.63.1), shield in white, and the team mark. Yours is wider with a gold outline. A bar grows with a very tough hero, up to 126 px, so that a piece stays about 3 px wide. The big bar at the bottom of the screen has the same pieces, with the numbers above it. Teammates show a name. Laskar show a thin bar only after being hurt.
+**Above each hero:** level, health bar in pieces of 100 health with a stronger line at every 1,000 (v3.63.1), shield in white, and the team mark. Yours is wider with a gold outline, green (red under 30%), with your health in numbers just above it and your experience as a thin line under it. There is no health bar at the bottom of the screen any more (v3.63.2, the owner's wish). A bar grows with a very tough hero, up to 126 px, so that a piece stays about 3 px wide. Teammates show a name. Laskar show a thin bar only after being hurt.
 
 **Danger the player must notice**
 
@@ -684,7 +684,7 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 
 **Result:** Victory or Defeat, the score, one highlight for the player ("Most towers", "Best healer", "Longest streak"), a table, then **Play again** and **Leave**. Play again keeps the hero and settings and starts within 3 seconds.
 
-**First match help.** Six short hints, each shown when it matters, each gone once you do it, with "Skip hints": move, attack a laskar, use Skill 1, stay behind your laskar near a tower, step off ground a tower has marked, return home to heal. The words match the layout in use: "Hold Attack" or "Hold the left mouse button". The map also marks your lane with a gold arrow for the first 30 seconds.
+**First match help.** It stands at the bottom centre, or at the right side on narrow touch screens, and never over the health above your hero. Six short hints, each shown when it matters, each gone once you do it, with "Skip hints": move, attack a laskar, use Skill 1, stay behind your laskar near a tower, step off ground a tower has marked, return home to heal. The words match the layout in use: "Hold Attack" or "Hold the left mouse button". The map also marks your lane with a gold arrow for the first 30 seconds.
 
 **Menu:** Resume, Sound, Music, Controls (Automatic / Touch / Keyboard and mouse), Aim (Tap only / Drag / Both, for touch), Left-handed layout, Full screen, Screen shake, Damage numbers, Commentator (On / Words only / Off, since v3.60), Leave match. Offline, the menu pauses the game. Online it does not.
 

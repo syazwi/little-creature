@@ -376,7 +376,7 @@ The owner asked for the first tower to weigh less, and for bots that hurry to sa
 - **What makes the first tower weigh less** is `catch`: the team with less experience gets more of it, and more manik. More manik for each lost tower (`behind`) looked good over 66 matches and did nothing over 330: judge such numbers over 300 matches or more, against the old version on the same seeds.
 - **To measure it:** `node tools/sim-moba.mjs` now also prints *defending* and *helping*: how often someone is there within 6 s, and how many of those who could help do so within 4 s.
 - Numbers changed, so the rooms' `VERSION` is 5.
-- **Health bars in pieces of 100 (v3.63.1):** `notches` in `src/moba-ui.js` draws them on the big bar and above every hero, with a stronger line at every 1,000. On a canvas with an odd width the HUD sits half a pixel to the left, so a line 1 px wide on a whole number can vanish: thin lines are drawn a quarter of a pixel further.
+- **Health bars in pieces of 100 (v3.63.1):** `notches` in `src/moba-ui.js` draws them above every hero, with a stronger line at every 1,000. Since v3.63.2 there is no health bar at the bottom of the screen: your own bar is green, with the numbers above it and your experience as a thin line under it (`drawBars`). On a canvas with an odd width the HUD sits half a pixel to the left, so a line 1 px wide on a whole number can vanish: thin lines are drawn a quarter of a pixel further.
 
 ### Lima Pendekar: fighters that flow, and random bosses (v3.62)
 The owner asked that the fighters should not look stiff but flow from blow to blow like Riven in League of Legends, and that the boss of the upper ring should be random, not only the sea ghosts. The moves, names and pictures are our own.

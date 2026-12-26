@@ -29,11 +29,11 @@ window.LC = window.LC || {};
   // Every fight button: where it is on each layout. A layout without the button has no entry.
   var BUTTONS = [
     { id: 'attack', touch: function (w, h) { return [w - 104, h - 104, 62]; } },
-    { id: 's0', slot: 0, key: 'skill1', touch: function (w, h) { return [w - 262, h - 93, 44]; }, keys: function (w, h) { return [w / 2 + 8, h - 34, 26]; } },
-    { id: 's1', slot: 1, key: 'skill2', touch: function (w, h) { return [w - 221, h - 210, 44]; }, keys: function (w, h) { return [w / 2 + 72, h - 34, 26]; } },
-    { id: 's2', slot: 2, key: 'ult', touch: function (w, h) { return [w - 101, h - 266, 48]; }, keys: function (w, h) { return [w / 2 + 138, h - 34, 28]; } },
-    { id: 'spell', key: 'spell', touch: function (w, h) { return [w - 349, h - 184, 43]; }, keys: function (w, h) { return [w / 2 + 206, h - 34, 26]; } },
-    { id: 'recall', key: 'recall', touch: function (w, h) { return [w - 367, h - 62, 43]; }, keys: function (w, h) { return [w / 2 + 268, h - 34, 24]; } },
+    { id: 's0', slot: 0, key: 'skill1', touch: function (w, h) { return [w - 262, h - 93, 44]; }, keys: function (w, h) { return [w / 2 - 130, h - 34, 26]; } },
+    { id: 's1', slot: 1, key: 'skill2', touch: function (w, h) { return [w - 221, h - 210, 44]; }, keys: function (w, h) { return [w / 2 - 66, h - 34, 26]; } },
+    { id: 's2', slot: 2, key: 'ult', touch: function (w, h) { return [w - 101, h - 266, 48]; }, keys: function (w, h) { return [w / 2, h - 34, 28]; } },
+    { id: 'spell', key: 'spell', touch: function (w, h) { return [w - 349, h - 184, 43]; }, keys: function (w, h) { return [w / 2 + 68, h - 34, 26]; } },
+    { id: 'recall', key: 'recall', touch: function (w, h) { return [w - 367, h - 62, 43]; }, keys: function (w, h) { return [w / 2 + 130, h - 34, 24]; } },
     { id: 'cancel', aim: true, touch: function (w, h) { return [w - 104, h - 418, 40]; }, left: function (w, h) { return [250, h - 330, 40]; } },   // left-handed, the corner belongs to the quick buy box
     { id: 'board', key: 'board', top: true, touch: function (w) { return [w - 146, 48, 26, 43]; }, keys: function (w) { return [w - 146, 48, 26]; } },
     { id: 'menu', top: true, touch: function (w) { return [w - 52, 48, 26, 43]; }, keys: function (w) { return [w - 52, 48, 26]; } }
@@ -74,7 +74,7 @@ window.LC = window.LC || {};
       this.down = new Set(); this.zones = []; this.focus = -1; this.hover = -1; this.lock = 0;
       this.stick = this.attackBy = this.aimBy = this.tipBy = null; this.cast = null; this.wantRecall = false; this.aimKey = -1;
       this.mouse = { x: this.scale.width / 2, y: this.scale.height / 2, seen: false };
-      this.says = []; this.saying = null; this.hint = null; this.panel = null; this.dead = null; this.shakeBtn = {}; this.boardPin = this.boardHeld = this.boardOn = false;
+      this.says = []; this.saying = null; this.hint = null; this.panel = null; this.dead = null; this.slip = 0; this.shakeBtn = {}; this.boardPin = this.boardHeld = this.boardOn = false;
       // drawing layers, from the ground up
       this.edge = LC.MobaArt.quick(this.add.graphics()).setDepth(1);
       this.bars = LC.MobaArt.quick(this.add.graphics()).setDepth(5);
@@ -135,7 +135,7 @@ window.LC = window.LC || {};
       this.tScore = [0, 1].map(function (t) { return self.text(0, 0, '0', 30, D.teams[t].css, { ox: 0.5, stroke: 3 }); });
       this.tTime = this.text(0, 0, '0:00', 26, TXT, { ox: 0.5, stroke: 3 });
       this.tRecord = this.text(0, 0, '', 22, TXT, { ox: 0.5 }); this.tManik = this.text(0, 0, '', 22, '#ffd166', { ox: 0.5 });
-      this.tHealth = this.text(0, 0, '', 22, '#ffffff', { ox: 0.5, stroke: 4 }); this.tLevel = this.text(0, 0, '1', 26, GOLD, { ox: 0.5, stroke: 3 });
+      this.tHealth = this.text(0, 0, '', 22, '#ffffff', { ox: 0.5, stroke: 4, depth: 6 }).setVisible(false);   // your health in numbers, over your own bar
       this.faces = []; this.tags = [];
       for (i = 0; i < 11; i++) {   // ten heroes, and Kancil's running copy
         this.faces.push(this.add.image(0, 0, 'moba', 'badang_face').setDepth(23).setScale(0.75));
@@ -152,7 +152,7 @@ window.LC = window.LC || {};
       this.sayG = LC.MobaArt.quick(this.add.graphics()).setDepth(51);
       this.buildMurai();
       this.hintT = this.text(0, 0, '', 22, TXT, { ox: 0, depth: 46 }); this.hintSkip = this.text(0, 0, 'Skip hints', 22, QUIET, { ox: 0.5, depth: 46 }); this.hintG = LC.MobaArt.quick(this.add.graphics()).setDepth(45);
-      this.matchParts = [this.map, this.tTime, this.tRecord, this.tManik, this.tHealth, this.tLevel, this.tCheer, this.tBoss, this.courtIcons.siren, this.courtIcons.gergasi].concat(this.tScore, this.faces, this.quickParts);
+      this.matchParts = [this.map, this.tTime, this.tRecord, this.tManik, this.tCheer, this.tBoss, this.courtIcons.siren, this.courtIcons.gergasi].concat(this.tScore, this.faces, this.quickParts);
       this.screen = null; this.focusG = LC.MobaArt.quick(this.add.graphics()).setDepth(95); this.tipBox = this.add.container(0, 0).setDepth(97).setVisible(false);
     }
     playing() { return this.world.mode === 'play' && !this.panel; }
@@ -175,9 +175,12 @@ window.LC = window.LC || {};
       this.box = { map: { x: 16 + s.l, y: 16 + s.t, w: 224, h: 134 }, score: { x: Math.round(w / 2 - 150), y: 8 + s.t, w: 300, h: 48 }, say: { x: Math.round(w / 2 - 210), y: 116 + s.t, w: 420, h: 48 } };   // under Sang Murai's bubble
       this.box.record = w < 1150 ? { x: w - 166 - s.r, y: 96 + s.t, w: 150, h: 56 } : { x: w - 350 - s.r, y: 16 + s.t, w: 150, h: 56 };
       this.box.quick = { x: 16 + s.l, y: 158 + s.t, w: 224, h: 76 };
-      if (touch) { var L = left ? 418 + s.l : 268 + s.l, R = left ? w - 268 - s.r : w - 418 - s.r, hw = Math.min(340, R - L); this.box.health = { x: Math.round(Math.max(L, Math.min(R - hw, w / 2 - hw / 2))), y: h - 82 - s.b, w: hw, h: 70 }; }
-      else this.box.health = { x: Math.round(w / 2 - 330), y: h - 80 - s.b, w: 300, h: 70 };
-      this.box.hint = { x: Math.max(Math.round(w / 2 - 260), this.box.quick.x + this.box.quick.w + 10), y: this.box.say.y + 52, w: 520, h: 62 };
+      var L = left ? 418 + s.l : 268 + s.l, R = left ? w - 268 - s.r : w - 418 - s.r;   // between the stick and the fight buttons
+      this.box.cheer = { x: Math.round(touch ? Math.max(L, Math.min(R - 124, w / 2 - 62)) : w / 2 - 310), y: h - 50 - s.b, w: 124, h: 32 };
+      // the first match help never covers the health over your hero: it stands at the bottom, above the Cheer mark or the row of buttons, and at the right side where the bottom is too narrow
+      var hw = Math.min(520, touch ? R - L : 520), low = h - (touch ? 58 : 84) - s.b;
+      this.box.hint = hw < 440 ? { x: Math.round(w / 2) + 92 - s.r, y: this.box.say.y + 52, w: Math.round(w / 2) - 108, h: 62 } : { x: Math.round(touch ? Math.max(L, Math.min(R - hw, w / 2 - hw / 2)) : w / 2 - hw / 2), y: low - 62, w: hw, h: 62, low: low };
+      this.hintW = -1;   // draw it again in its new place
       var bw = 780, bx = Math.round(w / 2 - bw / 2);
       this.box.board = { x: left ? Math.max(bx, 160 + s.l) : touch ? Math.min(bx, w - 160 - s.r - bw) : bx, y: 64 + s.t, w: bw, h: 326 };   // on a phone it leaves the ultimate free
       this.placeBoard();
@@ -196,12 +199,11 @@ window.LC = window.LC || {};
       g.clear();
       if (this.world.mode === 'pick' || !this.world.m || this.world.finale) return;
       g.fillStyle(0x181425, 1).fillRoundedRect(B.map.x - 5, B.map.y - 5, B.map.w + 10, B.map.h + 10, 8); g.lineStyle(2, C.edge, 1).strokeRoundedRect(B.map.x - 4, B.map.y - 4, B.map.w + 8, B.map.h + 8, 8);
-      this.frame(g, B.score); if (!under) this.frame(g, B.record); this.frame(g, B.health); this.tRecord.setAlpha(under ? 0 : 1); this.tManik.setAlpha(under ? 0 : 1);
+      this.frame(g, B.score); if (!under) this.frame(g, B.record); this.tRecord.setAlpha(under ? 0 : 1); this.tManik.setAlpha(under ? 0 : 1);
       var y = B.score.y + 20, x = B.score.x;
       this.mark(g, 0, x + 26, y, 9); this.mark(g, 1, x + B.score.w - 26, y, 9);
       this.tScore[0].setPosition(x + 66, y); this.tScore[1].setPosition(x + B.score.w - 66, y); this.tTime.setPosition(x + 150, y);
       this.tRecord.setPosition(B.record.x + 75, B.record.y + 17); this.tManik.setPosition(B.record.x + 75, B.record.y + 39);
-      this.tLevel.setPosition(B.health.x + 26, B.health.y + 34); this.tHealth.setPosition(B.health.x + 48 + (B.health.w - 60) / 2, B.health.y + 17);   // above the bar, so that every piece of it can be seen
     }
     mark(g, team, x, y, r, rim) {   // the team's own shape, never colour alone
       if (rim) { g.fillStyle(0x181425, 1); if (team) g.fillCircle(x, y, r + 1.5); else g.fillTriangle(x - r - 3, y, x, y - r - 3, x + r + 3, y).fillTriangle(x - r - 3, y, x, y + r + 3, x + r + 3, y); }
@@ -212,7 +214,7 @@ window.LC = window.LC || {};
     }
     showMatchParts() {
       var on = this.world.mode !== 'pick' && !!this.world.m && !this.world.finale, self = this;
-      this.matchParts.forEach(function (o) { o.setVisible(on); });
+      this.matchParts.forEach(function (o) { o.setVisible(on); }); this.tHealth.setVisible(false);
       this.tags.forEach(function (t) { t.lv.setVisible(false); t.name.setVisible(false); });
       this.btns.forEach(function (b) { b.icon.setVisible(false); b.label.setVisible(false); b.badge.setVisible(false); });
       if (!on) { this.hideMurai(); this.showBoard(false); this.closeShop(); this.closePing(); this.bars.clear(); this.dots.clear(); this.live.clear(); this.edge.clear(); this.round.begin(); this.round.end(); this.pies.begin(); this.pies.end(); this.hud.clear(); this.numbers.forEach(function (n) { n.t.setVisible(false); n.life = 0; }); self.hideSay(); self.hideHint(); }
@@ -421,10 +423,10 @@ window.LC = window.LC || {};
       else W.aiming = null;
     }
     // one piece of a health bar is 100 health, and a stronger line stands at every 1000. full: what the whole width stands for
-    notches(g, x, y, w, h, full, thin, thick, solid) {
+    notches(g, x, y, w, h, full, thin, thick) {
       for (var n = 100; n < full; n += 100) {
         var big = n % 1000 === 0, at = Math.round(x + w * n / full), wide = big ? thick : thin;
-        g.fillStyle(0x181425, big || solid ? 1 : 0.62).fillRect(at - Math.floor(wide / 2) + 0.25, y, wide, big || solid ? h : h * 0.72);   // the quarter: on a canvas with an odd width everything sits half a pixel to the left, and a thin line on the edge of a pixel can vanish
+        g.fillStyle(0x181425, big ? 1 : 0.62).fillRect(at - Math.floor(wide / 2) + 0.25, y, wide, big ? h : h * 0.72);   // the quarter: on a canvas with an odd width everything sits half a pixel to the left, and a thin line on the edge of a pixel can vanish
       }
     }
     drawBars(m) {   // health above everyone on screen. When hero bars would overlap, they stack upward
@@ -455,16 +457,25 @@ window.LC = window.LC || {};
         self.mark(g, t.team, q.x - w / 2 - 15, q.y + 4, 8, true);
       });
       var order = W.heroViews.concat(W.copies).sort(function (a, b) { return (a.h.id === me.id) - (b.h.id === me.id) || b.ry - a.ry; });
-      this.tags.forEach(function (t) { t.lv.setVisible(false); t.name.setVisible(false); });
+      this.tags.forEach(function (t) { t.lv.setVisible(false); t.name.setVisible(false); }); this.tHealth.setVisible(false);
       order.reverse().forEach(function (v) {
         var h = v.h, tag = self.tags[v.tag];
         if (!v.on || h.hp <= 0) return;
-        var mine = h.id === me.id, w = Math.min(126, Math.max(mine ? 98 : 72, Math.ceil(h.max / 100) * 3)), bh = mine ? 11 : 9, q = W.toScreen(v.rx, v.ry - LC.MobaArt.height[h.kind] - 9), x = Math.round(q.x - w / 2 + 11), y = Math.round(Math.max(20, q.y)), named = h.team === W.side && !mine, tall = named ? 46 : 26;
+        var mine = h.id === me.id, w = Math.min(126, Math.max(mine ? 98 : 72, Math.ceil(h.max / 100) * 3)), bh = mine ? 11 : 9, q = W.toScreen(v.rx, v.ry - LC.MobaArt.height[h.kind] - 9), x = Math.round(q.x - w / 2 + 11), y = Math.round(mine ? Math.max(36, q.y - 5) : Math.max(20, q.y)), named = h.team === W.side && !mine, tall = mine ? 49 : named ? 46 : 26, low = mine && h.hp < h.max * 0.3;
+        if (mine) {   // at home it would go under the quick buy box: there it slides to the side of your head
+          var Q = self.box.quick, under = x - 30 < Q.x + Q.w && y - 30 < Q.y + Q.h;
+          self.slip += ((under ? 1 : 0) - self.slip) * 0.25; if (Math.abs((under ? 1 : 0) - self.slip) < 0.02) self.slip = under ? 1 : 0;
+          x = Math.round(x + (q.x + 52 - x) * self.slip); y = Math.round(y + (Math.max(y, Q.y + Q.h + 40) - y) * self.slip); q.x = x + w / 2 - 11;
+        }
         for (var tries = 0; tries < 9; tries++) { var hitBox = placed.find(function (p) { return Math.abs(p.x - q.x) < (p.w + w) / 2 + 22 && y - tall + 12 < p.y + 14 && y + 14 > p.y - p.tall + 12; }); if (!hitBox) break; y = hitBox.y - hitBox.tall - 2; }
         placed.push({ x: q.x, y: y, w: w, tall: tall });
         var c = D.teams[h.team].color, full = Math.max(h.max, h.hp + h.shield);
-        if (mine) g.fillStyle(C.gold, 1).fillRect(x - 5, y - 5, w + 10, bh + 10);
-        bar(x, y, w, bh, h.hp / full, c, 0x3a2f42);
+        if (mine) g.fillStyle(C.gold, 1).fillRect(x - 5, y - 5, w + 10, bh + 15);
+        bar(x, y, w, bh, h.hp / full, low ? C.red : mine ? 0x5fc46a : c, 0x3a2f42);   // yours is green, and red when little is left
+        if (mine) {   // your experience as a thin line under it, your health in numbers over it
+          g.fillStyle(0x181425, 1).fillRect(x - 2, y + bh + 2, w + 4, 5); g.fillStyle(0xb99ae0, 1).fillRect(x, y + bh + 3, w * Math.max(0, Math.min(1, S.xpPart(h))), 3);
+          self.put(self.tHealth, Math.ceil(h.hp) + ' / ' + h.max, 0, low ? '#ffb09c' : '#ffffff').setPosition(x + w / 2, y - 18).setVisible(true);
+        }
         if (h.shield > 0) g.fillStyle(0xffffff, 0.95).fillRect(x + w * h.hp / full, y, w * h.shield / full, bh);
         self.notches(g, x, y, w, bh, full, 1, 2);
         g.fillStyle(0x181425, 1).fillCircle(x - 13, y + bh / 2, 14); g.lineStyle(2, mine ? C.gold : c, 1).strokeCircle(x - 13, y + bh / 2, 13);
@@ -479,16 +490,8 @@ window.LC = window.LC || {};
       this.put(this.tScore[0], kos[0]); this.put(this.tScore[1], kos[1]);
       this.put(this.tTime, Math.floor(left / 60) + ':' + ('0' + Math.floor(left % 60)).slice(-2), 0, m.dusk ? '#ffb09c' : TXT);
       this.put(this.tRecord, me.kos + ' / ' + me.falls + ' / ' + me.helps); this.put(this.tManik, Math.floor(me.manik));
-      this.put(this.tLevel, me.level); this.put(this.tHealth, Math.ceil(me.hp) + ' / ' + me.max);
       g.clear(); d.clear();
       for (var t = 0; t < 2; t++) for (var i = 0; i < 6; i++) { g.fillStyle(i < up[t] ? D.teams[t].color : 0x4a3c4a, 1).fillRect(t ? B.score.x + B.score.w - 30 - i * 15 : B.score.x + 18 + i * 15, B.score.y + 37, 11, 5); }   // towers left
-      var b = B.health, bx = b.x + 48, bw = b.w - 60, full = Math.max(me.max, me.hp + me.shield), low = me.hp > 0 && me.hp < me.max * 0.3;
-      var by = b.y + 32;
-      g.fillStyle(0x181425, 1).fillRect(bx - 2, by - 2, bw + 4, 24).fillRect(bx - 2, by + 26, bw + 4, 6); g.fillStyle(0x3a2f42, 1).fillRect(bx, by, bw, 20);
-      g.fillStyle(low ? C.red : 0x5fc46a, 1).fillRect(bx, by, bw * me.hp / full, 20); g.fillStyle(0xffffff, 0.2).fillRect(bx, by, bw * me.hp / full, 7);
-      if (me.shield > 0) g.fillStyle(0xffffff, 0.95).fillRect(bx + bw * me.hp / full, by, bw * me.shield / full, 20);
-      this.notches(g, bx, by, bw, 20, full, 2, 4, true);
-      g.fillStyle(0xb99ae0, 1).fillRect(bx, by + 27, bw * Math.max(0, Math.min(1, S.xpPart(me))), 4); g.lineStyle(2, C.gold, 1).strokeCircle(b.x + 26, b.y + 35, 18);
       // the minimap
       var k = B.map.w / M.w, ky = B.map.h / M.h, mx = B.map.x, my = B.map.y, v = W.view;
       var lit = W.lit();
@@ -530,9 +533,9 @@ window.LC = window.LC || {};
       });
       d.lineStyle(1.5, 0xffffff, 0.75).strokeRect(mx + Math.max(0, v.x) * k, my + Math.max(0, v.y) * ky, Math.min(M.w, v.w) * k, Math.min(M.h, v.h) * ky);
       // what the last boss left with your team, while it lasts
-      var cheer = me.hp > 0 && !this.panel ? Math.ceil(m.cheer[W.side] - m.t) : 0;
+      var b = B.cheer, low = me.hp > 0 && me.hp < me.max * 0.3, cheer = me.hp > 0 && !this.panel ? Math.ceil(m.cheer[W.side] - m.t) : 0;
       this.tCheer.setVisible(cheer > 0);
-      if (cheer > 0) { g.fillStyle(C.panel, 0.9).fillRoundedRect(b.x, b.y - 38, 124, 32, 10); g.lineStyle(2, C.gold, 1).strokeRoundedRect(b.x + 1, b.y - 37, 122, 30, 10); this.put(this.tCheer, (D.camps[m.boon[W.side]] || D.camps.siren).boon.name + ' ' + cheer).setPosition(b.x + 62, b.y - 22); }
+      if (cheer > 0) { g.fillStyle(C.panel, 0.9).fillRoundedRect(b.x, b.y, b.w, b.h, 10); g.lineStyle(2, C.gold, 1).strokeRoundedRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, 10); this.put(this.tCheer, (D.camps[m.boon[W.side]] || D.camps.siren).boon.name + ' ' + cheer).setPosition(b.x + 62, b.y + 16); }
       // low health: a soft red edge, once a second
       var e = this.edge; e.clear();
       if (low && !this.panel) { var a = W.calm ? 0.22 : 0.16 + 0.16 * Math.sin(time / 1000 * Math.PI * 2); for (i = 0; i < 5; i++) e.lineStyle(12, 0xe0342c, a * (1 - i / 5)).strokeRect(6 + i * 11, 6 + i * 11, this.W - 12 - i * 22, this.H - 12 - i * 22); }
@@ -540,7 +543,7 @@ window.LC = window.LC || {};
     drawButtons(m, dt, time) {
       var L = this.round, P = this.pies, h = this.hero(), self = this, show = this.playing() && h.hp > 0, stun = !!S.effect(h, 'stun'), fadeRow = 1;
       if (this.device === 'keys') {   // an enemy behind the row? let them be seen
-        m.heroes.forEach(function (u) { if (u.team !== self.world.side && u.hp > 0) { var q = self.world.toScreen(u.x, u.y - 12); if (q.y > self.H - 96 && Math.abs(q.x - self.W / 2 - 120) < 200) fadeRow = 0.4; } });
+        m.heroes.forEach(function (u) { if (u.team !== self.world.side && u.hp > 0) { var q = self.world.toScreen(u.x, u.y - 12); if (q.y > self.H - 96 && Math.abs(q.x - self.W / 2) < 200) fadeRow = 0.4; } });
       }
       L.begin(); P.begin();
       this.btns.forEach(function (b) {
@@ -661,6 +664,7 @@ window.LC = window.LC || {};
         if (this.hint.last && this.hint.t > this.hint.last) this.did(this.hint.id);
         else if (this.hint.t > 1.5 && this.hint.id !== 'move' && !this.hint.when(m, h, s)) this.hideHint();
         else if (this.hintDevice !== this.device || this.hintW !== this.W) this.showHint(this.hint);
+        if (this.hint && !this.box.hint.low) { var clear = !(this.aimBy && this.aimBy.drag); this.hintG.setVisible(clear); this.hintT.setVisible(clear); this.hintSkip.setVisible(clear); }   // it leaves Cancel free while a skill is aimed
         return;
       }
       if (m.n % 10) return;
@@ -670,8 +674,9 @@ window.LC = window.LC || {};
     showHint(q) {
       this.hint = q; this.hintDevice = this.device; this.hintW = this.W;
       var b = this.box.hint, g = this.hintG.clear().setVisible(true);
-      this.frame(g, b, C.panel, C.gold); g.fillStyle(C.row, 1).fillRoundedRect(b.x + b.w - 128, b.y + 8, 120, 46, 10); g.lineStyle(2, C.inner, 1).strokeRoundedRect(b.x + b.w - 128, b.y + 8, 120, 46, 10);
-      this.hintT.setWordWrapWidth(b.w - 154); this.put(this.hintT, this.withKeys(q[this.device])).setPosition(b.x + 16, b.y + b.h / 2).setVisible(true); this.hintSkip.setPosition(b.x + b.w - 68, b.y + b.h / 2).setVisible(true);
+      this.hintT.setWordWrapWidth(b.w - 154); this.put(this.hintT, this.withKeys(q[this.device])); b.h = Math.max(62, Math.ceil(this.hintT.height) + 14); if (b.low) b.y = b.low - b.h;
+      this.frame(g, b, C.panel, C.gold); g.fillStyle(C.row, 1).fillRoundedRect(b.x + b.w - 128, b.y + b.h / 2 - 23, 120, 46, 10); g.lineStyle(2, C.inner, 1).strokeRoundedRect(b.x + b.w - 128, b.y + b.h / 2 - 23, 120, 46, 10);
+      this.hintT.setPosition(b.x + 16, b.y + b.h / 2).setVisible(true); this.hintSkip.setPosition(b.x + b.w - 68, b.y + b.h / 2).setVisible(true);
     }
     hideHint() { this.hint = null; this.hintG.setVisible(false); this.hintT.setVisible(false); this.hintSkip.setVisible(false); }
     hintHit(x, y) { var b = this.box.hint; return !!this.hint && x > b.x + b.w - 130 && x < b.x + b.w && y > b.y && y < b.y + b.h; }
