@@ -1,6 +1,6 @@
 /* Lima Pendekar: the bosses of the upper ring, drawn in code: Harimau Bayang (a tiger made of shadow), Raja Ketam (the king
- * of the crabs), Naga Tasik (the dragon of the lake) and Kala Jengking (a giant scorpion). The sea ghosts have their pictures
- * already. One texture each, drawn a little at a time during the ten seconds of warning, so that nothing stops for it. */
+ * of the crabs), Naga Tasik (the dragon of the lake), Kala Jengking (a giant scorpion) and the Kraken of Storm Reef (the giant
+ * octopus of Chapter 12, with the same head and colours as in art24.js). The sea ghosts have their pictures already. One texture each, drawn a little at a time during the ten seconds of warning, so that nothing stops for it. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
@@ -124,6 +124,51 @@ window.LC = window.LC || {};
     return s.c;
   }
 
+  // ------------------------------------------------------------------ the Kraken, up to its chin in a pool. a: eight arms [tip x, y, bend x, y, curl], four behind the head and
+  // four in front. b: how far the head has sunk, w: how puffed up it is, x: it leans, j: the beak open, ink: how much ink flies. arm: one arm by itself, out of the ground
+  var K = { deep: '#24354c', teal: '#31606b', jade: '#498c82', mint: '#81b298', pale: '#b5cf9f', cup: '#d2968a', rim: '#714b68', ink: '#181425' };
+  function tentacle(p, root, a, r, far) {   // it gets thinner and ends in a curl. The cups are on the inside of the curl
+    var n = 26, k, i, c, d, x, y, turn, way = a[4] < 0 ? -1 : 1, mid = [root[0] + a[2], root[1] + a[3]], tip = [root[0] + a[0], root[1] + a[1]], pts = [];
+    for (i = 0; i <= n; i++) { k = i / n; c = curve(root, mid, tip, k); d = curve(root, mid, tip, k + 0.03); pts.push([c[0], c[1], Math.atan2(d[1] - c[1], d[0] - c[0]), r * (1 - k * 0.56)]); }
+    c = pts[n]; x = c[0]; y = c[1]; turn = c[2];
+    for (i = 1; i <= 11; i++) { turn += a[4] * (0.2 + i * 0.022); x += Math.cos(turn) * 1.9; y += Math.sin(turn) * 1.9; pts.push([x, y, turn, r * (0.44 - i * 0.026)]); }
+    pts.forEach(function (o) { p.ell(o[0], o[1], o[3], o[3], far ? K.deep : K.teal); });
+    pts.forEach(function (o) { var q = o[3] * 0.42; p.ell(o[0] + Math.sin(o[2]) * q * way, o[1] - Math.cos(o[2]) * q * way, o[3] * 0.46, o[3] * 0.46, far ? K.teal : K.jade); });
+    pts.forEach(function (o, i) { if (i % 5 !== 2 || o[3] < 2.2) return; var q = o[3] * 0.5, u = o[0] - Math.sin(o[2]) * q * way, v = o[1] + Math.cos(o[2]) * q * way; p.ell(u, v, Math.max(1.6, o[3] * 0.42), Math.max(1.4, o[3] * 0.36), K.rim); p.ell(u, v - 0.5, Math.max(1, o[3] * 0.26), Math.max(0.9, o[3] * 0.2), far ? '#a8746f' : K.cup); });
+  }
+  function kraken(q) {
+    var s = sheet(W, H), g = G - 5;
+    if (q.arm) { s.layer(function (p) { tentacle(p, [CX, G - 1], q.a, 8.5, false); }); return s.c; }
+    var b = q.b || 0, x = CX + (q.x || 0), w = 0.47 * (1 + (q.w || 0)), h = 0.5 * (1 + (q.w || 0) * 0.7), y = g + 1 + b;
+    function at(list) { return list.map(function (o) { return [x + (o[0] - 85) * w, y + (o[1] - 105) * h]; }); }
+    function X(v) { return x + (v - 85) * w; } function Y(v) { return y + (v - 105) * h; }
+    s.layer(function (p) { p.ell(CX, g + 1, 54, 8, '#1f5f86'); p.ell(CX, g, 48, 6, '#3f93b4'); row(5, function (k) { p.line(CX - 44 + k * 78, g - 2 + (k * 8 % 3), CX - 35 + k * 78, g - 2 + (k * 8 % 3), '#bff2ef'); }); }, '#17405e');
+    [[-22, 0], [22, 0], [-30, 1], [30, 1]].forEach(function (o, i) { s.layer(function (p) { tentacle(p, [CX + o[0], g + o[1]], q.a[i], 7.5, true); }); });
+    s.layer(function (p, ctx) {
+      p.poly(at([[10, 73], [15, 53], [30, 44], [33, 29], [54, 15], [69, 6], [88, 4], [108, 13], [126, 29], [137, 51], [155, 60], [160, 81], [150, 99], [122, 108], [46, 108], [19, 97]]), K.deep);
+      p.poly(at([[15, 71], [29, 53], [37, 33], [68, 13], [88, 9], [108, 18], [126, 38], [137, 61], [151, 63], [153, 83], [133, 97], [109, 94], [55, 98], [29, 92]]), K.teal);
+      p.poly(at([[35, 53], [43, 34], [70, 17], [86, 14], [109, 25], [122, 39], [122, 57], [102, 50], [84, 58], [61, 51], [44, 62]]), K.jade);
+      p.poly(at([[38, 43], [54, 27], [70, 18], [88, 16], [101, 22], [78, 24], [61, 38], [53, 49]]), K.mint); p.line(X(46), Y(43), X(62), Y(31), K.pale);
+      p.poly(at([[76, 21], [88, 13], [106, 21], [116, 37], [113, 49], [101, 41], [91, 46], [82, 38]]), '#35656c'); p.poly(at([[85, 29], [91, 19], [100, 23], [108, 36], [99, 33], [90, 39]]), '#73a994');
+      p.line(X(24), Y(67), X(17), Y(79), K.mint); p.line(X(144), Y(67), X(151), Y(77), K.mint); [[66, 34], [119, 44], [130, 53], [52, 47]].forEach(function (o) { p.rect(X(o[0]), Y(o[1]), 2, 1, K.mint); });
+      [46, 116].forEach(function (v, i) {   // the eyes from Storm Reef
+        var u = Math.round(X(v)), o = Math.round(Y(68));
+        if (q.e) { p.line(u - 6, o, u + 6, o + 1, K.ink, 2); p.line(u - 5, o - 2, u + 5, o - 1, K.jade); return; }
+        p.ell(u, o, 9, 7, K.ink); p.ell(u, o, 7.4, 5.2, '#cd7447'); p.ell(u, o - 1, 6.4, 3.8, '#f5be63'); p.rect(u - 1, o - 5, 3, 10, K.ink); p.rect(u - 4, o - 3, 2, 1, '#fff1b2');
+        p.line(u - 9, o - (i ? 5 : 8), u + 8, o - (i ? 8 : 5), K.deep, 3); p.line(u - 8, o - (i ? 7 : 10), u + 7, o - (i ? 10 : 7), K.jade);   // it frowns
+        p.line(u - 5, o + 9, u + 3, o + 10, i ? '#538d87' : K.mint);
+      });
+      var j = q.j || 0, my = Y(91);
+      p.ell(X(84), my, 10 + j * 0.3, 5 + j * 0.6, '#533950'); p.ell(X(84), my, 6.5 + j * 0.3, 2.8 + j * 0.6, K.ink); p.poly([[X(84) - 5, my - 2 - j * 0.4], [X(84) + 5, my - 2 - j * 0.4], [X(84) + 1, my + 2 - j * 0.1]], '#e9cf9a'); if (j > 2) p.poly([[X(84) - 4, my + 2 + j * 0.5], [X(84) + 4, my + 2 + j * 0.5], [X(84), my + j * 0.2]], '#c9a870');
+      ctx.clearRect(0, g + 4, W, H);   // the rest of it is under water
+    });
+    s.layer(function (p) { p.ell(CX, g + 5, 40, 3, '#3f93b4'); p.ell(CX, g + 4, 34, 1.3, '#bff2ef'); }, false);
+    [[-32, 1], [32, 1], [-14, 3], [15, 3]].forEach(function (o, i) { s.layer(function (p) { tentacle(p, [CX + o[0], g + o[1]], q.a[i + 4], i < 2 ? 6.8 : 6.2, false); }); });
+    s.layer(function (p) { [[-33, 6], [33, 6], [-14, 8], [15, 8]].forEach(function (o) { p.ell(CX + o[0], g + o[1] + 1, 9, 2.4, '#3f93b4'); p.ell(CX + o[0], g + o[1], 7, 1.1, '#bff2ef'); }); }, false);   // where the front arms leave the water
+    if (q.ink > 34) s.layer(function (p) { row(18, function (k, i) { var a = k * Math.PI * 1.1 - 0.16, d = q.ink * (0.8 + (i * 5 % 4) * 0.13); if (Math.abs(Math.cos(a)) > 0.62) p.ell(X(84) - Math.cos(a) * d, my0() - Math.sin(a) * d * 0.42, 5.2 - (i % 3), 4 - (i % 3) * 0.8, i % 2 ? '#2a2348' : '#17132a'); }); function my0() { return Y(80); } }, false);
+    return s.c;
+  }
+
   var F0 = [[-26, 0], [-16, 0], [8, 0], [18, 0]], NONE8 = [0, 0, 0, 0, 0, 0, 0, 0];
   // stand and walk go round. attack is the first blow, cast the second: draw back, strike, and (for a leap) land
   var POSES = {
@@ -155,14 +200,24 @@ window.LC = window.LC || {};
       ko: [{ b: 10, s: [-36, 2], m: [-52, -34], n: [44, 7, 2], f: [40, 1, 2], e: 1, leg: NONE8 }]
     }
   };
-  var DRAW = { harimau: harimau, ketam: ketam, naga: naga, kala: kala };
+  POSES.kraken = {   // the arms: far left, far right, outer left, outer right (behind), then near left, near right, and the two in the middle
+    stand: [{ a: [[-14, -62, -22, -34, -1], [16, -58, 24, -30, 1], [-23, -38, -29, -4, -1], [30, -40, 32, -6, 1], [-22, -10, -13, 4, 1], [25, -12, 13, 4, -1], [-13, -6, -9, 4, 1], [14, -5, 8, 4, -1]] },
+      { b: 1, a: [[-18, -59, -24, -30, -1], [12, -62, 22, -34, 1], [-25, -34, -29, -2, -1], [28, -44, 32, -8, 1], [-24, -7, -13, 5, 1], [23, -15, 13, 3, -1], [-15, -4, -9, 5, 1], [12, -7, 8, 3, -1]] }],
+    attack: [{ b: -2, j: 2, a: [[-8, -70, -24, -44, 1], [10, -70, 26, -44, -1], [-20, -58, -34, -22, 1], [26, -60, 36, -24, -1], [-22, -30, -24, -4, 1], [25, -32, 25, -4, -1], [-13, -6, -9, 4, 1], [14, -5, 8, 4, -1]] },   // up they go
+      { b: 5, j: 1, a: [[-29, -2, -26, -52, 1], [30, -2, 28, -52, -1], [-25, 0, -25, -34, 1], [32, 0, 30, -34, -1], [-22, -1, -18, -18, 1], [25, -1, 19, -18, -1], [-13, -3, -9, 3, 1], [14, -3, 8, 3, -1]] }],   // and down into the ground
+    cast: [{ b: -5, w: 0.13, a: [[-4, -48, -22, -30, 1], [4, -48, 24, -30, -1], [-14, -34, -26, -12, 1], [16, -36, 28, -12, -1], [-6, -18, -20, -2, 1], [8, -20, 21, -2, -1], [-10, -6, -9, 3, 1], [12, -6, 8, 3, -1]] },   // it fills up
+      { b: 4, w: -0.04, j: 6, ink: 50, a: [[-28, -48, -14, -40, -1], [30, -46, 14, -40, 1], [-24, -24, -18, -20, -1], [33, -24, 20, -20, 1], [-22, -6, -13, -12, -1], [29, -6, 15, -12, 1], [-18, -2, -9, -4, -1], [20, -2, 9, -4, 1]] }],
+    ko: [{ b: 15, e: 1, a: [[-27, -12, -18, -34, -1], [30, -14, 22, -32, 1], [-25, -4, -24, -16, -1], [34, -4, 24, -16, 1], [-22, 0, -13, -5, 1], [25, 0, 13, -5, -1], [-15, 0, -8, -2, 1], [16, 0, 8, -2, -1]] }]
+  };
+  var LOOSE = { kraken: [['kraken_arm0', { arm: 1, a: [-4, -56, -15, -30, 1] }], ['kraken_arm0m', { arm: 1, a: [2, -57, -12, -32, 1] }], ['kraken_arm1', { arm: 1, a: [8, -55, -8, -34, 1] }], ['kraken_arm2', { arm: 1, a: [22, -30, -2, -62, 1] }], ['kraken_arm3', { arm: 1, a: [26, -7, 6, -58, -1] }]] };   // pictures that belong to no body
+  var DRAW = { harimau: harimau, ketam: ketam, naga: naga, kala: kala, kraken: kraken };
 
   // ------------------------------------------------------------------ the pictures, a few at a time
   var WIDE = 7, busy = null;
   function begin(scene, kind) {   // nothing is drawn yet: more() does that
     if (!DRAW[kind] || scene.textures.exists('moba_boss_' + kind) || busy && busy.kind === kind) return;
     if (busy) more(scene, 999);
-    var list = LC.MobaMoves.frames(kind, POSES[kind]), c = document.createElement('canvas'); c.width = WIDE * W; c.height = Math.ceil(list.length / WIDE) * H;
+    var list = LC.MobaMoves.frames(kind, POSES[kind]).concat(LOOSE[kind] || []), c = document.createElement('canvas'); c.width = WIDE * W; c.height = Math.ceil(list.length / WIDE) * H;
     busy = { kind: kind, list: list, n: 0, c: c, x: c.getContext('2d') };
   }
   var beat = 0;
@@ -194,6 +249,7 @@ window.LC = window.LC || {};
     naga: function (p) { p.poly([[8, 8], [1, 3], [3, 9], [0, 13], [5, 14], [3, 20], [10, 16]], '#ffc94a'); p.line(9, 6, 5, 1, '#f0e6b4', 2); p.line(12, 6, 10, 1, '#f0e6b4', 2); p.ell(10, 10, 6, 5.5, '#2f8f86'); p.poly([[11, 6], [18, 9], [21, 12], [20, 15], [10, 15]], '#2f8f86'); p.line(12, 8, 18, 11, '#6fd0b0', 2); p.line(11, 15, 20, 15, '#f0e6b4', 2); p.rect(10, 8, 4, 3, '#fff06a'); p.rect(12, 8, 1, 3, '#1a1210'); p.poly([[14, 16], [16, 16], [15, 19]], '#ffffff'); p.poly([[18, 16], [20, 16], [19, 19]], '#ffffff'); },
     kala: function (p) { [[4, 13], [3, 9], [4, 5], [8, 3]].forEach(function (o, i) { p.ell(o[0], o[1], 3 - i * 0.3, 3 - i * 0.3, i % 2 ? '#7a5580' : '#4a3350'); }); p.ell(12, 4, 3, 2.6, '#ffab3c'); p.poly([[13, 3], [18, 6], [13, 7]], '#8a3a1c'); p.ell(9, 15, 7, 4, '#4a3350'); p.ell(8, 13, 5, 2, '#7a5580'); p.ell(17, 14, 3.5, 3, '#4a3350'); p.poly([[17, 11], [21, 9], [21, 13], [18, 14]], '#7a5580'); p.rect(12, 13, 2, 2, '#fff06a'); [4, 8, 12].forEach(function (x) { p.line(x, 18, x - 1, 21, '#7a5580', 1); }); }
   };
+  ICONS.kraken = function (p) { [[4, 17, 1, 10, 3, 6], [18, 17, 21, 10, 19, 6], [6, 18, 2, 20, 1, 17], [16, 18, 20, 20, 21, 17], [9, 18, 8, 21, 6, 20], [13, 18, 14, 21, 16, 20]].forEach(function (o, i) { p.line(o[0], o[1], o[2], o[3], i < 2 ? K.teal : K.jade, 2); p.line(o[2], o[3], o[4], o[5], i < 2 ? K.teal : K.jade, 2); }); p.ell(11, 8, 7, 6.5, K.teal); p.ell(11, 13, 7.5, 5, K.teal); p.ell(10, 6, 5, 4, K.jade); p.ell(8, 5, 2.4, 2, K.mint); [7, 15].forEach(function (x) { p.ell(x, 12, 3, 2.6, K.ink); p.ell(x, 12, 2.2, 1.8, '#f5be63'); p.rect(x, 10, 1, 4, K.ink); }); p.ell(11, 16.5, 2.4, 1.4, '#533950'); p.px(11, 16, '#e9cf9a'); };
   LC.MobaArt.add({ poses: {}, draw: null, portrait: null, props: {}, icons: ICONS, height: {} });
   LC.MobaBossArt = { begin: begin, more: more, ready: ready, frame: frame, poses: POSES, w: W, h: H, foot: FLOOR / H, middle: CX / W };
 })(window.LC);

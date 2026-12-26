@@ -368,6 +368,11 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Lima Pendekar: the Kraken (v3.68)
+The owner asked for the giant octopus of the story as a boss in the 5v5. It is a sixth boss of the upper ring, built as "To add a boss" says (under v3.62).
+- **Rules:** `many` on a blow marks the ground under each of the nearest heroes, never two marks on one spot. `grip` on a `boon` slows whoever the team's attacks hit.
+- **On screen:** `kraken` in `src/moba-art-boss.js` keeps the head of `src/art24.js`. `LOOSE` holds pictures that belong to no body: the arms, which `drawLimbs` in `src/scenes/MobaBoss.js` brings up. The puddle of ink is drawn there too. `POOL` lists the bosses that sit in water, and `size` in `LOOK` makes this one bigger.
+
 ### Lima Pendekar: Pelita becomes the tiger of light (v3.67)
 The owner asked for Pelita's ultimate to turn Pelita into the tiger "just like in the story" (Harimau Cahaya, Chapter 20). The numbers are in [docs/gelanggang-moba.md](docs/gelanggang-moba.md).
 - **Rules:** the tiger is an effect (`'tiger'`) on the hero, not a new hero. What changes is in `tiger` on Pelita in `src/moba-data.js`. `S.tiger(h)` gives those numbers or null, `S.range(h)` the reach now, and `S.skill(h, slot)` what a button does now. `S.kept` and `S.castOf` give the skill of something that had already begun, so a spark in the air stays a spark after the change.

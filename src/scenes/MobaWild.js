@@ -43,6 +43,7 @@ window.LC = window.LC || {};
     // ------------------------------------------------------------------ monsters
     buildBeasts: function () {
       var self = this;
+      this.limbs = [];   // the arms of the Kraken: MobaBoss.js
       this.beastViews = this.m.camps.map(function (b) {
         return { b: b, x: b.x, y: b.y, px: b.x, py: b.y, rx: b.x, ry: b.y, hp: 0, hurt: -99, hurtT: 0, born: -9, on: false, key: '',
           spr: self.add.image(b.x, b.y, (BEAST[b.kind].tex ? BEAST[b.kind] : BEAST.siren).tex).setOrigin(0.5, 0.97).setVisible(false) };   // the upper ring's picture changes with whoever is there: MobaBoss.js
@@ -68,6 +69,7 @@ window.LC = window.LC || {};
     drawBeasts: function (g, o, a, dt, time) {
       var self = this, m = this.m;
       LC.MobaBossArt.more(this, 1, true);   // when a boss is on its way: one of its pictures now and then
+      this.drawLimbs(g, o, dt);
       this.beastViews.forEach(function (v) {
         var b = v.b, L = BEAST[b.kind], boss = !L.tex, spr = v.spr, gone = b.hp <= 0, fade = gone ? b.act === 'ko' && !(boss && b.off) ? 1 - b.actT / (boss ? 1.5 : 0.6) : 0 : 1, age = m.t - v.born;
         v.rx = ease(v.px, v.x, a); v.ry = ease(v.py, v.y, a);

@@ -281,6 +281,8 @@ window.LC = window.LC || {};
     if (hero || byHero) emit(m, 'hit', { target: e.id, from: from ? from.id : 0, x: Math.round(e.x), y: Math.round(e.y), amount: Math.round(full), what: what });
     var bite = hero && byHero && what === 'attack' && e.hp > 0 && boonOf(m, from.team).venom;
     if (bite) afflict(m, e, 'burn', bite[1], e.max * bite[0], { by: from.id });
+    var grip = hero && byHero && what === 'attack' && e.hp > 0 && boonOf(m, from.team).grip;
+    if (grip) afflict(m, e, 'slow', grip[1], grip[0]);
     if (e.hp <= 0) fall(m, e, from, what);
     else if (hero && byHero && what === 'attack' && e.gear.thorns) hurt(m, from, full * e.gear.thorns, e, 'duri');   // Baju Landak pricks back
     return full;
@@ -1021,7 +1023,7 @@ window.LC = window.LC || {};
       if (b.act === 'walk') { b.act = 'stand'; b.actT = 0; }   // the Gergasi and the bosses do not leave their ring
     } else if (C.speed) walk(b, t.x, t.y, pace);
   }
-  function reaches(sk, d) { return d <= (sk.shape === 'slam' ? sk.r : sk.shape === 'line' ? sk.range : sk.leap || sk.ahead + sk.r * 0.6) + 4; }
+  function reaches(sk, d) { return d <= (sk.shape === 'slam' ? sk.r : sk.range || sk.leap || sk.ahead + sk.r * 0.6) + 4; }
   // The Gergasi and the bosses: two blows by turns, all round them or at the one in front. The first is drawn as an attack, the second as a cast
   function strikeOut(m, b, C, t, d) {
     var slot = b.turn++ % 2, ux = d > 1 ? (t.x - b.x) / d : b.fx, uy = d > 1 ? (t.y - b.y) / d : 0, sk, z, far;
@@ -1029,6 +1031,12 @@ window.LC = window.LC || {};
     sk = C.blows[slot]; b.act = slot ? 'cast' : 'attack';
     if (sk.shape === 'slam') { zone(m, b, sk, slot, b.x, b.y).bound = true; return; }
     if (sk.shape === 'line') { z = zone(m, b, sk, slot, b.x, b.y); z.shape = 'line'; z.len = sk.range; z.ax = ux; z.ay = uy; z.held = true; return; }
+    if (sk.many) {   // the Kraken's arms: one under each of the nearest, but never two on the same spot
+      var spots = [t], list = near(b.x, b.y, sk.range, 2, true).filter(function (u) { return u.type === 'hero' && u !== t && u.seen; }).sort(function (p, q) { return dist(p, b) - dist(q, b) || p.id - q.id; });
+      list.forEach(function (u) { if (spots.length < sk.many && spots.every(function (o) { return dist(o, u) > sk.r; })) spots.push(u); });
+      spots.forEach(function (u) { zone(m, b, sk, slot, u.x, u.y).held = true; });
+      return;
+    }
     far = sk.leap ? Math.max(0, d - 10) : Math.min(sk.ahead, C.boss ? Math.max(d, C.r + 8) : sk.ahead);   // the ground stays marked where he aimed, so you can step aside
     z = zone(m, b, sk, slot, b.x + ux * far, b.y + uy * far);
     z.held = true;

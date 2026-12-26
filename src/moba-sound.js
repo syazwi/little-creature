@@ -93,6 +93,10 @@ window.LC = window.LC || {};
     semburan: function (t) { A.noise(t, 0.5, 0.5, 'bandpass', 900, 2700); A.noise(t, 0.44, 0.28, 'highpass', 2300, 4800); A.tone(t, 'triangle', 420, 160, 0.2, 0.26); for (var i = 0; i < 5; i++) A.tone(t + 0.12 + i * 0.07, 'sine', near(560 + i * 60), 960, 0.05, 0.12); },   // a jet of water
     libasan: function (t) { A.noise(t, 0.3, 0.5, 'bandpass', 420, near(2500)); A.noise(t + 0.12, 0.3, 0.3, 'highpass', 2200, 4600); A.tone(t + 0.1, 'triangle', near(320), 90, 0.18, 0.4); A.tone(t + 0.1, 'sine', 130, 50, 0.22, 0.28); },
     sengat: function (t) { A.noise(t, 0.03, 0.44, 'highpass', 3000, 5200); A.tone(t, 'triangle', near(1250), 260, 0.1, 0.42); A.noise(t + 0.05, 0.34, 0.24, 'highpass', 2400, 5200); A.noise(t + 0.03, 0.16, 0.34, 'bandpass', 1300, 700); },   // and the venom sizzles
+    bangkit: function (t) { A.noise(t, 1, 0.4, 'bandpass', 300, 1500); A.noise(t + 0.35, 0.7, 0.24, 'highpass', 2000, 4400); A.tone(t, 'sawtooth', 58, 92, 0.6, 0.16); A.tone(t + 0.5, 'sawtooth', 104, 52, 0.8, 0.18); A.tone(t + 0.1, 'triangle', 176, 118, 1, 0.26); for (var i = 0; i < 6; i++) A.tone(t + i * 0.09, 'sine', near(300 + i * 70), 620 + i * 60, 0.06, 0.12); },   // the Kraken comes up
+    gelegak: function (t) { [0, 0.07, 0.13, 0.22, 0.28, 0.37].forEach(function (d, i) { A.tone(t + d, 'sine', near(360 + i * 90), near(760 + i * 110), 0.06, 0.3); }); A.noise(t, 0.4, 0.22, 'bandpass', 500, 1100); },   // bubbles where the arms will be
+    belit: function (t) { A.noise(t, 0.04, 0.5, 'highpass', 2200, 4200); A.noise(t, 0.26, 0.5, 'bandpass', near(1300), 380); A.tone(t, 'triangle', near(360), 84, 0.16, 0.46); A.tone(t, 'sine', 120, 44, 0.22, 0.36); A.tone(t + 0.1, 'triangle', near(520), 880, 0.07, 0.18); },   // a wet arm comes down
+    dakwat: function (t) { A.noise(t, 0.42, 0.5, 'bandpass', 1700, 420); A.noise(t, 0.12, 0.3, 'highpass', 2600, 4600); A.tone(t, 'sawtooth', near(210), 70, 0.26, 0.14); A.tone(t, 'triangle', near(640), 150, 0.22, 0.32); for (var i = 0; i < 5; i++) A.noise(t + 0.22 + i * 0.07, 0.03, 0.3, 'bandpass', near(1500 - i * 150), 600); },   // a great squirt, and then the drops
     kapit: function (t) { [0, 0.07].forEach(function (d) { A.noise(t + d, 0.025, 0.56, 'bandpass', near(2300), 1300); A.tone(t + d, 'triangle', near(760), 330, 0.06, 0.44); }); A.tone(t + 0.07, 'triangle', near(260), 90, 0.12, 0.36); },
     // the towers' powers, and Laskar Perkasa's fists
     manjanik: function (t) { A.tone(t, 'sawtooth', near(175), 250, 0.14, 0.1); A.noise(t, 0.12, 0.3, 'bandpass', 900, 420); A.tone(t + 0.12, 'triangle', near(420), 130, 0.11, 0.42); A.noise(t + 0.12, 0.04, 0.4, 'bandpass', 1500, 800); A.noise(t + 0.15, 0.42, 0.34, 'bandpass', 500, 1700); },
@@ -151,12 +155,12 @@ window.LC = window.LC || {};
     sell: 2.51, ping: 1.28, sp_langkah: 9, sp_penawar: 1.95, sp_lari: 9, ready: 3.85, no: 9, recall: 1.55, 
     begin: 1.6, win: 1.36, lose: 1.52, cheer: 4.56, levelup: 6.44, arenaGong: 1.61,
     langkah2: 2.72, langkah3: 3, hempas: 3.63, tumbuk2: 3.77, tumbuk3: 8.19, tendang: 4.92, auman: 2.11, bongkar: 3.18, deru: 1.16, geram: 3.71, desis: 1.1, ketik: 1.82,
-    cakar: 1.3, terkam: 3.72, sepit: 3.63, pusing: 4.09, semburan: 2.26, libasan: 1.6, sengat: 1.86, kapit: 3.47,
+    cakar: 1.3, terkam: 3.72, sepit: 3.63, pusing: 4.09, semburan: 2.26, libasan: 1.6, sengat: 1.86, kapit: 3.47, bangkit: 1.2, gelegak: 1.35, belit: 4.2, dakwat: 2.6,
     bina: 2.6, naik: 1.3, tukul: 1.97, hantar: 2.54, damak: 7.5, lela: 3.5, jaring: 6.46, gendang: 1.93, bedil: 2.49, gugur: 2.04, letup: 3.47, buah: 3.63
   };
   // the music makes room for these. [how much of it stays, for how long]
   var ROOM = { bedil: [0.6, 0.6], gugur: [0.6, 0.6], letup: [0.7, 0.3], buah: [0.7, 0.3], ouch: [0.75, 0.1], tower: [0.8, 0.12], pijar: [0.7, 0.14], manjanik: [0.75, 0.3], boulder: [0.5, 0.35], sinar: [0.7, 0.8], beam: [0.5, 0.4], tangkis: [0.75, 0.14], pecah: [0.6, 0.3], kentung: [0.45, 0.7],
-    agung: [0.4, 0.7], agungFoe: [0.4, 0.7], roar: [0.4, 0.8], auman: [0.45, 0.7], bongkar: [0.5, 0.7], deru: [0.45, 0.9], terkam: [0.7, 0.3], sepit: [0.7, 0.3], hempas: [0.75, 0.25], gempa: [0.35, 1.4], hentam: [0.6, 0.35], ko: [0.5, 0.5], down: [0.35, 0.9], fall: [0.4, 0.9], crack: [0.6, 0.3], rumble: [0.3, 1.4], collapse: [0.25, 1.6], begin: [0.5, 1], arenaGong: [0.5, 0.9], levelup: [0.7, 0.4] };
+    agung: [0.4, 0.7], agungFoe: [0.4, 0.7], roar: [0.4, 0.8], auman: [0.45, 0.7], bongkar: [0.5, 0.7], deru: [0.45, 0.9], bangkit: [0.45, 1], belit: [0.75, 0.25], terkam: [0.7, 0.3], sepit: [0.7, 0.3], hempas: [0.75, 0.25], gempa: [0.35, 1.4], hentam: [0.6, 0.35], ko: [0.5, 0.5], down: [0.35, 0.9], fall: [0.4, 0.9], crack: [0.6, 0.3], rumble: [0.3, 1.4], collapse: [0.25, 1.6], begin: [0.5, 1], arenaGong: [0.5, 0.9], levelup: [0.7, 0.4] };
   var desk = null;
   function out() {   // everything meets here: a soft limit keeps a team fight from becoming one loud crash
     if (desk && desk.context === A.ctx) return desk;

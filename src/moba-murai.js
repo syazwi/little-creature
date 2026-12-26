@@ -63,6 +63,7 @@ window.LC = window.LC || {};
     ketam_soon_1: ['Tepi, tepi!|Raja Ketam mahu lalu!', 'Make way, make way!|Raja Ketam is coming through!', 'glad'],
     naga_soon_1: ['Air berkocak…|Naga Tasik hampir timbul!', 'The water is stirring…|Naga Tasik will soon rise!', 'low'],
     kala_soon_1: ['Jaga-jaga sengatnya!|Kala Jengking datang!', 'Mind that sting!|Kala Jengking is coming!', 'shout'],
+    kraken_soon_1: ['Lapan lengan, satu perut lapar…|Kraken hampir naik!', 'Eight arms and one hungry belly…|The Kraken is almost up!', 'low'],
     boon_own_1: ['Hebat!|Kuasanya milik kita!', 'Splendid!|Its power is ours!', 'glad'],
     boon_foe_1: ['Alamak, kuasanya jatuh ke tangan lawan!', 'Oh no, the enemy has its power now!', 'low'],
     gergasi_soon_1: ['Tanah bergegar…|Gergasi hampir tiba!', 'The ground is shaking…|the Gergasi is near!', 'low'],
@@ -94,7 +95,7 @@ window.LC = window.LC || {};
     gergasi_soon: [4], gergasi_wake: [4, 60], gergasi_own: [4], gergasi_foe: [4], dusk: [4], minute: [4, 0, 1],
     tower_foe: [5], tower_own: [5], core_foe_low: [5, 0, 1], saved: [5, 60], post_own: [5, 45],
     built: [6, 0, 1], strike: [6, 90], held: [6, 90],
-    start: [6], wave: [6, 0, 1], tank: [6, 0, 1], siren_soon: [6], harimau_soon: [6], ketam_soon: [6], naga_soon: [6], kala_soon: [6], cheer_own: [6], cheer_foe: [6], boon_own: [6], boon_foe: [6], back: [6, 60],
+    start: [6], wave: [6, 0, 1], tank: [6, 0, 1], siren_soon: [6], harimau_soon: [6], ketam_soon: [6], naga_soon: [6], kala_soon: [6], kraken_soon: [6], cheer_own: [6], cheer_foe: [6], boon_own: [6], boon_foe: [6], back: [6, 60],
     mate_ko: [7, 60], mate_down: [7, 60], quiet: [8, 0, 2]
   };
   var REST = [0, 0, 0.8, 0.8, 2, 2, 4, 8, 8];               // seconds of silence before a line of each importance

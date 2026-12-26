@@ -23,7 +23,7 @@ window.LC = window.LC || {};
       zombie: { name: 'Graveyard zombies', count: 2, hp: 420, power: 26, rate: 0.75, range: 20, speed: 46, r: 8, first: 45, every: 75, pay: { manik: 60, xp: 60 } },
       // The bosses of the upper ring. One kind comes at a time, picked at random (see bosses), and each leaves its own gift with the team
       // that beats it (boon, for cheer.last seconds). fast: walk faster out of a fight. hit: harm done. guard: harm not taken.
-      // quick: how much faster skills come back. venom: [share of health a second, seconds] from the heroes' attacks.
+      // quick: how much faster skills come back. venom: [share of health a second, seconds] from the heroes' attacks. grip: [slow, seconds] from them.
       siren: { name: 'Sea ghosts', count: 2, hp: 1100, power: 45, rate: 0.7, range: 78, speed: 58, r: 9, shot: 170, first: 90, every: 120, court: 0, gift: 50, boss: true, boon: { name: 'Cheer', fast: 0.2 } },
       // blows, by turns, but never one that cannot reach. ahead: how far in front it lands. leap: he jumps onto the marked ground, from this far
       harimau: { name: 'Harimau Bayang', count: 1, hp: 2300, power: 105, rate: 0.62, range: 88, speed: 84, r: 13, first: 90, every: 120, court: 0, gift: 50, boss: true, boon: { name: 'Fangs', hit: 0.1 },
@@ -42,6 +42,11 @@ window.LC = window.LC || {};
         heavy: true, swing: 1.1, blows: [
           { id: 'sengat', name: 'Sengat', shape: 'spot', r: 24, wait: 0.7, part: 0.9, ahead: 56, venom: [0.012, 3.05] },
           { id: 'kapit', name: 'Kapit', shape: 'slam', r: 44, wait: 0.6, part: 0.8 }] },
+      // the giant octopus of Storm Reef (Chapter 12). many: an arm comes up under each of the nearest heroes, up to so many
+      kraken: { name: 'Kraken', count: 1, hp: 2200, power: 105, rate: 0.55, range: 96, speed: 0, r: 16, first: 90, every: 120, court: 0, gift: 50, boss: true, boon: { name: 'Grip', grip: [0.15, 1] },
+        heavy: true, swing: 1.3, blows: [
+          { id: 'belit', name: 'Belit', shape: 'spot', range: 98, many: 3, r: 22, wait: 0.9, part: 0.9, stun: 0.5 },
+          { id: 'dakwat', name: 'Dakwat', shape: 'slam', r: 58, wait: 0.9, part: 0.7, slow: 0.35, slowFor: 1.5 }] },
       gergasi: { name: 'Gergasi', count: 1, hp: 6500, grow: 400, power: 140, rate: 0.36, range: 54, speed: 40, r: 20, first: 240, every: 150, court: 2, gift: 150,
         // by turns: the club goes all the way round and knocks everyone back, or comes down on the ground in front of him.
         // part: the share of his power. ahead: how far in front of him it lands. swing: how long he takes over it
@@ -49,7 +54,7 @@ window.LC = window.LC || {};
           { id: 'ayunan', name: 'Ayunan', shape: 'slam', r: 74, wait: 0.95, part: 0.8, push: 26 },
           { id: 'hentak', name: 'Hentak', shape: 'spot', r: 42, wait: 1.05, part: 1.3, ahead: 38, stun: 0.6 }] }
     },
-    bosses: ['siren', 'harimau', 'ketam', 'naga', 'kala'],   // who may come to the upper ring: in any order, and each once before one comes again
+    bosses: ['siren', 'harimau', 'ketam', 'naga', 'kala', 'kraken'],   // who may come to the upper ring: in any order, and each once before one comes again
     // Items: one of each, and every one has three levels: buy it, then make it better twice. gear holds one number for each level: hp, power, def,
     // speed, rate (share of attack speed), drain (share of damage to heroes that heals), sooner (share off every skill's cooldown), mend (health
     // a second), thorns (share of a hero's attack that goes back), pierce (share of a hero's defence that does not count).

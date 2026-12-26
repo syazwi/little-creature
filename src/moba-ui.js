@@ -41,9 +41,10 @@ window.LC = window.LC || {};
   // who knocked you out, when it was not a hero
   var BLAME = { tower: ['A tower', 'fell to a tower'], manjanik: ['A tower\'s stone', 'fell to a tower\'s stone'], sinar: ['A tower\'s beam', 'fell to a tower\'s beam'], laskar: ['The laskar', 'fell to the laskar'], claw: ['A jungle beast', 'fell in the jungle'], wail: ['A sea ghost', 'fell to a sea ghost'], hentak: ['The Gergasi', 'fell to the Gergasi'], ayunan: ['The Gergasi', 'fell to the Gergasi\'s club'],
     cakar: ['Harimau Bayang', 'fell to Harimau Bayang'], terkam: ['Harimau Bayang', 'fell to Harimau Bayang'], sepit: ['Raja Ketam', 'fell to Raja Ketam'], pusing: ['Raja Ketam', 'fell to Raja Ketam'],
-    semburan: ['Naga Tasik', 'fell to Naga Tasik'], libasan: ['Naga Tasik', 'fell to Naga Tasik'], sengat: ['Kala Jengking', 'fell to Kala Jengking'], kapit: ['Kala Jengking', 'fell to Kala Jengking'] };
-  var SOURCE = { tower: 'Tower', raptor: 'Pemburu Purba', zombie: 'Zombie', siren: 'Sea ghost', gergasi: 'Gergasi', giant: 'Gergasi', harimau: 'Harimau Bayang', ketam: 'Raja Ketam', naga: 'Naga Tasik', kala: 'Kala Jengking' }, POWER = { manjanik: 'Tower stone', sinar: 'Tower beam', hentak: 'Gergasi, ground smash', ayunan: 'Gergasi, club swing' };
-  ['harimau', 'ketam', 'naga', 'kala'].forEach(function (k) { D.camps[k].blows.forEach(function (b) { POWER[b.id] = SOURCE[k] + ', ' + b.name; }); });
+    semburan: ['Naga Tasik', 'fell to Naga Tasik'], libasan: ['Naga Tasik', 'fell to Naga Tasik'], sengat: ['Kala Jengking', 'fell to Kala Jengking'], kapit: ['Kala Jengking', 'fell to Kala Jengking'],
+    belit: ['The Kraken', 'fell to the Kraken\'s arms'], dakwat: ['The Kraken', 'fell to the Kraken\'s ink'] };
+  var SOURCE = { tower: 'Tower', raptor: 'Pemburu Purba', zombie: 'Zombie', siren: 'Sea ghost', gergasi: 'Gergasi', giant: 'Gergasi', harimau: 'Harimau Bayang', ketam: 'Raja Ketam', naga: 'Naga Tasik', kala: 'Kala Jengking', kraken: 'Kraken' }, POWER = { manjanik: 'Tower stone', sinar: 'Tower beam', hentak: 'Gergasi, ground smash', ayunan: 'Gergasi, club swing' };
+  ['harimau', 'ketam', 'naga', 'kala', 'kraken'].forEach(function (k) { D.camps[k].blows.forEach(function (b) { POWER[b.id] = SOURCE[k] + ', ' + b.name; }); });
   // the help of a first match: shown when it matters, gone once done
   var HINTS = [
     { id: 'move', touch: 'Slide your left thumb to walk. Follow the gold arrow', keys: 'Walk with {up} {left} {down} {right}. Follow the gold arrow', when: function () { return true; } },

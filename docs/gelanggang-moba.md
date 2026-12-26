@@ -315,9 +315,10 @@ Laskar take 60% of that. A tower that falls takes its beam with it, but a stone 
 | Raja Ketam, the crab king | 2100 | 110 | 50 manik each, and **Shell**: 10% less harm taken for 45 s |
 | Naga Tasik, the lake dragon | 2100 | 105 | 50 manik each, and **Flow**: skills come back 25% faster for 45 s |
 | Kala Jengking, the scorpion | 2200 | 100 | 50 manik each, and **Venom**: attacks on heroes poison them for 0.8% of their health a second, for 45 s |
+| The Kraken of Storm Reef, the giant octopus (v3.68) | 2200 | 105 | 50 manik each, and **Grip**: attacks on heroes slow them by 15% for 1 s, for 45 s |
 | Gergasi | 6500 + 400 per minute after 4:00 | 140, with his club, about 1 s warning (below) | 150 manik each, and the giant marches for you |
 
-**The bosses of the upper ring (v3.62).** One of the five comes at a time, in random order, and each has been once before one comes again. The gong and Sang Murai say who it is 10 s before, and its sign stands over the ring. It fights inside its ring, by turns with two blows, and the ground shows red first:
+**The bosses of the upper ring (v3.62).** One of the six (five until v3.67) comes at a time, in random order, and each has been once before one comes again. The gong and Sang Murai say who it is 10 s before, and its sign stands over the ring. It fights inside its ring, by turns with two blows, and the ground shows red first:
 
 | Boss | First blow | Second blow |
 |---|---|---|
@@ -325,6 +326,7 @@ Laskar take 60% of that. A tower that falls takes its beam with it, but a stone 
 | Raja Ketam | *Sepit:* the big claw comes down in front, 27 px, after 0.75 s: 110% and a 0.5 s stun | *Pusing:* spins, 52 px, after 0.85 s: 75%, and throws everyone back 22 px |
 | Naga Tasik | *Semburan:* a jet of water along a line of 120 px, after 0.85 s: 100%. The dragon itself never leaves its pool | *Libasan:* the tail goes round, 58 px, after 0.85 s: 80%, and throws everyone back 22 px |
 | Kala Jengking | *Sengat:* the sting, up to 56 px in front, 24 px, after 0.7 s: 90% and poison for 3 s | *Kapit:* both claws, 44 px, after 0.6 s: 80% |
+| The Kraken | *Belit:* arms come up out of the ground under the nearest heroes, up to three at once and up to 98 px away, 22 px each, after 0.9 s: 90% and a 0.5 s stun. Heroes who stand together get one arm between them | *Dakwat:* ink all round it, 58 px, after 0.9 s: 70% and a 35% slow for 1.5 s. The Kraken itself never leaves its pool |
 
 The sea ghosts are as they were: two of them, who fly and shoot. All percentages are of the boss's Power.
 
