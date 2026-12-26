@@ -186,7 +186,7 @@ window.LC = window.LC || {};
         ]
       },
       belalang: {
-        name: 'Belalang', short: 'Belalang', role: 'Marksman', title: 'the blowpipe hunter', level: 'Easy', job: 'bottom', phase: 1,
+        name: 'Belalang', short: 'Belalang', role: 'Marksman', title: 'the kampung sharpshooter', level: 'Easy', job: 'bottom', phase: 1,
         build: ['busur', 'keris', 'rantai', 'lembing', 'selendang'], spell: 'langkah',
         hp: [570, 68], power: [58, 6], def: [14, 2], rate: 1.00, range: 105, speed: 78, shot: 340,
         passive: { name: 'Damak Berbisa', text: 'Every third attack slows.', every: 3, slow: 0.25, last: 1 },

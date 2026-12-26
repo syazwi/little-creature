@@ -252,7 +252,7 @@ window.LC = window.LC || {};
     // ------------------------------------------------------------------ marks on heroes
     marks: function (g, o, v, time, dt) {
       var h = v.h, x = v.rx, y = v.ry, self = this, m = this.m;
-      if (h.dash && h.dash.slot !== undefined && (v.echoT = (v.echoT || 0) - dt) <= 0) { v.echoT = 0.034; this.echo(v); }
+      if (h.dash && (h.dash.slot !== undefined || h.kind === 'belalang' && h.act === 'cast') && (v.echoT = (v.echoT || 0) - dt) <= 0) { v.echoT = 0.034; this.echo(v); }
       if (S.effect(h, 'fury')) {   // Janji Pendekar
         g.fillStyle(0xf2802f, 0.32).fillEllipse(x, y + 1, 38, 17); g.lineStyle(2.4, 0xffc94a, 0.75 + Math.sin(time / 70) * 0.25).strokeEllipse(x, y + 1, 38, 17);
         for (var f = 0; f < 2; f++) this.part(x + (Math.random() - 0.5) * 22, y - Math.random() * 6, 0, -44, 0, 0.45, Math.random() < 0.5 ? 0xffd166 : 0xf2802f, Math.random() < 0.4 ? 2 : 1);

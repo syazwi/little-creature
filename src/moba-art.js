@@ -44,20 +44,6 @@ window.LC = window.LC || {};
       hurt: [{ l: -4, f: [[-6, 0], [6, 2]], n: [6, -4], r: [-11, -3], e: 1 }],
       ko: [{ b: 7, l: 2, f: [[-9, 0], [6, 0]], n: [9, 9], r: [-6, 10], e: 1 }, { b: 3, l: -2, f: [[9, 4], [16, 0]], n: [9, 8], r: [-10, 11], nod: [3, 3], sit: 1, e: 1 }]
     },
-    belalang: {
-      stand: [{ f: [[-3, 0], [3, 0]], n: [5, 8], r: [-5, 8], w: 'back' }, { b: 1, f: [[-3, 0], [3, 0]], n: [5, 8], r: [-6, 8], w: 'back' }],
-      walk: [
-        { l: 2, f: [[-5, 0], [5, 3]], n: [-4, 6], r: [5, 5], w: 'back' },
-        { l: 2, b: -1, f: [[0, 3], [2, 0]], n: [1, 7], r: [-1, 7], w: 'back' },
-        { l: 2, f: [[5, 3], [-5, 0]], n: [6, 5], r: [-4, 6], w: 'back' },
-        { l: 2, b: -1, f: [[2, 0], [0, 3]], n: [1, 7], r: [-1, 7], w: 'back' }
-      ],
-      attack: [{ l: -2, f: [[-5, 0], [4, 0]], n: [6, -4], r: [12, -5], w: 'aim' }, { l: 2, f: [[-6, 0], [5, 0]], n: [6, -4], r: [13, -5], w: 'blow' }, { l: 0, f: [[-4, 0], [4, 0]], n: [6, 2], r: [11, 5], w: 'low' }],
-      cast: [{ l: -3, b: 3, f: [[-8, 0], [6, 0]], n: [6, -4], r: [13, -5], w: 'aim' }, { l: 2, b: 3, f: [[-8, 0], [7, 0]], n: [6, -4], r: [13, -5], w: 'blow' }],
-      ult: [{ l: -2, b: 2, f: [[-7, 0], [5, 0]], n: [4, -7], r: [8, -12], w: 'sky' }, { l: -2, b: 1, f: [[-7, 0], [5, 0]], n: [4, -7], r: [8, -12], w: 'skyblow' }, { l: -2, b: 2, f: [[-7, 0], [5, 0]], n: [4, -7], r: [8, -12], w: 'skyblow' }],
-      hurt: [{ l: -4, f: [[-5, 0], [5, 2]], n: [6, -3], r: [-8, -3], w: 'back', e: 1 }],
-      ko: [{ b: 7, l: 2, f: [[-7, 0], [5, 0]], n: [6, 9], r: [-4, 10], w: 'back', e: 1 }, { b: 3, l: -2, f: [[7, 4], [14, 0]], n: [7, 6], r: [-7, 10], w: 'back', nod: [2, 2], sit: 1, e: 1 }]
-    },
     lampai: {
       stand: [{ f: [[-3, 0], [3, 0]], n: [9, 6], r: [-6, 8], w: UP }, { b: 1, f: [[-3, 0], [3, 0]], n: [9, 6], r: [-7, 8], w: UP }],
       walk: walk([[[8, 6], [-7, 7]], [[9, 5], [-6, 8]], [[10, 5], [-4, 8]], [[9, 5], [-6, 8]]], UP),
@@ -70,7 +56,6 @@ window.LC = window.LC || {};
   };
   var LOOKS = {
     badang: { skin: '#b9764a', dark: '#925636', light: '#d1905e', arm: 5, shoulder: 7, head: [0, -11] },
-    belalang: { skin: '#c78a5c', dark: '#9d6440', light: '#dba274', arm: 2, shoulder: 3, head: [2, -8] },
     lampai: { skin: '#d3ab86', dark: '#a87f60', light: '#e6c5a2', arm: 3, shoulder: 4, head: [1, -9] }
   };
   // the heads, drawn round (x, y), the middle of the face
@@ -85,12 +70,6 @@ window.LC = window.LC || {};
       p.line(x - 7, y - 3, x + 7, y - 5, '#e9c46a', 2); p.px(x + 2, y - 7, '#ffe08a'); p.px(x + 3, y - 8, '#ffe08a');
       eye(x + 1); eye(x + 5); p.rect(x, y - 3, 3, 1, E); p.rect(x + 5, y - 3, 2, 1, E);
       p.rect(x + 1, y + 3, 7, 2, E); p.px(x, y + 4, E); p.px(x + 8, y + 5, E); p.rect(x + 3, y + 3, 1, 1, L.dark);      // the moustache
-    } else if (kind === 'belalang') {
-      p.ell(x, y, 6.5, 6, L.skin); p.rect(x - 6, y + 1, 2, 3, L.dark); p.rect(x - 3, y + 5, 6, 1, L.dark);
-      p.poly([[x - 8, y + 1], [x - 10, y - 4], [x - 7, y - 4], [x - 8, y - 10], [x - 4, y - 7], [x - 3, y - 13], [x + 1, y - 8], [x + 5, y - 11], [x + 5, y - 7], [x + 8, y - 6], [x + 6, y - 2], [x - 3, y - 3], [x - 4, y + 2]], '#33252e');
-      p.line(x - 5, y - 6, x - 2, y - 9, '#59404a'); p.line(x + 1, y - 6, x + 4, y - 8, '#59404a');
-      p.line(x - 7, y - 3, x + 6, y - 4, '#5fa04a', 2); p.px(x - 8, y - 2, '#3c7a38'); p.px(x - 9, y - 1, '#3c7a38');       // a green headband
-      eye(x + 1); eye(x + 4); p.px(x + 4, y + 3, L.dark);
     } else {
       p.ell(x - 2, y - 1, 9, 8, '#e9e6ee'); p.ell(x - 6, y + 6, 5, 7, '#d5d0de'); p.ell(x - 3, y - 9, 4, 3.5, '#f7f4fa');      // white hair and a bun
       p.line(x - 9, y + 2, x - 10, y + 11, '#b9b2c8', 2); p.line(x - 5, y + 4, x - 6, y + 12, '#f7f4fa'); p.line(x - 5, y - 10, x - 1, y - 11, '#c9544a', 2);
@@ -108,13 +87,9 @@ window.LC = window.LC || {};
       p.line(at[0] - dx * 5, at[1] - dy * 5, at[0] + dx * 11, at[1] + dy * 11, '#8a5a34', 2);
       p.ell(at[0] + dx * 13 + 1, at[1] + dy * 13, 4.5, 4, '#7d8794'); p.ell(at[0] + dx * 13 + 1, at[1] + dy * 13 - 1, 3, 2, '#7bd06a');
     }
-    function pipe(p, x0, y0, x1, y1) { p.line(x0, y0, x1, y1, '#a8743c', 2); p.line(x0, y0, x0 + (x1 - x0) * 0.2, y0 + (y1 - y0) * 0.2, '#e0b46c', 2); p.rect(x1 - 1, y1 - 1, 3, 3, '#5f3d28'); }
-    var mouth = [hx + 7, hy + 2];
     // 1: whatever is behind: the far arm, the far leg, a weapon on the back
     s.layer(function (p) {
-      if (kind === 'belalang' && q.w === 'back') pipe(p, sx + 7, sy + 12, sx - 11, sy - 13);
       if (kind === 'badang') { bend(p, sx - 5, sy + 1, r[0], r[1], 2, L.arm, L.dark); hand(p, r, true); }
-      if (kind === 'belalang' && !/aim|blow|sky/.test(q.w)) { bend(p, sx - 2, sy + 1, r[0], r[1], 2, 3, '#4a7f3d'); hand(p, r); }
       if (kind === 'lampai') { p.poly([[sx - 3, sy], [sx - 1, sy + 4], [r[0] + 3, r[1] + 5], [r[0] - 4, r[1] + 3]], '#5b6f60'); hand(p, r); }
     });
     // 2: legs and body
@@ -129,11 +104,6 @@ window.LC = window.LC || {};
         p.line(sx, sy + 2, sx, hip - 4, L.dark); p.rect(sx - 4, sy + 4, 3, 1, L.dark); p.rect(sx + 2, sy + 4, 3, 1, L.dark); p.rect(sx - 4, sy + 1, 4, 2, L.light);
         p.poly([[sx - 10, sy - 1], [sx - 4, sy - 1], [x - 4, hip - 2], [x - 8, hip - 2]], '#3b2c3f'); p.poly([[sx + 6, sy - 1], [sx + 10, sy - 1], [x + 8, hip - 2], [x + 6, hip - 2]], '#3b2c3f');
         p.rect(x - 8, hip - 4, 16, 2, '#d9a441');
-      } else if (kind === 'belalang') {
-        p.line(x - 2, hip, far[0], far[1] - 1, '#5b3d2b', 3); p.rect(far[0] - 1, far[1] - 1, 4, 2, '#3a2a26');
-        p.line(x + 1, hip, near[0], near[1] - 1, '#7a5338', 3); p.rect(near[0] - 1, near[1] - 1, 4, 2, '#4a332c');
-        p.poly([[sx - 4, sy - 1], [sx + 5, sy - 1], [x + 4, hip + 1], [x - 4, hip + 1]], '#5fa04a'); p.line(sx - 3, sy, x - 3, hip, '#3c7a38', 2); p.line(sx + 3, sy, x + 2, hip - 1, '#7cc05c');
-        p.line(sx - 4, sy + 1, x + 4, hip - 1, '#8a5a34'); p.rect(x - 4, hip, 8, 1, '#d9b36a');                                // the strap of the quiver
       } else {
         var sway = (f[1][0] - f[0][0]) / 4, lap = q.sit ? 6 : 0;
         p.rect(far[0] - 1, ground - 1, 4, 2, '#5a4038'); p.rect(near[0] - 1, ground - 1, 4, 2, '#6f5046');
@@ -143,21 +113,12 @@ window.LC = window.LC || {};
       }
     });
     // 3: the head
-    s.layer(function (p) {
-      if (kind === 'belalang') p.line(sx + 1, sy, hx, hy + 4, L.skin, 3);
-      head(kind, p, hx, hy, q.e);
-    });
+    s.layer(function (p) { head(kind, p, hx, hy, q.e); });
     // 4: the near arm, and what it holds
     s.layer(function (p) {
       if (kind === 'badang') {
         if (q.rock) { p.ell(sx + q.rock[0], sy + q.rock[1], 9, 7, '#8d8a94'); p.ell(sx - 2, sy + q.rock[1] - 2, 5, 3, '#b4b0b8'); p.rect(sx + 2, sy + q.rock[1] + 3, 5, 2, '#686474'); }
         bend(p, sx + 5, sy + 2, n[0], n[1], -3, L.arm, L.skin); hand(p, n, true); p.rect(sx + 4, sy, 5, 3, L.light);
-      } else if (kind === 'belalang') {
-        if (/sky/.test(q.w)) pipe(p, mouth[0], mouth[1] - 1, mouth[0] + 11, mouth[1] - 14);
-        else if (/aim|blow/.test(q.w)) pipe(p, mouth[0], mouth[1], mouth[0] + 17, mouth[1] - 1);
-        else if (q.w === 'low') pipe(p, n[0] - 6, n[1] - 5, n[0] + 11, n[1] + 6);
-        if (/aim|blow|sky/.test(q.w)) { bend(p, sx + 1, sy + 1, r[0], r[1], 2, 3, '#4a7f3d'); hand(p, r); }
-        bend(p, sx + 1, sy + 1, n[0], n[1], -2, 3, '#7cc05c'); hand(p, n);
       } else {
         if (Array.isArray(q.w)) ladle(p, n, q.w[0], q.w[1]);
         var dx = n[0] - sx, dy = n[1] - sy, d = Math.hypot(dx, dy) || 1;                                                      // the wide sleeve
@@ -168,8 +129,6 @@ window.LC = window.LC || {};
     // 5: a little air
     s.layer(function (p) {
       if (q.pow) { var at = q.pow === 2 ? r : n; p.px(at[0] + 5, at[1] - 5, '#fff3c0'); p.px(at[0] + 6, at[1] + 4, '#fff3c0'); p.px(at[0] + 7, at[1] - 1, '#ffd166'); }
-      if (q.w === 'blow') { p.ell(mouth[0] + 20, mouth[1] - 1, 2, 2, '#fff6dd'); p.px(mouth[0] + 23, mouth[1] - 3, '#fff6dd'); p.px(mouth[0] + 23, mouth[1] + 1, '#fff6dd'); }
-      if (q.w === 'skyblow') { p.ell(mouth[0] + 13, mouth[1] - 17, 2, 2, '#fff6dd'); p.px(mouth[0] + 16, mouth[1] - 19, '#fff6dd'); }
       if (q.dust) for (var i = 0; i < 7; i++) p.rect(n[0] + 2 + i % 4 * 2, n[1] - 5 + i * 2, 1 + i % 2, 1 + i % 2, i % 3 ? '#e2582e' : '#ffb347');
     }, false);
     return s.c;
@@ -307,7 +266,6 @@ window.LC = window.LC || {};
     banner1: [18, 40, function (p) { p.rect(1, 2, 16, 2, '#dbad73'); p.rect(8, 0, 2, 40, '#7a5338'); p.poly([[2, 4], [16, 4], [16, 25], [9, 31], [2, 25]], '#964936'); p.ell(9, 15, 5, 5, '#ff9276'); p.ell(9, 15, 3, 3, '#964936'); }],
     rock: [18, 16, function (p) { p.ell(9, 8, 7.5, 6.5, '#8d8a94'); p.ell(7, 5.5, 4, 2.5, '#b9b5bf'); p.rect(10, 10, 4, 2, '#686474'); }],
     dart: [14, 5, function (p) { p.rect(1, 2, 9, 1, '#e8d3a0'); p.poly([[9, 0], [13, 2.5], [9, 5]], '#dfe3ea'); p.rect(1, 1, 2, 3, '#7cc05c'); }],
-    bigdart: [24, 9, function (p) { p.rect(2, 4, 15, 2, '#f4e2ae'); p.poly([[15, 1], [23, 4.5], [15, 8]], '#ffffff'); p.poly([[1, 1], [6, 4], [1, 8]], '#8fe388'); }],
     spell: [12, 12, function (p) { p.ell(6, 6, 4.5, 4.5, '#6bbf5a'); p.ell(5, 5, 2.5, 2.5, '#d9ffc4'); }],
     bolt0: [12, 12, function (p) { p.ell(6, 6, 4.5, 4.5, '#3fb5ac'); p.ell(6, 6, 2.5, 2.5, '#f2fffb'); }],
     bolt1: [12, 12, function (p) { p.ell(6, 6, 4.5, 4.5, '#e0604a'); p.ell(6, 6, 2.5, 2.5, '#fff4e4'); }],
@@ -324,14 +282,10 @@ window.LC = window.LC || {};
     batu: function (p) { p.ell(12, 12, 7, 6.5, '#8d8a94'); p.ell(10, 9, 4, 2.5, '#c9c5cf'); p.rect(13, 15, 4, 2, '#686474'); p.line(1, 7, 4, 8, '#ffe08a'); p.line(1, 12, 3, 12, '#ffe08a'); p.line(1, 17, 4, 16, '#ffe08a'); },
     besi: function (p) { p.poly([[4, 4], [11, 2], [18, 4], [18, 12], [11, 20], [4, 12]], '#7d8fb4'); p.poly([[11, 3], [18, 5], [17, 12], [11, 19]], '#aebcd8'); p.ell(11, 9, 4, 4, '#5f7198'); p.ell(11, 9, 2.6, 2.6, '#ffd166'); [[6, 5], [15, 5], [7, 13], [14, 13]].forEach(function (q) { p.rect(q[0], q[1], 2, 2, '#ffd166'); }); },
     bumi: function (p) { p.rect(1, 16, 20, 4, '#8a5f3f'); p.poly([[2, 16], [5, 8], [8, 16]], '#b98757'); p.poly([[14, 16], [17, 8], [20, 16]], '#b98757'); p.rect(8, 1, 6, 7, '#b9764a'); p.rect(6, 7, 10, 7, '#d1905e'); [8, 11, 14].forEach(function (x) { p.rect(x, 10, 1, 4, '#925636'); }); p.rect(8, 3, 6, 2, '#e9c46a'); p.line(10, 15, 8, 19, '#3a2a2c'); p.line(12, 15, 15, 19, '#3a2a2c'); p.line(3, 3, 5, 6, '#ffe08a'); p.line(19, 3, 17, 6, '#ffe08a'); },
-    sumpit: function (p) { p.line(2, 18, 15, 6, '#f4e2ae', 2); p.poly([[13, 3], [20, 2], [18, 9]], '#ffffff'); p.poly([[1, 14], [5, 17], [4, 21], [1, 20]], '#8fe388'); p.line(4, 9, 8, 6, '#8fe388'); p.line(12, 18, 16, 14, '#8fe388'); },
-    undur: function (p) { p.poly([[2, 8], [9, 2], [9, 6], [16, 6], [18, 12], [13, 10], [9, 10], [9, 14]], '#8fe388'); [5, 10, 15].forEach(function (x) { p.poly([[x - 2, 20], [x, 14], [x + 3, 20]], '#4f9a49'); p.px(x, 15, '#e8d3a0'); }); },
-    hujan: function (p) { [[4, 2], [10, 5], [16, 1], [7, 10], [14, 11]].forEach(function (q) { p.line(q[0], q[1], q[0] - 1, q[1] + 6, '#f4e2ae', 1); p.poly([[q[0] - 3, q[1] + 5], [q[0] + 1, q[1] + 5], [q[0] - 1, q[1] + 9]], '#ffffff'); }); p.rect(3, 20, 16, 1, '#8fe388'); },
     lada: function (p) { p.poly([[2, 5], [7, 4], [10, 9], [16, 13], [20, 19], [12, 18], [5, 13]], '#c4372a'); p.line(5, 7, 9, 12, '#f07a52', 2); p.line(9, 12, 14, 15, '#f07a52'); p.rect(1, 2, 3, 4, '#5fa04a'); p.rect(4, 3, 3, 2, '#5fa04a'); [[12, 4], [16, 7], [18, 3], [13, 8], [19, 11], [3, 17], [7, 19]].forEach(function (q) { p.rect(q[0], q[1], 2, 2, '#ffb347'); }); },
     bulatan: function (p) { p.ell(11, 12, 10, 7, '#3f8a3c'); p.ell(11, 12, 7, 4.5, '#8fe06a'); p.ell(11, 12, 4, 2.5, '#2f6a34'); p.poly([[9, 11], [11, 3], [13, 11]], '#d9ffc4'); p.poly([[4, 10], [5, 5], [7, 10]], '#b6f08e'); p.poly([[15, 10], [17, 5], [18, 10]], '#b6f08e'); },
     kawah: function (p) { p.ell(11, 13, 9, 7, '#3b3a48'); p.rect(2, 8, 18, 3, '#6a6880'); p.ell(11, 8, 8, 2.5, '#8fe06a'); p.ell(7, 4, 2, 2, '#8fe06a'); p.ell(13, 3, 2.5, 2.5, '#b6f08e'); p.ell(8, 14, 2, 3, '#6a6880'); p.rect(5, 20, 3, 1, '#f2802f'); p.rect(13, 20, 4, 1, '#f2802f'); },
     hit_badang: function (p) { p.rect(5, 6, 12, 9, '#c98455'); p.rect(5, 6, 12, 2, '#e0a274'); [8, 11, 14].forEach(function (x) { p.rect(x, 6, 1, 6, '#925636'); }); p.rect(4, 10, 4, 5, '#d1905e'); p.rect(7, 15, 9, 5, '#8e2430'); p.rect(7, 16, 9, 1, '#e9c46a'); },
-    hit_belalang: function (p) { p.line(3, 18, 17, 5, '#b98244', 3); p.line(4, 17, 8, 13, '#e0b46c', 2); p.rect(16, 3, 3, 3, '#5f3d28'); p.ell(19, 3, 1.5, 1.5, '#fff6dd'); },
     hit_lampai: function (p) { p.line(3, 19, 12, 9, '#a8743c', 2); p.ell(15, 7, 5, 4.5, '#8d97a4'); p.ell(15, 6, 3.5, 2.5, '#8fe06a'); },
     recall: function (p) { p.poly([[2, 11], [11, 3], [20, 11]], '#c98f4e'); p.line(4, 10, 11, 4, '#f0c37a'); p.rect(5, 11, 12, 8, '#8a5f3f'); p.rect(9, 13, 4, 6, '#ffd977'); p.rect(4, 19, 14, 1, '#5b3c30'); },
     cancel: function (p) { p.line(5, 5, 16, 16, '#ffffff', 3); p.line(16, 5, 5, 16, '#ffffff', 3); },
@@ -371,7 +325,7 @@ window.LC = window.LC || {};
   }
 
   // ------------------------------------------------------------------ the atlas
-  var MORE = [], HEIGHT = { badang: 36, belalang: 32, lampai: 33 };   // more heroes, props and icons: see moba-art-more.js
+  var MORE = [], HEIGHT = { badang: 36, lampai: 33 };   // more heroes, props and icons: see moba-art-more.js, -belalang.js and -tiger.js
   function more(m) { MORE.push(m); Object.assign(HEIGHT, m.height); }
   var ANCHOR = {};   // frame name: where its foot is, as a share of its size
   function ensure(scene) {

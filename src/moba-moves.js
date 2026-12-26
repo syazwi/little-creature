@@ -11,7 +11,6 @@ window.LC = window.LC || {};
       attackb: [{ l: -1, f: WIDE, n: [9, 4], r: [-13, 0] }, { l: 5, b: 1, f: [[-9, 0], [8, 0]], n: [-3, 5], r: [17, -1], pow: 2 }, { l: 2, f: WIDE, n: [9, 6], r: [9, 4] }],
       attackc: [{ l: -3, b: -1, f: WIDE, n: [3, -15], r: [-5, -15] }, { l: 6, b: 4, f: [[-10, 0], [9, 0]], n: [15, 8], r: [10, 9], pow: 1 }, { l: 3, b: 2, f: WIDE, n: [11, 8], r: [-6, 8] }]
     },
-    belalang: { attackb: [{ l: -2, b: 3, f: [[-8, 0], [6, 0]], n: [6, -4], r: [12, -5], w: 'aim' }, { l: 1, b: 3, f: [[-9, 0], [6, 0]], n: [6, -4], r: [13, -5], w: 'blow' }, { l: 0, b: 2, f: [[-6, 0], [5, 0]], n: [6, 2], r: [11, 5], w: 'low' }] },
     lampai: { attackb: [{ l: -2, b: 1, f: ST, n: [-5, 8], r: [7, 3], w: [-0.7, 0.6] }, { l: 4, f: [[-6, 0], [6, 0]], n: [13, -8], r: [-7, 6], w: [0.7, -0.7] }, { l: 1, f: ST, n: [10, -4], r: [-6, 8], w: [0.2, -1] }] },
     semaun: {   // down, up again, and a long thrust
       attackb: [{ l: 2, b: 3, f: [[-8, 0], [6, 0]], n: [-4, 9], r: [9, 2], w: [-0.75, 0.65] }, { l: 5, f: [[-10, 0], [8, 1]], n: [13, -7], r: [-8, 5], w: [0.62, -0.78], arc: [1.25, -0.95, 22] }, { l: 2, f: [[-8, 0], [6, 0]], n: [9, -9], r: [-7, 7], w: [0.1, -1] }],
@@ -29,7 +28,7 @@ window.LC = window.LC || {};
     pelita: { attackb: [{ y: 5, l: -3, lamp: [8, 12] }, { y: 7, l: 5, t: 4, lamp: [18, -7], spark: 1 }, { y: 6, l: 2, lamp: [17, -1] }] },
     bualang: { attackb: [{ y: 2, l: -2, f: ST, n: [7, 4], r: [-12, -3], kite: [-17, -9] }, { y: 2, l: 4, f: [[-6, 0], [6, 0]], n: [14, 3], r: [-9, -3], kite: [-19, -10], puff: 1 }, { y: 1, l: 2, f: ST, n: [10, 4], r: [-8, 2], kite: [-18, -10] }] }
   };
-  var BLOWS = { badang: 3, semaun: 3, kesuma: 3 }, LETTER = ['', 'b', 'c'];
+  var BLOWS = { badang: 3, belalang: 3, semaun: 3, kesuma: 3 }, LETTER = ['', 'b', 'c'];
 
   // ------------------------------------------------------------------ the pictures in between
   var SHOW = { arc: 1, pow: 1, dash: 1, puff: 1, glow: 1, spark: 1, dust: 1, smoke: 1, halo: 1, rock: 1, flat: 1 };   // belongs to one moment, not to the way there
@@ -63,7 +62,6 @@ window.LC = window.LC || {};
         out.push([kind + '_' + act + i, q]);
         if (!next) return;
         var mid = between(q, next, act.indexOf('attack') ? 0.5 : i ? 0.55 : 0.6);
-        if (typeof q.w === 'string') mid.w = q.w;   // the blowpipe has not fired yet
         out.push([kind + '_' + act + i + 'm', mid]);
       });
       if (!/stand|walk|hurt|ko/.test(act)) { out.push([kind + '_' + act + '_in', between(stand, keys[0], 0.55)]); out.push([kind + '_' + act + '_out', between(keys[keys.length - 1], stand, 0.55)]); }
@@ -76,7 +74,8 @@ window.LC = window.LC || {};
   function knot(kind, q) {
     var y = q.y || 0, b = q.b || 0, l = q.l || 0, h = q.h || [0, 0], hip, sy, nod = q.nod || [0, 0];
     if (kind === 'kancil') return [7 + h[0], -20 - y + b + h[1]];
-    if (kind === 'badang' || kind === 'belalang') { hip = -7 - y + Math.min(b, 4); sy = hip - (kind === 'badang' ? 11 : 9) + Math.max(0, b - 4); return kind === 'badang' ? [Math.round(l / 2) - 7, hip - 2] : [l - 5 + nod[0], sy - 10 + nod[1]]; }
+    if (kind === 'badang') return [Math.round(l / 2) - 7, -9 - y + Math.min(b, 4)];
+    if (kind === 'belalang') return [Math.round(l / 2) - 6, -11 - y + Math.min(b, 6)];
     hip = -9 - y + Math.min(b, 5); sy = hip - 9 + Math.max(0, b - 5);
     return kind === 'semaun' || kind === 'bualang' ? [Math.round(l / 2) - 5, hip - 1] : kind === 'kesuma' ? [l - 8 + nod[0], sy - 10 + nod[1]] : null;
   }
@@ -84,7 +83,7 @@ window.LC = window.LC || {};
   // ------------------------------------------------------------------ which picture when: [name, until this many seconds]
   var CAST = [['_in', 0.03], ['0', 0.07], ['0m', 0.1], ['1', 0.25], ['_out', 9]], SLOW = [['_in', 0.04], ['0', 0.13], ['0m', 0.17], ['1', 0.38], ['1m', 0.43], ['2', 0.6], ['_out', 9]];
   var LINES = {
-    cast: CAST, castb: CAST, castc: CAST, ult: SLOW,
+    cast: CAST, castb: CAST, castc: CAST, casthi: CAST, castlo: CAST, ult: SLOW,
     castd: [['_in', 0.03], ['0', 0.22], ['0m', 0.27], ['1', 0.46], ['_out', 9]],
     kesuma_castd: [['_in', 0.02], ['0', 0.05], ['0m', 0.07], ['1', 0.3], ['_out', 9]],
     badang_ult: [['_in', 0.06], ['0', 0.24], ['0m', 0.28], ['1', 0.45], ['1m', 0.49], ['2', 0.6], ['_out', 9]],
@@ -98,16 +97,17 @@ window.LC = window.LC || {};
     o = o || {};
     if (act === 'walk') { var n = turns((o.far === undefined ? t * 85 : o.far) / STEP[kind] * 8, 8); return kind + '_walk' + (n >> 1) + (n % 2 ? 'm' : ''); }
     if (act === 'attack') {
-      var L = o.land || 0.26, a = 'attack' + letter(kind, o.turn);
+      var L = o.land || 0.26, a = 'attack' + (o.steep || letter(kind, o.turn));
       return kind + '_' + a + (t < L * 0.2 ? '_in' : t < L * 0.58 ? '0' : t < L - 0.05 ? '0m' : t < L + 0.075 ? '1' : t < L + 0.105 ? '1m' : t < L + 0.145 ? '2' : '_out');
     }
-    if (act === 'cast') act = o.part ? o.part === 1 ? 'castc' : 'castd' : o.slot === 1 && TWO[kind] ? 'castb' : 'cast';
+    if (act === 'cast') act = o.part ? o.part === 1 ? 'castc' : 'castd' : o.slot === 1 && TWO[kind] ? 'castb' : 'cast' + (o.steep || '');
     if (act === 'hurt') return kind + '_hurt0';
     if (LINES[act]) return kind + '_' + act + at(LINES[kind + '_' + act] || LINES[act], t);
     return kind + '_stand' + ['0', '0m', '1', '0m'][turns(t * 5.5 + (o.id || 0), 4)];
   }
+  function steep(kind, fy) { return kind === 'belalang' && Math.abs(fy) > 0.62 ? fy < 0 ? 'hi' : 'lo' : ''; }   // the blowpipe points where the dart goes
   var STEP = { badang: 40, belalang: 36, lampai: 36, semaun: 38, pelita: 44, kancil: 46, kesuma: 36, bualang: 44, rimau: 62 };   // rimau: Pelita as the tiger. px on the ground for one round of the walk
-  var TWO = { semaun: 1, pelita: 1, kancil: 1, kesuma: 1, bualang: 1, rimau: 1 };   // the first three have one picture for both skills
+  var TWO = { belalang: 1, semaun: 1, pelita: 1, kancil: 1, kesuma: 1, bualang: 1, rimau: 1 };   // the first three have one picture for both skills
 
   // whose pictures a hero has now. at: how long the action has run. Pelita first rises in light, and out of the light comes the tiger
   var RISE = 0.24;
@@ -127,5 +127,5 @@ window.LC = window.LC || {};
     return frame(list[i][4] || kind, list[i][0], k + (list[i][3] || 0), list[i][2]);
   }
 
-  LC.MobaMoves = { preview: preview, look: look, tall: tall, frames: frames, frame: frame, blows: function (kind) { return BLOWS[kind] || 2; }, letter: letter, turns: turns, step: STEP, knots: KNOTS };
+  LC.MobaMoves = { preview: preview, look: look, tall: tall, frames: frames, frame: frame, blows: function (kind) { return BLOWS[kind] || 2; }, letter: letter, steep: steep, turns: turns, step: STEP, knots: KNOTS };
 })(window.LC);

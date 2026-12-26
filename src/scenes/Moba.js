@@ -7,7 +7,7 @@ window.LC = window.LC || {};
   'use strict';
   var D = LC.MobaData, M = LC.MobaMap, S = LC.Moba, B = LC.MobaBots, STEP = D.step, ZOOM = 2.5;
   // what flies: by the skill's name, or by who is attacking
-  var FLY = { lela: 'ball', jaring: 'net', batu: 'rock', sumpit: 'bigdart', percik: 'percik', tiupan: 'gust', wail: 'wail', laskar: 'dart' }, THROW = { lampai: 'spell', pelita: 'spark', bualang: 'wind' };
+  var FLY = { lela: 'ball', jaring: 'net', batu: 'rock', sumpit: 'bigdart', percik: 'percik', tiupan: 'gust', wail: 'wail', laskar: 'dart' }, THROW = { belalang: 'damak', lampai: 'spell', pelita: 'spark', bualang: 'wind' };
   // what a blow sounds like where it lands: by the hero's weapon, by skill, and by everything else that hits
   var BLOW = { badang: 'punch', kesuma: 'punch', semaun: 'slash', kancil: 'kick', belalang: 'stab', lampai: 'zap', pelita: 'zap', bualang: 'puff', rimau: 'slash' }, CLOSE = { badang: 1, kesuma: 1, semaun: 1, kancil: 1, rimau: 1 };
   function kindOf(h) { return h.type === 'hero' ? LC.MobaMoves.look(h, h.actT) : h.kind; }
@@ -267,8 +267,9 @@ window.LC = window.LC || {};
         if (!v) {
           v = self.shotPool.pop() || { spr: self.add.image(0, 0, 'moba', 'dart') };
           var by = S.find(m, s.by), k = s.kind === 'attack' ? THROW[by.kind] || 'dart' : s.kind === 'tower' ? 'bolt' + s.team : FLY[s.kind] || 'dart';
-          if (s.kind === 'attack') self.say(k === 'dart' ? 'dart' : 'spell', s.by === self.myId ? 1 : 4, s.x, s.y); else if (s.kind === 'wail') self.say('wailing', 4, s.x, s.y);
-          v.lift = by && by.type === 'tower' ? self.lampOf(by) : k === 'rock' ? 16 : 14; v.lift0 = v.lift; v.drawn = false; v.tx = undefined; v.flown = 0;
+          if (k === 'damak' && self.venom(by)) k = 'racun';
+          if (s.kind === 'attack') self.say(k === 'damak' || k === 'racun' ? 'dart' : 'spell', s.by === self.myId ? 1 : 4, s.x, s.y); else if (s.kind === 'wail') self.say('wailing', 4, s.x, s.y);
+          v.lift = by && by.type === 'tower' ? self.lampOf(by) : k === 'rock' ? 16 : 14; v.high = by && by.kind === 'belalang' ? self.mouthOf(by, s.kind) : 0; if (v.high) { v.lift = v.high; v.x0 = s.x; v.y0 = s.y; } v.lift0 = v.lift; v.drawn = false; v.tx = undefined; v.flown = 0;
           v.x = s.x; v.y = s.y; v.kind = k; v.spin = k === 'rock' || k === 'net';
           self.postShot(s, v);
           v.spr.setFrame(k).setOrigin(0.5).setScale(s.kind === 'laskar' ? 0.6 : s.kind === 'damak' ? 0.8 : 1).setRotation(0).setVisible(true)
@@ -278,6 +279,7 @@ window.LC = window.LC || {};
         v.px = v.x; v.py = v.y; v.x = s.x; v.y = s.y; v.seen = m.n;
         var tx = s.line ? s.tx : s.tx - s.x, ty = s.line ? s.ty : s.ty - s.y, left = s.line ? 99 : Math.hypot(tx, ty);
         if (v.kind.slice(0, 4) === 'bolt') v.lift = Math.max(12, Math.min(v.lift, 12 + left * 0.5));
+        if (v.high && !s.line) v.lift = 14 + (v.high - 14) * Math.min(1, left / 60);   // from his mouth down to where it hits
         if (!v.spin) v.spr.setRotation(Math.atan2(ty, tx));
       });
       this.shotViews.forEach(function (v, id) { if (v.seen === m.n) return; self.shotViews.delete(id); v.spr.setVisible(false); self.shotPool.push(v); });
@@ -430,7 +432,9 @@ window.LC = window.LC || {};
         v.rx = ease(v.px, v.x, a); v.ry = ease(v.py, v.y, a);
         v.spr.setPosition(v.rx, v.ry - v.lift).setDepth(v.ry + 20);
         if (v.spin) v.spr.rotation += dt * 11;
-        if (self.sees(v.rx, v.ry, 40)) self.trail(o, v); else v.drawn = false;
+        var inside = v.high && Math.hypot(v.rx - v.x0, v.ry - v.y0) < 26;   // still in the blowpipe
+        v.spr.setVisible(!inside);
+        if (!inside && self.sees(v.rx, v.ry, 40)) self.trail(o, v); else v.drawn = false;
       });
       this.laneArrow(me, time);
       this.drawFight(g, o, dt);
@@ -484,7 +488,7 @@ window.LC = window.LC || {};
     }
     rain(z) {
       var a = Math.random() * 6.28, q = Math.sqrt(Math.random()) * z.r, x = z.x + Math.cos(a) * q, y = z.y + Math.sin(a) * q;
-      this.parts.push({ x: x, y: y - 70, vx: 0, vy: 420, g: 0, t: 0, life: 0.165, c: 0xf4e2ae, s: 1, tall: 9, end: y });
+      this.parts.push({ x: x, y: y - 70, vx: 0, vy: 420, g: 0, t: 0, life: 0.16, c: 0xf4e2ae, s: 1, tall: 9, end: y, tuft: true });
     }
     // the real shape of a skill, from your hero, at true size: white, or gold when it would hit a hero
     drawAim(g, me) {
@@ -540,11 +544,15 @@ window.LC = window.LC || {};
       this.rings.length = n; n = 0;
       for (i = 0; i < this.parts.length; i++) {
         p = this.parts[i]; p.t += dt;
-        if (p.t >= p.life) continue;
+        if (p.t >= p.life) {
+          if (!p.end) continue;
+          p.x += Math.random() < 0.5 ? 1 : 0; p.y = p.end - 6; p.vy = 0; p.t = 0; p.life = 0.6; p.tall = 6; p.end = 0;   // a dart that stays in the ground for a moment
+        }
         this.parts[n++] = p;
         p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
         if (p.plus) { o.fillStyle(0x1f4a2c, 0.8).fillRect(p.x - 4, p.y - 2, 8, 4).fillRect(p.x - 2, p.y - 4, 4, 8); o.fillStyle(p.c, 1).fillRect(p.x - 3, p.y - 1, 6, 2).fillRect(p.x - 1, p.y - 3, 2, 6); continue; }   // health coming back
         o.fillStyle(p.c, p.t > p.life * 0.6 ? 0.6 : 1).fillRect(Math.round(p.x), Math.round(p.y), p.s, p.tall || p.s);
+        if (p.tuft) o.fillStyle(0xffffff, 1).fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, 3, 2);
       }
       this.parts.length = n; n = 0;
       for (i = 0; i < this.splats.length; i++) {   // the cauldron that tips over
@@ -675,6 +683,7 @@ window.LC = window.LC || {};
         hv.key = this.frameOf(target, hv); hv.spr.setFrame(hv.key);
       }
       if (!hv && v && v.spr && shown && !small) this.shove(v, dx, dy, target.type === 'laskar' ? target.kind === 'giant' ? 0.3 : target.kind === 'tank' ? 0.7 : 1 : D.camps[target.kind] && D.camps[target.kind].court !== undefined ? 0.35 : 0.8);
+      if (shown && e.what === 'attack' && this.venom(from)) { this.burst(e.x, e.y - 14, 8, [0x9be85a, 0xd9ffb0, 0x4f9a49], 70); this.ring(e.x, e.y - 12, 3, 15, 0.26, 0x9be85a, 2); }   // Damak Berbisa
       if (local && !small && (byMe || from)) this.focusOn(byMe ? target : from, byMe);
       if (local && !small && now - this.hitShakeAt >= 220) { this.shake(impact.pixels * (hv ? 1.15 : 0.55), impact.ms); this.hitShakeAt = now; }
       if (hv && hv.on) this.jolt(hv, from, Math.min(1, e.amount / target.max * 6));

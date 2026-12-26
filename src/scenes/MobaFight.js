@@ -9,7 +9,7 @@ window.LC = window.LC || {};
   function part01(v) { return Math.max(0, Math.min(1, v)); }
   var BOLD = 2.4;
   // what flies leaves a trail: its length, width and colour. Bolts take the colour of their side
-  var TRAILS = { dart: [13, 2, 0xa4cdd1], bigdart: [30, 3, 0x8fe388], spell: [15, 3, 0x91cb69], spark: [15, 3, 0xffa945], wind: [17, 3, 0xa5d0ff], percik: [20, 3, 0xffb347], gust: [22, 3, 0xa5e9e4],
+  var TRAILS = { dart: [13, 2, 0xa4cdd1], damak: [16, 2, 0xd9f2e4], racun: [24, 3, 0x9be85a], bigdart: [30, 3, 0x8fe388], spell: [15, 3, 0x91cb69], spark: [15, 3, 0xffa945], wind: [17, 3, 0xa5d0ff], percik: [20, 3, 0xffb347], gust: [22, 3, 0xa5e9e4],
     rock: [17, 4, 0xc9a877], wail: [15, 3, 0x5aa8c8], bolt0: [18, 3, 0x79e6da], bolt1: [18, 3, 0xff9276] };
   var LAMP = { outer: 40, inner: 52, core: 66 }, PIVOT = { outer: 37, core: 44 }, CUP = 30, RELEASE = 0.16;
 
@@ -191,8 +191,8 @@ window.LC = window.LC || {};
         case 'besi': this.motif('pantul', x, y - 14, 25, dim, 0xdfe9ff); break;
         case 'bumi': this.motif('langkah', x, y, 26, dim); break;
         case 'sumpit': this.stroke(x + ux * 14, y - 14 + uy * 14, Math.atan2(uy, ux), 'thrust', 34, 0x8fe388, 0.3, dim); break;
-        case 'undur': this.motif('bulatan', x, y, 24, dim); break;
-        case 'hujan': this.motif('angin', x, y - 16, 18, dim, 0xe8d3a0); break;
+        case 'undur': this.motif('bulatan', x, y, 24, dim); this.puffsAt(x, y + 2, 5, 34, 7, 0.45, 0.45); this.streaks(x, y - 12, -ux, -uy, quiet ? 6 : 12, [0xffffff, 0xc8ff8a], 260, 24); break;
+        case 'hujan': this.motif('angin', x, y - 16, 18, dim, 0xe8d3a0); this.puffsAt(x, y + 2, 5, 30, 7, 0.45, 0.45); this.streaks(x + ux * 12, y - 44, ux * 0.45, -0.9, quiet ? 6 : 14, [0xfff0c0, 0xffffff, 0xc8ff8a], 380, 12); break;   // up they go
         case 'lada': this.motif('lada', x + ux * 44, y + uy * 44, 36, dim); break;
         case 'bulatan': this.motif('bulatan', e.tx, e.ty, 36, dim); break;
         case 'kawah': this.motif('lada', x, y - 12, 20, dim, 0x91cb69); break;

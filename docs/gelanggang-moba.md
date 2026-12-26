@@ -415,7 +415,7 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 - Skill 2, *Bahu Besi* (14 s): a shield of 120 + 25/lv for 3 s, and he cannot be slowed.
 - Ultimate, *Angkat Bumi* (45 s): after 0.5 s, slam the ground 60 px around him: 150 + 25/lv + 80%, tossed for 0.9 s.
 
-**Belalang**, the blowpipe hunter
+**Belalang**, the kampung sharpshooter
 - Passive, *Damak Berbisa:* every third attack slows by 25% for 1 s.
 - Skill 1, *Sumpit Tembus* (7 s): a dart that passes through everyone for 120 px: 75 + 11/lv + 80%.
 - Skill 2, *Undur* (10 s): hop back 55 px and leave a thorn trap: 30 + 5/lv + 30% and a 40% slow for 1.5 s.
@@ -822,7 +822,7 @@ LC.Moba.step(m, inputs, 1 / 30)                                // inputs by hero
 | Ultimate | 3 | |
 | Hurt / knocked out | 1 / 2 | |
 
-- Each hero must be recognisable from the shape alone, filled in black, at 32 px high. Badang is wide, Belalang is thin with a long pipe, Nek Lampai has a wide sleeve and ladle, Semaun carries a raised blade, Kesuma stands low in a silat stance, Kancil is on four legs, Pelita floats, and Bualang trails a kite.
+- Each hero must be recognisable from the shape alone, filled in black, at 32 px high. Badang is wide, Belalang is a barefoot village boy with wild hair and a long pipe, Nek Lampai has a wide sleeve and ladle, Semaun carries a raised blade, Kesuma stands low in a silat stance, Kancil is on four legs, Pelita floats, and Bualang trails a kite.
 - Give each a coloured ring on the ground in the team colour, with the team mark. Do not recolour the hero.
 - Each skill needs its own icon, readable at 44 px.
 - Laskar are small lantern bearers. Both teams share the body, with a different head shape and lantern colour.

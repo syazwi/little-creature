@@ -13,11 +13,13 @@ window.LC = window.LC || {};
   var GOLD = 0xffb52e, STROKES = {
     badang: [['heavy', 28, 1, 7], ['heavy', 28, -1, 7], ['heavy', 34, 1, 9]], semaun: [['cut', 32, 1, 6], ['cut', 33, -1, 6], ['thrust', 40, 1, 11]],
     kesuma: [['thrust', 30, 1, 7], ['thrust', 32, 1, 8], ['cut', 32, -1, 5]], kancil: [['cut', 25, 1, 8], ['heavy', 22, 1, 5]], rimau: [['cut', 33, 1, 9], ['cut', 34, -1, 9]]
-  }, SHOOTS = ['release', 16, 1, -2.4], COLOR = { badang: 0xff9a3c, semaun: GOLD, kesuma: 0xff7a5c, kancil: 0xffd23f, belalang: 0x7fd6df, lampai: 0x9ae06c, pelita: 0xffa53d, bualang: 0x9ccfff, rimau: 0xffc94a };
+  }, SHOOTS = ['release', 16, 1, -2.4], SUMPIT = [['release', 16, 1, -2.6], ['release', 16, 1, -1.8], ['release', 24, 1, -5]],   // Belalang's three shots: standing, on one knee, and the poisoned one out of a hop
+    RISES = /^belalang_ult(0m|1|1m|2)$/,   // pictures in which he is far off the ground
+    COLOR = { badang: 0xff9a3c, semaun: GOLD, kesuma: 0xff7a5c, kancil: 0xffd23f, belalang: 0xeafff2, lampai: 0x9ae06c, pelita: 0xffa53d, bualang: 0x9ccfff, rimau: 0xffc94a };
   // cloth: where it is tied (see knots in moba-moves.js), its two colours, how long, how wide
   var CLOTH = {
     kesuma: { c: 0xd2443a, d: 0x7a1e1a, long: 16, wide: 3.2, two: true }, badang: { c: 0xd9a441, d: 0x8a5f24, long: 13, wide: 4.4 },
-    belalang: { c: 0x7cc05c, d: 0x3c7a38, long: 15, wide: 2.8, two: true }, bualang: { c: 0x7fa8ea, d: 0x3c66b0, long: 22, wide: 4 }, kancil: { c: 0xc33a32, d: 0x7e2020, long: 11, wide: 3.4 }
+    belalang: { c: 0x5fb35c, d: 0x286b40, long: 13, wide: 4.4 }, bualang: { c: 0x7fa8ea, d: 0x3c66b0, long: 22, wide: 4 }, kancil: { c: 0xc33a32, d: 0x7e2020, long: 11, wide: 3.4 }
   }, LINKS = 5;
 
   function fresh() { return { l: 0, vl: 0, kx: 0, vkx: 0, ky: 0, vky: 0, r: 0, vr: 0, sx: 1, vsx: 0, sy: 1, vsy: 0, turn: 0, way: 0, air: false }; }
@@ -27,21 +29,24 @@ window.LC = window.LC || {};
     // Which blow of the row this is. A new one begins when the time of the action starts again
     count: function (v) {
       var h = v.h, now = this.m.t;
-      if (h.act === 'attack' && (v.was !== 'attack' || h.actT < v.wasT - 0.02)) { v.turn = v.blowT !== undefined && now - v.blowT < 2.6 ? (v.turn || 0) + 1 : 0; v.blowT = now; v.struck = false; }
+      if (h.act === 'attack' && (v.was !== 'attack' || h.actT < v.wasT - 0.02)) { v.turn = v.blowT !== undefined && now - v.blowT < 2.6 ? (v.turn || 0) + 1 : 0; v.blowT = now; v.struck = false; if (h.count && D.heroes[h.kind].passive.every === MV.blows(h.kind)) v.turn = h.count % MV.blows(h.kind); }
       if (h.act !== v.was && h.act === 'cast') v.landed = false;
       v.was = h.act; v.wasT = h.actT;
     },
+    // Belalang's third shot is the poisoned dart. The host knows which one is next, a guest follows the row of shots
+    venom: function (h) { return !!h && h.kind === 'belalang' && ((this.heroViews[h.id - 1] || {}).turn || 0) % 3 === 2; },
+    mouthOf: function (h, kind) { return kind === 'attack' ? [20, 16, 25][((this.heroViews[h.id - 1] || {}).turn || 0) % 3] : 17; },   // how high the blowpipe is
     landing: function (h) { return Math.min(0.26, 0.3 / S.rate(h)); },   // when the blow lands, counted from its beginning
     frameOf: function (h, v) {
       var k = h.act;
       if (this.finale && h.hp > 0) return MV.frame(kindOf(h), 'stand', this.time.now / 1000, { id: h.id });   // the match is over
       if (h.hold && h.root > 0) return h.kind + '_ult2';   // Kunci: he does not let go
       if (h.hp > 0 && this.time.now - v.flinchAt < 160 && (k === 'stand' || k === 'walk')) return MV.frame(kindOf(h), 'hurt', 0);   // just hit. A blow or a skill of their own goes on
-      return MV.frame(kindOf(h), k, k === 'stand' ? this.m.t : this.since(h.actT), { land: k === 'attack' ? this.landing(h) : 0, turn: v.turn, slot: v.slot, part: v.part, far: v.far, id: h.id });
+      return MV.frame(kindOf(h), k, k === 'stand' ? this.m.t : this.since(h.actT), { land: k === 'attack' ? this.landing(h) : 0, turn: v.turn, steep: MV.steep(kindOf(h), h.fy), slot: v.slot, part: v.part, far: v.far, id: h.id });
     },
 
     bite: function (v, ms) {   // a blow that lands holds its strike for a moment
-      var kind = kindOf(v.h), key = kind + '_attack' + MV.letter(kind, v.turn) + '1';
+      var kind = kindOf(v.h), key = kind + '_attack' + (MV.steep(kind, v.h.fy) || MV.letter(kind, v.turn)) + '1';
       if (v.h.hp <= 0) return;
       if (v.key !== key) { v.key = key; v.spr.setFrame(key); }
       v.hold = this.time.now + ms;
@@ -53,11 +58,15 @@ window.LC = window.LC || {};
       var h = v.h, kind = kindOf(h), at = this.since(h.actT), dim = h.team === this.side && h.id !== this.myId ? 0.75 : 1, list, B, land;
       if (h.act === 'cast') { if (S.skill(h, v.slot || 0, v.part).shape === 'dash') return 0; return at < 0.09 ? -2.5 : 5 * part01(1 - (at - 0.09) / 0.2); }
       if (h.act !== 'attack') return 0;
-      list = STROKES[kind]; B = list ? list[(v.turn || 0) % list.length] : SHOOTS; land = this.landing(h);
+      list = STROKES[kind]; B = list ? list[(v.turn || 0) % list.length] : kind === 'belalang' ? SUMPIT[(v.turn || 0) % 3] : SHOOTS; land = this.landing(h);
       if (!v.struck && at > land - 0.1) {   // the ribbon starts just before the blow lands
         var far = B[0] === 'release' ? 12 : 2, face = Math.atan2(h.fy, h.fx);
         v.struck = true;
-        this.stroke(Math.cos(face) * far, Math.sin(face) * far - (kind === 'kancil' ? 12 : 15), face, B[0], B[1], COLOR[kind], B[0] === 'heavy' ? 0.38 : B[0] === 'release' ? 0.26 : 0.34, dim, v, B[2]);
+        if (kind === 'belalang') {   // out of the end of a long blowpipe
+          var hi = MV.steep(kind, h.fy), side = v.flip ? -1 : 1;
+          this.stroke(side * (hi === 'hi' ? 16 : hi ? 23 : 30), hi === 'hi' ? -44 : hi ? -8 : h.fy * 14 - this.mouthOf(h, 'attack'), face, B[0], B[1], this.venom(h) ? 0x9be85a : COLOR[kind], 0.26, dim, v, 1);
+          if (this.venom(h)) this.puffsAt(v.rx, v.ry + 2, 4, 26, 6, 0.4, 0.45);
+        } else this.stroke(Math.cos(face) * far, Math.sin(face) * far - (kind === 'kancil' ? 12 : 15), face, B[0], B[1], COLOR[kind], B[0] === 'heavy' ? 0.38 : B[0] === 'release' ? 0.26 : 0.34, dim, v, B[2]);
       }
       if (at < land) return -3 * Math.sin(Math.PI / 2 * at / land);   // draw back, then in
       return B[3] * part01(1 - (at - land) / 0.2);
@@ -72,6 +81,7 @@ window.LC = window.LC || {};
       if (h.act === 'attack') {
         land = this.landing(h);
         if (at < land - 0.03) { w.r = -0.13 * way; w.sx = 0.93; w.sy = 1.06; } else if (at < land + 0.1) { w.r = (STROKES[kind] ? 0.15 : -0.07) * way; w.sx = STROKES[kind] ? 1.13 : 0.96; w.sy = STROKES[kind] ? 0.92 : 1.02; }
+        if (kind === 'belalang' && !MV.steep(kind, h.fy)) w.r += h.fy * 0.3 * way;   // he turns the blowpipe a little up or down with his whole body
         return w;
       }
       if (h.act === 'cast') {
@@ -109,6 +119,7 @@ window.LC = window.LC || {};
       }
       q = b.turn > 0 ? Math.max(0.5, Math.abs(1 - 2 * (1 - b.turn / TURN))) : 1;
       spr.setPosition(v.rx + h.fx * lean + b.kx, y + 2 - lift - (b.up || 0) + h.fy * lean * 0.6 + b.ky).setScale(b.sx * q, b.sy).setRotation(b.r).setFlipX(b.way < 0);
+      v.over = (v.over || 0) + ((RISES.test(v.key) && h.hp > 0 ? 14 : 0) - (v.over || 0)) * Math.min(1, dt * 16);   // the health bar goes up with him
       this.cloth(g, v, dt);
     },
     // a hit pushes the body away from where it came from. hard: 0 to 1

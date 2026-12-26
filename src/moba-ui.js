@@ -472,7 +472,7 @@ window.LC = window.LC || {};
       order.reverse().forEach(function (v) {
         var h = v.h, tag = self.tags[v.tag];
         if (!v.on || h.hp <= 0) return;
-        var mine = h.id === me.id, w = Math.round(Math.min(126, Math.max(mine ? 98 : 72, Math.ceil(h.max / 100) * 3)) * far), bh = mine ? 11 : 9, q = W.toScreen(v.rx, v.ry - LC.MobaMoves.tall(h) - 9), x = Math.round(q.x - w / 2 + 11), y = Math.round(mine ? Math.max(36, q.y - 5) : Math.max(20, q.y)), named = h.team === W.side && !mine && far > 0.8, tall = mine ? 49 : named ? 46 : 26, low = mine && h.hp < h.max * 0.3;
+        var mine = h.id === me.id, w = Math.round(Math.min(126, Math.max(mine ? 98 : 72, Math.ceil(h.max / 100) * 3)) * far), bh = mine ? 11 : 9, q = W.toScreen(v.rx, v.ry - LC.MobaMoves.tall(h) - 9 - (v.over || 0)), x = Math.round(q.x - w / 2 + 11), y = Math.round(mine ? Math.max(36, q.y - 5) : Math.max(20, q.y)), named = h.team === W.side && !mine && far > 0.8, tall = mine ? 49 : named ? 46 : 26, low = mine && h.hp < h.max * 0.3;
         if (mine) {   // at home it would go under the quick buy box: there it slides to the side of your head
           var Q = self.box.quick, under = x - 30 < Q.x + Q.w && y - 30 < Q.y + Q.h;
           self.slip += ((under ? 1 : 0) - self.slip) * 0.25; if (Math.abs((under ? 1 : 0) - self.slip) < 0.02) self.slip = under ? 1 : 0;
@@ -779,7 +779,7 @@ window.LC = window.LC || {};
       // the chosen one
       var H = D.heroes[this.kind], dx = L + wide * 0.58, dw = R - dx, dh = Bt - foot - 12 - top;
       this.frame(g, { x: dx, y: top, w: dw, h: dh });
-      var tall = Math.max(96, dh - 300), px = dx + 76, py = top + tall - 12;
+      var tall = Math.max(96, dh - 300), px = dx + (this.kind === 'belalang' ? 62 : 76), py = top + tall - 12;   // a long blowpipe needs room
       g.fillStyle(0x2f4a34, 1).fillRoundedRect(dx + 12, top + 12, 150, tall - 8, 10); g.fillStyle(0x181425, 0.4).fillEllipse(px, py, 84, 18);
       var show = this.pic(px, py, this.kind + '_stand0', 3); show.setOrigin(0.5, LC.MobaArt.anchor[this.kind + '_stand0']);
       this.screenTick = function (time) {   // the hero stands, walks, and then shows the blows and the skills

@@ -368,6 +368,14 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Lima Pendekar: Belalang, the budak kampung (v3.70)
+The owner asked for Belalang to be drawn again as a village boy, with a livelier way of fighting. The moves and the looks are our own. Looks only: the numbers, the rules and the rooms' `VERSION` (9) did not change.
+- **Where it is:** all his pictures are in `src/moba-art-belalang.js`. His old ones are gone from `src/moba-art.js`. The pictures in between still come from `src/moba-moves.js`.
+- **The look:** hair no comb has seen, an old white shirt, blue shorts, bare feet, a green checked kain pelikat tied round the waist (its tail is the moving cloth), a tube of darts at the hip, a lastik in the free hand when he stands, and a long bamboo sumpit.
+- **Three shots in turn:** standing, down on one knee, and a hop with the green poisoned dart. The third is always the one that slows (`venom` in `src/scenes/MobaMoves.js`): the host counts with `h.count`, a guest follows the row of shots.
+- **Up and down:** when the enemy is steeply above or below him, `steep` in `src/moba-moves.js` picks other pictures (`attackhi`, `attacklo`, `casthi`, `castlo`), so the pipe points where the dart goes. Darts start at the end of the pipe, not at his feet.
+- **Skills:** For Sumpit Tembus he fills his cheeks and puts his whole weight behind it, Undur throws the thorns and leaves echoes behind the hop, and for Hujan Damak he leaps and fires at the sky. The darts that fall stay in the ground for a moment. The health bar rises with the leap (`v.over`).
+
 ### Lima Pendekar: hits you can feel (v3.69.1)
 The owner wanted fights that feel better, and v3.68.2 did that for the story and the 1v1. This is the same for the 5v5, where up to ten heroes and forty laskar strike at once, so most of the work is in leaving things out. Looks only: the rules and the rooms' `VERSION` (9) did not change.
 - **Where it is:** `playHit` in `src/scenes/Moba.js` decides, `impactBurst`, `drawImpact`, `trail` and `BOLD` in `src/scenes/MobaFight.js` draw, and `jolt`, `shove` and `reel` in `src/scenes/MobaMoves.js` move the bodies.
