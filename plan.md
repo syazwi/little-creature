@@ -368,6 +368,12 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Lima Pendekar: Pelita becomes the tiger of light (v3.67)
+The owner asked for Pelita's ultimate to turn Pelita into the tiger "just like in the story" (Harimau Cahaya, Chapter 20). The numbers are in [docs/gelanggang-moba.md](docs/gelanggang-moba.md).
+- **Rules:** the tiger is an effect (`'tiger'`) on the hero, not a new hero. What changes is in `tiger` on Pelita in `src/moba-data.js`. `S.tiger(h)` gives those numbers or null, `S.range(h)` the reach now, and `S.skill(h, slot)` what a button does now. `S.kept` and `S.castOf` give the skill of something that had already begun, so a spark in the air stays a spark after the change.
+- **On screen:** `LC.MobaMoves.look(h, at)` says whose pictures to show (`rimau` or the hero's own), and every screen file asks it. `tigerLight` in `src/scenes/MobaWild.js` draws the light, the roar and the gold ring that shortens with the time left. The pictures are in `src/moba-art-tiger.js`.
+- **Over the network:** one more bit in `MARKS` in `src/moba-wire.js`, which is now full at eight. The next effect that must be seen needs a second byte.
+
 ### Lima Pendekar: the Commanders (v3.64, with friends v3.65, Sang Murai's lines v3.66)
 The owner asked for tower defence inside the 5v5: a Nakhoda on the left and a Panglima on the right who look after the towers while the heroes fight, and that you choose to play as one of them or as a hero, with bots or friends. The whole plan, the numbers and what was measured are in [docs/nakhoda-panglima.md](docs/nakhoda-panglima.md). v3.64 has steps 1 and 2: matches with bots. v3.65 has step 3: rooms of 12.
 - **Rules:** `src/moba-command.js`, plain data and no chance of its own. `m.leaders` (two) and `m.posts` (18 building places). Orders are plain data and go through `refuse`, for people, bots and the screen alike, so the button and the rule can never disagree. Numbers: `command` in `src/moba-data.js`. The bot is `src/moba-command-bot.js`.

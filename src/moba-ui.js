@@ -469,7 +469,7 @@ window.LC = window.LC || {};
       order.reverse().forEach(function (v) {
         var h = v.h, tag = self.tags[v.tag];
         if (!v.on || h.hp <= 0) return;
-        var mine = h.id === me.id, w = Math.round(Math.min(126, Math.max(mine ? 98 : 72, Math.ceil(h.max / 100) * 3)) * far), bh = mine ? 11 : 9, q = W.toScreen(v.rx, v.ry - LC.MobaArt.height[h.kind] - 9), x = Math.round(q.x - w / 2 + 11), y = Math.round(mine ? Math.max(36, q.y - 5) : Math.max(20, q.y)), named = h.team === W.side && !mine && far > 0.8, tall = mine ? 49 : named ? 46 : 26, low = mine && h.hp < h.max * 0.3;
+        var mine = h.id === me.id, w = Math.round(Math.min(126, Math.max(mine ? 98 : 72, Math.ceil(h.max / 100) * 3)) * far), bh = mine ? 11 : 9, q = W.toScreen(v.rx, v.ry - LC.MobaMoves.tall(h) - 9), x = Math.round(q.x - w / 2 + 11), y = Math.round(mine ? Math.max(36, q.y - 5) : Math.max(20, q.y)), named = h.team === W.side && !mine && far > 0.8, tall = mine ? 49 : named ? 46 : 26, low = mine && h.hp < h.max * 0.3;
         if (mine) {   // at home it would go under the quick buy box: there it slides to the side of your head
           var Q = self.box.quick, under = x - 30 < Q.x + Q.w && y - 30 < Q.y + Q.h;
           self.slip += ((under ? 1 : 0) - self.slip) * 0.25; if (Math.abs((under ? 1 : 0) - self.slip) < 0.02) self.slip = under ? 1 : 0;
@@ -536,7 +536,8 @@ window.LC = window.LC || {};
         var here = h.hp > 0 && (h.team === W.side || h.seen);
         f.setVisible(here);
         if (!here) return;
-        if (f.frame.name !== h.kind + '_face') f.setFrame(h.kind + '_face');
+        var face = (h.act ? LC.MobaMoves.look(h, h.actT) : h.kind) + '_face';
+        if (f.frame.name !== face) f.setFrame(face);
         d.fillStyle(0x181425, 1).fillCircle(x, y, 11); d.fillStyle(D.teams[h.team].color, 1).fillCircle(x, y, 9.5); if (mine) d.lineStyle(2.5, 0xffd166, 1).strokeCircle(x, y, 11);
         f.setPosition(x, y - 1).setScale(0.67).setDepth(mine ? 23.5 : 23);
       });
@@ -563,7 +564,7 @@ window.LC = window.LC || {};
         var shake = time - (self.shakeBtn[b.id] || -999), x = b.x + (shake < 220 ? Math.round(Math.sin(shake / 14) * 5) : 0), y = b.y, f = b.d.top ? 1 : fadeRow;
         var held = b.id === 'attack' && self.attackBy || b.id === 'board' && self.boardOn || self.aimBy && self.aimBy.slot === b.slot && b.slot !== undefined || self.aimKey === b.slot && b.slot !== undefined;
         var ring = b.id === 'cancel' ? C.red : C.edge, fill = b.id === 'cancel' ? 0x5a2430 : held ? C.pick : C.panel, ringW = 3;
-        if (b.id === 'attack') { b.icon.setFrame('ic_hit_' + h.kind); ring = 0xe0a06a; }
+        if (b.id === 'attack') { b.icon.setFrame('ic_hit_' + (S.tiger(h) ? 'rimau' : h.kind)); ring = 0xe0a06a; }
         if (b.id === 'recall' && h.recall > 0) { ring = C.gold; }
         if (b.slot !== undefined) {
           var sk = S.skill(h, b.slot), open = S.opened(h, b.slot), cd = h.cds[b.slot], chain = open && D.heroes[h.kind].skills[b.slot].parts, more = self.next(h, b.slot);
@@ -776,7 +777,9 @@ window.LC = window.LC || {};
       g.fillStyle(0x2f4a34, 1).fillRoundedRect(dx + 12, top + 12, 150, tall - 8, 10); g.fillStyle(0x181425, 0.4).fillEllipse(px, py, 84, 18);
       var show = this.pic(px, py, this.kind + '_stand0', 3); show.setOrigin(0.5, LC.MobaArt.anchor[this.kind + '_stand0']);
       this.screenTick = function (time) {   // the hero stands, walks, and then shows the blows and the skills
-        if (show.active) show.setFrame(LC.MobaMoves.preview(self.kind, (time - self.previewAt) / 1000));
+        if (!show.active) return;
+        var f = LC.MobaMoves.preview(self.kind, (time - self.previewAt) / 1000), cat = f.indexOf('rimau') === 0;
+        show.setFrame(f).setScale(cat ? 2 : 3).setX(cat ? dx + 87 : px);   // the tiger is long: smaller, to fit its box
       };
       this.label(dx + 176, top + 32, H.name, 30, GOLD); this.label(dx + 176, top + 62, H.role + ', ' + H.level.toLowerCase(), 22, TXT); this.label(dx + 176, top + 76, H.title.charAt(0).toUpperCase() + H.title.slice(1), 22, QUIET, { oy: 0, wrap: dw - 186 });
       H.skills.forEach(function (sk, i) {
@@ -812,6 +815,7 @@ window.LC = window.LC || {};
     numbersOf(H, sk, i) {
       var t = sk.name + '\n', dmg = sk.dmg ? 'Damage ' + sk.dmg[0] + ', +' + sk.dmg[1] + ' a level, +' + Math.round(sk.dmg[2] * 100) + '% of Power.\n' : '';
       if (sk.shield) dmg = 'Shield ' + sk.shield[0] + ', +' + sk.shield[1] + ' a level, for ' + sk.last + ' s.\n';
+      if (sk.tiger) dmg += 'A tiger for ' + sk.tiger + ' s: claws hit ' + Math.round((H.tiger.blow - 1) * 100) + '% harder, you run ' + Math.round(H.tiger.fast * 100) + '% faster, and ' + H.skills[0].name + ' becomes a leap.\nSlows and stuns on friends end.\n';
       if (sk.heal) dmg = 'Heals ' + sk.heal[0] + ', +' + sk.heal[1] + ' a level, +' + Math.round(sk.heal[2] * 100) + '% of Power.\n';
       if (sk.fury) dmg = 'Attacks ' + Math.round(sk.fury * 100) + '% faster and heals ' + Math.round(sk.drain * 100) + '% of the damage done, for ' + sk.last + ' s.\n';
       return t + dmg + (sk.stun ? 'Stuns for ' + sk.stun + ' s.\n' : '') + (sk.slow ? 'Slows by ' + Math.round(sk.slow * 100) + '% for ' + sk.slowFor + ' s.\n' : '') + 'Ready again after ' + sk.cd + ' s.' + (D.unlock[i] > 1 ? '\nOpens at level ' + D.unlock[i] + '.' : '');
@@ -897,7 +901,7 @@ window.LC = window.LC || {};
       var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g); this.screen.setDepth(44);
       this.frame(g, b); d.t = this.label(w / 2, b.y + 28, '', 30, GOLD, { ox: 0.5 }); this.label(w / 2, b.y + 60, d.recap.length ? 'What hurt you' : 'Back at the fountain soon', 22, QUIET, { ox: 0.5 });
       d.recap.forEach(function (r, i) {
-        var by = S.find(m, +r.from), y = b.y + 92 + i * 32, hero = by && by.type === 'hero', sk = hero && D.heroes[by.kind].skills.find(function (q) { return q.id === r.what; });
+        var by = S.find(m, +r.from), y = b.y + 92 + i * 32, hero = by && by.type === 'hero', H = hero && D.heroes[by.kind], sk = hero && H.skills.concat(H.tiger ? H.tiger.leap : []).find(function (q) { return q.id === r.what; });
         if (hero) self.pic(b.x + 30, y - 1, by.kind + '_face', 1.1);
         self.label(b.x + 54, y, hero ? by.name + ': ' + (sk ? sk.name : r.what === 'burn' ? 'Pepper' : r.what === 'duri' ? 'Baju Landak' : 'Attacks') : POWER[r.what] || SOURCE[r.from] || 'Laskar', 22, TXT); self.label(b.x + b.w - 20, y, r.amount, 22, '#ff8a72', { ox: 1 });
       });

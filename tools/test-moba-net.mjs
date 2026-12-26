@@ -99,6 +99,15 @@ test('a press is one press: skills, spells, items and pings all arrive once', ()
   hand.take(p({ n: 4, x: 1 }), m.t, g); assert.equal(hand.x, 0, 'an older packet does not turn you round'); assert.equal(g.ack, 6);
 });
 
+test('a guest sees Pelita turn into the tiger and back, for a friend and for their own Pelita', () => {
+  const m = S.create({ seed: 4, heroes: [{ kind: 'pelita', team: 0 }, { kind: 'pelita', team: 1 }, { kind: 'badang', team: 1 }] }), f = new W.Feed(m), h = m.heroes; m.nextWave = 1e9; m.towers.forEach((t) => { t.cd = 1e9; }); h.forEach((q, i) => { q.level = 6; Object.assign(q, { x: 780 + i * 25, y: 480 }); }); S.step(m, [], STEP);
+  const g = f.join(1), M2 = new W.Mirror({ seed: 4, heroes: [{ kind: 'pelita', team: 0 }, { kind: 'pelita', team: 1 }, { kind: 'badang', team: 1 }], you: 1 }), c = M2.m.heroes, as = [0, 0], casts = [];
+  for (let i = 0; i < 360; i++) {
+    const cast = i === 30 ? { slot: 2, ax: 0, ay: 0 } : i === 70 ? { slot: 0, ax: 0, ay: 1 } : null; S.step(m, [{ cast }, { cast }], STEP); f.look(); if (i % 2) M2.take(f.pack(g), 100 + i * STEP); M2.step({}, 100 + i * STEP);
+    [0, 1].forEach((n) => { if (S.tiger(c[n])) { as[n]++; assert.equal(S.range(c[n]), 24); assert.equal(S.skill(c[n], 0).id, 'sergap'); } }); M2.m.events.forEach((e) => { if (e.type === 'cast' && !casts.includes(e)) casts.push(e); });
+  }
+  as.forEach((n) => assert.ok(Math.abs(n * STEP - 8) < 0.4, `${(n * STEP).toFixed(1)} s as a tiger`)); assert.ok(!S.tiger(c[0]) && !S.tiger(c[1])); assert.ok(casts.some((e) => e.skill === 'sergap') && casts.some((e) => e.skill === 'cahaya'));
+});
 test('a guest sees the strongman, the stones and the beams where the host has them', () => {
   const kinds = new Set(), host = new Map(); let blows = 0, was = new Map();
   play({ who: [1], delay: 0.04, seconds: 600, seed: 21, until: () => kinds.has('tank') && kinds.has('manjanik') && kinds.has('sinar') && blows > 20, watch: (g, m) => {

@@ -343,15 +343,41 @@ test('blows and skills run into each other: a fighter may strike at once after a
   for (let i = 0; i < 48; i++) { S.step(m, [{ attack: true, cast: !a.wind && a.step < 3 && a.cds[0] <= 0 && a.atkCd > 0 ? { slot: 0, ax: b.x > a.x ? 1 : -1, ay: 0 } : null }], dt); b.hp = b.max; list.push(...m.events.filter((e) => e.t === m.t && (e.type === 'cast' || e.type === 'hit' && e.what === 'attack')).map((e) => e.type)); }
   assert.equal(list.slice(0, 6).join(), 'hit,cast,hit,cast,hit,cast', 'blow, move, blow, move, blow, move'); assert.equal(D.order.filter((k) => D.heroes[k].skills.some((s) => s.parts)).length, 2);
 });
-test('Pelita: Percik shows a hidden enemy, Suluh heals who needs it most, Purnama shields and frees', () => {
+test('Pelita: Percik shows a hidden enemy, Suluh heals who needs it most, the ultimate shields and frees friends', () => {
   const m = match([['pelita', 0, 520, 300], ['badang', 0, 540, 300], ['lampai', 0, 520, 320], ['kancil', 1, 606, 300]]), [p, b, l, k] = m.heroes; level(m, p, 4);
   S.sight(m); assert.equal(k.bush > 0, true); assert.equal(k.seen, false, 'hidden in the bush');
   once(m, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); run(m, 0.5); assert.ok(k.hp < k.max); assert.equal(k.seen, true); run(m, 3); assert.equal(k.seen, false);
   k.x = 1500; b.hp = 500; l.hp = 300; b.fightT = l.fightT = m.t + 99;
   once(m, 0, { cast: { slot: 1, ax: 0, ay: 0 } }); near(l.hp, 300 + 70 + 42 + 0.5 * S.power(p), 3); assert.equal(b.hp < 520, true);
   S.hurt(m, b, 1, k, 'attack'); b.effects = [{ kind: 'slow', left: 5, amount: 0.4 }, { kind: 'stun', left: 5, amount: 0 }];
-  once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } }); assert.ok(!S.effect(b, 'slow') && !S.effect(b, 'stun')); near(b.shield, 230, 0.1); near(p.shield, 230, 0.1); assert.equal(k.shield, 0);
+  once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } }); assert.ok(!S.effect(b, 'slow') && !S.effect(b, 'stun')); near(b.shield, 198, 0.1); near(p.shield, 198, 0.1); assert.equal(k.shield, 0);
   const was = l.hp; run(m, 2); near(l.hp - was, l.max * 0.02, 2, 'Hangat heals 1% a second');
+});
+test('Harimau Cahaya: Pelita is a tiger for 8 seconds, with claws, quick feet and a leap, and then Pelita again', () => {
+  const Q = D.heroes.pelita, sk = Q.skills[2], cat = () => { const m = match([['pelita', 0, 800, 480], ['badang', 1, 900, 480]]); level(m, m.heroes[0], 4); m.heroes[1].hurtT = 0; return [m, ...m.heroes]; }, rise = (m) => once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } });
+  let [m, p, b] = cat(); assert.equal(S.tiger(p), null); assert.equal(S.range(p), Q.range); const slow = S.speed(m, p), soft = S.defence(m, p); p.cds[0] = 5; rise(m);
+  assert.equal(S.tiger(p), Q.tiger); assert.equal(S.range(p), 24); near(S.speed(m, p) / slow, 1.25, 0.001); assert.equal(S.defence(m, p), soft + Q.tiger.def); assert.equal(S.skill(p, 0).id, 'sergap'); assert.equal(S.skill(p, 1).id, 'suluh', 'the tiger can still heal'); assert.equal(p.cds[0], 0, 'the leap is ready at once'); assert.equal(S.tiger(b), null);
+  // the leap goes over what is in the way, hurts and slows where it lands, and is soon ready again
+  once(m, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); assert.ok(S.effect(p, 'aloft')); near(p.cds[0], Q.tiger.leap.cd, 0.05); const hp = b.hp; run(m, 0.4); near(p.x, 880, 1); assert.ok(b.hp < hp && S.effect(b, 'slow'));
+  // claws: no shots, and harder than a spark
+  p.x = b.x - 20; b.hp = b.max; b.hurtT = m.t; let hits = seen(m, 2, [{ attack: true }]).filter((e) => e.type === 'hit' && e.what === 'attack'); assert.equal(m.shots.length, 0); assert.ok(hits.length >= 2, `${hits.length} blows`); near(hits[0].amount, S.power(p) * Q.tiger.blow * 100 / (100 + S.defence(m, b)), 1.5);
+  run(m, sk.tiger - 2.7); assert.ok(S.tiger(p), 'still a tiger'); run(m, 0.5); assert.equal(S.tiger(p), null, 'the time is up'); assert.equal(S.skill(p, 0).id, 'percik'); assert.equal(S.range(p), Q.range); assert.ok(p.cds[0] <= Q.tiger.leap.cd);
+  // a spark that is already on its way stays a spark, and a leap that has begun ends as one
+  [m, p, b] = cat(); b.x = 895; b.hurtT = m.t; once(m, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); rise(m); assert.equal(m.shots[0].kind, 'percik'); const e = seen(m, 0.6, []).filter((q) => q.type === 'hit'); assert.deepEqual(e.map((q) => q.what), ['percik']);
+  once(m, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); p.effects = p.effects.filter((f) => f.kind !== 'tiger'); const x = p.x; assert.ok(seen(m, 0.5, []).some((q) => q.type === 'burst' && q.kind === 'sergap')); assert.ok(p.x > x + 50 && !p.dash);
+  // knocked out: the light goes out, and Pelita comes back as Pelita
+  [m, p, b] = cat(); rise(m); S.hurt(m, p, 1e5, b, 'attack'); assert.equal(S.tiger(p), null); assert.equal(p.act, 'ko');
+});
+test('Harimau Cahaya: which picture, and what a cast event speaks of', () => {
+  const m = match([['pelita', 0, 800, 480]]), [p] = m.heroes, V = LC.MobaMoves; level(m, p, 4); assert.equal(V.look(p, 0), 'pelita'); once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } });
+  assert.equal(V.look(p, 0.1), 'pelita', 'first Pelita rises in light'); assert.equal(V.look(p, 0.3), 'rimau'); p.act = 'walk'; assert.equal(V.look(p, 0), 'rimau');
+  assert.equal(S.castOf(p, { slot: 0, skill: 'sergap' }).id, 'sergap'); assert.equal(S.castOf(p, { slot: 0, skill: 'percik' }).id, 'percik'); p.effects = []; assert.equal(S.castOf(p, { slot: 0, skill: 'sergap' }).id, 'sergap');
+  for (let t = 0; t < 12; t += 0.02) assert.match(V.preview('pelita', t), /^(pelita|rimau)_/);
+});
+test('bots: Pelita uses the tiger, and fights close with it', () => {
+  let rose = 0, claws = 0, leaps = 0;
+  for (const seed of [41, 42, 43, 44]) { const m = S.create({ seed, heroes: MobaBots.lineup('pelita', 'bottom2', seed) }), inputs = []; m.heroes[0].bot = true; let last = 0; while (m.phase === 'play') { MobaBots.fill(m, inputs, 'normal'); S.step(m, inputs, dt); for (const e of m.events) if (e.id > last) { last = e.id; if (e.type === 'cast' && e.skill === 'cahaya') rose++; if (e.type === 'cast' && e.skill === 'sergap') leaps++; if (e.type === 'hit' && e.what === 'attack' && S.tiger(S.find(m, e.from))) claws++; } } }
+  assert.ok(rose >= 8 && claws > rose && leaps > 0, `${rose} times, ${claws} claws, ${leaps} leaps`);
 });
 test('healing the finisher counts as a help', () => {
   const m = match([['badang', 0, 800, 480], ['pelita', 0, 780, 480], ['lampai', 1, 820, 480]]), [a, p, v] = m.heroes; level(m, p, 2); a.hp = 300;

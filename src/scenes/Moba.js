@@ -9,8 +9,9 @@ window.LC = window.LC || {};
   // what flies: by the skill's name, or by who is attacking
   var FLY = { lela: 'ball', jaring: 'net', batu: 'rock', sumpit: 'bigdart', percik: 'percik', tiupan: 'gust', wail: 'wail', laskar: 'dart' }, THROW = { lampai: 'spell', pelita: 'spark', bualang: 'wind' };
   // what a blow sounds like where it lands: by the hero's weapon, by skill, and by everything else that hits
-  var BLOW = { badang: 'punch', kesuma: 'punch', semaun: 'slash', kancil: 'kick', belalang: 'stab', lampai: 'zap', pelita: 'zap', bualang: 'puff' }, CLOSE = { badang: 1, kesuma: 1, semaun: 1, kancil: 1 };
-  var LAND = { batu: 'crash', bumi: 'punch', sumpit: 'stab', undur: 'stab', hujan: 'stab', lada: 'sizzle', bulatan: 'sizzle', kawah: 'sizzle', langkah: 'slash', libas: 'slash', percik: 'zap', lompat: 'kick', bayang: 'puff', buaya: 'bite',
+  var BLOW = { badang: 'punch', kesuma: 'punch', semaun: 'slash', kancil: 'kick', belalang: 'stab', lampai: 'zap', pelita: 'zap', bualang: 'puff', rimau: 'slash' }, CLOSE = { badang: 1, kesuma: 1, semaun: 1, kancil: 1, rimau: 1 };
+  function kindOf(h) { return h.type === 'hero' ? LC.MobaMoves.look(h, h.actT) : h.kind; }
+  var LAND = { batu: 'crash', bumi: 'punch', sumpit: 'stab', undur: 'stab', hujan: 'stab', lada: 'sizzle', bulatan: 'sizzle', kawah: 'sizzle', langkah: 'slash', libas: 'slash', percik: 'zap', sergap: 'slash', lompat: 'kick', bayang: 'puff', buaya: 'bite',
     tumbuk: 'punch', sapu: 'kick', kunci: 'punch', tiupan: 'puff', pusaran: 'puff', ribut: 'puff', tower: 'pijar', damak: 'stab', lela: 'letup', jaring: 'ayun', bedil: 'thump', claw: 'bite', wail: 'zap',
     cakar: 'slash', terkam: 'punch', sepit: 'punch', pusing: 'kick', semburan: 'puff', libasan: 'kick', sengat: 'stab', kapit: 'kick' };
   var LOUD = [1, 1, 0.85, 0.7, 0.6, 0.5, 0.45, 0.4, 0.4];   // by rank: you first, then the others
@@ -369,11 +370,13 @@ window.LC = window.LC || {};
         var on = self.sees(v.rx, v.ry, 40) && (h.seen || h.team === self.side || h.hp <= 0);   // an enemy in a bush is not there at all
         v.on = on;
         spr.setVisible(on); v.mark.setVisible(on && !!S.effect(h, 'stun'));
-        if (!on) return;
+        var tiger = !!S.tiger(h);
+        if (!tiger) v.tigerAt = undefined; else if (v.tigerAt === undefined) v.tigerAt = self.m.t;   // since when
+        if (!on) { v.cat = tiger; return; }
         var T = D.teams[h.team], mine = h.id === me.id, y = v.ry;
         if (h.hp > 0) {
-          g.fillStyle(0x1a1520, 0.34).fillEllipse(v.rx, y + 1, 22, 8);
-          g.lineStyle(mine ? 2.4 : 1.8, mine ? 0xffd694 : T.color, 0.95).strokeEllipse(v.rx, y + 1, 26, 11);
+          g.fillStyle(0x1a1520, 0.34).fillEllipse(v.rx, y + 1, tiger ? 36 : 22, tiger ? 10 : 8);
+          g.lineStyle(mine ? 2.4 : 1.8, mine ? 0xffd694 : T.color, 0.95).strokeEllipse(v.rx, y + 1, tiger ? 42 : 26, tiger ? 15 : 11);
           g.fillStyle(T.color, 1);
           if (h.team) g.fillCircle(v.rx, y + 7, 2.4); else g.fillTriangle(v.rx - 3, y + 7, v.rx, y + 4, v.rx + 3, y + 7).fillTriangle(v.rx - 3, y + 7, v.rx, y + 10, v.rx + 3, y + 7);
           if (S.effect(h, 'slow')) g.lineStyle(1.5, 0x9fc4ff, 0.8).strokeEllipse(v.rx, y + 1, 32, 14);
@@ -394,8 +397,8 @@ window.LC = window.LC || {};
         self.marks(g, o, v, time, dt);
         if (h.hp > 0) v.sat = false;
         else if (h.actT > 0.22) { if (!v.sat) { v.sat = true; if (h.actT < 0.6) self.puffsAt(v.rx, y + 1, 5, 26, 7, 0.5, 0.5); } if (spr.alpha > 0) self.dizzy(o, v, time); }
-        if (v.mark.visible) v.mark.setPosition(v.rx + Math.sin(time / 130) * 3, y - LC.MobaArt.height[h.kind] - 8).setDepth(1600);
-        if (h.shield > 0) o.lineStyle(2, 0xdfe9ff, 0.55 + Math.sin(time / 90) * 0.15).strokeEllipse(v.rx, y - 14, 30, 38);
+        if (v.mark.visible) v.mark.setPosition(v.rx + Math.sin(time / 130) * 3, y - LC.MobaMoves.tall(h) - 8).setDepth(1600);
+        if (h.shield > 0) o.lineStyle(2, 0xdfe9ff, 0.55 + Math.sin(time / 90) * 0.15).strokeEllipse(v.rx, y - (tiger ? 17 : 14), tiger ? 60 : 30, tiger ? 44 : 38);
         if (h.recall > 0) { o.lineStyle(2, 0xffd694, 0.9).beginPath(); o.arc(v.rx, y, 20, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * h.recall / D.times.recall); o.strokePath(); if (Math.random() < 0.4) self.part(v.rx + (Math.random() - 0.5) * 26, y, 0, -46, 0, 0.6, 0xffe9a8, 1); }
         if (S.effect(h, 'burn') && Math.random() < 0.25) self.part(v.rx + (Math.random() - 0.5) * 12, y - 12 - Math.random() * 12, 0, -20, 0, 0.4, 0xff7a3c, 1);
         self.fade(v, dt);
@@ -566,7 +569,7 @@ window.LC = window.LC || {};
     }
     listen(m) {   // things that have no event of their own: your fist on its way, your heart, and a tower that calls for help
       var self = this, me = this.own(), left = me.hp / me.max;
-      if (CLOSE[me.kind]) { if (me.act === 'attack' && (!this.swung || me.actT < this.swung)) this.say('ayun', 1, me.x, me.y); this.swung = me.act === 'attack' ? me.actT + 0.001 : 0; }   // once for each swing
+      if (CLOSE[kindOf(me)]) { if (me.act === 'attack' && (!this.swung || me.actT < this.swung)) this.say('ayun', 1, me.x, me.y); this.swung = me.act === 'attack' ? me.actT + 0.001 : 0; }   // once for each swing
       if (me.hp > 0 && left < 0.25 && m.t > this.beatAt) { this.beatAt = m.t + (left < 0.12 ? 0.62 : 0.92); this.say('degup', 0, 0, 0, true); }
       this.towerViews.forEach(function (v, i) {
         var t = v.t, part = t.hp / t.max, step = part > 0.75 ? 0 : part > 0.45 ? 1 : part > 0.18 ? 2 : 3, core = t.tier === 'core';
@@ -639,9 +642,9 @@ window.LC = window.LC || {};
       if (target.type === 'post' && v) v.jolt = 1.4;
       var from = e.from ? S.find(m, e.from) : null, hv = target.type === 'hero' ? v : null;
       if (hv && hv.on) this.jolt(hv, from, Math.min(1, e.amount / target.max * 6));
-      if (hv && e.what === 'attack' && from && from.type === 'hero' && from.act === 'attack' && CLOSE[from.kind]) this.bite(this.heroViews[from.id - 1], byMe ? 45 : 25);
+      if (hv && e.what === 'attack' && from && from.type === 'hero' && from.act === 'attack' && CLOSE[kindOf(from)]) this.bite(this.heroViews[from.id - 1], byMe ? 45 : 25);
       var shield = hv && hv.shWas > target.shield + 0.5, rank = byMe || onMe ? 0 : target.type === 'hero' ? 3 : target.team === this.side ? 5 : 6;
-      this.say(target.type === 'tower' || target.type === 'post' ? 'tebuk' : e.what === 'attack' ? from && BLOW[from.kind] || 'hit' : LAND[e.what] || 'hit', rank, e.x, e.y);
+      this.say(target.type === 'tower' || target.type === 'post' ? 'tebuk' : e.what === 'attack' ? from && BLOW[kindOf(from)] || 'hit' : LAND[e.what] || 'hit', rank, e.x, e.y);
       if (shield) { this.say(target.shield < 1 ? 'pecah' : 'tangkis', byMe || onMe ? 0 : 3, e.x, e.y); hv.shWas = target.shield; }   // the shield took it
       else if (hv && byMe) this.say('kena', 1, e.x, e.y);
       if (onMe) {
@@ -657,7 +660,7 @@ window.LC = window.LC || {};
       if ((target.type === 'tower' || target.type === 'post') && this.sees(e.x, e.y, 0)) this.burst(target.x + (Math.random() - 0.5) * 16, target.y - 16, 4, [0xb98757, 0x8a5f3f], 40);
     }
     playCast(e, who, view, mine) {
-      var sk = S.skill(who, e.slot), on = this.sees(e.x, e.y, 60), i;
+      var sk = S.castOf(who, e), on = this.sees(e.x, e.y, 60), i;
       this.say(sk.id + (e.part ? e.part + 1 : ''), mine ? 0 : who.team !== this.side ? 2 : 3, e.x, e.y);
       if (e.slot === 2) this.say(who.team === this.side ? 'agung' : 'agungFoe', mine ? 0 : who.team !== this.side ? 1 : 2, e.x, e.y);
       if (mine) this.ui.did('skill' + e.slot);
@@ -665,7 +668,7 @@ window.LC = window.LC || {};
       if (!on) return;
       if (e.part !== undefined) { this.moveArt(sk.id, e, who, who.team === this.side && !mine); return; }
       this.castArt(sk.id, e, who, who.team === this.side && !mine);
-      if (e.slot === 2) this.ui.number('ult' + e.id, e.x, e.y - 44, sk.name + '!', who.team !== this.side ? 'foe' : 'ally');
+      if (e.slot === 2) this.ui.number('ult' + e.id, e.x, e.y - (sk.tiger ? 66 : 44), sk.name + '!', who.team !== this.side ? 'foe' : 'ally');
       var quiet = who.team === this.side && !mine;
       this.castMore(sk.id, e, who, quiet);
       if (sk.id === 'lada') for (i = 0; i < (quiet ? 12 : 26); i++) {

@@ -153,7 +153,7 @@ window.LC = window.LC || {};
     var hp = 0, bite = 0;
     list.forEach(function (u) {
       hp += (u.hp + u.shield) * (1 + S.defence(m, u) / 100);
-      bite += S.power(u) * D.heroes[u.kind].rate * (1 + 0.16 * u.cds.filter(function (c, s) { return c <= 0 && S.opened(u, s); }).length);
+      var T = S.tiger(u); bite += S.power(u) * (T ? T.rate * T.blow : D.heroes[u.kind].rate) * (1 + 0.16 * u.cds.filter(function (c, s) { return c <= 0 && S.opened(u, s); }).length);
     });
     return hp * bite;
   }
@@ -185,6 +185,7 @@ window.LC = window.LC || {};
       if (!S.opened(h, slot) || h.cds[slot] > 0) continue;
       if (h.step && h.stepOn === slot && h.wind > 0) continue;   // between two moves of a skill of three, the blow that has begun comes first
       var sk = S.skill(h, slot), hp = h.hp / h.max, hit, d = target ? S.dist(target, h) : 999, tx = target ? (target.x - h.x) / (d || 1) : 0, ty = target ? (target.y - h.y) / (d || 1) : 0;
+      if (sk.tiger) { if (mode === 'fight' && d < 95 && hp > 0.45 && target.hp < target.max * 0.6) return { slot: slot, ax: 0, ay: 0 }; continue; }   // as a tiger it can finish this
       if (sk.shape === 'heal' || sk.shape === 'ward') continue;   // see support
       if (mode === 'camp' && (slot === 2 || sk.shape === 'hop' || sk.shape === 'decoy')) continue;
       if (sk.fury) { if (mode === 'fight' && d < 70 && hp > 0.25) return { slot: slot, ax: 0, ay: 0 }; continue; }
@@ -263,7 +264,7 @@ window.LC = window.LC || {};
   // the battle spell, when running away or chasing. go: where it is walking
   function trick(m, h, ai, L, flee, foes, target, go) {
     if (h.spellCd > 0 || chance(ai) > L.spell) return false;
-    var hp = h.hp / h.max, sp = D.spells[h.spell], d = target ? S.dist(target, h) : 999, range = D.heroes[h.kind].range, walks = !!(go && (go.x || go.y));
+    var hp = h.hp / h.max, sp = D.spells[h.spell], d = target ? S.dist(target, h) : 999, range = S.range(h), walks = !!(go && (go.x || go.y));
     if (sp.heal) return hp < (flee ? 0.4 : 0.45) && m.t - h.hurtT < 2;
     if (flee) return walks && foes.some(function (f) { return S.dist(f, h) < (sp.dash ? 95 : 130); });
     return walks && range < 50 && hp > 0.35 && d > range + 14 && d < range + (sp.dash ? 62 : 110) && target.hp < target.max * (sp.dash ? 0.4 : 0.6);
@@ -451,7 +452,7 @@ window.LC = window.LC || {};
       return run;
     }
 
-    var range = D.heroes[h.kind].range, ranged = range > 50, lane = assign(m, h, ai, view), go = { x: 0, y: 0 }, brave = false;
+    var range = S.range(h), ranged = range > 50, lane = assign(m, h, ai, view), go = { x: 0, y: 0 }, brave = false;
     ai.lane = lane;
     // someone to fight?
     if (foes.length) {
@@ -551,7 +552,7 @@ window.LC = window.LC || {};
       out.x = go.x; out.y = go.y;
       return out;
     }
-    var d = S.dist(beast, h), range = D.heroes[h.kind].range + Math.max(0, big.r - 8), keep = ranged ? Math.max(range * 0.9, 66) : range - 3;
+    var d = S.dist(beast, h), range = S.range(h) + Math.max(0, big.r - 8), keep = ranged ? Math.max(range * 0.9, 66) : range - 3;
     out.target = beast.id;
     if (d <= range) out.attack = true;
     if (!out.cast && d < 125) out.cast = choose(m, h, ai, L, 'camp', foes, beast);

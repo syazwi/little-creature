@@ -29,7 +29,9 @@ window.LC = window.LC || {};
     janji: function (t) { A.gong(196, t, 1, 0.14); [0, 2, 4].forEach(function (d, i) { A.bell(A.freq(d + 5), t + 0.06 + i * 0.07, 0.6, 0.09); }); },
     percik: function (t) { A.tone(t, 'sine', near(700), 1500, 0.12, 0.09); for (var i = 0; i < 3; i++) A.bell(near(1900 + i * 300), t + 0.03 + i * 0.04, 0.16, 0.04); },
     suluh: function (t) { [0, 2, 4].forEach(function (d, i) { A.bell(A.freq(d + 7), t + i * 0.08, 0.5, 0.08); }); },
-    purnama: function (t) { [0, 2, 4, 7].forEach(function (d, i) { A.bell(A.freq(d + 5), t + i * 0.07, 1.1, 0.09); }); A.tone(t, 'sine', 220, 330, 0.7, 0.07); },
+    sergap: function (t) { A.tone(t, 'sawtooth', near(130), 260, 0.14, 0.12); A.tone(t, 'triangle', near(280), 820, 0.18, 0.28); A.noise(t, 0.2, 0.34, 'bandpass', 700, 2600); },   // the tiger's leap
+    padam: function (t) { [7, 4, 2, 0].forEach(function (d, i) { A.bell(A.freq(d + 5), t + i * 0.06, 0.5, 0.08); }); A.noise(t, 0.2, 0.14, 'bandpass', 1900, 700); },   // the light goes back into the lantern
+    cahaya: function (t) { [0, 2, 4, 7].forEach(function (d, i) { A.bell(A.freq(d + 5), t + i * 0.07, 1.1, 0.09); }); A.tone(t, 'sine', 220, 330, 0.7, 0.07); },
     lompat: function (t) { A.tone(t, 'triangle', near(300), 860, 0.17, 0.3); A.noise(t, 0.14, 0.3, 'bandpass', 800, 2200); },
     bayang: function (t) { A.noise(t, 0.26, 0.16, 'bandpass', 2200, 500); A.tone(t, 'sine', 760, 280, 0.2, 0.07); },
     buaya: function (t) { A.noise(t, 0.4, 0.3, 'bandpass', 420, 1300); [0, 0.1, 0.2, 0.3].forEach(function (d, i) { A.tone(t + d, 'triangle', 380 + i * 40, 150, 0.08, 0.34); A.noise(t + d, 0.03, 0.4, 'bandpass', near(1700), 900); }); },
@@ -139,7 +141,7 @@ window.LC = window.LC || {};
   var TRIM = {
     punch: 4.57, dart: 5.5, spell: 2.37, hit: 8.81, ouch: 6.99, last: 2.09, batu: 8.04, crash: 7.66, besi: 1.2, 
     bumi: 3.13, sumpit: 5.56, undur: 3.09, hujan: 6.92, lada: 2.6, bulatan: 5.56, kawah: 6.03, slash: 3.63, 
-    langkah: 4.12, libas: 1.8, janji: 2.29, percik: 5.62, suluh: 2.51, purnama: 2, lompat: 6.92, bayang: 8.9, 
+    langkah: 4.12, libas: 1.8, janji: 2.29, percik: 5.62, suluh: 2.51, cahaya: 2, sergap: 6.2, padam: 2.3, lompat: 6.92, bayang: 8.9, 
     buaya: 7.41, tumbuk: 5.44, sapu: 7.95, kunci: 2.63, tiupan: 2.51, pusaran: 4.46, ribut: 3.2, kick: 7.16, 
     stab: 6.38, zap: 3.79, puff: 9, bite: 5.89, sizzle: 3.3, kena: 5.31, tebuk: 6.38, ayun: 5.56, clash: 2.66, 
     tangkis: 2.14, pecah: 1.84, pulih: 1.14, degup: 4.57, kentung: 3.43, agung: 1.17, agungFoe: 1.05, pijar: 3.35, 

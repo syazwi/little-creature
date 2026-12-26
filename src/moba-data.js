@@ -153,7 +153,7 @@ window.LC = window.LC || {};
     //   hop: jump back `range` and leave a trap. self: on yourself. dash: run through, cutting everyone within `width`.
     //   step: step in `range`, then strike `reach` far. leap: over walls, out of reach on the way, hurting `r` round the landing.
     //   decoy: a running copy that bursts. line: `range` long and `r` each side; `track` seconds it stays to run on.
-    //   grab: the nearest hero within `range`. drift: a circle that travels `range`. heal, ward: for friends.
+    //   grab: the nearest hero within `range`. drift: a circle that travels `range`. heal, ward: for friends. `tiger`: seconds as the tiger.
     // parts: a skill of three moves, each on its own press. `again` seconds to press again, `gap` seconds between two. The cooldown counts
     //   from the first, and after each the next attack comes at once, so blows and moves run into each other.
     heroes: {
@@ -221,8 +221,11 @@ window.LC = window.LC || {};
           { id: 'percik', name: 'Percik', text: 'A spark that shows enemies hiding in bushes.', cd: 8, shape: 'bolt', range: 100, width: 9, speed: 300, pierce: true,
             dmg: [60, 8, 0.5], show: 3 },
           { id: 'suluh', name: 'Suluh', text: 'Heal the friend near you who needs it most.', cd: 11, shape: 'heal', range: 100, heal: [70, 14, 0.5] },
-          { id: 'purnama', name: 'Pelita Purnama', text: 'Shield everyone near. Slows and stuns end.', cd: 55, shape: 'ward', r: 110, shield: [140, 30], last: 4 }
-        ]
+          { id: 'cahaya', name: 'Harimau Cahaya', text: 'Become a tiger of light. Friends near get a shield.', cd: 55, shape: 'ward', r: 110, shield: [120, 26], last: 4, tiger: 8 }
+        ],
+        // as the tiger, for as long as the ultimate says: claws instead of sparks, `blow` times the harm, `fast` quicker on its feet, and a leap in the place of the first skill
+        tiger: { range: 24, rate: 1.15, blow: 1.5, fast: 0.25, def: 20,
+          leap: { id: 'sergap', name: 'Sergap', text: 'Leap on them. Nothing hits you in the air.', cd: 3.5, shape: 'leap', range: 80, r: 30, time: 0.3, dmg: [50, 8, 0.5], slow: 0.3, slowFor: 1 } }
       },
       kancil: {
         name: 'Sang Kancil', short: 'Kancil', role: 'Trickster', title: 'the clever mousedeer', level: 'Hard', job: 'roam', phase: 2,

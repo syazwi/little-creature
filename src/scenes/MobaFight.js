@@ -177,7 +177,8 @@ window.LC = window.LC || {};
         case 'janji': this.motif('suria', x, y - 6, 46, dim); break;
         case 'percik': this.motif('suria', x + ux * 12, y - 12 + uy * 12, 16, dim); break;
         case 'suluh': to = S.find(this.m, e.on) || who; this.motif('restu', to.x, to.y - 4, 20, dim, 0x8fe388); break;
-        case 'purnama': this.motif('suria', x, y, 84, dim, 0xffe9a8); this.heroViews.forEach(function (v) { if (v.h.team === who.team && v.h.hp > 0 && S.dist(v.h, who) <= 112) this.motif('restu', v.h.x, v.h.y - 4, 18, dim); }, this); break;
+        case 'sergap': this.motif('angin', x, y, 22, dim, 0xffe08a); break;
+        case 'cahaya': this.motif('suria', x, y, 84, dim, 0xffe9a8); this.heroViews.forEach(function (v) { if (v.h.team === who.team && v.h.hp > 0 && S.dist(v.h, who) <= 112) this.motif('restu', v.h.x, v.h.y - 4, 18, dim); }, this); break;
         case 'lompat': this.motif('angin', x, y, 20, dim, 0xe6c583); break;
         case 'bayang': this.motif('hilai', x, y - 6, 24, dim); break;
         case 'buaya': this.motif('naga', x, y - 2, 22, dim); break;
@@ -198,6 +199,7 @@ window.LC = window.LC || {};
         case 'kawah': this.motif('bulatan', x, y, e.r, dim); break;
         case 'undur': this.motif('bulatan', x, y, 28, dim); break;
         case 'lompat': this.motif('batu', x, y, e.r, dim, 0xe6c583); break;
+        case 'sergap': this.motif('batu', x, y, e.r, dim, 0xffd98a); for (i = -1; i < 2; i++) this.stroke(x + i * 7, y - 12, 1.9, 'cut', 26, 0xffc94a, 0.3, dim, null, i || 1); break;
         case 'bayang': this.motif('hilai', x, y - 4, e.r, dim); break;
         case 'buaya': for (i = 0; i < 3; i++) this.motif('naga', x + e.ax * (20 + i * 38), y + e.ay * (20 + i * 38), 22, dim); break;
       }

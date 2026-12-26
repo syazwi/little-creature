@@ -106,8 +106,13 @@ window.LC = window.LC || {};
     if (LINES[act]) return kind + '_' + act + at(LINES[kind + '_' + act] || LINES[act], t);
     return kind + '_stand' + ['0', '0m', '1', '0m'][turns(t * 5.5 + (o.id || 0), 4)];
   }
-  var STEP = { badang: 40, belalang: 36, lampai: 36, semaun: 38, pelita: 44, kancil: 46, kesuma: 36, bualang: 44 };   // px on the ground for one round of the walk
-  var TWO = { semaun: 1, pelita: 1, kancil: 1, kesuma: 1, bualang: 1 };   // the first three have one picture for both skills
+  var STEP = { badang: 40, belalang: 36, lampai: 36, semaun: 38, pelita: 44, kancil: 46, kesuma: 36, bualang: 44, rimau: 62 };   // rimau: Pelita as the tiger. px on the ground for one round of the walk
+  var TWO = { semaun: 1, pelita: 1, kancil: 1, kesuma: 1, bualang: 1, rimau: 1 };   // the first three have one picture for both skills
+
+  // whose pictures a hero has now. at: how long the action has run. Pelita first rises in light, and out of the light comes the tiger
+  var RISE = 0.24;
+  function look(h, at) { return LC.Moba.tiger(h) && h.act !== 'ko' && !(h.act === 'ult' && at < RISE) ? 'rimau' : h.kind; }
+  function tall(h) { return LC.MobaArt.height[look(h, h.actT)]; }
 
   // for the screen where you choose: standing, walking, then every blow and every skill, one running into the next
   function preview(kind, t) {
@@ -115,11 +120,12 @@ window.LC = window.LC || {};
     for (i = 0; i < (BLOWS[kind] || 2); i++) { list.push(['attack', three ? 0.32 : 0.45, { turn: i }]); if (three) list.push(['cast', i === 2 ? 0.5 : 0.27, { part: i }]); }
     if (!three) list.push(['cast', 0.4, { slot: 0 }]);
     if (TWO[kind]) list.push(['cast', 0.4, { slot: 1 }]);
-    list.push(['ult', 0.75]);
+    list.push(['ult', LC.MobaData.heroes[kind].tiger ? RISE : 0.75]);
+    if (LC.MobaData.heroes[kind].tiger) [['ult', 0.75, null, RISE], ['walk', 0.9], ['attack', 0.45, { turn: 0 }], ['attack', 0.45, { turn: 1 }], ['cast', 0.4, { slot: 0 }]].forEach(function (q) { q[4] = 'rimau'; list.push(q); });
     list.forEach(function (q) { n += q[1]; }); k = Math.max(0, t) % n;
     for (i = 0; k >= list[i][1]; i++) k -= list[i][1];
-    return frame(kind, list[i][0], k, list[i][2]);
+    return frame(list[i][4] || kind, list[i][0], k + (list[i][3] || 0), list[i][2]);
   }
 
-  LC.MobaMoves = { preview: preview, frames: frames, frame: frame, blows: function (kind) { return BLOWS[kind] || 2; }, letter: letter, turns: turns, step: STEP, knots: KNOTS };
+  LC.MobaMoves = { preview: preview, look: look, tall: tall, frames: frames, frame: frame, blows: function (kind) { return BLOWS[kind] || 2; }, letter: letter, turns: turns, step: STEP, knots: KNOTS };
 })(window.LC);

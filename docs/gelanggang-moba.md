@@ -415,7 +415,7 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 - Passive, *Hangat:* allies within 70 px regain 1% health a second.
 - Skill 1, *Percik* (8 s): a spark flies 100 px: 60 + 8/lv + 50%, and enemies hit are shown through bushes for 3 s.
 - Skill 2, *Suluh* (11 s): heal the most hurt ally within 100 px, or itself: 70 + 14/lv + 50%.
-- Ultimate, *Pelita Purnama* (55 s): allies within 110 px get a shield of 140 + 30/lv for 4 s, and slows and stuns end.
+- Ultimate, *Harimau Cahaya* (55 s, v3.67): Pelita becomes the white tiger of light from Chapter 20 for 8 s. Allies within 110 px, and Pelita too, get a shield of 120 + 26/lv for 4 s, and slows and stuns end. The tiger hits up close (24 px) for 150%, 1.15 times a second, runs 25% faster and has 20 more defence. Percik becomes *Sergap* (3.5 s): a leap of up to 80 px onto a circle of 30 px, 50 + 8/lv + 50% and a 30% slow for 1 s. Nothing hits Pelita in the air. Suluh and Hangat stay. A knockout ends it.
 
 **Sang Kancil**, the clever mousedeer
 - Passive, *Helah:* 15% faster for 2 s after using a skill.
@@ -703,6 +703,7 @@ src/moba-sim.js      LC.Moba: create, step, snapshot. No Phaser, no DOM, no audi
 src/moba-bots.js     LC.MobaBots.think(m, i, level) returns an input; fill for every bot; lineup picks the ten heroes
 src/moba-art.js      Phase 1 hero frames, laskar, towers, ground, icons; quick() for cheap circles
 src/moba-art-more.js the five Phase 2A heroes, skill pictures and icons, added to the same atlas
+src/moba-art-tiger.js Pelita as the tiger of light (v3.67), in the same atlas under the name rimau
 src/moba-art-land.js the two worlds: floor, lanes, walls and edges of each half, and the bushes (reeds and ferns)
 src/moba-sound.js    LC.MobaSound.play(name, vol, pan, mine): the sounds of this mode, and how loud each one is
 src/moba-music.js    LC.MobaMusic.tick(stage, how): the three songs, and when they change

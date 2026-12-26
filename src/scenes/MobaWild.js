@@ -253,7 +253,8 @@ window.LC = window.LC || {};
         g.fillStyle(0xf2802f, 0.32).fillEllipse(x, y + 1, 38, 17); g.lineStyle(2.4, 0xffc94a, 0.75 + Math.sin(time / 70) * 0.25).strokeEllipse(x, y + 1, 38, 17);
         for (var f = 0; f < 2; f++) this.part(x + (Math.random() - 0.5) * 22, y - Math.random() * 6, 0, -44, 0, 0.45, Math.random() < 0.5 ? 0xffd166 : 0xf2802f, Math.random() < 0.4 ? 2 : 1);
       }
-      if (S.effect(h, 'shown') && h.team !== this.side) o.lineStyle(1.6, 0xffd166, 0.9).strokeCircle(x, y - LC.MobaArt.height[h.kind] - 2, 4 + Math.sin(time / 120));
+      this.tigerLight(g, v, x, y, time);
+      if (S.effect(h, 'shown') && h.team !== this.side) o.lineStyle(1.6, 0xffd166, 0.9).strokeCircle(x, y - LC.MobaMoves.tall(h) - 2, 4 + Math.sin(time / 120));
       if (S.effect(h, 'run') && h.act === 'walk' && Math.random() < 0.5) this.part(x - h.fx * 8, y - 3 - Math.random() * 14, -h.fx * 60, -h.fy * 40, 0, 0.25, 0xffe08a, 1);
       if (m.t < m.cheer[h.team]) this.bossSpark(h, x, y);
       if (h.hold && h.root > 0) {   // Kunci: a chain between the two
@@ -261,6 +262,25 @@ window.LC = window.LC || {};
         if (w) for (var i = 1; i < 6; i++) { var k = i / 6; o.lineStyle(1.6, i % 2 ? 0xffd166 : 0xfff2c8, 1).strokeCircle(ease(x, w.rx, k), ease(y, w.ry, k) - 14, 2.6); }
         if (w && Math.random() < 0.3) self.part(w.rx + (Math.random() - 0.5) * 16, w.ry - 8 - Math.random() * 16, 0, -20, 0, 0.35, 0xffd166, 1);
       }
+    },
+    // Harimau Cahaya: how Pelita turns into the tiger and back, and the light round it. The gold ring on the ground gets shorter
+    // until the time is up. It is counted here, because a guest is only told that there is a tiger
+    tigerLight: function (g, v, x, y, time) {
+      var h = v.h, T = S.tiger(h), cat = !!T && LC.MobaMoves.look(h, h.actT) !== h.kind, on = !!T, last = on && D.heroes[h.kind].skills[2].tiger, age = on ? this.m.t - v.tigerAt : 0, i, a, quiet = h.team === this.side && h.id !== this.myId;
+      if (on && !cat && Math.random() < 0.9) { a = Math.random() * 6.28; this.part(x + Math.cos(a) * 34, y - 14 + Math.sin(a) * 26, -Math.cos(a) * 120, -Math.sin(a) * 92, 0, 0.26, Math.random() < 0.5 ? 0xffffff : 0xffd166, 2); }   // the light gathers
+      if (cat !== !!v.cat) {
+        v.cat = cat;
+        if (cat) {
+          this.say('auman', h.id === this.myId ? 0 : 1, x, y); this.ring(x, y - 12, 8, 62, 0.5, 0xffe8a0, 6, 0.5); this.ring(x, y - 12, 4, 38, 0.34, 0xffffff, 4, 0.5); this.burst(x, y - 14, quiet ? 18 : 34, [0xffffff, 0xffe8a0, 0xffc94a], 130);
+          if (h.id === this.myId) { this.shake(3, 200); if (!this.calm) this.cameras.main.flash(120, 255, 240, 200); }
+        } else if (h.hp > 0) { this.say('padam', h.id === this.myId ? 0 : 3, x, y); this.ring(x, y - 12, 34, 8, 0.32, 0xffe8a0, 4, 0.4); this.burst(x, y - 14, 18, [0xffffff, 0xffe8a0, 0xffc94a], 70); }   // Pelita again
+      }
+      if (!cat) return;
+      var left = part01(1 - age / last), ending = last - age < 1.5, pts = [], n = Math.max(2, Math.ceil(26 * left));
+      g.fillStyle(0xffe08a, (ending ? 0.16 + 0.12 * Math.sin(time / 60) : 0.26) * (quiet ? 0.7 : 1)).fillEllipse(x, y + 1, 66, 27);
+      for (i = 0; i <= n; i++) { a = -Math.PI / 2 + Math.PI * 2 * left * i / n; pts.push({ x: x + Math.cos(a) * 29, y: y + 1 + Math.sin(a) * 11.5 }); }
+      g.lineStyle(2.2, 0xffc94a, 0.95).strokePoints(pts, false);
+      if (Math.random() < 0.55) this.part(x + (Math.random() - 0.5) * 46, y - 4 - Math.random() * 26, -h.fx * 14, -26, 0, 0.55, Math.random() < 0.5 ? 0xfff6c8 : 0xffc94a, Math.random() < 0.35 ? 2 : 1);
     },
     echo: function (v) {   // a fading picture of where a dash has just been
       if (this.echoes.length > 20) return;
@@ -293,7 +313,8 @@ window.LC = window.LC || {};
         var to = S.find(this.m, e.on) || who;
         for (i = 0; i < 12; i++) this.part(ease(x, to.x, i / 12), ease(y, to.y, i / 12) - 16, 0, -10 - i, 0, 0.25 + i * 0.03, i % 2 ? 0x8fe388 : 0xffe9a8, i % 3 ? 1 : 2);
         this.ring(to.x, to.y - 10, 8, 28, 0.55, 0x5fc46a, 4, 0.35);
-      } else if (id === 'purnama') {
+      } else if (id === 'sergap') { this.burst(x, y, 10 * n, [0xffe8a0, 0xffffff, 0xe6c583], 60); this.ring(x, y, 4, 24, 0.26, 0xffe8a0, 3); }
+      else if (id === 'cahaya') {
         this.ring(x, y, 12, 110, 0.7, 0xfff2c8, 7, 0.42); this.ring(x, y, 6, 82, 0.55, 0x9fc4ff, 4, 0.2);
         for (i = 0; i < 22 * n; i++) { a = i * 2.4; this.part(x + Math.cos(a) * i * 4.6, y + Math.sin(a) * i * 4.6, 0, -34, 0, 0.7, i % 2 ? 0xffd166 : 0xffffff, i % 3 ? 1 : 2); }
       } else if (id === 'lompat') { this.burst(x, y, 8 * n, [0xb98757, 0xe6c583], 50); this.ring(x, y, 4, 18, 0.25, 0xe6c583, 2); }
@@ -309,6 +330,7 @@ window.LC = window.LC || {};
         case 'libas': for (i = 0; i < 14; i++) { var a = i * 0.45; this.part(x + Math.cos(a) * 20, y - 6 + Math.sin(a) * 16, Math.cos(a + 1.2) * 130, Math.sin(a + 1.2) * 100, 0, 0.22, i % 2 ? 0xffffff : 0xffe9a8, 2); } break;
         case 'sapu': for (i = 0; i < 12; i++) this.part(x + Math.cos(i * 0.52) * 30, y + Math.sin(i * 0.52) * 22, Math.cos(i * 0.52) * 60, Math.sin(i * 0.52) * 40 - 20, 120, 0.4, i % 2 ? 0x8a5f3f : 0xfff2d8, 2); break;
         case 'lompat': this.say('stamp', r, x, y); this.ring(x, y, 6, e.r, 0.34, 0xfff2d8, 5, 0.4); this.burst(x, y, 18, [0x8a5f3f, 0x6a4632, 0xfff2d8], 100); break;
+        case 'sergap': this.say('stamp', r, x, y); this.ring(x, y, 6, e.r + 4, 0.34, 0xffe8a0, 5, 0.45); this.burst(x, y - 4, 20, [0xffffff, 0xffc94a, 0xffe8a0], 120); if (near) this.shake(2.5, 140); break;
         case 'bayang': this.say('poof', r, x, y); this.ring(x, y - 6, 6, e.r, 0.4, 0x8d7fb4, 6, 0.5); this.burst(x, y - 8, 26, [0xe9e2f4, 0xc6b8dc, 0x8d7fb4], 100); break;
         case 'buaya': this.say('splash', r, x, y); for (i = 0; i < 5; i++) { var q = 12 + i * 26, bx = x + e.ax * q, by = y + e.ay * q; this.ring(bx, by, 4, 22, 0.35 + i * 0.04, 0xbfe8ee, 3); this.burst(bx, by - 4, 8, [0xd8fbff, 0x8fdbe0, 0x6a9a58], 90); } if (near) this.shake(3, 160); break;
         case 'ayunan': this.clubRound(x, y, e.r); if (near) this.shake(4, 200); break;

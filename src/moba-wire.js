@@ -12,9 +12,9 @@ window.LC = window.LC || {};
   var D = LC.MobaData, M = LC.MobaMap, S = LC.Moba, C = LC.MobaCommand, Q = D.command, STEP = D.step;
   var NEAR = 400, HEAR = 440, POSTS = 1, UNITS = 2, DOTS = 4, TOWERS = 8, STATS = 16, SHOTS = 32, HITS = 64, EVENTS = 128;
   var ACTS = ['stand', 'walk', 'attack', 'cast', 'ult', 'hurt', 'ko', 'sleep'], LASKAR = ['spear', 'pipe', 'giant', 'tank'];
-  var MARKS = ['stun', 'slow', 'burn', 'fury', 'shown', 'run', 'haste'];   // effects that can be seen, one bit each
+  var MARKS = ['stun', 'slow', 'burn', 'fury', 'shown', 'run', 'haste', 'tiger'];   // effects that can be seen, one bit each
   var WHAT = ['attack', 'laskar', 'tower', 'burn', 'claw', 'wail', 'hentak', 'ayunan', 'duri'];
-  D.order.forEach(function (k) { (D.heroes[k].skills || []).forEach(function (sk) { WHAT.push(sk.id); }); });
+  D.order.forEach(function (k) { (D.heroes[k].skills || []).forEach(function (sk) { WHAT.push(sk.id); }); if (D.heroes[k].tiger) WHAT.push(D.heroes[k].tiger.leap.id); });
   WHAT.push('manjanik', 'sinar');
   D.bosses.forEach(function (k) { (D.camps[k].blows || []).forEach(function (b) { WHAT.push(b.id); }); });
   WHAT = WHAT.concat(Q.kindOrder, Q.strike.id);
@@ -502,7 +502,7 @@ window.LC = window.LC || {};
         s = { kind: kind, team: by.team, by: q.by, x: q.x, y: q.y, tx: q.x, ty: q.y, target: q.target, speed: speed || 230 };
         var t = S.find(m, q.target); if (t) { s.tx = t.x; s.ty = t.y; }
       } else {
-        var sk = by.type === 'hero' && S.skill(by, q.code - 4);
+        var sk = by.type === 'hero' && S.kept(by, q.code - 4);
         if (!sk || sk.shape !== 'bolt') return;
         s = { kind: sk.id, team: by.team, by: q.by, slot: q.code - 4, x: q.x, y: q.y, tx: Math.cos(q.face), ty: Math.sin(q.face), line: true, left: sk.range, speed: sk.speed, pierce: sk.pierce };
       }

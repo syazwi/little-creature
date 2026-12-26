@@ -7,12 +7,13 @@ window.LC = window.LC || {};
   'use strict';
   var D = LC.MobaData, S = LC.Moba, MV = LC.MobaMoves, STEP = D.step, TURN = 0.1, MOST = 0.33;
   function part01(v) { return Math.max(0, Math.min(1, v)); }
+  function kindOf(h) { return MV.look(h, h.actT); }   // whose pictures: Pelita may be a tiger just now
   function limit(v, m) { return Math.max(-m, Math.min(m, v)); }
   // for each blow in turn: the kind of ribbon, how far it reaches, which way it sweeps (0: takes turns), how far the body goes with it
   var GOLD = 0xffb52e, STROKES = {
     badang: [['heavy', 28, 1, 7], ['heavy', 28, -1, 7], ['heavy', 34, 1, 9]], semaun: [['cut', 32, 1, 6], ['cut', 33, -1, 6], ['thrust', 40, 1, 11]],
-    kesuma: [['thrust', 30, 1, 7], ['thrust', 32, 1, 8], ['cut', 32, -1, 5]], kancil: [['cut', 25, 1, 8], ['heavy', 22, 1, 5]]
-  }, SHOOTS = ['release', 16, 1, -2.4], COLOR = { badang: 0xff9a3c, semaun: GOLD, kesuma: 0xff7a5c, kancil: 0xffd23f, belalang: 0x7fd6df, lampai: 0x9ae06c, pelita: 0xffa53d, bualang: 0x9ccfff };
+    kesuma: [['thrust', 30, 1, 7], ['thrust', 32, 1, 8], ['cut', 32, -1, 5]], kancil: [['cut', 25, 1, 8], ['heavy', 22, 1, 5]], rimau: [['cut', 33, 1, 9], ['cut', 34, -1, 9]]
+  }, SHOOTS = ['release', 16, 1, -2.4], COLOR = { badang: 0xff9a3c, semaun: GOLD, kesuma: 0xff7a5c, kancil: 0xffd23f, belalang: 0x7fd6df, lampai: 0x9ae06c, pelita: 0xffa53d, bualang: 0x9ccfff, rimau: 0xffc94a };
   // cloth: where it is tied (see knots in moba-moves.js), its two colours, how long, how wide
   var CLOTH = {
     semaun: { c: 0xe0a83e, d: 0x9a6424, long: 21, wide: 4.6 }, kesuma: { c: 0xd2443a, d: 0x7a1e1a, long: 16, wide: 3.2, two: true }, badang: { c: 0xd9a441, d: 0x8a5f24, long: 13, wide: 4.4 },
@@ -33,13 +34,13 @@ window.LC = window.LC || {};
     landing: function (h) { return Math.min(0.26, 0.3 / S.rate(h)); },   // when the blow lands, counted from its beginning
     frameOf: function (h, v) {
       var k = h.act;
-      if (this.finale && h.hp > 0) return MV.frame(h.kind, 'stand', this.time.now / 1000, { id: h.id });   // the match is over
+      if (this.finale && h.hp > 0) return MV.frame(kindOf(h), 'stand', this.time.now / 1000, { id: h.id });   // the match is over
       if (h.hold && h.root > 0) return h.kind + '_ult2';   // Kunci: he does not let go
-      return MV.frame(h.kind, k, k === 'stand' ? this.m.t : this.since(h.actT), { land: k === 'attack' ? this.landing(h) : 0, turn: v.turn, slot: v.slot, part: v.part, far: v.far, id: h.id });
+      return MV.frame(kindOf(h), k, k === 'stand' ? this.m.t : this.since(h.actT), { land: k === 'attack' ? this.landing(h) : 0, turn: v.turn, slot: v.slot, part: v.part, far: v.far, id: h.id });
     },
 
     bite: function (v, ms) {   // a blow that lands holds its strike for a moment
-      var key = v.h.kind + '_attack' + MV.letter(v.h.kind, v.turn) + '1';
+      var kind = kindOf(v.h), key = kind + '_attack' + MV.letter(kind, v.turn) + '1';
       if (v.h.hp <= 0) return;
       if (v.key !== key) { v.key = key; v.spr.setFrame(key); }
       v.hold = this.time.now + ms;
@@ -48,28 +49,28 @@ window.LC = window.LC || {};
     // ------------------------------------------------------------------ the body
     // how a hero's blow looks, and how far the body goes with it
     blow: function (o, v) {
-      var h = v.h, at = this.since(h.actT), dim = h.team === this.side && h.id !== this.myId ? 0.75 : 1, list, B, land;
+      var h = v.h, kind = kindOf(h), at = this.since(h.actT), dim = h.team === this.side && h.id !== this.myId ? 0.75 : 1, list, B, land;
       if (h.act === 'cast') { if (S.skill(h, v.slot || 0, v.part).shape === 'dash') return 0; return at < 0.09 ? -2.5 : 5 * part01(1 - (at - 0.09) / 0.2); }
       if (h.act !== 'attack') return 0;
-      list = STROKES[h.kind]; B = list ? list[(v.turn || 0) % list.length] : SHOOTS; land = this.landing(h);
+      list = STROKES[kind]; B = list ? list[(v.turn || 0) % list.length] : SHOOTS; land = this.landing(h);
       if (!v.struck && at > land - 0.1) {   // the ribbon starts just before the blow lands
         var far = B[0] === 'release' ? 12 : 2, face = Math.atan2(h.fy, h.fx);
         v.struck = true;
-        this.stroke(Math.cos(face) * far, Math.sin(face) * far - (h.kind === 'kancil' ? 12 : 15), face, B[0], B[1], COLOR[h.kind], B[0] === 'heavy' ? 0.38 : B[0] === 'release' ? 0.26 : 0.34, dim, v, B[2]);
+        this.stroke(Math.cos(face) * far, Math.sin(face) * far - (kind === 'kancil' ? 12 : 15), face, B[0], B[1], COLOR[kind], B[0] === 'heavy' ? 0.38 : B[0] === 'release' ? 0.26 : 0.34, dim, v, B[2]);
       }
       if (at < land) return -3 * Math.sin(Math.PI / 2 * at / land);   // draw back, then in
       return B[3] * part01(1 - (at - land) / 0.2);
     },
     // Where the body wants to be now: turned by r, as wide as sx, as tall as sy
     stance: function (v, w) {
-      var h = v.h, at = this.since(h.actT), way = v.flip ? -1 : 1, speed = part01(Math.hypot(v.mx, v.my) / 90), side = v.mx > 0 ? 1 : -1, land, k, sk;
+      var h = v.h, kind = kindOf(h), at = this.since(h.actT), way = v.flip ? -1 : 1, speed = part01(Math.hypot(v.mx, v.my) / 90), side = v.mx > 0 ? 1 : -1, land, k, sk;
       w.r = 0; w.sx = 1; w.sy = 1; w.up = 0;
       if (h.hp <= 0) return w;
       if (S.effect(h, 'stun')) { w.r = Math.sin(this.time.now / 70 + h.id) * 0.06; return w; }
       if (h.dash && h.dash.slot === undefined) { w.r = 0.2 * side; w.sx = 1.12; w.sy = 0.9; return w; }   // a battle spell, or hopping away
       if (h.act === 'attack') {
         land = this.landing(h);
-        if (at < land - 0.03) { w.r = -0.13 * way; w.sx = 0.93; w.sy = 1.06; } else if (at < land + 0.1) { w.r = (STROKES[h.kind] ? 0.15 : -0.07) * way; w.sx = STROKES[h.kind] ? 1.13 : 0.96; w.sy = STROKES[h.kind] ? 0.92 : 1.02; }
+        if (at < land - 0.03) { w.r = -0.13 * way; w.sx = 0.93; w.sy = 1.06; } else if (at < land + 0.1) { w.r = (STROKES[kind] ? 0.15 : -0.07) * way; w.sx = STROKES[kind] ? 1.13 : 0.96; w.sy = STROKES[kind] ? 0.92 : 1.02; }
         return w;
       }
       if (h.act === 'cast') {
@@ -81,7 +82,7 @@ window.LC = window.LC || {};
       }
       if (h.act === 'ult') { k = h.kind === 'badang' ? 0.26 : 0.15; if (at < k) { w.sx = 1.08; w.sy = 0.88; } else if (at < k + 0.2) { w.sx = 0.92; w.sy = 1.12; } return w; }
       if (speed > 0.15) {   // running: leaning in, up and down with every step
-        k = Math.sin((v.far || 0) / MV.step[h.kind] * Math.PI * 4);
+        k = Math.sin((v.far || 0) / MV.step[kind] * Math.PI * 4);
         w.r = 0.13 * speed * side * part01(Math.abs(v.mx) / 50); w.sy = 1 + 0.035 * k * speed; w.sx = 1 - 0.025 * k * speed; w.up = Math.max(0, k) * 1.6 * speed;
         return w;
       }
