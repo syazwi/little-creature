@@ -1,17 +1,17 @@
 /* Lima Pendekar: the match on screen. Steps the simulation (moba-sim.js) 30 times a second, draws it smoothly at any
  * frame rate, and turns its events into effects and sound, each once. The buttons, bars and menus are in moba-ui.js,
  * a second scene on top of this one. Monsters, bushes and the newer heroes' effects are in MobaWild.js, blows and the
- * towers' powers in MobaFight.js, falling towers and the end of a match in MobaFall.js, the wind in MobaWind.js, and water and fireflies in MobaLand.js. Nothing here changes the match except through the inputs. */
+ * towers' powers in MobaFight.js, falling towers and the end of a match in MobaFall.js, the Commanders and what they build in MobaCommand.js, the wind in MobaWind.js, and water and fireflies in MobaLand.js. Nothing here changes the match except through the inputs. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var D = LC.MobaData, M = LC.MobaMap, S = LC.Moba, B = LC.MobaBots, STEP = D.step, ZOOM = 2.5;
   // what flies: by the skill's name, or by who is attacking
-  var FLY = { batu: 'rock', sumpit: 'bigdart', percik: 'percik', tiupan: 'gust', wail: 'wail', laskar: 'dart' }, THROW = { lampai: 'spell', pelita: 'spark', bualang: 'wind' };
+  var FLY = { lela: 'ball', jaring: 'net', batu: 'rock', sumpit: 'bigdart', percik: 'percik', tiupan: 'gust', wail: 'wail', laskar: 'dart' }, THROW = { lampai: 'spell', pelita: 'spark', bualang: 'wind' };
   // what a blow sounds like where it lands: by the hero's weapon, by skill, and by everything else that hits
   var BLOW = { badang: 'punch', kesuma: 'punch', semaun: 'slash', kancil: 'kick', belalang: 'stab', lampai: 'zap', pelita: 'zap', bualang: 'puff' }, CLOSE = { badang: 1, kesuma: 1, semaun: 1, kancil: 1 };
   var LAND = { batu: 'crash', bumi: 'punch', sumpit: 'stab', undur: 'stab', hujan: 'stab', lada: 'sizzle', bulatan: 'sizzle', kawah: 'sizzle', langkah: 'slash', libas: 'slash', percik: 'zap', lompat: 'kick', bayang: 'puff', buaya: 'bite',
-    tumbuk: 'punch', sapu: 'kick', kunci: 'punch', tiupan: 'puff', pusaran: 'puff', ribut: 'puff', tower: 'pijar', claw: 'bite', wail: 'zap',
+    tumbuk: 'punch', sapu: 'kick', kunci: 'punch', tiupan: 'puff', pusaran: 'puff', ribut: 'puff', tower: 'pijar', damak: 'stab', lela: 'letup', jaring: 'ayun', bedil: 'thump', claw: 'bite', wail: 'zap',
     cakar: 'slash', terkam: 'punch', sepit: 'punch', pusing: 'kick', semburan: 'puff', libasan: 'kick', sengat: 'stab', kapit: 'kick' };
   var LOUD = [1, 1, 0.85, 0.7, 0.6, 0.5, 0.45, 0.4, 0.4];   // by rank: you first, then the others
   function ease(a, b, k) { return a + (b - a) * k; }
@@ -28,7 +28,8 @@ window.LC = window.LC || {};
       this.calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
       this.mode = 'pick';                    // pick, play or done
       this.paused = this.leaving = false;
-      this.m = null; this.me = 0; this.watch = 0;   // which hero is yours, and which one the camera follows
+      this.m = null; this.me = 0; this.watch = 0; this.myId = 1;   // which hero is yours, and which one the camera follows. myId: your number in the match
+      this.chief = this.stand = this.free = this.picked = null; this.postViews = []; this.chiefViews = []; this.falling = [];   // for a Commander: MobaCommand.js
       this.side = 0;                         // your team
       this.look = { x: 800, y: 480 }; this.aiming = null;
       this.stepMs = 0; this.lines = []; this.lastSounds = []; this.lastCheer = -99; this.cheerUntil = 0; this.crowdNext = 0;
@@ -119,13 +120,15 @@ window.LC = window.LC || {};
     }
 
     // ------------------------------------------------------------------ a match
-    startMatch(heroes, seed, level, online) {   // online: { me, mirror }. A guest shows the mirror, the host runs the match
+    // online: { me, mirror }. A guest shows the mirror, the host runs the match. leaders: the two Commanders, [River's, Rimba's]. lead: the team whose Commander you are
+    startMatch(heroes, seed, level, online, leaders, lead) {
       this.clearViews();
       this.mirror = online && online.mirror || null;
-      this.m = this.mirror ? this.mirror.m : S.create({ seed: seed, heroes: heroes });
-      this.me = this.watch = online ? online.me : 0;
+      this.m = this.mirror ? this.mirror.m : S.create({ seed: seed, heroes: heroes, leaders: leaders });
+      this.me = this.watch = online ? online.me : 0; this.myId = this.me + 1; this.orders = [null, null];
       if (this.room && !this.mirror) this.room.begin(this.m);
-      this.side = this.m.heroes[this.me].team; this.level = level || 'normal';
+      if (lead >= 0) this.takeCommand(lead); else this.side = this.own().team;
+      this.level = level || 'normal';
       this.inputs = []; this.acc = 0; this.eventId = 0; this.ui.newMurai(); this.mode = 'play'; this.paused = false; this.aiming = null; this.bornAt = this.time.now;
       var self = this;
       this.heroViews = this.m.heroes.map(function (h) {
@@ -141,16 +144,17 @@ window.LC = window.LC || {};
         self.armTower(v);
         return v;
       });
+      this.buildPosts();
       this.buildBeasts();
-      var h = this.m.heroes[this.me];
-      this.look.x = h.x; this.look.y = h.y;
+      var h = this.own();
+      if (!this.chief) { this.look.x = h.x; this.look.y = h.y; }
       this.grey(false);
       this.stage = 0; this.beatAt = this.clashAt = 0; this.calls = {}; this.callAt = -99; this.swung = 0;
       LC.Audio.setBattle(true);
       this.playEvents();
     }
     clearViews() {
-      this.clearFalls();
+      this.clearFalls(); this.clearPosts();
       this.heroViews.forEach(function (v) { v.spr.destroy(); v.mark.destroy(); });
       this.towerViews.forEach(function (v) { v.spr.destroy(); v.glow.destroy(); if (v.arm) { v.arm.destroy(); v.stone.destroy(); } });
       this.beastViews.forEach(function (v) { v.spr.destroy(); this.dropClub(v); }, this); this.pingIms.forEach(function (im) { im.setVisible(false); });
@@ -192,10 +196,11 @@ window.LC = window.LC || {};
           var t0 = performance.now();
           if (this.mirror) this.room.step(this.ui.takeInput(), this.watch);
           else {
-            this.inputs[this.me] = this.ui.takeInput();
+            if (this.chief) this.orders[this.side] = this.ui.takeOrder(); else this.inputs[this.me] = this.ui.takeInput();
             if (this.room) this.room.before(m, this.inputs);
             B.fill(m, this.inputs, this.level);
-            S.step(m, this.inputs, STEP);
+            LC.MobaCommand.fill(m, this.orders, this.level);
+            S.step(m, this.inputs, STEP, this.orders);
             if (this.room) this.room.after(m);
           }
           if (this.mode !== 'play') break;   // the room has closed
@@ -214,7 +219,7 @@ window.LC = window.LC || {};
       this.wind(time);
       this.updateCrowd(time);
       this.flushSounds(time);
-      LC.MobaMusic.tick(this.songStage(), this.paused && !this.online || this.mode === 'done' ? 'hush' : this.mode === 'play' && m && m.heroes[this.me].hp <= 0 ? 'far' : '');
+      LC.MobaMusic.tick(this.songStage(), this.paused && !this.online || this.mode === 'done' ? 'hush' : this.mode === 'play' && m && !this.chief && this.own().hp <= 0 ? 'far' : '');
       if (this.ui.sys.isActive()) this.ui.tick(time, delta);
     }
     finish() {
@@ -258,11 +263,12 @@ window.LC = window.LC || {};
         if (!v) {
           v = self.shotPool.pop() || { spr: self.add.image(0, 0, 'moba', 'dart') };
           var by = S.find(m, s.by), k = s.kind === 'attack' ? THROW[by.kind] || 'dart' : s.kind === 'tower' ? 'bolt' + s.team : FLY[s.kind] || 'dart';
-          if (s.kind === 'attack') self.say(k === 'dart' ? 'dart' : 'spell', s.by === self.me + 1 ? 1 : 4, s.x, s.y); else if (s.kind === 'wail') self.say('wailing', 4, s.x, s.y);
+          if (s.kind === 'attack') self.say(k === 'dart' ? 'dart' : 'spell', s.by === self.myId ? 1 : 4, s.x, s.y); else if (s.kind === 'wail') self.say('wailing', 4, s.x, s.y);
           v.lift = by && by.type === 'tower' ? self.lampOf(by) : k === 'rock' ? 16 : 14; v.lift0 = v.lift; v.drawn = false; v.tx = undefined; v.flown = 0;
-          v.x = s.x; v.y = s.y; v.kind = k; v.spin = k === 'rock';
-          v.spr.setFrame(k).setOrigin(0.5).setScale(s.kind === 'laskar' ? 0.6 : 1).setRotation(0).setVisible(true)
-            .setAlpha(s.team === self.side && s.by !== self.me + 1 && s.kind !== 'attack' && s.kind !== 'tower' ? 0.55 : 1);
+          v.x = s.x; v.y = s.y; v.kind = k; v.spin = k === 'rock' || k === 'net';
+          self.postShot(s, v);
+          v.spr.setFrame(k).setOrigin(0.5).setScale(s.kind === 'laskar' ? 0.6 : s.kind === 'damak' ? 0.8 : 1).setRotation(0).setVisible(true)
+            .setAlpha(s.team === self.side && s.by !== self.myId && s.kind !== 'attack' && s.kind !== 'tower' && !LC.MobaCommand.isPost(s.by) ? 0.55 : 1);
           self.shotViews.set(s.id, v);
         }
         v.px = v.x; v.py = v.y; v.x = s.x; v.y = s.y; v.seen = m.n;
@@ -271,6 +277,7 @@ window.LC = window.LC || {};
         if (!v.spin) v.spr.setRotation(Math.atan2(ty, tx));
       });
       this.shotViews.forEach(function (v, id) { if (v.seen === m.n) return; self.shotViews.delete(id); v.spr.setVisible(false); self.shotPool.push(v); });
+      this.syncPosts();
       this.syncBeasts();
       this.syncDecals();
       this.towerViews.forEach(function (v) {
@@ -286,9 +293,10 @@ window.LC = window.LC || {};
     moveCamera(dt, time) {
       var cam = this.cameras.main, x, y;
       if (this.finale) this.finaleLook();
+      else if (this.chief) this.freeLook(dt);
       else if (this.m) { var v = this.heroViews[this.watch], a = this.paused ? 1 : Math.min(1, this.acc / STEP); x = ease(v.px, v.x, a); y = ease(v.py, v.y, a) - 8; }
       else { x = 800 + Math.sin(time / 9000) * 330; y = 480 + Math.sin(time / 6100) * 170; }
-      if (!this.finale) {
+      if (!this.finale && !(this.m && this.chief)) {
         var far = Math.hypot(x - this.look.x, y - this.look.y), k = far > 320 ? 1 : 1 - Math.exp(-dt * (this.m ? 14 : 3));
         this.look.x = ease(this.look.x, x, k); this.look.y = ease(this.look.y, y, k);
       }
@@ -311,17 +319,18 @@ window.LC = window.LC || {};
 
     // ------------------------------------------------------------------ drawing
     render(a, dt, time) {
-      var g = this.under, o = this.over, m = this.m, self = this, me = m && m.heroes[this.me], flick = LC.Display.preset().flicker;
+      var g = this.under, o = this.over, m = this.m, self = this, me = m && this.own(), flick = LC.Display.preset().flicker;
       g.clear(); o.clear();
       this.fires.forEach(function (f, i) { if (flick) f.setAlpha(0.42 + Math.sin(time / 90 + i * 2.1) * 0.06 + Math.sin(time / 37 + i) * 0.04); });
       if (!m) return;
       this.towerViews.forEach(function (v, i) { if (flick && v.state < 2) v.glow.setAlpha((v.state ? 0.22 : 0.4) + Math.sin(time / 260 + i) * 0.06 + (v.state ? Math.sin(time / 47 + i) * 0.08 : 0)); });
       this.drawLand(g, dt, time);
       this.drawTowers(g, o, dt, time);
+      this.drawPosts(g, o, dt, time);
       this.drawFalls(g, o, dt, time);
       // enemy towers whose reach you are near
       m.towers.forEach(function (t) {
-        var R = D.towers[t.tier].range;
+        var R = LC.MobaCommand.range(t);
         if (t.team === self.side || t.hp <= 0 || me.hp <= 0 || S.dist(me, t) > R + 34) return;
         var on = t.target === me.id && S.dist(me, t) <= R;
         g.fillStyle(on ? 0xff3b30 : 0xff9276, on ? 0.16 : 0.07).fillCircle(t.x, t.y, R);
@@ -422,7 +431,7 @@ window.LC = window.LC || {};
       m.zones.forEach(function (z) {
         var line = z.shape === 'line', half = z.len / 2;
         if (z.copy || !self.sees(z.x + z.ax * half, z.y + z.ay * half, z.r + half)) return;
-        var foe = z.team !== self.side, mine = z.by === self.me + 1, k = foe || mine ? 1 : 0.5, c = foe ? 0xff4a3c : 0xbff5ec;
+        var foe = z.team !== self.side, mine = z.by === self.myId, k = foe || mine ? 1 : 0.5, c = foe ? 0xff4a3c : 0xbff5ec;
         if (z.wait > 0) {   // the exact area, filling up until it lands
           var f = z.full ? 1 - z.wait / z.full : 1;
           if (line) {
@@ -556,7 +565,7 @@ window.LC = window.LC || {};
       this.say('clash', 7, l.x, l.y);
     }
     listen(m) {   // things that have no event of their own: your fist on its way, your heart, and a tower that calls for help
-      var self = this, me = m.heroes[this.me], left = me.hp / me.max;
+      var self = this, me = this.own(), left = me.hp / me.max;
       if (CLOSE[me.kind]) { if (me.act === 'attack' && (!this.swung || me.actT < this.swung)) this.say('ayun', 1, me.x, me.y); this.swung = me.act === 'attack' ? me.actT + 0.001 : 0; }   // once for each swing
       if (me.hp > 0 && left < 0.25 && m.t > this.beatAt) { this.beatAt = m.t + (left < 0.12 ? 0.62 : 0.92); this.say('degup', 0, 0, 0, true); }
       this.towerViews.forEach(function (v, i) {
@@ -567,7 +576,7 @@ window.LC = window.LC || {};
         if (step <= self.calls[i] || m.t - self.callAt < 9) return;
         self.calls[i] = step;
         if (self.sees(t.x, t.y, 0)) return;   // you are there and see it
-        self.callAt = m.t; self.say('kentung', 0, 0, 0, true);
+        self.callAt = m.t; self.say('kentung', 0, 0, 0, true); self.ui.alarm(t.x, t.y);
         var name = ['top', 'middle', 'bottom'][t.lane];
         self.ui.announce(core ? 'Defend your Tiang Seri!' : step > 1 ? 'Save your ' + name + ' tower!' : 'Your ' + name + ' tower is under attack!', null, 1 - self.side);
       });
@@ -586,8 +595,9 @@ window.LC = window.LC || {};
       for (var i = 0; i < list.length; i++) if (list[i].id > this.eventId) { this.eventId = list[i].id; this.play(list[i]); }
     }
     play(e) {
-      var m = this.m, ui = this.ui, me = m.heroes[this.me], who = e.who ? S.find(m, e.who) : null, view = who && who.type === 'hero' ? this.heroViews[who.id - 1] : null, mine = e.who === me.id;
+      var m = this.m, ui = this.ui, me = this.own(), who = e.who ? S.find(m, e.who) : null, view = who && who.type === 'hero' ? this.heroViews[who.id - 1] : null, mine = e.who === me.id;
       this.told = ui.tellMurai(e);   // Sang Murai has just said it
+      if (this.playCommand(e)) return;
       if (this.playMore(e, who, me, mine)) return;
       switch (e.type) {
         case 'start': this.say('begin', 0, 0, 0, true); this.cheer(true); break;
@@ -621,28 +631,30 @@ window.LC = window.LC || {};
     }
     playHit(e, me) {
       var m = this.m, target = S.find(m, e.target), byMe = e.from === me.id, onMe = e.target === me.id, burn = e.what === 'burn';
+      if (this.chief && !byMe && target && LC.MobaCommand.isPost(e.from) && S.find(m, e.from).team === this.side && this.sees(e.x, e.y, 0)) this.ui.number('to' + e.target, e.x, e.y - 26, e.amount, 'deal');   // what your towers do
       if (byMe || onMe) this.ui.number((onMe ? 'me' : 'to') + e.target, e.x, e.y - 26, e.amount, onMe ? 'hurt' : 'deal');
       if (!target || burn) return;
-      var v = target.type === 'hero' ? this.heroViews[target.id - 1] : target.type === 'laskar' ? this.laskarViews.get(target.id) : target.type === 'beast' ? this.beastViews.find(function (q) { return q.b === target; }) : null;
+      var v = target.type === 'hero' ? this.heroViews[target.id - 1] : target.type === 'laskar' ? this.laskarViews.get(target.id) : target.type === 'post' ? this.postOf(target.id) : target.type === 'beast' ? this.beastViews.find(function (q) { return q.b === target; }) : null;
       if (v && this.sees(e.x, e.y, 20)) this.flash(v, byMe || onMe ? 0 : 1);
+      if (target.type === 'post' && v) v.jolt = 1.4;
       var from = e.from ? S.find(m, e.from) : null, hv = target.type === 'hero' ? v : null;
       if (hv && hv.on) this.jolt(hv, from, Math.min(1, e.amount / target.max * 6));
       if (hv && e.what === 'attack' && from && from.type === 'hero' && from.act === 'attack' && CLOSE[from.kind]) this.bite(this.heroViews[from.id - 1], byMe ? 45 : 25);
       var shield = hv && hv.shWas > target.shield + 0.5, rank = byMe || onMe ? 0 : target.type === 'hero' ? 3 : target.team === this.side ? 5 : 6;
-      this.say(target.type === 'tower' ? 'tebuk' : e.what === 'attack' ? from && BLOW[from.kind] || 'hit' : LAND[e.what] || 'hit', rank, e.x, e.y);
+      this.say(target.type === 'tower' || target.type === 'post' ? 'tebuk' : e.what === 'attack' ? from && BLOW[from.kind] || 'hit' : LAND[e.what] || 'hit', rank, e.x, e.y);
       if (shield) { this.say(target.shield < 1 ? 'pecah' : 'tangkis', byMe || onMe ? 0 : 3, e.x, e.y); hv.shWas = target.shield; }   // the shield took it
       else if (hv && byMe) this.say('kena', 1, e.x, e.y);
       if (onMe) {
         if (!shield) this.say('ouch', 1, 0, 0, true);
         if (e.amount > me.max * 0.12) this.shake(4, 200);
       } else if (byMe) {
-        from = m.heroes[this.me];
+        from = this.own();
         var weight = LC.HitFeel && LC.HitFeel.impact(true, from.kind === 'badang' || e.what === 'bumi'), big = target.type === 'hero';
         if (this.sees(e.x, e.y, 0) && weight) LC.HitFeel.sparks(this, e.x, e.y - 14, big ? weight.sparks + 2 : 4, e.x - me.x, e.y - me.y);
         if (big && weight) this.shake(weight.pixels * 0.35, weight.ms * 0.7);   // a third of the farm's: here you strike all the time
         if (target.type === 'laskar') this.ui.did('attack');
       }
-      if (target.type === 'tower' && this.sees(e.x, e.y, 0)) this.burst(target.x + (Math.random() - 0.5) * 16, target.y - 16, 4, [0xb98757, 0x8a5f3f], 40);
+      if ((target.type === 'tower' || target.type === 'post') && this.sees(e.x, e.y, 0)) this.burst(target.x + (Math.random() - 0.5) * 16, target.y - 16, 4, [0xb98757, 0x8a5f3f], 40);
     }
     playCast(e, who, view, mine) {
       var sk = S.skill(who, e.slot), on = this.sees(e.x, e.y, 60), i;
@@ -667,7 +679,7 @@ window.LC = window.LC || {};
     }
     playBurst(e, me) {
       var near = Math.hypot(me.x - e.x, me.y - e.y) < e.r + 30;
-      if (this.towerBurst(e, near) || this.bossLands(e, near)) return;
+      if (this.towerBurst(e, near) || this.bossLands(e, near) || this.strikeLands(e, near)) return;
       if (e.kind === 'langkah' || e.kind === 'tumbuk') { if (this.sees(e.x, e.y, 60)) this.moveLands(e, near, near ? 1 : 3); return; }
       if (this.sees(e.x, e.y, 60)) this.landArt(e);
       if (this.burstMore(e, me, near)) return;

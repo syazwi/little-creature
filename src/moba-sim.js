@@ -4,7 +4,7 @@
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
-  var D = LC.MobaData, M = LC.MobaMap, HR = 8;
+  var D = LC.MobaData, M = LC.MobaMap, C = LC.MobaCommand, HR = 8;
   var GC = 64, GW = Math.ceil(D.w / GC), GH = Math.ceil(D.h / GC);
 
   // ------------------------------------------------------------------ small helpers
@@ -26,10 +26,10 @@ window.LC = window.LC || {};
   function powerOf(e) { return e.type === 'hero' ? at(spec(e).power, e.level) + e.gear.power : e.power; }
   function defenceOf(m, e) {
     if (e.type === 'hero') return at(spec(e).def, e.level) + e.gear.def;
-    if (e.type === 'tower') return D.towers[e.tier].def * (m.dusk ? D.dusk.def : 1);
+    if (e.type === 'tower' || e.type === 'post') return (e.type === 'post' ? D.command : D.towers[e.tier]).def * (m.dusk ? D.dusk.def : 1);
     return e.type === 'beast' ? D.camps[e.kind].def || 0 : D.laskar[e.kind].def;
   }
-  function sizeOf(e) { return e.type === 'hero' ? HR : (e.type === 'tower' ? D.towers[e.tier] : e.type === 'beast' ? D.camps[e.kind] : D.laskar[e.kind]).r; }
+  function sizeOf(e) { return e.type === 'hero' ? HR : (e.type === 'tower' ? D.towers[e.tier] : e.type === 'post' ? D.command : e.type === 'beast' ? D.camps[e.kind] : D.laskar[e.kind]).r; }
   // how close a middle must be for a blow of this range: big things can be hit from further away
   function reach(range, e) { return range + Math.max(0, sizeOf(e) - HR); }
   function effect(e, kind) {
@@ -55,6 +55,7 @@ window.LC = window.LC || {};
   function skillOf(h, slot, part) {
     if (h.type === 'beast') return D.camps[h.kind].blows[slot];
     if (h.type === 'tower') return D.towerPowers[D.towers[h.tier].powers[slot]];
+    if (h.type === 'leader') return D.command.strike;
     var sk = spec(h).skills[slot];
     return sk.parts ? sk.parts[part === undefined ? h.stepOn === slot ? h.step : 0 : part] : sk;
   }
@@ -63,7 +64,7 @@ window.LC = window.LC || {};
   function boonOf(m, team) { return m.t < m.cheer[team] && m.boon[team] && D.camps[m.boon[team]].boon || NO_BOON; }
   function opened(h, slot) { return h.level >= D.unlock[slot]; }
   function cooldown(h, slot) { return slot === 3 ? D.spells[h.spell].cd : skillOf(h, slot).cd * (1 - h.gear.sooner); }   // 3 is the battle spell
-  function damage(h, sk, m) { return h.type === 'beast' ? h.power * sk.part : h.type === 'tower' ? sk.dmg[0] + sk.dmg[1] * m.t / 60 : sk.dmg ? sk.dmg[0] + sk.dmg[1] * (h.level - 1) + sk.dmg[2] * powerOf(h) : 0; }
+  function damage(h, sk, m) { return h.type === 'beast' ? h.power * sk.part : h.type === 'tower' ? (sk.dmg[0] + sk.dmg[1] * m.t / 60) * (1 + C.boost(h, 'garang')) : h.type === 'leader' ? sk.dmg[0] + sk.dmg[1] * m.t / 60 : sk.dmg ? sk.dmg[0] + sk.dmg[1] * (h.level - 1) + sk.dmg[2] * powerOf(h) : 0; }
 
   // ------------------------------------------------------------------ who is near: a grid of 64 px cells, filled each step
   var cells = [], pools = [[], [], [], [], [], []], pool = 0, byId = new Map();
@@ -76,6 +77,8 @@ window.LC = window.LC || {};
     for (i = 0; i < m.laskar.length; i++) { u = m.laskar[i]; byId.set(u.id, u); if (u.hp > 0) put(u); }
     for (i = 0; i < m.camps.length; i++) { u = m.camps[i]; byId.set(u.id, u); if (u.hp > 0) put(u); }
     for (i = 0; i < m.towers.length; i++) { u = m.towers[i]; byId.set(u.id, u); }
+    for (i = 0; i < m.posts.length; i++) { u = m.posts[i]; byId.set(u.id, u); }
+    for (i = 0; i < m.leaders.length; i++) { u = m.leaders[i]; byId.set(u.id, u); }
   }
   function put(u) { cells[clamp(Math.floor(u.y / GC), 0, GH - 1) * GW + clamp(Math.floor(u.x / GC), 0, GW - 1)].push(u); }
   // living heroes and laskar of `team` whose middle is within r. Monsters are team 2. With `foes`, everyone but `team`
@@ -98,7 +101,8 @@ window.LC = window.LC || {};
     var u = byId.get(id);
     if (u) return u;
     return m.heroes.find(function (h) { return h.id === id; }) || m.towers.find(function (t) { return t.id === id; }) ||
-      m.laskar.find(function (l) { return l.id === id; }) || m.camps.find(function (b) { return b.id === id; }) || null;
+      m.laskar.find(function (l) { return l.id === id; }) || m.camps.find(function (b) { return b.id === id; }) ||
+      m.posts.find(function (p) { return p.id === id; }) || m.leaders.find(function (L) { return L.id === id; }) || null;
   }
   function standing(m, team, tier, lane) {
     for (var i = 0; i < m.towers.length; i++) {
@@ -121,7 +125,7 @@ window.LC = window.LC || {};
     var o = options || {}, seed = (o.seed || 1) | 0;
     var m = { v: 1, seed: seed, rng: seed, t: 0, n: 0, phase: 'play', winner: -1, reason: '', dusk: false,
       nextWave: D.times.wave, waves: 0, lastId: 99, lastEvent: 0, firstKo: false, cheer: [0, 0], boon: ['', ''], boss: '', met: [], behind: [0, 0], short: [0, 0],
-      heroes: [], laskar: [], towers: [], camps: [], shots: [], zones: [], pings: [], events: [] };
+      heroes: [], laskar: [], towers: [], posts: [], leaders: [], camps: [], shots: [], zones: [], pings: [], events: [] };
     var count = [0, 0];
     (o.heroes || []).slice(0, 10).forEach(function (p, i) {
       var kind = D.heroes[p.kind] && D.heroes[p.kind].hp ? p.kind : 'badang', team = p.team ? 1 : 0;
@@ -137,7 +141,7 @@ window.LC = window.LC || {};
     [0, 1].forEach(function (team) {
       M.towerSpots(team).forEach(function (s) {
         m.towers.push({ id: 11 + m.towers.length, type: 'tower', team: team, lane: s.lane, tier: s.tier, x: s.x, y: s.y,
-          hp: D.towers[s.tier].hp, max: D.towers[s.tier].hp, target: 0, cd: 0, ramp: 0, escort: false, held: true, warn: 0, powerCd: D.towerPowers.first, turn: 0 });
+          hp: D.towers[s.tier].hp, max: D.towers[s.tier].hp, target: 0, cd: 0, ramp: 0, escort: false, held: true, warn: 0, powerCd: D.towerPowers.first, turn: 0, better: '', betterN: 0, beat: 0, hurtT: -99, fix: 0, fixT: 0 });
       });
     });
     M.camps.concat([{ kind: D.bosses[0] }, { kind: 'gergasi' }]).forEach(function (c, n) {   // which boss it is, is decided when it is on its way
@@ -148,6 +152,7 @@ window.LC = window.LC || {};
           act: 'stand', actT: 0, asleep: false, back: C.first, warned: false, target: 0, cd: 0, wind: 0, homeward: false, hurtT: -99, effects: [], turn: 0, off: false, jump: null });
       }
     });
+    if (o.leaders) C.setup(m, o.leaders);   // without them it is the match as it was
     emit(m, 'start', {});
     fill(m);
     return m;
@@ -227,6 +232,7 @@ window.LC = window.LC || {};
       if (byHero && !e.escort) amount *= e.held ? D.alone : D.open;
     }
     if (e.type === 'laskar' && from && from.type === 'tower') amount *= D.laskar[e.kind].brace || 1;
+    if (hero && from && from.type === 'post') amount *= D.command.heroes;
     if (hero) {
       var skin = spec(e).passive;
       if (skin.after && what !== 'burn' && m.t - e.hurtT >= skin.after) { amount *= skin.part; emit(m, 'skin', { who: e.id, x: e.x, y: e.y }); }
@@ -238,7 +244,8 @@ window.LC = window.LC || {};
     var full = amount;
     if (hero && e.shield > 0) { var soak = Math.min(e.shield, amount); e.shield -= soak; amount -= soak; }
     e.hp = Math.max(0, e.hp - amount);
-    if (e.effects && !hero) e.hurtT = m.t;
+    if (!hero) e.hurtT = m.t;
+    if (from && (from.type === 'post' || from.type === 'leader')) m.leaders[from.team].harm += full;
     if (byHero) {
       from.fightT = m.t;
       if (hero) {
@@ -295,7 +302,9 @@ window.LC = window.LC || {};
   }
   function fall(m, e, from, what) {
     var enemy = 1 - e.team;
+    if (e.type === 'post') return C.fell(m, e, from);
     if (e.type === 'laskar') {
+      C.pay(m, e);
       var sharers = m.heroes.filter(function (h) { return h.team === enemy && h.hp > 0 && dist(h, e) <= D.share; });
       var part = (sharers.length > 1 ? D.sharePart : 1) * (D.laskar[e.kind].worth || 1);
       sharers.forEach(function (h) { gain(m, h, D.laskarPay.xp * part, D.laskarPay.manik * part); });
@@ -388,6 +397,7 @@ window.LC = window.LC || {};
     }
     if (hero || dying || weak || beast) return hero || dying || weak || beast;
     for (i = 0; i < m.towers.length; i++) { u = m.towers[i]; if (targetable(m, u, h.team) && dist(h, u) <= reach(range, u)) return u; }
+    for (i = 0; i < m.posts.length; i++) { u = m.posts[i]; if (u.team !== h.team && u.hp > 0 && dist(h, u) <= reach(range, u)) return u; }
     return null;
   }
   function shoot(m, from, target, kind, speed, amount, extra) {
@@ -414,7 +424,8 @@ window.LC = window.LC || {};
 
   // ------------------------------------------------------------------ skills
   function harm(m, h, sk, target) {   // what a landed skill does to one enemy
-    hurt(m, target, damage(h, sk, m) * (sk.laskar && target.type === 'laskar' ? sk.laskar : 1), h, sk.id);
+    if (h.type === 'leader' && target.type === 'beast') return;   // monsters are for the heroes
+    hurt(m, target, damage(h, sk, m) * (sk.laskar && target.type === 'laskar' ? sk.laskar : 1) * (sk.heroes && target.type === 'hero' ? sk.heroes : 1), h, sk.id);
     if (sk.stun) { afflict(m, target, 'stun', sk.stun); if (target.type === 'hero' && h.type === 'hero') h.held += sk.stun; }
     if (sk.slow) afflict(m, target, 'slow', sk.slowFor, sk.slow);
     if (sk.show) afflict(m, target, 'shown', sk.show);
@@ -629,8 +640,10 @@ window.LC = window.LC || {};
       if (d > go + 4) { s.x += dx / d * go; s.y += dy / d * go; return true; }
       if (t && t.hp > 0) {
         var from = find(m, s.by);
-        hurt(m, t, s.amount, from, s.kind);
-        if (s.slow) afflict(m, t, 'slow', s.slowFor, s.slow);
+        (s.splash ? near(t.x, t.y, s.splash, 1 - s.team).slice() : [t]).forEach(function (u) {   // a ball or a net from a built tower catches those around as well
+          hurt(m, u, s.amount, from, s.kind);
+          if (s.slow) afflict(m, u, 'slow', s.slowFor, s.slow);
+        });
       }
       return false;
     }
@@ -793,14 +806,16 @@ window.LC = window.LC || {};
   function wave(m) {
     if (m.t < m.nextWave) return;
     var size = D.wave.length * 6, giants = m.laskar.filter(function (l) { return l.kind === 'giant'; }).length;
-    if (m.laskar.length - giants + size > D.maxLaskar) { m.nextWave = m.t + 1; return; }   // too many: hold this wave back
+    if (m.laskar.length - giants + size + C.waiting(m) > D.maxLaskar) { m.nextWave = m.t + 1; return; }   // too many: hold this wave back
     var minute = m.t / 60, first = m.waves === 0, tanks = (m.waves + 1) % D.tankEvery === 0, W = tanks ? D.tankWave : D.wave;
     m.waves++;
     m.nextWave = Math.max(m.nextWave, D.times.wave + D.times.waveEvery * (m.waves - 1)) + D.times.waveEvery;
-    for (var k = 0; k < W.length; k++) for (var lane = 0; lane < 3; lane++) for (var j = 0; j < 2; j++) {
-      var team = m.waves + lane & 1 ? j : 1 - j, S = D.laskar[W[k]], from = 34 + (W.length - 1 - k) * 13;
+    for (var k = 0; k < W.length; k++) for (var lane = 0; lane < 3; lane++) for (var j = 0; j < 2; j++) recruit(m, m.waves + lane & 1 ? j : 1 - j, lane, W[k], k, W.length - 1 - k);
+    for (lane = 0; lane < 3; lane++) for (j = 0; j < 2; j++) C.helpers(m, j, lane).forEach(function (kind, n) { recruit(m, j, lane, kind, n, W.length + n); });   // whom a Commander sent: in front
+    function recruit(m, team, lane, kind, k, ahead) {
+      var S = D.laskar[kind], from = 34 + ahead * 13;
       var p = M.lanePoint(lane, team ? M.laneLen[lane] - from : from), hp = Math.round(S.hp * (1 + D.laskarGrow.hp * minute));
-      m.laskar.push({ id: ++m.lastId, type: 'laskar', team: team, kind: W[k], lane: lane, x: p.x, y: p.y + (k % 2 ? 5 : -5), fx: team ? -1 : 1,
+      m.laskar.push({ id: ++m.lastId, type: 'laskar', team: team, kind: kind, lane: lane, x: p.x, y: p.y + (k % 2 ? 5 : -5), fx: team ? -1 : 1,
         hp: hp, max: hp, power: S.power * (1 + D.laskarGrow.power * minute), act: 'walk', actT: 0, cd: 0, wind: 0, target: 0, side: (k % 3 - 1) * 7,
         effects: [], hurtT: -99 });
     }
@@ -822,10 +837,11 @@ window.LC = window.LC || {};
       var t = m.towers[i];
       if (t.team !== l.team && t.hp > 0 && dist(l, t) < 92 && !guarded(m, t)) return t.id;
     }
+    for (i = 0; i < m.posts.length; i++) { t = m.posts[i]; if (t.team !== l.team && t.hp > 0 && dist(l, t) < 70) return t.id; }
     return hero ? hero.id : 0;
   }
   function blow(m, l, t, S) {   // what a laskar's hit does. The giant's club goes round him (attack) or comes down on his target (cast)
-    var tower = t.type === 'tower', power = S.siege ? (tower ? S.siege : l.power) : l.power * (m.dusk ? D.dusk.hit : 1) * (tower ? S.push || D.siege : 1);
+    var post = t.type === 'post', tower = t.type === 'tower' || post, power = S.siege ? (tower ? S.siege : l.power) : l.power * (m.dusk ? D.dusk.hit : 1) * (post ? D.command.siege : tower ? S.push || D.siege : 1);
     if (S.shot) return shoot(m, l, t, 'laskar', S.shot, power);
     if (S.sweep && l.act === 'attack') {
       near(l.x, l.y, S.sweep, 1 - l.team).slice().forEach(function (u) {
@@ -857,7 +873,7 @@ window.LC = window.LC || {};
     var gx, gy, pace = S.speed * (1 - (slow ? slow.amount : 0)) * dt, d;
     if (t && (d = dist(l, t)) <= reach(S.range, t)) {
       if (Math.abs(t.x - l.x) > 1) l.fx = t.x > l.x ? 1 : -1;
-      if (l.cd <= 0) { l.cd = 1 / S.rate; l.wind = S.wind || 0.18; l.act = S.sweep && (t.type === 'tower' || (l.turn = !l.turn)) ? 'cast' : 'attack'; l.actT = 0; }
+      if (l.cd <= 0) { l.cd = 1 / S.rate; l.wind = S.wind || 0.18; l.act = S.sweep && (t.type === 'tower' || t.type === 'post' || (l.turn = !l.turn)) ? 'cast' : 'attack'; l.actT = 0; }
       else if (l.act !== 'attack' && l.act !== 'cast' || l.actT > (S.swing || 0.4)) l.act = 'stand';
       gx = gy = 0;
     } else if (t) { gx = (t.x - l.x) / d; gy = (t.y - l.y) / d; }
@@ -1021,7 +1037,7 @@ window.LC = window.LC || {};
     var slot = t.turn % T.powers.length, sk = skillOf(t, slot), line = sk.shape === 'line', best = null, most = 0;
     list = list.filter(function (u) { return u.seen !== false; });
     list.forEach(function (u) {
-      var d = dist(u, t) || 1, far = line ? d : Math.min(d, T.range - sk.r), ax = (u.x - t.x) / d, ay = (u.y - t.y) / d;
+      var d = dist(u, t) || 1, far = line ? d : Math.min(d, C.range(t) - sk.r), ax = (u.x - t.x) / d, ay = (u.y - t.y) / d;
       var spot = { x: t.x + (line ? 0 : ax * far), y: t.y + (line ? 0 : ay * far), ax: ax, ay: ay, r: sk.r, len: sk.range, shape: sk.shape }, n = -d * 0.001;
       list.forEach(function (o) { if (inZone(spot, o.x, o.y, 2)) n += o.type === 'hero' ? 3 : 1; });
       if (n > most) { most = n; best = spot; }
@@ -1032,25 +1048,25 @@ window.LC = window.LC || {};
     t.powerCd = sk.cd; t.turn++;
   }
   function stepTower(m, t, dt) {
-    var T = D.towers[t.tier], foe = 1 - t.team, list, i, u;
+    var T = D.towers[t.tier], range = C.range(t), foe = 1 - t.team, list, i, u;
     if ((m.n + t.id) % 5 === 0) {   // is there anyone with the attackers to draw its fire?
       t.escort = false; t.held = m.heroes.some(function (h) { return h.team === t.team && h.hp > 0 && dist(h, t) < D.by; });
-      list = near(t.x, t.y, T.range, foe);
+      list = near(t.x, t.y, range, foe);
       for (i = 0; i < list.length; i++) if (list[i].type === 'laskar') { t.escort = true; break; }
     }
     t.cd -= dt; t.powerCd -= dt;
     if (t.cd > 0) return;
     var target = find(m, t.target), pick = null, angry = null, best = 1e9;
-    list = near(t.x, t.y, T.range, foe);
+    list = near(t.x, t.y, range, foe);
     for (i = 0; i < list.length; i++) {
       u = list[i];
       if (u.type === 'hero' && u.seen && m.t - u.hitHeroT < 1.2) {
         var victim = find(m, u.hitHero);
-        if (victim && victim.team === t.team && dist(victim, t) <= T.range + 10) angry = u;
+        if (victim && victim.team === t.team && dist(victim, t) <= range + 10) angry = u;
       }
     }
     if (angry) pick = angry;
-    else if (target && target.hp > 0 && target.team === foe && target.seen !== false && dist(target, t) <= T.range) pick = target;
+    else if (target && target.hp > 0 && target.team === foe && target.seen !== false && dist(target, t) <= range) pick = target;
     else {
       for (i = 0; i < list.length; i++) {
         u = list[i];
@@ -1062,9 +1078,9 @@ window.LC = window.LC || {};
     if (!pick) { t.target = 0; t.ramp = 0; t.cd = 0.1; t.powerCd = Math.max(t.powerCd, D.towerPowers.first); return; }
     if (t.powerCd <= 0) loose(m, t, T, list);
     if (pick.id !== t.target) { t.ramp = 0; t.target = pick.id; }
-    var power = T.power + T.grow * m.t / 60;
+    var power = (T.power + T.grow * m.t / 60) * (1 + C.boost(t, 'garang'));
     if (pick.type === 'hero') { power *= 1 + Math.min(D.towerRampMax, D.towerRamp * t.ramp); t.ramp++; }
-    t.cd = 1;
+    t.cd = 1 / (1 + t.beat);
     shoot(m, t, pick, 'tower', 300, power);
     if (pick.type === 'hero') emit(m, 'shot', { tower: t.id, who: pick.id, x: t.x, y: t.y });
   }
@@ -1076,7 +1092,7 @@ window.LC = window.LC || {};
     list.length = n;
   }
   function alive(u) { return u.hp > 0; }
-  function step(m, inputs, dt) {
+  function step(m, inputs, dt, orders) {   // orders: what each Commander asks for, [River's, Rimba's]
     if (m.phase === 'done') return m;
     dt = dt || D.step;
     m.t += dt; m.n++;
@@ -1096,6 +1112,7 @@ window.LC = window.LC || {};
     if (m.n % 15 === 0) { var up = [0, 0]; m.towers.forEach(function (o) { if (o.hp > 0) up[o.team]++; }); m.behind = [Math.max(0, up[1] - up[0]), Math.max(0, up[0] - up[1])];
       var xp = [300, 300]; m.heroes.forEach(function (h) { xp[h.team] += h.xp; }); m.short = [0, 1].map(function (t) { return clamp((xp[1 - t] / xp[t] - 1) * D.catch.part, 0, D.catch.max); }); }
     for (i = 0; i < n; i++) { var t = m.towers[back ? n - 1 - i : i]; if (t.hp > 0) stepTower(m, t, dt); }
+    C.step(m, orders, dt);
     keep(m.shots, function (s) { return stepShot(m, s, dt); });
     keep(m.zones, function (z) { return stepZone(m, z, dt); });
     keep(m.laskar, alive);
@@ -1177,6 +1194,7 @@ window.LC = window.LC || {};
     });
   }
 
+  C.wire({ emit: emit, near: near, effect: effect, zone: zone, shoot: shoot, ping: ping });
   LC.Moba = { create: create, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill,
     guarded: guarded, standing: standing, targetable: targetable, power: powerOf, defence: defenceOf, damage: damage, speed: speedOf,
     skill: skillOf, boon: boonOf, become: become, opened: opened, effect: effect, form: form, inZone: inZone, sight: sight, rate: rateOf, mend: mend, heavy: heavy, landing: landing, dist: dist, clean: clean, hurt: hurt, gain: gain, random: random,

@@ -106,7 +106,7 @@ window.LC = window.LC || {};
     for (var lane = 0; lane < 3; lane++) {
       var t = S.standing(m, foe, 'outer', lane) || S.standing(m, foe, 'inner', lane) || S.standing(m, foe, 'core', -1);
       if (!t || S.guarded(m, t)) continue;
-      var there = progress(team, lane, t.x, t.y) - D.towers[t.tier].range, walk = us.map(function (h) { return S.dist(h, t); }).sort(function (a, b) { return a - b; })[2] / 80;
+      var there = progress(team, lane, t.x, t.y) - LC.MobaCommand.range(t), walk = us.map(function (h) { return S.dist(h, t); }).sort(function (a, b) { return a - b; })[2] / 80;
       var wait = s.count[team][lane] ? Math.max(0, there - s.front[team][lane]) / D.laskar.spear.speed : 20, time = Math.max(walk, Math.min(wait, 7)) + t.hp / t.max * 4 - (t.tier === 'core' ? 5 : t.tier === 'inner' ? 1 : 0);
       if (time < soon) { soon = time; pick = lane; }
     }
@@ -160,7 +160,7 @@ window.LC = window.LC || {};
   function enemyTower(m, h, pad) {   // the enemy tower whose reach this hero is in, or nearly in
     for (var i = 0; i < m.towers.length; i++) {
       var t = m.towers[i];
-      if (t.team !== h.team && t.hp > 0 && S.dist(h, t) < D.towers[t.tier].range + pad) return t;
+      if (t.team !== h.team && t.hp > 0 && S.dist(h, t) < LC.MobaCommand.range(t) + pad) return t;
     }
     return null;
   }
@@ -170,7 +170,7 @@ window.LC = window.LC || {};
     var t = enemyTower(m, { team: h.team, x: h.x + go.x * 20, y: h.y + go.y * 20 }, 8);
     if (!t || t.escort && t.target !== h.id) return go;
     var dx = h.x - t.x, dy = h.y - t.y, d = Math.hypot(dx, dy) || 1, into = -(go.x * dx + go.y * dy) / d;
-    if (d < D.towers[t.tier].range + 4) return { x: dx / d, y: dy / d };   // already inside: out
+    if (d < LC.MobaCommand.range(t) + 4) return { x: dx / d, y: dy / d };   // already inside: out
     if (into <= 0) return go;
     go = { x: go.x + dx / d * into, y: go.y + dy / d * into };
     // wait at the edge, also when a wall is in the way round
@@ -350,7 +350,7 @@ window.LC = window.LC || {};
       w.hp[t.id] = t.hp;
       if (S.guarded(m, t)) return;
       // a group on its way here counts as well: when it hits, a tower without defenders stands for only a few seconds
-      var close = S.near(t.x, t.y, D.towers[t.tier].range + 130, foe).filter(function (u) { return u.type === 'hero' ? u.seen : u.kind === 'giant' || S.dist(u, t) < D.towers[t.tier].range + 50; }), men = close.filter(function (u) { return u.type === 'hero'; });
+      var close = S.near(t.x, t.y, LC.MobaCommand.range(t) + 130, foe).filter(function (u) { return u.type === 'hero' ? u.seen : u.kind === 'giant' || S.dist(u, t) < D.towers[t.tier].range + 50; }), men = close.filter(function (u) { return u.type === 'hero'; });
       var coming = men.length > 2 || close.some(function (u) { return u.kind === 'giant'; });
       if (!lost && !coming && !old(t)) return;
       var c = known('tower', t);
@@ -514,7 +514,7 @@ window.LC = window.LC || {};
     var next = press && lane === view.goal[h.team] && (S.standing(m, foe, 'outer', lane) || S.standing(m, foe, 'inner', lane) || S.standing(m, foe, 'core', -1));
     if (next && !S.guarded(m, next)) {   // three together go in. Until then, meet at the edge of its reach
       press = friends.length > 1;
-      want = Math.max(want, progress(h.team, lane, next.x, next.y) - (!press ? D.towers[next.tier].range + 30 : ranged ? range * 0.9 : 20));
+      want = Math.max(want, progress(h.team, lane, next.x, next.y) - (!press ? LC.MobaCommand.range(next) + 30 : ranged ? range * 0.9 : 20));
     } else press = false;
     var spot = post ? { x: post.x, y: post.y } : point(h.team, lane, want), side = (h.seat - 2) * 11, off = post ? S.dist(post, h) : Math.abs(me - want);
     var here = S.pickTarget(m, h, 0), close = here || S.pickTarget(m, h, ranged ? 12 : 60);

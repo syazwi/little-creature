@@ -383,6 +383,7 @@ window.LC = window.LC || {};
       });
       Object.keys(m.props).forEach(function (k) { PROPS[k] = m.props[k]; });
       Object.keys(m.icons).forEach(function (k) { ICONS[k] = m.icons[k]; });
+      if (m.paint) m.paint(add);
     });
     Object.keys(POSES).forEach(function (kind) {
       LC.MobaMoves.frames(kind, POSES[kind]).forEach(function (q) { add(q[0], drawHero(kind, q[1]), FLOOR); });

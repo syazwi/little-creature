@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const LC = {};
-for (const file of ['moba-data', 'moba-map', 'moba-sim', 'moba-bots', 'moba-wire']) runInNewContext(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8'), { window: { LC }, TextEncoder, TextDecoder, console });
+for (const file of ['moba-data', 'moba-map', 'moba-command', 'moba-sim', 'moba-bots', 'moba-wire']) runInNewContext(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8'), { window: { LC }, TextEncoder, TextDecoder, console });
 const { Moba: S, MobaBots: B, MobaWire: W, MobaData: D } = LC, STEP = 1 / 30;
 let checks = 0;
 function test(name, run) { try { run(); checks++; } catch (e) { console.error(`FAILED: ${name}`); throw e; } }

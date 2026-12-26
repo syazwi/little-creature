@@ -1,5 +1,6 @@
 // Lima Pendekar: bots against bots, for balance. Usage: node tools/sim-moba.mjs [matches] [seed]
 // Two levels against each other, sides swapped every match: MOBA_LEVELS=hard,easy node tools/sim-moba.mjs 100
+// Matches have a bot Commander on each side. MOBA_COMMAND=off: as it was before them. MOBA_LEADERS=hard,easy: two kinds of Commander (or none, who does nothing), the same heroes, sides swapped
 // To try numbers without editing moba-data.js: MOBA_TRY='{"towers.outer.hp":1400}' node tools/sim-moba.mjs 60
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -7,10 +8,10 @@ import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 
 const LC = {};
-for (const file of ['moba-data.js', 'moba-map.js', 'moba-sim.js', 'moba-bots.js']) {
+for (const file of ['moba-data.js', 'moba-map.js', 'moba-command.js', 'moba-sim.js', 'moba-bots.js', 'moba-command-bot.js']) {
   runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC } });
 }
-const { Moba, MobaBots, MobaData: D } = LC, STEP = D.step;
+const { Moba, MobaBots, MobaCommand, MobaData: D } = LC, STEP = D.step, commanders = process.env.MOBA_COMMAND !== 'off', heads = (process.env.MOBA_LEADERS || '').split(',').filter(Boolean);
 for (const [path, value] of Object.entries(JSON.parse(process.env.MOBA_TRY || '{}'))) {
   const keys = path.split('.'), last = keys.pop();
   keys.reduce((o, k) => o[k], D)[last] = value;
@@ -62,22 +63,28 @@ function watcher(m, log) {
     }
   };
 }
+const level0 = (n) => duel ? n % 2 ? [levels[1], levels[0]] : levels : levels[0];
 function play(from, to) {
   const log = { length: [], reasons: {}, wins: [0, 0, 0], hero: {}, spread: [], firstTower: [0, 0], kos: [], lv4: [], lv10: [], stuck: 0, worst: 0, ms: 0, steps: 0,
     first: 0, bought: [[], [], []], bags: [], left: [], prizes: {}, prizeKinds: [], spells: 0, mvp: {},
-    bosses: Object.fromEntries(Array.from(D.bosses, (k) => [k, [0, 0]])), five: 0, contested: 0, giants: [], giantWin: [0, 0], ghosts: 0, jungle: 0, times: [[], [], [], []], fallen: [], sieges: [], cries: [], came: [0, 0] };
+    bosses: Object.fromEntries(Array.from(D.bosses, (k) => [k, [0, 0]])), five: 0, contested: 0, giants: [], giantWin: [0, 0], ghosts: 0, jungle: 0, times: [[], [], [], []], fallen: [], sieges: [], cries: [], came: [0, 0], orders: {}, kinds: {}, where: {}, wrecked: 0, stopped: [], built: [], got: [], spare: [], fixed: [], harm: [], headWins: 0, early: [], ups: [0, 0, 0], struck: [0, 0], leadKo: 0, waits: [] };
   for (const k of ready) { log.hero[k] = { n: 0, w: 0, dealt: 0, kos: 0, falls: 0, prizes: 0 }; }
   for (let n = from; n < to; n++) {
-    const m = Moba.create({ seed: first + n, heroes: lineup(n) }), inputs = [], level = duel ? n % 2 ? [levels[1], levels[0]] : levels : levels[0], count = Array(10).fill(0);
+    const m = Moba.create({ seed: first + n, heroes: lineup(n), leaders: commanders ? [{ bot: true }, { bot: true }] : null }), inputs = [], orders = [null, null], chief = heads.length > 1 ? n % 2 ? [heads[1], heads[0]] : heads : heads[0] || level0(n), last = [0, 0], level = duel ? n % 2 ? [levels[1], levels[0]] : levels : levels[0], count = Array(10).fill(0);
+    if (commanders) m.leaders.forEach((L, t) => { if ((Array.isArray(chief) ? chief[t] : chief) === 'none') L.bot = false; });   // none: a Commander who never does anything
     let tower = -1, spread = 0, contest = false, giant = -1, giants = 0, near = [-99, -99], fallen = 0; const bossed = [];
     const lv4 = Array(10).fill(0), lv10 = Array(10).fill(0), still = Array(10).fill(0), was = m.heroes.map((h) => [h.x, h.y]);
     const start = performance.now(), look = watcher(m, log);
     while (m.phase === 'play') {
       MobaBots.fill(m, inputs, level);
-      Moba.step(m, inputs, STEP);
+      if (commanders) MobaCommand.fill(m, orders, chief);
+      Moba.step(m, inputs, STEP, orders);
       log.steps++; if (m.n % 3 === 0) look();
       for (const e of m.events) if (e.t === m.t) {
         if (e.type === 'tower' && tower < 0) tower = 1 - e.team;
+        if (e.type === 'order') { log.orders[e.do] = (log.orders[e.do] || 0) + 1; log.waits.push(m.t - last[e.team]); last[e.team] = m.t; if (e.do === 'build') { log.kinds[e.kind] = (log.kinds[e.kind] || 0) + 1; const w = ['home', 'between', 'front'][m.posts.find((p) => p.id === e.on).place % 3]; log.where[w] = (log.where[w] || 0) + 1; } if (e.do === 'raise') log.ups[e.level - 1]++; }
+        if (e.type === 'post') log.wrecked++;
+        if (e.type === 'ko' && e.recap[0] && /^(post|leader)$/.test(e.recap[0].from)) log.leadKo++;
         if (e.type === 'buy' && count[e.who - 1] < 3) log.bought[count[e.who - 1]++].push(m.t);
         if (e.type === 'spell') log.spells++;
         if (e.type === 'level' && e.level === 4) lv4[e.who - 1] = m.t;
@@ -106,6 +113,8 @@ function play(from, to) {
     log.length.push(m.t); log.reasons[m.reason] = (log.reasons[m.reason] || 0) + 1; log.wins[m.winner < 0 ? 2 : m.winner]++;
     for (const [k, team] of bossed) if (team === m.winner) log.bosses[k][1]++;
     if (duel && m.winner === n % 2) log.first++;
+    if (heads.length > 1 && m.winner === n % 2) log.headWins++;
+    for (const L of m.leaders) { log.stopped.push(L.stopped); log.built.push(L.built); log.got.push(L.got); log.spare.push(L.bekal); log.fixed.push(L.fixed); log.harm.push(L.harm); }
     const prizes = Moba.honours(m), kinds = new Set();
     for (const h of m.heroes) { if (prizes[h.id].length) { log.hero[h.kind].prizes++; kinds.add(h.kind); } for (const p of prizes[h.id]) (log.prizes[p] ||= {})[h.kind] = (log.prizes[p]?.[h.kind] || 0) + 1; }
     log.prizeKinds.push(kinds.size);
@@ -120,7 +129,7 @@ function play(from, to) {
 }
 function merge(a, b) {
   for (const k in b) {
-    if (Array.isArray(b[k]) && (k === 'wins' || k === 'came' || k === 'firstTower' || k === 'giantWin')) b[k].forEach((v, i) => { a[k][i] += v; });
+    if (Array.isArray(b[k]) && (k === 'wins' || k === 'came' || k === 'firstTower' || k === 'giantWin' || k === 'ups')) b[k].forEach((v, i) => { a[k][i] += v; });
     else if (k === 'bought') b[k].forEach((v, i) => a[k][i].push(...v)); else if (k === 'bags' || k === 'left') a[k].push(...b[k]);
     else if (k === 'prizes' && !Object.keys(a[k]).length) a[k] = b[k];
     else if (k === 'prizes' && typeof b[k] === 'object') { for (const p in b[k]) { a[k][p] ||= {}; for (const j in b[k][p]) a[k][p][j] = (a[k][p][j] || 0) + b[k][p][j]; } }
@@ -159,6 +168,13 @@ function report(log) {
   const met = log.sieges.filter((q) => q[0] >= 0 && q[0] <= 6), fell = log.sieges.filter((q) => q[3]), cry = [0, 1].map((n) => log.cries.filter((q) => q[0] === n));
   console.log(`defending   heroes hit a lane tower ${(log.sieges.length / matches).toFixed(1)} times a match: a defender is there within 6 s ${pc(met.length, log.sieges.length)}, as many defenders as attackers ${pc(log.sieges.filter((q) => q[2] >= q[1]).length, log.sieges.length)}. It falls ${pc(fell.length, log.sieges.length)}; ${pc(fell.filter((q) => !q[2]).length, fell.length)} of those with nobody there (then ${mean(fell.filter((q) => !q[2]).map((q) => q[4])).toFixed(1)} of the five were well, and it took ${mean(fell.filter((q) => !q[2]).map((q) => q[5])).toFixed(0)} s)`);
   console.log(`helping     when a hero is in trouble, someone comes ${pc(log.came[0], log.came[0] + log.came[1])}. A well teammate joins in within 4 s: ${pc(cry[0].filter((q) => q[1]).length, cry[0].length)} of those under 185 px away, ${pc(cry[1].filter((q) => q[1]).length, cry[1].length)} of those 185 to 420 px away`);
+  if (commanders) {
+    const all = Object.values(log.kinds).reduce((a, b) => a + b, 0), kos = log.kos.reduce((a, b) => a + b, 0);
+    if (heads.length > 1) console.log(`commanders  a ${heads[0]} one beats a ${heads[1]} one with the same heroes ${pc(log.headWins, decided)}   (want 60% to 70%)`);
+    console.log(`commanders  each builds ${mean(log.built).toFixed(1)} towers (${Object.entries(log.kinds).map(([k, v]) => `${k} ${pc(v, all)}`).join(', ')}; want 15% each; ${Object.entries(log.where).map(([k, v]) => `${k} ${pc(v, all)}`).join(', ')}), to level 2 ${(log.ups[1] / matches / 2).toFixed(1)}, to level 3 ${(log.ups[2] / matches / 2).toFixed(1)}; ${(log.wrecked / matches / 2).toFixed(1)} are broken`);
+    console.log(`bekal       comes in ${mean(log.got).toFixed(0)}, left at the end ${pc(mean(log.spare), mean(log.got))}   (want under 15%); an order every ${mean(log.waits).toFixed(0)} s: ${Object.entries(log.orders).map(([k, v]) => `${k} ${(v / matches / 2).toFixed(1)}`).join(', ')}`);
+    console.log(`their work  ${mean(log.stopped).toFixed(0)} laskar stopped at home, ${mean(log.harm).toFixed(0)} harm, ${mean(log.fixed).toFixed(0)} repaired; most of a knockout came from them in ${pc(log.leadKo, kos)}   (want under 10%)`);
+  }
   for (const [k, r] of Object.entries(log.hero)) console.log(`${D.heroes[k].short.padEnd(11)} wins ${pc(r.w, r.n)}, in ${pc(r.n, matches * 10)} of places, knocks out ${(r.kos / r.n).toFixed(1)}, falls ${(r.falls / r.n).toFixed(1)}, damage ${(r.dealt / r.n).toFixed(0)}`);
   console.log(`items       bought something at ${clock(mean(log.bought[0]))}, ${clock(mean(log.bought[1]))} and ${clock(mean(log.bought[2]))}; at the end ${mean(log.bags.map((q) => q[0])).toFixed(1)} items, made better ${mean(log.bags.map((q) => q[1])).toFixed(1)} times, and ${Math.round(log.left.sort((x, y) => x - y)[log.left.length >> 1])} manik not used; battle spells used ${(log.spells / matches).toFixed(1)} a match`);
   console.log(`highlights  ${mean(log.prizeKinds).toFixed(1)} kinds of hero earn one in a match, fewest ${Math.min(...log.prizeKinds)}`);

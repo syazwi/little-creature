@@ -634,15 +634,18 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together'], seen;   // oldest first
+  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders'], seen;   // oldest first
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   var at = NOTES.indexOf(seen), caughtUp = at >= 0;
   function read(id) { return at >= NOTES.indexOf(id); }   // this note, or a later one, has been read
   LC.NEWS = { id: NOTES[NOTES.length - 1], lines: [
+    { text: '✦ New in Lima Pendekar: play as the Commander ✦  Nakhoda Idris commands the River from his ship, Panglima Jelutong the Rimba from his lookout. Build towers beside the lanes, make them better, repair them, call a strike and send help, while your five heroes fight.' },
+    { text: 'Choose Commander or Hero before a match with bots. Play as a hero and a Commander builds for you too. Matches with friends will get their Commanders soon.' }
+  ].concat(read('v3.63-stand-together') ? [] : [
     { text: '✦ New in Lima Pendekar: stand together ✦  Your teammates now run to a tower that is under attack, and to anyone on the team who is in trouble. That means you too! So do the enemy\'s, so win the fight before you push.' },
     { text: 'Stay by your tower: alone it falls much faster. A team that is behind now learns faster to catch up, and the beaten Gergasi hits towers much harder. Playing with friends? Everyone needs this new version.' },
     { text: 'Each piece of a hero\'s health bar is now 100 health, with a stronger line at every 1,000. Your own bar is green, and your health stands in numbers right above it.' }
-  ].concat(read('v3.62-flowing-fighters') ? [] : [
+  ]).concat(read('v3.62-flowing-fighters') ? [] : [
     { text: '✦ New in Lima Pendekar: fighters that flow ✦  Awang Semaun and Kesuma now have a skill of three moves. Press it three times: strike, strike, then leap and knock them down. Hit between the moves for the most harm. All eight heroes move more lively too.' },
     { text: 'And who comes to the upper ring? Sea ghosts, a shadow tiger, a crab king, a lake dragon or a giant scorpion: you never know! Each leaves a different power with the team that beats it.' }
   ]).concat(read('v3.61-item-levels') ? [] : [

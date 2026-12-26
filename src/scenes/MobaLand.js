@@ -66,7 +66,7 @@ window.LC = window.LC || {};
         v.wet = time + 230;
         self.wake(v.rx, v.ry + 1, 13, 0.6, 0.75);
         for (var i = 0; i < 3; i++) self.part(v.rx + (Math.random() - 0.5) * 12, v.ry - 1, (Math.random() - 0.5) * 34, -30 - Math.random() * 26, 170, 0.32, Math.random() < 0.5 ? 0xd2ece4 : 0x8fc0bd, 1);
-        if (v.h === self.m.heroes[self.me]) self.say('kecipak', 7, v.rx, v.ry);
+        if (v.h === self.own()) self.say('kecipak', 7, v.rx, v.ry);
       });
     },
     jump: function (g, dt, time, near) {   // a fish, every few seconds, where the water in view is open

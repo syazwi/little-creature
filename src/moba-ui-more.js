@@ -14,6 +14,7 @@ window.LC = window.LC || {};
   var ALLOWED = /^(Key[A-EG-Z]|Digit\d|Numpad\d|Arrow(Up|Down|Left|Right)|Space|Tab|Shift(Left|Right)|CapsLock|Comma|Period|Slash|Semicolon|Quote|BracketLeft|BracketRight|Backslash|Minus|Equal|Backquote|Backspace)$/;
   var NAMES = { ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', ShiftLeft: 'Shift', ShiftRight: 'R Shift', CapsLock: 'Caps', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: '\'', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`', Backspace: 'Back' };
   // the items: keys for the twelve in the shop, the colour of each level, and what each kind of gear is called
+  var CHIEF = { up: 'Look up', down: 'Look down', left: 'Look left', right: 'Look right', attack: 'Go to the alarm', skill1: 'Repair', skill2: 'Strike', ult: 'Send help', board: 'Scoreboard' };   // what the same keys do for a Commander
   var SHOP_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'], TIER = [0, 0xc98f4e, 0xd5e2f0, 0xffd166];
   var GIVES = [['speed', '+# speed'], ['hp', '+# health'], ['def', '+# defence'], ['power', '+# Power'], ['rate', 'hits # faster', 1], ['sooner', 'skills # sooner', 1], ['drain', 'heals # of your hits on heroes', 1],
     ['mend', 'heals # a second'], ['thorns', 'returns # of hits', 1], ['pierce', 'ignores # of a hero\'s defence', 1]];
@@ -58,11 +59,11 @@ window.LC = window.LC || {};
       this.pingParts = D.pingOrder.map(function (k) { return { kind: k, im: self.add.image(0, 0, 'moba', PING_ICON[k]).setDepth(58).setScale(1.5).setVisible(false), t: self.text(0, 0, D.pings[k].name, 22, TXT, { ox: 0.5, depth: 58 }).setVisible(false) }; });
     },
     placeChoices: function () {
-      var q = this.box.quick, m = this.box.map, s = this.safe;
+      var q = this.box.quick, m = this.box.map, s = this.safe, lead = !!this.world.chief;   // a Commander never calls for help
       this.quickIcon.setPosition(q.x + 36, q.y + q.h / 2); this.tQuick[0].setPosition(q.x + 68, q.y + 24); this.tQuick[1].setPosition(q.x + 68, q.y + 51);
       this.basket.setPosition(q.x + q.w - 37, q.y + q.h / 2); this.tShopKey.setPosition(q.x + q.w - 15, q.y + 14);
       this.quickOwn.forEach(function (im, i) { im.setPosition(q.x + 28 + i * 45, q.y + q.h / 2); });
-      this.pingRow = this.pingParts.map(function (p, i) { return { kind: p.kind, x: m.x + m.w + 14 + i * 100, y: 62 + s.t, w: 94, h: 76 }; });
+      this.pingRow = this.pingParts.filter(function (p) { return !lead || p.kind !== 'help'; }).map(function (p, i) { return { kind: p.kind, x: m.x + m.w + 14 + i * 100, y: 62 + s.t, w: 94, h: 76 }; });
       this.quickWas = ''; this.shopWas = '';
       if (this.shopOn) this.drawShop();
     },
@@ -86,10 +87,11 @@ window.LC = window.LC || {};
       }
       if (within(this.box.map, x, y)) {
         this.pinging = { id: p.id, x: (x - this.box.map.x) / this.box.map.w * M.w, y: (y - this.box.map.y) / this.box.map.h * M.h, until: this.time.now + 3500, held: true };
-        LC.Audio.sfx('click');
+        LC.Audio.sfx('click'); if (this.world.chief) this.world.goTo(this.pinging.x, this.pinging.y);   // a Commander goes there as well
         return true;
       }
       if (within(this.box.quick, x, y)) {
+        if (this.world.chief) return true;
         var h = this.hero(), next = S.nextItem(h);
         if (x > this.box.quick.x + 148 || !next) this.openShop(); else this.buy(next);
         return true;
@@ -99,7 +101,7 @@ window.LC = window.LC || {};
     dragChoice: function (p) {   // slide from the map to a ping
       var q = this.pinging;
       if (!q || q.id !== p.id || !q.held) return;
-      if (within(this.box.map, p.x, p.y)) { q.x = (p.x - this.box.map.x) / this.box.map.w * M.w; q.y = (p.y - this.box.map.y) / this.box.map.h * M.h; }
+      if (within(this.box.map, p.x, p.y)) { q.x = (p.x - this.box.map.x) / this.box.map.w * M.w; q.y = (p.y - this.box.map.y) / this.box.map.h * M.h; if (this.world.chief) this.world.goTo(q.x, q.y); }
       var on = this.pingRow.find(function (b) { return within(b, p.x, p.y); });
       q.over = on ? on.kind : '';
     },
@@ -213,6 +215,7 @@ window.LC = window.LC || {};
 
     // ------------------------------------------------------------------ every frame
     updateChoices: function (m, time) {
+      if (this.world.chief) { this.quickParts.forEach(function (o) { o.setVisible(false); }); this.pingRings(m, time); return; }
       var h = this.hero(), q = this.box.quick, g = this.live, next = S.nextItem(h), can = !!next && S.canBuy(h, next), self = this, show = this.world.mode === 'play';
       this.quickParts.forEach(function (o) { o.setVisible(show); });
       if (show) {
@@ -239,8 +242,10 @@ window.LC = window.LC || {};
         }
       }
       if (h.items.length) this.did('buy');
-      // pings: a ring that spreads on the minimap for as long as it counts
-      var B = this.box.map, k = B.w / M.w, ky = B.h / M.h;
+      this.pingRings(m, time);
+    },
+    pingRings: function (m, time) {   // a ring that spreads on the minimap for as long as it counts
+      var self = this, g = this.live, B = this.box.map, k = B.w / M.w, ky = B.h / M.h;
       m.pings.forEach(function (p) {
         var age = m.t - p.t;
         if (p.team !== self.world.side || age > D.ping.last) return;
@@ -255,8 +260,8 @@ window.LC = window.LC || {};
       if (!this.playing() || !q.held && time > q.until) { this.closePing(); return; }
       var B = this.box.map, x = B.x + q.x / M.w * B.w, y = B.y + q.y / M.h * B.h;
       g.clear().lineStyle(5, 0x181425, 1).lineBetween(x - 9, y, x + 9, y).lineBetween(x, y - 9, x, y + 9); g.lineStyle(2.5, 0xffffff, 1).lineBetween(x - 8, y, x + 8, y).lineBetween(x, y - 8, x, y + 8);
-      this.pingRow.forEach(function (b, i) {
-        var p = this.pingParts[i], on = q.over === b.kind;
+      this.pingRow.forEach(function (b) {
+        var p = this.pingParts.find(function (v) { return v.kind === b.kind; }), on = q.over === b.kind;
         g.fillStyle(on ? C.pick : C.panel, 0.95).fillRoundedRect(b.x, b.y, b.w, b.h, 12); g.lineStyle(on ? 3 : 2, on ? C.gold : PING[b.kind], 1).strokeRoundedRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, 12);
         p.im.setPosition(b.x + b.w / 2, b.y + 27).setVisible(true); p.t.setPosition(b.x + b.w / 2, b.y + 58).setVisible(true);
       }, this);
@@ -305,10 +310,10 @@ window.LC = window.LC || {};
       g.fillStyle(0x0f0b16, 0.6).fillRect(0, 0, this.W, this.H); this.frame(g, { x: x, y: y, w: w, h: h });
       this.label(this.W / 2, y + 34, 'Change the keys', 32, GOLD, { ox: 0.5 });
       this.label(this.W / 2, y + 68, this.asking ? 'Press the new key. Esc: leave it as it is' : 'Choose one, then press the new key', 22, this.asking ? '#ffd166' : QUIET, { ox: 0.5 });
-      ACTIONS.forEach(function (a, i) {
+      ACTIONS.filter(function (a) { return !self.world.chief || CHIEF[a[0]]; }).forEach(function (a, i) {
         var bx = x + 20 + i % 2 * (cw + 10), by = y + 92 + Math.floor(i / 2) * 66, on = self.asking === a[0], name = on ? '...' : self.keyName(self.keys[a[0]]);
         g.fillStyle(on ? C.pick : C.row, 1).fillRoundedRect(bx, by, cw, 58, 12); g.lineStyle(2, on ? C.gold : C.inner, 1).strokeRoundedRect(bx + 1, by + 1, cw - 2, 56, 12);
-        self.label(bx + 18, by + 29, a[1], 24, TXT); g.fillStyle(0x181425, 1).fillRoundedRect(bx + cw - 118, by + 9, 104, 40, 9); g.lineStyle(2, C.gold, 1).strokeRoundedRect(bx + cw - 117, by + 10, 102, 38, 9); self.label(bx + cw - 66, by + 29, name, 24, GOLD, { ox: 0.5 });
+        self.label(bx + 18, by + 29, self.world.chief ? CHIEF[a[0]] : a[1], 24, TXT); g.fillStyle(0x181425, 1).fillRoundedRect(bx + cw - 118, by + 9, 104, 40, 9); g.lineStyle(2, C.gold, 1).strokeRoundedRect(bx + cw - 117, by + 10, 102, 38, 9); self.label(bx + cw - 66, by + 29, name, 24, GOLD, { ox: 0.5 });
         self.zone(bx, by, cw, 58, function () { self.asking = a[0]; self.drawKeys(); });
       });
       this.button(g, x + 20, y + h - 82, cw, 62, 'Put them all back', function () { self.asking = null; self.store.keys = {}; LC.MobaStore.save(self.store); self.setKeys(); self.drawKeys(); });

@@ -396,6 +396,11 @@ Both parts close Season 1. Chapter 21 will open Season 2. See [Story seasons](do
 Two teams of five heroes, three lanes, and one goal: bring down the enemy's Tiang Seri. A match takes about ten minutes. Open **Gelanggang Rimba** and choose **Lima Pendekar 5v5**.
 
 - **Heroes:** Badang, Sang Belalang, Nek Lampai, Awang Semaun, Pelita, Sang Kancil, Kesuma and Sang Bualang. Each has two skills and an ultimate. Your hero grows from level 1 to 10 in each match, and nothing is carried over: your farm is never touched.
+- **Play as the Commander (v3.64, matches with bots).** Choose **Commander** instead of **Hero** before the match. Nakhoda Idris commands the River from his ship, Panglima Jelutong the Rimba from his lookout in a tree. You see the field from above and pay with bekal, which comes in by itself and for every laskar that falls on your half.
+  - **Build** on nine places beside your lanes: **Damak** (quick darts), **Lela** (a cannon for crowds), **Jaring** (a net that slows) and **Kentung** (a drum that makes towers near it shoot faster). Each has three levels.
+  - **Improve** your old towers (more health, more harm or more reach), **repair** them, call a **strike** (the ship's guns, or a rain of durians) and **send help** with your next wave.
+  - On a phone: drag to look around, pinch to see more, tap a place or a tower. On a computer: drag or use WASD, the wheel, a click, Q, E and R, 1 to 4 for the choices and Space for the last alarm.
+  - Play as a hero and a bot Commander builds for your team, and one for theirs. Built towers can be broken. Matches with friends have no Commanders yet.
 - **Towers fight back (v3.55).** Outer towers hurl stones, inner towers burn a line of light, and the Tiang Seri does both. The ground is marked first: step off it.
 - **Laskar Perkasa (v3.55)**, a strongman, leads every second wave of your laskar. Towers do him only half the harm, so walk behind him.
 - **Towers come crashing down (v3.56).** A beaten tower breaks apart, and when a Tiang Seri falls the camera takes you there to watch.

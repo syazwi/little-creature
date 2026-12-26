@@ -140,7 +140,7 @@ window.LC = window.LC || {};
       if (!v) return false;
       if (!v.fall && !this.topple(v)) return false;
       var far = Math.hypot(v.t.x - this.look.x, v.t.y - this.look.y), pan = this.calm ? 0.01 : 0.6 + Math.min(0.75, far / 1300);   // with reduced motion it cuts there instead
-      this.finale = { v: v, t: 0, pan: pan, x: this.look.x, y: this.look.y, won: won, sung: false, last: pan + 0.1 + BREAK.core + (this.ui.store.talk === 'off' ? 2 : 4) };   // time for Sang Murai's last words
+      this.finale = { v: v, t: 0, pan: pan, x: this.look.x, y: this.look.y, z: this.zoom, won: won, sung: false, last: pan + 0.1 + BREAK.core + (this.ui.store.talk === 'off' ? 2 : 4) };   // time for Sang Murai's last words
       v.fall.t = -pan - 0.1;
       var self = this;
       this.shotViews.forEach(function (q) { q.spr.setVisible(false); self.shotPool.push(q); }); this.shotViews.clear();
@@ -169,7 +169,7 @@ window.LC = window.LC || {};
     finaleLook: function () {   // where the camera is, and how close
       var F = this.finale, k = part01(F.t / F.pan), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2;
       this.look.x = ease(F.x, F.v.t.x, e); this.look.y = ease(F.y, F.v.t.y - 26, e);
-      this.zoom = this.calm ? CLOSE : ease(ZOOM, CLOSE, smooth(part01(F.t / (F.pan + 0.7))));
+      this.zoom = this.calm ? CLOSE : ease(F.z, CLOSE, smooth(part01(F.t / (F.pan + 0.7))));
     },
 
     // ------------------------------------------------------------------ knocked out: three stars go round

@@ -1,0 +1,180 @@
+/* Lima Pendekar: the Commanders. Nakhoda (River) and Panglima (Rimba) have no body on the field. They build towers beside the lanes,
+ * make them better, repair, strike and send help, and pay for it with bekal. Rules only: plain data, no Phaser, no chance of its own,
+ * so the same seed and orders always give the same match. Numbers: D.command in moba-data.js. Why: docs/nakhoda-panglima.md */
+window.LC = window.LC || {};
+(function (LC) {
+  'use strict';
+  var D = LC.MobaData, M = LC.MobaMap, C = D.command, K = C.kinds, S = null;   // S: what moba-sim.js lends (see wire)
+  var PLACES = C.places.length, POST = 25, LEADER = POST + PLACES * 2;   // ids: heroes 1 to 10, towers 11 to 24, then these
+
+  // ------------------------------------------------------------------ a match with Commanders
+  function place(team, n) { return M.mirror(C.places[n], team); }
+  function setup(m, people) {   // people: [River's, Rimba's], each { name, bot }
+    m.towers.forEach(function (t) { t.hp = t.max = whole(t); });
+    [0, 1].forEach(function (team) {
+      var who = people[team] || {}, at = M.mirror(C.seat, team), kind = team ? 'panglima' : 'nakhoda';
+      m.leaders.push({ id: LEADER + team, type: 'leader', team: team, kind: kind, name: String(who.name || C.names[team]).slice(0, 18), bot: who.bot !== false, x: at.x, y: at.y, hp: 1, max: 1,
+        bekal: C.start, strikeCd: C.strike.first, send: ['', '', ''], pingT: 0, stopped: 0, harm: 0, fixed: 0, built: 0, got: C.start, spent: 0 });
+      for (var n = 0; n < PLACES; n++) {
+        var p = place(team, n);
+        m.posts.push({ id: POST + team * PLACES + n, type: 'post', team: team, place: n, lane: Math.floor(n / 3), x: p.x, y: p.y, kind: '', level: 0, hp: 0, max: 0, cd: 0, target: 0, paid: 0, free: 0, ready: 0, beat: 0, hurtT: -99, fix: 0, fixT: 0 });
+      }
+    });
+  }
+  function leader(m, team) { return m.leaders[team] || null; }
+  function post(m, team, n) { return m.posts[team * PLACES + n] || null; }
+  function mine(m, team, id) {   // a tower or a post of this team that still stands
+    var e = m.towers.find(function (t) { return t.id === id; }) || m.posts.find(function (p) { return p.id === id; });
+    return e && e.team === team && e.hp > 0 ? e : null;
+  }
+
+  // ------------------------------------------------------------------ what things cost, and what they do now
+  function price(kind, level) { return Math.round(K[kind].cost * C.tiers[level - 1] / 5) * 5; }   // of that level alone
+  function health(kind, level) { return C.health[level - 1] * (K[kind].tough || 1); }
+  function range(t) { return D.towers[t.tier].range + (t.better === 'jauh' ? C.better.jauh.more * t.betterN : 0); }   // of an old tower
+  function boost(t, kind) { return t.better === kind ? C.better[kind].more * t.betterN : 0; }
+  function whole(t) { return Math.round(D.towers[t.tier].hp * C.old * (1 + boost(t, 'kukuh'))); }
+
+  // ------------------------------------------------------------------ may this be done? '' when it may, or why not: what the screen says and what the rules check are the same
+  // do: build{place, kind} raise{place, level} sell{place} better{id, kind, level} repair{id} strike{x, y} send{lane, kind} ping{kind, x, y}
+  function refuse(m, L, o) {
+    var p, e, cost = costOf(m, L, o);
+    if (o.do === 'build') { p = post(m, L.team, o.place); if (!p || p.hp > 0 || !K[o.kind]) return 'no'; if (m.t < p.free) return 'wait'; }
+    else if (o.do === 'raise') { p = post(m, L.team, o.place); if (!p || p.hp <= 0 || o.level !== p.level + 1 || o.level > C.tiers.length) return 'no'; }
+    else if (o.do === 'sell') { p = post(m, L.team, o.place); return p && p.hp > 0 ? '' : 'no'; }
+    else if (o.do === 'better') {
+      e = m.towers.find(function (t) { return t.id === o.id; });
+      if (!e || e.team !== L.team || e.hp <= 0 || !C.better[o.kind] || e.better && e.better !== o.kind || o.level !== e.betterN + 1 || o.level > C.betterCost.length || e.tier === 'core' && C.better[o.kind].lane) return 'no';
+    } else if (o.do === 'repair') { e = mine(m, L.team, o.id); if (!e || e.hp >= e.max) return 'no'; if (m.dusk) return 'dusk'; if (m.t < e.fixT) return 'wait'; }
+    else if (o.do === 'strike') return L.strikeCd > 0 ? 'wait' : '';
+    else if (o.do === 'send') { if (!C.send[o.kind]) return 'no'; if (L.send[o.lane]) return 'wait'; }
+    else if (o.do === 'ping') return m.t < L.pingT ? 'wait' : '';
+    else return 'no';
+    return L.bekal >= cost ? '' : 'bekal';
+  }
+  function costOf(m, L, o) {
+    var p;
+    if (o.do === 'build') return K[o.kind] ? price(o.kind, 1) : 0;
+    if (o.do === 'raise') { p = post(m, L.team, o.place); return p && p.kind && o.level <= C.tiers.length ? price(p.kind, o.level) : 0; }
+    if (o.do === 'better') return C.betterCost[o.level - 1] || 0;
+    if (o.do === 'repair') return C.repair.cost;
+    return o.do === 'send' && C.send[o.kind] ? C.send[o.kind].cost : 0;
+  }
+  function clean(raw) {   // an order from outside, made safe. null when it is nothing
+    if (!raw || typeof raw !== 'object') return null;
+    function whole(v, top) { return Number.isInteger(v) && v >= 0 && v <= top ? v : -1; }
+    var o = { do: raw.do }, own = Object.prototype.hasOwnProperty;
+    if (o.do === 'build' || o.do === 'raise' || o.do === 'sell') { if ((o.place = whole(raw.place, PLACES - 1)) < 0) return null; }
+    if (o.do === 'build') { if (!own.call(K, raw.kind)) return null; o.kind = raw.kind; }
+    if (o.do === 'raise' || o.do === 'better') { if ((o.level = whole(raw.level, 9)) < 1) return null; }
+    if (o.do === 'better' || o.do === 'repair') { if ((o.id = whole(raw.id, 99)) < 0) return null; }
+    if (o.do === 'better') { if (!own.call(C.better, raw.kind)) return null; o.kind = raw.kind; }
+    if (o.do === 'send') { if ((o.lane = whole(raw.lane, 2)) < 0 || !own.call(C.send, raw.kind)) return null; o.kind = raw.kind; }
+    if (o.do === 'strike' || o.do === 'ping') { if (!Number.isFinite(raw.x) || !Number.isFinite(raw.y)) return null; o.x = Math.max(0, Math.min(D.w, raw.x)); o.y = Math.max(0, Math.min(D.h, raw.y)); }
+    if (o.do === 'ping') { if (D.pingOrder.indexOf(raw.kind) < 0 || raw.kind === 'help') return null; o.kind = raw.kind; }
+    return ['build', 'raise', 'sell', 'better', 'repair', 'strike', 'send', 'ping'].indexOf(o.do) >= 0 ? o : null;
+  }
+  function obey(m, L, raw) {   // carries an order out. Returns '' when it was done
+    var o = clean(raw), why = o ? refuse(m, L, o) : 'no', p, e;
+    if (why) return why;
+    var cost = costOf(m, L, o);
+    L.bekal -= cost; L.spent += cost;
+    if (o.do === 'build') {
+      p = post(m, L.team, o.place);
+      p.kind = o.kind; p.level = 1; p.max = p.hp = health(o.kind, 1); p.paid = cost; p.ready = m.t + C.build; p.cd = 0; p.target = 0; p.beat = 0; p.hurtT = -99; p.fix = p.fixT = 0;
+      L.built++;
+    } else if (o.do === 'raise') {
+      p = post(m, L.team, o.place); e = health(p.kind, o.level);
+      p.hp += e - p.max; p.max = e; p.level = o.level; p.paid += cost;
+    } else if (o.do === 'sell') {
+      p = post(m, L.team, o.place); e = Math.round(p.paid * D.sellBack * (0.5 + 0.5 * p.hp / p.max));   // a tower about to fall is not worth much
+      L.bekal += e; p.hp = 0; p.kind = ''; p.level = 0; p.free = m.t; p.target = 0;
+    } else if (o.do === 'better') {
+      e = mine(m, L.team, o.id); e.better = o.kind; e.betterN = o.level;
+      if (o.kind === 'kukuh') { var full = whole(e); e.hp += full - e.max; e.max = full; }
+    } else if (o.do === 'repair') { e = mine(m, L.team, o.id); e.fix = C.repair.last; e.fixT = m.t + C.repair.every; }
+    else if (o.do === 'strike') {
+      L.strikeCd = C.strike.cd;
+      row(o.x, o.y).forEach(function (q) { S.zone(m, L, C.strike, 0, q.x, q.y); });
+    } else if (o.do === 'send') L.send[o.lane] = o.kind;
+    else if (o.do === 'ping') { S.ping(m, L, o); return ''; }
+    var at = o.do === 'better' || o.do === 'repair' ? mine(m, L.team, o.id) : p || o;
+    S.emit(m, 'order', { team: L.team, who: L.id, do: o.do, kind: o.kind || '', level: o.level || 0, lane: o.lane === undefined ? at.lane === undefined ? -1 : at.lane : o.lane, on: at.id || 0, x: Math.round(at.x || 0), y: Math.round(at.y || 0) });
+    return '';
+  }
+  // the three circles of a strike lie along the lane where one is near, or side by side
+  function row(x, y) {
+    var best = null, ux = 1, uy = 0;
+    for (var lane = 0; lane < 3; lane++) { var a = M.along(lane, x, y); if (!best || a.off < best.off) best = { off: a.off, d: a.d, lane: lane }; }
+    if (best.off < 60) { var p = M.lanePoint(best.lane, best.d - 8), q = M.lanePoint(best.lane, best.d + 8), n = Math.hypot(q.x - p.x, q.y - p.y); if (n > 1) { ux = (q.x - p.x) / n; uy = (q.y - p.y) / n; } }
+    return [0, -1, 1].map(function (k) { return { x: x + ux * k * C.strike.gap, y: y + uy * k * C.strike.gap }; });
+  }
+
+  // ------------------------------------------------------------------ what follows from the match
+  function pay(m, l) {   // a laskar fell: on their own half it feeds the Commander there
+    var L = m.leaders[1 - l.team];
+    if (!L || (l.x < D.w / 2) !== !L.team) return;
+    var n = C.pay[l.kind] || C.pay.laskar;
+    L.bekal += n; L.got += n; L.stopped++;
+  }
+  function fell(m, p, from) {   // a built tower is broken
+    var by = from && from.type === 'hero' ? from : null;
+    if (by) by.manik += C.wreck;
+    S.emit(m, 'post', { post: p.id, team: p.team, kind: p.kind, lane: p.lane, x: p.x, y: p.y, by: from ? from.id : 0 });
+    p.kind = ''; p.level = 0; p.target = 0; p.fix = 0; p.free = m.t + C.empty;
+  }
+  function helpers(m, team, lane) {   // who joins the wave that is leaving now
+    var L = m.leaders[team], q = L && L.send[lane];
+    if (!q) return [];
+    L.send[lane] = '';
+    return C.send[q].who;
+  }
+  function waiting(m) { return m.leaders.reduce(function (n, L) { return n + L.send.reduce(function (k, q) { return k + (q ? C.send[q].who.length : 0); }, 0); }, 0); }
+
+  // ------------------------------------------------------------------ the step
+  function stepPost(m, p, dt) {
+    var q = K[p.kind], list, i, u, best = 1e9, pick = null, core = M.mirror(M.spots.core, p.team), n = p.level - 1;
+    if (!q.harm || m.t < p.ready) return;
+    p.cd -= dt * (1 + p.beat);
+    if (p.cd > 0) return;
+    list = S.near(p.x, p.y, q.range, 1 - p.team);
+    for (i = 0; i < list.length; i++) {   // the one who has come furthest, laskar before heroes. A net goes to someone who is still quick
+      u = list[i];
+      if (u.seen === false) continue;
+      var d = Math.hypot(u.x - core.x, u.y - core.y) + (u.type === 'hero' ? 2000 : 0) + (q.slow && S.effect(u, 'slow') ? 4000 : 0) - (u.id === p.target ? 40 : 0);
+      if (d < best) { best = d; pick = u; }
+    }
+    if (!pick) { p.target = 0; p.cd = 0.1; return; }
+    p.target = pick.id; p.cd = q.every;
+    S.shoot(m, p, pick, p.kind, q.speed, q.harm[n], q.splash ? { splash: q.splash, slow: q.slow ? q.slow[n] : 0, slowFor: q.slowFor || 0 } : null);
+  }
+  function drums(m) {   // a Kentung makes everything of its side near it shoot faster. Two of them do not add up
+    var beat = m.posts.filter(function (p) { return p.hp > 0 && p.kind === 'kentung' && m.t >= p.ready; });
+    m.posts.concat(m.towers).forEach(function (e) {
+      e.beat = 0;
+      if (e.hp > 0) beat.forEach(function (p) { if (p !== e && p.team === e.team && Math.hypot(p.x - e.x, p.y - e.y) <= K.kentung.range) e.beat = Math.max(e.beat, K.kentung.beat[p.level - 1]); });
+    });
+  }
+  function heal(m, e, dt) {
+    if (!(e.fix > 0) || e.hp <= 0) return;
+    var got = Math.min(e.max - e.hp, e.max * C.repair.part / C.repair.last * Math.min(dt, e.fix));
+    e.fix -= dt; e.hp += got; m.leaders[e.team].fixed += got;
+  }
+  function step(m, orders, dt) {
+    if (!m.leaders.length) return;
+    var i;
+    for (i = 0; i < 2; i++) {
+      var L = m.leaders[m.n & 1 ? 1 - i : i];
+      if (m.t >= C.from) { var n = (C.income + C.behind * m.behind[L.team]) * dt; L.bekal += n; L.got += n; }
+      L.strikeCd = Math.max(0, L.strikeCd - dt);
+      if (orders && orders[L.team]) obey(m, L, orders[L.team]);
+    }
+    if (m.n % 15 === 0) drums(m);
+    for (i = 0; i < m.towers.length; i++) heal(m, m.towers[i], dt);
+    for (i = 0; i < m.posts.length; i++) { var p = m.posts[m.n & 1 ? m.posts.length - 1 - i : i]; if (p.hp > 0) { heal(m, p, dt); stepPost(m, p, dt); } }
+  }
+
+  LC.MobaCommand = { wire: function (lent) { S = lent; }, setup: setup, step: step, pay: pay, fell: fell, helpers: helpers, waiting: waiting, range: range, boost: boost, whole: whole,
+    leader: leader, post: post, mine: mine, place: place, price: price, cost: costOf, health: health, refuse: refuse, clean: clean, obey: obey, row: row,
+    POST: POST, LEADER: LEADER, PLACES: PLACES, isPost: function (id) { return id >= POST && id < LEADER; }, isLeader: function (id) { return id === LEADER || id === LEADER + 1; } };
+})(window.LC);

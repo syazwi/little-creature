@@ -108,6 +108,19 @@ window.LC = window.LC || {};
     fall: function (t) { A.noise(t, 0.9, 0.34, 'lowpass', 900, 90); A.tone(t, 'sine', 80, 32, 0.7, 0.34); A.gong(98, t + 0.15, 1.8, 0.16); },
     ko: function (t) { A.gong(196, t, 0.9, 0.2); A.noise(t, 0.1, 0.24, 'lowpass', 900, 300); },
     down: function (t) { [330, 262, 196].forEach(function (f, i) { A.bell(f, t + i * 0.14, 0.6, 0.13); }); },
+    // the Commanders
+    bina: function (t) { [0, 0.13, 0.26, 0.42].forEach(function (d, i) { A.noise(t + d, 0.04, 0.42, 'bandpass', near(1500), 800); A.tone(t + d, 'triangle', near(i % 2 ? 520 : 430), 240, 0.07, 0.34); }); A.noise(t, 0.5, 0.14, 'lowpass', 900, 300); },   // hammers on wood
+    naik: function (t) { [0, 2, 4, 7].forEach(function (d, i) { A.bell(A.freq(d + 7), t + i * 0.07, 0.4, 0.13); }); A.noise(t, 0.05, 0.36, 'bandpass', 1500, 800); A.tone(t, 'triangle', near(480), 260, 0.08, 0.3); },
+    tukul: function (t) { [0, 0.16, 0.32].forEach(function (d) { A.noise(t + d, 0.03, 0.4, 'bandpass', near(2300), 1400); A.bell(near(1250), t + d, 0.14, 0.09); A.tone(t + d, 'triangle', near(600), 330, 0.05, 0.26); }); },
+    hantar: function (t) { [0, 0.16].forEach(function (d, i) { A.tone(t + d, 'sawtooth', i ? 392 : 294, i ? 398 : 300, i ? 0.34 : 0.13, 0.11); A.tone(t + d, 'triangle', i ? 784 : 588, i ? 790 : 594, i ? 0.32 : 0.12, 0.12); }); A.noise(t + 0.3, 0.3, 0.16, 'bandpass', 700, 1200); },   // a horn, and feet
+    damak: function (t) { A.noise(t, 0.07, 0.3, 'bandpass', near(1500), 3200); A.tone(t, 'triangle', near(700), 1100, 0.04, 0.12); },
+    lela: function (t) { A.tone(t, 'sine', near(150), 50, 0.2, 0.36); A.tone(t, 'triangle', near(420), 90, 0.12, 0.42); A.noise(t, 0.16, 0.5, 'bandpass', near(1200), 320); A.noise(t, 0.02, 0.3, 'highpass', 2600, 4200); },
+    jaring: function (t) { A.noise(t, 0.2, 0.36, 'bandpass', near(700), 2500); A.tone(t, 'triangle', near(300), 520, 0.1, 0.14); },
+    gendang: function (t) { A.tone(t, 'triangle', near(330), 240, 0.12, 0.24); A.tone(t, 'sine', 180, 130, 0.14, 0.2); A.noise(t, 0.02, 0.2, 'bandpass', 1300, 800); },
+    bedil: function (t) { [0, 0.16, 0.34].forEach(function (d) { A.tone(t + d, 'sine', near(98), 34, 0.36, 0.36); A.tone(t + d, 'triangle', near(320), 60, 0.18, 0.4); A.noise(t + d, 0.3, 0.44, 'bandpass', near(800), 200); }); A.tone(t + 0.8, 'sine', 1500, 620, 0.6, 0.06); },   // the ship's guns, far away, and what comes down
+    gugur: function (t) { for (var i = 0; i < 7; i++) A.noise(t + i * 0.06, 0.08, 0.3, 'bandpass', near(1900), 900); A.noise(t, 0.6, 0.26, 'highpass', 2400, 4400); A.tone(t + 0.8, 'sine', 1300, 540, 0.6, 0.06); },   // leaves torn open high up
+    letup: function (t) { A.tone(t, 'sine', near(120), 38, 0.3, 0.4); A.tone(t, 'triangle', near(380), 70, 0.18, 0.44); A.noise(t, 0.03, 0.4, 'highpass', 2000, 3400); A.noise(t, 0.26, 0.54, 'bandpass', near(1100), 260); },
+    buah: function (t) { A.tone(t, 'triangle', near(360), 90, 0.14, 0.5); A.tone(t, 'sine', near(130), 46, 0.2, 0.36); A.noise(t, 0.05, 0.5, 'bandpass', near(1700), 700); [0.05, 0.1].forEach(function (d) { A.noise(t + d, 0.04, 0.26, 'bandpass', near(2300), 1300); }); },
     // Phase 2B
     buy: function (t) { [0, 2, 4].forEach(function (d, i) { A.bell(A.freq(d + 9), t + i * 0.05, 0.3, 0.08); }); A.noise(t, 0.05, 0.08, 'highpass', 3000, 5000); },
     sell: function (t) { A.bell(near(1100), t, 0.2, 0.07); A.bell(780, t + 0.07, 0.2, 0.06); },
@@ -136,10 +149,11 @@ window.LC = window.LC || {};
     sell: 2.51, ping: 1.28, sp_langkah: 9, sp_penawar: 1.95, sp_lari: 9, ready: 3.85, no: 9, recall: 1.55, 
     begin: 1.6, win: 1.36, lose: 1.52, cheer: 4.56, levelup: 6.44, arenaGong: 1.61,
     langkah2: 2.72, langkah3: 3, hempas: 3.63, tumbuk2: 3.77, tumbuk3: 8.19, tendang: 4.92, auman: 2.11, bongkar: 3.18, deru: 1.16, geram: 3.71, desis: 1.1, ketik: 1.82,
-    cakar: 1.3, terkam: 3.72, sepit: 3.63, pusing: 4.09, semburan: 2.26, libasan: 1.6, sengat: 1.86, kapit: 3.47
+    cakar: 1.3, terkam: 3.72, sepit: 3.63, pusing: 4.09, semburan: 2.26, libasan: 1.6, sengat: 1.86, kapit: 3.47,
+    bina: 2.6, naik: 1.3, tukul: 1.97, hantar: 2.54, damak: 7.5, lela: 3.5, jaring: 6.46, gendang: 1.93, bedil: 2.49, gugur: 2.04, letup: 3.47, buah: 3.63
   };
   // the music makes room for these. [how much of it stays, for how long]
-  var ROOM = { ouch: [0.75, 0.1], tower: [0.8, 0.12], pijar: [0.7, 0.14], manjanik: [0.75, 0.3], boulder: [0.5, 0.35], sinar: [0.7, 0.8], beam: [0.5, 0.4], tangkis: [0.75, 0.14], pecah: [0.6, 0.3], kentung: [0.45, 0.7],
+  var ROOM = { bedil: [0.6, 0.6], gugur: [0.6, 0.6], letup: [0.7, 0.3], buah: [0.7, 0.3], ouch: [0.75, 0.1], tower: [0.8, 0.12], pijar: [0.7, 0.14], manjanik: [0.75, 0.3], boulder: [0.5, 0.35], sinar: [0.7, 0.8], beam: [0.5, 0.4], tangkis: [0.75, 0.14], pecah: [0.6, 0.3], kentung: [0.45, 0.7],
     agung: [0.4, 0.7], agungFoe: [0.4, 0.7], roar: [0.4, 0.8], auman: [0.45, 0.7], bongkar: [0.5, 0.7], deru: [0.45, 0.9], terkam: [0.7, 0.3], sepit: [0.7, 0.3], hempas: [0.75, 0.25], gempa: [0.35, 1.4], hentam: [0.6, 0.35], ko: [0.5, 0.5], down: [0.35, 0.9], fall: [0.4, 0.9], crack: [0.6, 0.3], rumble: [0.3, 1.4], collapse: [0.25, 1.6], begin: [0.5, 1], arenaGong: [0.5, 0.9], levelup: [0.7, 0.4] };
   var desk = null;
   function out() {   // everything meets here: a soft limit keeps a team fight from becoming one loud crash

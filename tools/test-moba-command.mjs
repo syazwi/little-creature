@@ -1,0 +1,131 @@
+// Lima Pendekar: the rules of the Commanders. Usage: node tools/test-moba-command.mjs
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+
+const LC = {};
+for (const file of ['moba-data.js', 'moba-map.js', 'moba-command.js', 'moba-sim.js', 'moba-bots.js', 'moba-command-bot.js']) runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC } });
+const { Moba: S, MobaBots, MobaCommand: C, MobaData: D, MobaMap: M } = LC, Q = D.command, dt = D.step;
+const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what || 'value'}: ${a} is not within ${by} of ${b}`);
+const plain = (v) => JSON.parse(JSON.stringify(v));
+let checks = 0;
+function test(name, run) { try { run(); checks++; } catch (e) { console.error(`FAILED: ${name}`); throw e; } }
+
+// a quiet match with two Commanders who are people: no laskar, no monsters, and the old towers do not shoot
+function match(kinds = [], { quiet = true, seed = 7, bekal = 5000 } = {}) {
+  const m = S.create({ seed, heroes: kinds.map(([kind, team], i) => ({ kind, team, job: 'mid', name: `H${i}` })), leaders: [{ name: 'Ana', bot: false }, { name: 'Budi', bot: false }] });
+  kinds.forEach(([, , x, y], i) => { if (x !== undefined) Object.assign(m.heroes[i], { x, y }); });
+  if (quiet) { m.nextWave = 1e9; m.towers.forEach((t) => { t.cd = 1e9; }); m.camps.forEach((b) => { b.back = 1e9; }); }
+  m.leaders.forEach((l) => { l.bekal = bekal; }); S.fill(m);
+  return m;
+}
+const run = (m, seconds, each) => { for (let i = 0; i < Math.round(seconds / dt) && m.phase === 'play'; i++) { S.step(m, [], dt); m.laskar.forEach((l) => { if (l.at) [l.x, l.y] = l.at; }); if (each) each(m); } return m; };
+const give = (m, o, team = 0) => { const orders = [null, null]; orders[team] = o; S.step(m, [], dt, orders); };   // one order, one step
+// at: it stays on its spot. Without it (more: { at: null }) it walks and fights
+const laskar = (m, team, x, y, more) => { const l = { at: [x, y], id: ++m.lastId, type: 'laskar', team, kind: 'spear', lane: 1, x, y, fx: 1, hp: 320, max: 320, power: 14, act: 'walk', actT: 0, cd: 1e9, wind: 0, target: 0, side: 0, effects: [], hurtT: -99, ...more }; m.laskar.push(l); S.fill(m); return l; };
+const said = (m, type) => m.events.filter((e) => e.type === type);
+const tower = (m, team, tier, lane) => m.towers.find((t) => t.team === team && t.tier === tier && (tier === 'core' || t.lane === lane));
+
+test('the places: nine a team, mirrored, on open ground, beside a lane and not in it', () => {
+  const m = match(); assert.equal(m.posts.length, 18); assert.equal(m.leaders.length, 2);
+  m.posts.forEach((p, i) => {
+    assert.equal(p.id, C.POST + i); assert.equal(p.lane, Math.floor(p.place / 3)); assert.ok(!M.blocked(p.x, p.y, 9), `place ${p.place} is in a wall`);
+    const off = M.along(p.lane, p.x, p.y).off; assert.ok(off > 20 && off < 60, `place ${p.place} is ${off.toFixed(0)} from its lane`);
+    m.towers.forEach((t) => assert.ok(Math.hypot(t.x - p.x, t.y - p.y) > 40, 'on a tower')); m.camps.forEach((c) => assert.ok(Math.hypot(c.x - p.x, c.y - p.y) > 40, 'on a camp'));
+  });
+  for (let n = 0; n < 9; n++) { const a = C.post(m, 0, n), b = C.post(m, 1, n); assert.equal(a.x + b.x, 1600); assert.equal(a.y, b.y); }
+  const ids = [...m.heroes, ...m.towers, ...m.posts, ...m.leaders].map((e) => e.id); assert.equal(new Set(ids).size, ids.length); assert.ok(m.lastId >= Math.max(...ids));
+});
+test('without Commanders there are none, and the towers keep their health', () => {
+  const m = S.create({ seed: 1, heroes: [] }); assert.equal(m.leaders.length, 0); assert.equal(m.posts.length, 0); assert.equal(m.towers[0].max, D.towers[m.towers[0].tier].hp);
+  const n = match(); n.towers.forEach((t) => assert.equal(t.max, Math.round(D.towers[t.tier].hp * Q.old)));
+});
+test('building: it costs, takes a moment, and shoots', () => {
+  const m = match([], { bekal: 100 }), L = m.leaders[0], p = C.post(m, 0, 4); m.t = 0;
+  give(m, { do: 'build', place: 4, kind: 'lela' }); assert.equal(p.hp, 0, 'too dear'); assert.equal(L.bekal, 100);
+  give(m, { do: 'build', place: 4, kind: 'damak' }); assert.equal(p.kind, 'damak'); assert.equal(p.hp, Q.health[0]); assert.equal(L.bekal, 0); assert.equal(L.built, 1);
+  const e = said(m, 'order')[0]; assert.deepEqual([e.team, e.do, e.kind, e.lane, e.on], [0, 'build', 'damak', 1, p.id]);
+  const foe = laskar(m, 1, p.x + 40, p.y - 30); run(m, Q.build - 0.2); assert.equal(foe.hp, 320, 'not ready yet'); run(m, 1.5); assert.ok(foe.hp < 320);
+  give(m, { do: 'build', place: 4, kind: 'damak' }); assert.equal(p.level, 1, 'taken');
+});
+test('income: from 0:15 on, more for a team that is behind, and for laskar on your own half', () => {
+  const m = match([], { bekal: 0 }), L = m.leaders[0]; run(m, Q.from - 0.1); assert.equal(L.bekal, 0); const was = m.t; run(m, 10); near(L.bekal, (m.t - Math.max(Q.from, was)) * Q.income, 0.3);
+  const b = match([], { bekal: 0 }); b.t = 60; tower(b, 0, 'outer', 0).hp = 0; tower(b, 0, 'outer', 1).hp = 0; run(b, 1); const from = b.leaders[0].bekal, other = b.leaders[1].bekal; run(b, 10); assert.ok(b.leaders[0].bekal - from > (b.leaders[1].bekal - other) + 5, 'behind gets more');
+  const c = match([['badang', 0, 300, 480]], { bekal: 0 }); c.t = 0;
+  for (const [x, pays] of [[340, 1], [1200, 0]]) { const l = laskar(c, 1, x, 480), before = c.leaders[0].bekal; S.hurt(c, l, 9999, c.heroes[0], 'attack'); assert.equal(c.leaders[0].bekal - before, pays * Q.pay.laskar); }
+  assert.equal(c.leaders[0].stopped, 1);
+});
+test('levels: one at a time, and each is better', () => {
+  const m = match(), p = C.post(m, 0, 1), L = m.leaders[0]; give(m, { do: 'build', place: 1, kind: 'lela' });
+  give(m, { do: 'raise', place: 1, level: 3 }); assert.equal(p.level, 1, 'not two at once'); p.hp -= 200;
+  const was = L.bekal; give(m, { do: 'raise', place: 1, level: 2 }); assert.equal(p.level, 2); assert.equal(p.max, Q.health[1]); assert.equal(p.hp, Q.health[1] - 200, 'what was lost stays lost'); near(was - L.bekal, C.price('lela', 2), 0.2);
+  give(m, { do: 'raise', place: 1, level: 2 }); assert.equal(p.level, 2, 'the same order twice does it once');
+  give(m, { do: 'raise', place: 1, level: 3 }); give(m, { do: 'raise', place: 1, level: 4 }); assert.equal(p.level, 3);
+  for (const k of Q.kindOrder) { const a = Q.kinds[k].harm || Q.kinds[k].beat; assert.ok(a[0] < a[1] && a[1] < a[2]); assert.ok(C.price(k, 1) + C.price(k, 2) + C.price(k, 3) <= 500); }
+});
+test('selling gives part of it back, and the place is free at once', () => {
+  const m = match(), p = C.post(m, 0, 0), L = m.leaders[0]; give(m, { do: 'build', place: 0, kind: 'damak' }); const was = L.bekal; give(m, { do: 'sell', place: 0 }); assert.equal(p.hp, 0); near(L.bekal - was, 100 * D.sellBack, 0.2); assert.equal(C.refuse(m, L, { do: 'build', place: 0, kind: 'lela' }), '');
+  give(m, { do: 'build', place: 0, kind: 'damak' }); p.hp = 1; const low = L.bekal; give(m, { do: 'sell', place: 0 }); assert.ok(L.bekal - low < 100 * D.sellBack * 0.6, 'a wreck is worth less');
+});
+test('the four kinds: quick darts, a crowd, a net, a drum', () => {
+  const shots = (kind) => { const m = match(), p = C.post(m, 0, 4), list = [0, 10, 20].map((d) => laskar(m, 1, p.x + 40 + d, p.y - 34, { hp: 9999, max: 9999 })); give(m, { do: 'build', place: 4, kind }); run(m, 6); return [m, list]; };
+  const [, one] = shots('damak'); assert.equal(one.filter((l) => l.hp < 9999).length, 1);
+  const [, all] = shots('lela'); assert.equal(all.filter((l) => l.hp < 9999).length, 3);
+  const [, net] = shots('jaring'); assert.ok(net.some((l) => l.effects.some((e) => e.kind === 'slow')));
+  const m = match(), p = C.post(m, 0, 4), t = tower(m, 0, 'outer', 1), inn = tower(m, 0, 'inner', 1); give(m, { do: 'build', place: 4, kind: 'kentung' }); run(m, 3); near(t.beat, Q.kinds.kentung.beat[0], 1e-9); near(inn.beat, Q.kinds.kentung.beat[0], 1e-9); assert.equal(tower(m, 1, 'outer', 1).beat, 0);
+  give(m, { do: 'build', place: 3, kind: 'kentung' }); run(m, 3); near(t.beat, Q.kinds.kentung.beat[0], 1e-9, 'two drums do not add up'); assert.equal(p.beat, 0, 'a drum does not help itself');
+});
+test('a built tower goes for the one who came furthest, laskar before heroes, and never for someone hidden', () => {
+  const m = match([['badang', 1]]), p = C.post(m, 0, 4), h = m.heroes[0]; Object.assign(h, { x: p.x - 30, y: p.y - 40 }); give(m, { do: 'build', place: 4, kind: 'damak' });
+  const a = laskar(m, 1, p.x + 50, p.y - 30, { hp: 9999, max: 9999 }), b = laskar(m, 1, p.x - 10, p.y - 30, { hp: 9999, max: 9999 }); run(m, 3); assert.ok(b.hp < 9999); assert.equal(a.hp, 9999); assert.equal(h.hp, h.max);
+});
+test('heroes feel less of it than laskar', () => {
+  const m = match([['badang', 1]]), p = C.post(m, 0, 4), h = m.heroes[0]; give(m, { do: 'build', place: 4, kind: 'lela' }); run(m, 2); Object.assign(h, { x: p.x + 40, y: p.y - 30 }); S.fill(m); h.hp = h.max; let least = h.hp; run(m, 3, () => { Object.assign(h, { x: p.x + 40, y: p.y - 30 }); least = Math.min(least, h.hp); });
+  assert.ok(h.max - least > 0 && h.max - least < Q.kinds.lela.harm[0] * Q.heroes * 2 + 1, `${h.max - least}`);
+});
+test('built towers can be broken: manik for the hero, rubble for 30 s, and laskar hit them hard', () => {
+  const m = match([['badang', 0, 1100, 480]]), p = C.post(m, 1, 5), h = m.heroes[0]; m.t = 30; give(m, { do: 'build', place: 5, kind: 'damak' }, 1); assert.equal(p.hp, Q.health[0]); const was = h.manik; S.hurt(m, p, 99999, h, 'attack');
+  assert.equal(p.hp, 0); assert.equal(p.kind, ''); near(h.manik - was, Q.wreck, 0.01); const e = said(m, 'post')[0]; assert.deepEqual([e.post, e.team, e.kind, e.by], [p.id, 1, 'damak', h.id]);
+  assert.equal(C.refuse(m, m.leaders[1], { do: 'build', place: 5, kind: 'damak' }), 'wait'); m.t = p.free; assert.equal(C.refuse(m, m.leaders[1], { do: 'build', place: 5, kind: 'damak' }), '');
+});
+test('laskar stop to break a built tower in their way', () => {
+  const m = match(), p = C.post(m, 0, 5); give(m, { do: 'build', place: 5, kind: 'kentung' }); const l = laskar(m, 1, p.x + 60, p.y - 30, { at: null, cd: 0, hp: 9999, max: 9999, lane: p.lane }); run(m, 12); assert.ok(p.hp < p.max, 'nobody touched it'); assert.ok(l.hp > 0);
+});
+test('better old towers: one way each, twice, and not Jauh for the Tiang Seri', () => {
+  const m = match(), L = m.leaders[0], t = tower(m, 0, 'outer', 1), core = tower(m, 0, 'core'), max = t.max, reach = C.range(t);
+  give(m, { do: 'better', id: t.id, kind: 'kukuh', level: 1 }); near(t.max, max * 1.25, 1); near(t.hp, t.max, 1); assert.equal(C.refuse(m, L, { do: 'better', id: t.id, kind: 'garang', level: 2 }), 'no');
+  give(m, { do: 'better', id: t.id, kind: 'kukuh', level: 2 }); near(t.max, max * 1.5, 1); assert.equal(C.refuse(m, L, { do: 'better', id: t.id, kind: 'kukuh', level: 3 }), 'no');
+  const o = tower(m, 0, 'outer', 0); give(m, { do: 'better', id: o.id, kind: 'jauh', level: 1 }); assert.equal(C.range(o), reach + 15); assert.equal(C.refuse(m, L, { do: 'better', id: core.id, kind: 'jauh', level: 1 }), 'no'); assert.equal(C.refuse(m, L, { do: 'better', id: core.id, kind: 'garang', level: 1 }), '');
+  assert.equal(C.refuse(m, L, { do: 'better', id: tower(m, 1, 'outer', 0).id, kind: 'kukuh', level: 1 }), 'no', 'not the enemy\'s');
+});
+test('repair: a quarter in 5 s, again after 45 s, and never after last dusk', () => {
+  const m = match(), L = m.leaders[0], t = tower(m, 0, 'outer', 2); assert.equal(C.refuse(m, L, { do: 'repair', id: t.id }), 'no', 'nothing to repair'); t.hp = 200; give(m, { do: 'repair', id: t.id }); run(m, 6); near(t.hp, 200 + t.max * Q.repair.part, 2); near(L.fixed, t.max * Q.repair.part, 2);
+  assert.equal(C.refuse(m, L, { do: 'repair', id: t.id }), 'wait'); m.t += 45; assert.equal(C.refuse(m, L, { do: 'repair', id: t.id }), ''); m.dusk = true; assert.equal(C.refuse(m, L, { do: 'repair', id: t.id }), 'dusk');
+});
+test('the strike: marked first, three circles along the lane, less to heroes, nothing to towers, then 75 s', () => {
+  const m = match([['badang', 1, 800, 480]]), L = m.leaders[0], h = m.heroes[0], a = laskar(m, 1, 400, 480, { hp: 9999, max: 9999 }), b = laskar(m, 1, 446, 480, { hp: 9999, max: 9999 }), far = laskar(m, 1, 400, 540, { hp: 9999, max: 9999 }), t = tower(m, 1, 'outer', 1), was = t.hp;
+  assert.equal(C.refuse(m, L, { do: 'strike', x: 400, y: 480 }), 'wait'); L.strikeCd = 0; give(m, { do: 'strike', x: 400, y: 480 }); near(L.strikeCd, Q.strike.cd, 0.1); assert.equal(m.zones.length, 3); run(m, 1); assert.equal(a.hp, 9999, 'time to walk out of it'); run(m, 1);
+  assert.ok(a.hp < 9999 && b.hp < 9999); assert.equal(far.hp, 9999); const full = 9999 - a.hp; L.strikeCd = 0; Object.assign(h, { x: 400, y: 480 }); h.hp = h.max; let least = h.max; give(m, { do: 'strike', x: 400, y: 480 }); run(m, 2, () => { Object.assign(h, { x: 400, y: 480 }); least = Math.min(least, h.hp); }); assert.ok(h.max > least && h.max - least < full * 0.75, 'less to a hero');
+  L.strikeCd = 0; give(m, { do: 'strike', x: t.x, y: t.y }); run(m, 2); assert.equal(t.hp, was);
+});
+test('sending help: with the next wave, once a lane, in front', () => {
+  const m = match([], { quiet: false }), L = m.leaders[0]; run(m, 1); give(m, { do: 'send', lane: 0, kind: 'tank' }); give(m, { do: 'send', lane: 1, kind: 'spear' }); assert.equal(C.refuse(m, L, { do: 'send', lane: 0, kind: 'spear' }), 'wait'); assert.equal(C.refuse(m, L, { do: 'send', lane: 2, kind: 'spear' }), '');
+  while (!m.laskar.length) S.step(m, [], dt); const n = (team, lane) => m.laskar.filter((l) => l.team === team && l.lane === lane).length; assert.equal(n(0, 0), n(1, 0) + 1); assert.equal(n(0, 1), n(1, 1) + 2); assert.equal(n(0, 2), n(1, 2)); assert.equal(m.laskar.filter((l) => l.kind === 'tank').length, 1); assert.equal(L.send[0], '');
+});
+test('nonsense from outside changes nothing', () => {
+  const bad = [undefined, 5, 'build', {}, { do: 'build' }, { do: 'build', place: -1, kind: 'damak' }, { do: 'build', place: 9, kind: 'damak' }, { do: 'build', place: 1.5, kind: 'damak' }, { do: 'build', place: 1, kind: 'toString' }, { do: 'build', place: 1, kind: '__proto__' }, { do: 'raise', place: 0, level: 2 }, { do: 'sell', place: 3 },
+    { do: 'better', id: 11, kind: 'constructor', level: 1 }, { do: 'better', id: 'x', kind: 'kukuh', level: 1 }, { do: 'repair', id: 999 }, { do: 'strike', x: NaN, y: 3 }, { do: 'strike', x: Infinity, y: 3 }, { do: 'send', lane: 3, kind: 'tank' }, { do: 'send', lane: 0, kind: 'giant' }, { do: 'ping', kind: 'help', x: 1, y: 1 }, { do: 'win' }, []];
+  const m = match(); m.leaders[0].strikeCd = 0; for (const o of bad) { give(m, o); give(m, o, 1); } assert.equal(said(m, 'order').length, 0); assert.ok(m.posts.every((p) => p.hp === 0)); assert.equal(m.zones.length, 0); m.leaders.forEach((l) => assert.ok(l.bekal >= 5000));
+});
+test('a Commander can ping', () => { const m = match(); give(m, { do: 'ping', kind: D.pingOrder.find((k) => k !== 'help'), x: 500, y: 480 }); assert.equal(m.pings.length, 1); assert.equal(m.pings[0].by, C.LEADER); });
+// whole matches with bots in every place
+function bots(seed, seconds, level = 'normal') { const m = S.create({ seed, heroes: MobaBots.lineup('badang', 'top', seed), leaders: [{}, {}] }), inputs = [], orders = [null, null]; for (let i = 0; i < seconds / dt && m.phase === 'play'; i++) { MobaBots.fill(m, inputs, 'normal'); C.fill(m, orders, level); S.step(m, inputs, dt, orders); } return m; }
+test('the same seed gives the same match', () => { const sum = (m) => JSON.stringify([m.t, m.heroes.map((h) => [h.x, h.y, h.hp, h.manik]), m.posts.map((p) => [p.kind, p.level, p.hp]), plain(m.leaders).map((l) => l.bekal)]); assert.equal(sum(bots(5, 240)), sum(bots(5, 240))); assert.notEqual(sum(bots(5, 240)), sum(bots(6, 240))); });
+test('bot Commanders do all of their work, and whole matches end properly', () => {
+  const did = {}, kinds = {};
+  for (const seed of [31, 32, 33]) { const m = S.create({ seed, heroes: MobaBots.lineup('semaun', 'top', seed), leaders: [{}, {}] }), inputs = [], orders = [null, null]; let last = 0; while (m.phase === 'play') { MobaBots.fill(m, inputs, 'normal'); C.fill(m, orders, 'hard'); S.step(m, inputs, dt, orders); m.events.forEach((e) => { if (e.id > last) { last = e.id; if (e.type === 'order') { did[e.do] = (did[e.do] || 0) + 1; if (e.do === 'build') kinds[e.kind] = 1; } } }); }
+    assert.ok(m.reason); assert.ok([...m.leaders, ...m.posts].every((q) => Number.isFinite(q.bekal === undefined ? q.hp : q.bekal))); assert.ok(m.leaders.every((l) => l.bekal > -0.01 && l.stopped > 10)); }
+  ['build', 'raise', 'repair', 'strike', 'send'].forEach((k) => assert.ok(did[k] > 0, `never: ${k}`)); assert.equal(Object.keys(kinds).length, 4);
+});
+
+console.log(`Lima Pendekar, the Commanders: ${checks} checks passed`);

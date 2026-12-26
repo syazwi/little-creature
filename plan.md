@@ -368,6 +368,13 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Lima Pendekar: the Commanders (v3.64)
+The owner asked for tower defence inside the 5v5: a Nakhoda on the left and a Panglima on the right who look after the towers while the heroes fight, and that you choose to play as one of them or as a hero, with bots or friends. The whole plan, the numbers and what was measured are in [docs/nakhoda-panglima.md](docs/nakhoda-panglima.md). v3.64 has steps 1 and 2: matches with bots.
+- **Rules:** `src/moba-command.js`, plain data and no chance of its own. `m.leaders` (two) and `m.posts` (18 building places). Orders are plain data and go through `refuse`, for people, bots and the screen alike, so the button and the rule can never disagree. Numbers: `command` in `src/moba-data.js`. The bot is `src/moba-command-bot.js`.
+- **On screen:** `src/scenes/MobaCommand.js` (towers, ship, lookout, strikes, and the free camera of a Commander), `src/moba-ui-command.js` (their buttons and the ring of choices), `src/moba-art-command.js` (the pictures).
+- **Playing as a Commander:** `world.chief` is set, `world.me` is -1 and `world.own()` gives a stand-in with no health instead of your hero. Use `own()` and `myId`, never `m.heroes[this.me]`. The mouse aims and drags in `chiefPress`, `chiefDrag` and `chiefRelease`.
+- **Without Commanders** (rooms with friends for now) `m.leaders` and `m.posts` are empty and a match runs exactly as in v3.63.2, so the rooms' `VERSION` is still 5.
+
 ### Lima Pendekar: stand together (v3.63)
 The owner asked for the first tower to weigh less, and for bots that hurry to save a tower and to help a teammate who is attacked.
 - **Who hears what:** `listen` in `src/moba-bots.js` works out once a step, for each team, which towers and which heroes are in trouble and who comes (`m.cries`). `able` says who is free to go. `plea` gives one bot its call, after the time in `hear`. The Tiang Seri keeps its own alarm (`alarm`), which comes first. The spec has the rules in section 6.

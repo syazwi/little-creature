@@ -205,7 +205,7 @@ window.LC = window.LC || {};
       var self = this, m = this.m;
       this.copies.length = 0;
       this.decals.forEach(function (d) {
-        var z = d.z, ours = z.team === self.side, k = ours && z.by !== self.me + 1 ? 0.6 : 1, x = ease(d.px, d.x, a), y = ease(d.py, d.y, a);
+        var z = d.z, ours = z.team === self.side, k = ours && z.by !== self.myId ? 0.6 : 1, x = ease(d.px, d.x, a), y = ease(d.py, d.y, a);
         if (z.copy) {   // to the other team it looks exactly like him; his own team sees through it
           var im = d.ims[0], owner = S.find(m, z.by), on = self.sees(x, y, 40), T = D.teams[z.team];
           im.setVisible(on).setPosition(x, y + 2).setDepth(y + 0.2).setFlipX(z.vx < 0).setFrame(LC.MobaMoves.frame('kancil', 'walk', time / 1000)).setAlpha(ours ? 0.55 : 1);

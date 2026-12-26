@@ -129,7 +129,7 @@ window.LC = window.LC || {};
     },
     newZone: function (z) {   // a tower has just aimed, or a boss
       if (z.kind !== 'manjanik' && z.kind !== 'sinar') { this.bossWarn(z); return; }
-      var t = S.find(this.m, z.by), me = this.m.heroes[this.me];
+      var t = S.find(this.m, z.by), me = this.own();
       if (!t || !this.sees(t.x, t.y - 20, 40)) return;
       this.say(z.kind, 2, t.x, t.y, true);
       if (z.team !== this.side && me.hp > 0 && S.inZone(z, me.x, me.y, 8)) this.say('warn', 0, 0, 0, true);
@@ -189,7 +189,7 @@ window.LC = window.LC || {};
       }
     },
     landArt: function (e) {
-      var i, x = e.x, y = e.y, by = S.find(this.m, e.by), dim = by && by.team === this.side && by.id !== this.me + 1 ? 0.6 : 1;
+      var i, x = e.x, y = e.y, by = S.find(this.m, e.by), dim = by && by.team === this.side && by.id !== this.myId ? 0.6 : 1;
       switch (e.kind) {
         case 'batu': this.motif('batu', x, y - 6, 22, dim, 0xb9b5bf); break;
         case 'bumi': this.motif('batu', x, y, e.r, dim, 0xd9a878); this.motif('batu', x, y, e.r * 0.55, dim, 0xb98757); break;

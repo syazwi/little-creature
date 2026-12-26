@@ -114,6 +114,30 @@ window.LC = window.LC || {};
       manjanik: { id: 'manjanik', name: 'Manjanik', shape: 'lob', r: 26, wait: 1, cd: 8, dmg: [110, 9], laskar: 0.6, slow: 0.3, slowFor: 1 },
       sinar: { id: 'sinar', name: 'Sinar', shape: 'line', range: 110, r: 9, wait: 0.9, cd: 8, dmg: [130, 10], laskar: 0.6 }
     },
+    // The Commanders: Nakhoda for the River, Panglima for the Rimba (docs/nakhoda-panglima.md). They pay with bekal.
+    command: {
+      names: ['Nakhoda Idris', 'Panglima Jelutong'], seat: [60, 612],
+      start: 200, from: 15, income: 2, behind: 1.2,                  // bekal at the start; from this second on, so much a second, and so much more for each tower they are behind
+      pay: { laskar: 6, tank: 12, giant: 100 },                      // for each enemy laskar that falls on your half
+      places: [[232, 216], [416, 208], [640, 144], [232, 512], [456, 512], [620, 512], [232, 744], [416, 752], [640, 816]],   // three in each lane: near home, between the towers, in front
+      // harm: for levels 1 to 3. every: seconds between shots. splash: everyone this close to the target feels it too
+      kinds: {
+        damak: { name: 'Damak', cost: 100, text: 'Quick darts at one enemy.', harm: [26, 38, 54], every: 0.7, range: 95, speed: 420 },
+        lela: { name: 'Lela', cost: 160, text: 'A small cannon. It hits a crowd.', harm: [60, 88, 125], every: 2.4, range: 95, speed: 260, splash: 24 },
+        jaring: { name: 'Jaring', cost: 120, text: 'A net that slows them down.', harm: [15, 20, 28], every: 3, range: 85, speed: 220, splash: 26, slow: [0.3, 0.38, 0.45], slowFor: 1.5 },
+        kentung: { name: 'Kentung', cost: 140, text: 'A drum. Towers near it shoot faster.', range: 190, beat: [0.12, 0.18, 0.25] }
+      },
+      kindOrder: ['damak', 'lela', 'jaring', 'kentung'], old: 0.8,   // old: the share of its usual health that an old tower has, now that others stand beside it
+      tiers: [1, 0.8, 1.2], health: [700, 1000, 1400], def: 30, r: 9, build: 1.5, empty: 30,   // what each level costs as a share of the price, and its health. build: seconds before it works. empty: seconds before a broken one can be built again
+      heroes: 0.4, siege: 2, wreck: 25,                              // the share of a built tower's harm that heroes feel; how much harder laskar hit it; manik for the hero who breaks it
+      // one for each old tower, twice. lane: not for the Tiang Seri
+      better: { kukuh: { name: 'Kukuh', text: '25% more health', more: 0.25 }, garang: { name: 'Garang', text: '20% more harm', more: 0.2 }, jauh: { name: 'Jauh', text: 'Reaches 15 further', more: 15, lane: true } },
+      betterOrder: ['kukuh', 'garang', 'jauh'], betterCost: [150, 225],
+      repair: { cost: 60, part: 0.25, last: 5, every: 45 },          // none after last dusk
+      // three circles in a row, marked first. Nothing to towers and monsters. heroes: the share that they feel
+      strike: { id: 'bedil', names: ['Bedil Kapal', 'Hujan Durian'], shape: 'lob', r: 28, gap: 46, wait: 1.5, first: 30, cd: 75, dmg: [120, 10], heroes: 0.6 },
+      send: { spear: { name: 'Two spears', cost: 60, who: ['spear', 'spear'] }, tank: { name: 'Laskar Perkasa', cost: 110, who: ['tank'] } }, sendOrder: ['spear', 'tank']
+    },
     // heroes without laskar do 35% to a tower while one of its own heroes is near (within `by` px), and all of it when nobody defends it
     towerRamp: 0.25, towerRampMax: 1.5, alone: 0.35, open: 1, by: 190,
     jobs: {

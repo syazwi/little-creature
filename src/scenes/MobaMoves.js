@@ -48,7 +48,7 @@ window.LC = window.LC || {};
     // ------------------------------------------------------------------ the body
     // how a hero's blow looks, and how far the body goes with it
     blow: function (o, v) {
-      var h = v.h, at = this.since(h.actT), dim = h.team === this.side && h.id !== this.me + 1 ? 0.75 : 1, list, B, land;
+      var h = v.h, at = this.since(h.actT), dim = h.team === this.side && h.id !== this.myId ? 0.75 : 1, list, B, land;
       if (h.act === 'cast') { if (S.skill(h, v.slot || 0, v.part).shape === 'dash') return 0; return at < 0.09 ? -2.5 : 5 * part01(1 - (at - 0.09) / 0.2); }
       if (h.act !== 'attack') return 0;
       list = STROKES[h.kind]; B = list ? list[(v.turn || 0) % list.length] : SHOOTS; land = this.landing(h);
@@ -157,7 +157,7 @@ window.LC = window.LC || {};
       }
     },
     moveLands: function (e, near, r) {   // where one of the moves lands. Only the third shakes the ground
-      var x = e.x, y = e.y, part = e.part || 0, by = S.find(this.m, e.by), dim = by && by.team === this.side && by.id !== this.me + 1 ? 0.65 : 1;
+      var x = e.x, y = e.y, part = e.part || 0, by = S.find(this.m, e.by), dim = by && by.team === this.side && by.id !== this.myId ? 0.65 : 1;
       if (e.kind === 'langkah') {
         this.motif('batu', x, y, e.r, dim, 0xe6b45c); this.motif('langkah', x, y - 2, e.r, dim, 0xffc65c); this.crack(x, y, e.r * 0.8);
         this.ring(x, y, 6, e.r + 5, 0.36, 0xffe0a0, 6, 0.45); this.ring(x, y, 3, e.r * 0.65, 0.28, 0xffffff, 3); this.burst(x, y - 3, 24, [0xffd166, 0xffffff, 0xb98757, 0xe6c583], 130); this.puffsAt(x, y + 2, 7, e.r * 1.5, 9, 0.6, 0.5);

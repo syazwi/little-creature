@@ -1,6 +1,6 @@
 # Nakhoda and Panglima: tower defence inside Lima Pendekar
 
-**Status:** a plan. Nothing here is built yet.
+**Status:** steps 1 and 2 are built (v3.64.0, Beta): the rules, the bot Commander and matches with bots. Step 3, matches with friends, comes next. Until then a room has no Commanders. The owner chose the first answer to each question in section 10.
 
 Each team gets one more place, the **Commander**. The five heroes fight as they do now. The Commander has no body on the field: they look down on the map, build towers beside the lanes, make them better, repair them and call help. **Nakhoda** commands the River on the left from his ship. **Panglima** commands the Rimba on the right from a lookout in a giant tree.
 
@@ -74,14 +74,16 @@ Each has three levels. Level 2 costs 80% of the price, level 3 costs 120%.
 |---|---|---|---|---|
 | Harm at levels 1, 2, 3 | 26, 38, 54 | 60, 88, 125 | 15, 20, 28 | none |
 | One shot every | 0.7 s | 2.4 s | 3 s | |
-| Reach | 95 | 95 | 85 | 90 |
+| Reach | 95 | 95 | 85 | 190 |
 | Special | | circle of 24 | 30, 38, 45% slower for 1.5 s | shots 12, 18, 25% faster |
 | Health | 700, 1000, 1400 | same | same | same |
 
+- The Kentung first had a reach of 90. The places are 164 to 184 px apart, so that reached almost nothing. With 190 it covers the places and old towers beside it. Two drums do not add up.
 - Heroes take only 40% of a built tower's harm. Heroes should lose to heroes.
 - Built towers can be attacked at any time. Soldiers do twice their usual harm to them, not four times.
 - A built tower that falls leaves its place empty for 30 s. The hero who broke it earns 25 manik.
 - Built towers don't count when time runs out. Only the old towers do.
+- With Commanders in the match, old towers have 80% of their usual health (`old`). Section 7 says why.
 
 ### Your old towers
 
@@ -168,7 +170,9 @@ It looks twice a second and can do one thing each time.
 4. Build or improve in the most dangerous lane: Lela against crowds, Damak against strongmen, Jaring where a Lela stands, Kentung beside two or more.
 5. Send help where three or more of your heroes are pushing.
 
-Easy looks every 3 s and sometimes picks badly. Hard saves for the better choice. None of them ever knows about a hidden hero.
+Easy looks about twice a minute and often picks without thinking. Normal looks every second, Hard twice a second, and both save for the better choice. None of them ever knows about a hidden hero.
+
+How quickly a Commander spends matters more than what they spend it on: an Easy bot that bought badly but looked every 3.5 s was as good as a Hard one (49%).
 
 ## 7. The biggest risk: matches that never end
 
@@ -178,17 +182,20 @@ What holds it in check: heroes and soldiers can break built towers, repairs stop
 
 So the numbers come first, before any pictures. The match is played by bots 330 times, old rules against new on the same seeds, and must reach this:
 
-| | Now | Wanted |
-|---|---|---|
-| Average length | 10:21 | 8:30 to 11:00 |
-| Reaching 13:00 | 11% | under 12% |
-| River wins | 44% | 45 to 55% |
-| First tower's team wins | 60% | 55 to 70% |
-| Knockouts in a match | 33 | at least 27 |
-| Team with a Hard Commander against an Easy one, same heroes | | wins 60 to 70% |
-| Each kind of tower, share of all built | | at least 15% |
-| Hero knockouts by built towers | | under 10% |
-| Bekal left at the end | | under 15% of what came in |
+| | Before | Wanted | v3.64 |
+|---|---|---|---|
+| Average length | 10:21 | 8:30 to 11:00 | 10:29 |
+| Reaching 13:00 | 11% | under 12% | 9% |
+| River wins | 44% | 45 to 55% | 51% |
+| First tower's team wins | 60% | 55 to 70% | 57% |
+| Knockouts in a match | 33 | at least 27 | 33.5 |
+| Team with a Hard Commander against an Easy one, same heroes | | wins 60 to 70% | 60% |
+| Team with a Hard Commander against one who does nothing | | | 73% |
+| Each kind of tower, share of all built | | at least 15% | Lela 15%, Damak 39%, Jaring 27%, Kentung 19% |
+| Hero knockouts by built towers | | under 10% | 0% |
+| Bekal left at the end | | under 15% of what came in | 3% |
+
+What kept matches from getting longer was the health of the old towers: with all of it 16 to 19% ran to 13:00, with 90% 13%, with 80% 9 to 12%. Weaker built towers and laskar that hit them harder hardly helped.
 
 A Commander must matter, but must not decide the match alone.
 
@@ -216,12 +223,13 @@ Steps 2 and 3 are each a release, marked Beta.
 ### For whoever builds it
 
 - New files: `src/moba-command.js` (rules, no Phaser), `src/moba-command-bot.js`, `src/moba-ui-command.js` (the screen), `src/scenes/MobaCommand.js` (towers, ship, lookout), `src/moba-art-command.js`. Numbers go in `src/moba-data.js` under `command`.
-- State: `m.command[team] = { bekal, built[9], orders, strikeCd, bot }`. Orders are plain data (`{ do: 'build', place, kind }`), checked by the rules, so a guest can never cheat and a bot uses the same door as a person.
+- State: `m.leaders[team]` (bekal, strike, what is sent, bot or person) and `m.posts`, 18 building places, nine a team. Both are empty in a match without Commanders, which then runs exactly as in v3.63.2. Orders are plain data (`{ do: 'build', place, kind }`), checked by the rules, so a guest can never cheat and a bot uses the same door as a person.
 - Same seed, same match: no `Math.random` in the rules.
 - Heroes stay ten. The Commander is not in `m.heroes`: much code counts on ten there.
 - `m.towers` keeps its 14, in the same order, because packets and winning on time read it. Built towers live beside it and join the search for targets.
 - `moveCamera` in `src/scenes/Moba.js` follows a hero. The Commander needs it free, held inside the map.
-- `tools/sim-moba.mjs` needs a switch for Commanders on and off, and prints the new lines of section 7.
+- `tools/sim-moba.mjs` prints the lines of section 7. `MOBA_COMMAND=off` plays without Commanders, `MOBA_LEADERS=hard,easy` (or `hard,none`) lets two kinds of Commander meet with the same heroes, `MOBA_TRY` tries other numbers.
+- `node tools/test-moba-command.mjs` checks the rules of the Commanders.
 - At most 72 soldiers alive still holds, with help included.
 - At phone size, slowed four times, a frame in the busiest fight may cost at most 10% more than v3.63.2.
 

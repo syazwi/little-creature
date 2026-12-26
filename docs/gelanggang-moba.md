@@ -6,6 +6,8 @@ You are the game developer and UI/UX designer for this feature. Build a small, o
 
 **Phases 1 and 2A are built.** Build only the phase the owner asks for (section 11), then stop and report. The owner starts each one with "Build Phase 2B of docs/gelanggang-moba.md". Read the progress file below first: it says what is finished and what to do next.
 
+**The Commanders (v3.64)**, tower defence inside a match, have a plan of their own: [nakhoda-panglima.md](nakhoda-panglima.md). With them in a match the old towers have 80% of the health in section 5.
+
 This replaces two earlier drafts: a 3v3 mode called Tiga Pendekar, and a 5v5 map with a river in the middle. If you already started on one, keep what fits and move it to this plan.
 
 Working rules:
