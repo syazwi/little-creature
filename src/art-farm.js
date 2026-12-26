@@ -75,21 +75,80 @@
         if (details) details(p);
       });
     }
-    function house(p) {
-      // A pair of sandals beside the veranda stairs.
-      [64, 68].forEach(function (x) {
-        p.rect(x, 91, 3, 4, '#673b29'); p.rect(x, 90, 2, 4, '#c3874e'); p.px(x, 91, '#914e34');
+    // Draw the whole building together, then split at the existing collision boundary.
+    // Both sprites share a baseline, so every upgrade keeps its roof and floor joined.
+    function house(p, stage) {
+      var right = stage ? 109 : 77;
+      p.ell((right + 4) / 2, 89, (right - 3) / 2, 5, '#637344');
+      p.rect(6, 72, right - 10, 14, '#514735');
+      [8, 29, 52, 73].concat(stage ? [104] : []).forEach(function (x) {
+        p.rect(x - 1, 73, 5, 17, '#67452f'); p.rect(x, 73, 2, 16, '#a87948');
+        p.rect(x - 2, 89, 7, 3, '#9a9680');
       });
+      p.rect(5, 38, 71, 33, '#bc8954');
+      for (var y = 42; y < 70; y += 5) {
+        p.rect(6, y, 69, 1, '#96623e'); p.rect(6, y + 1, 69, 1, '#cca16a');
+      }
+      [7, 35, 72].forEach(function (x) { p.rect(x, 38, 3, 34, '#765033'); });
+      function windowAt(x) {
+        p.rect(x - 2, 41, 18, 18, '#75482e'); p.rect(x, 43, 14, 13, '#443b32');
+        p.rect(x + 1, 44, 5, 10, '#dfad62'); p.rect(x + 8, 44, 5, 10, '#efc879');
+        p.rect(x - 5, 43, 4, 13, '#a36c43'); p.rect(x + 15, 43, 4, 13, '#a36c43');
+        p.rect(x - 3, 58, 20, 2, '#e0b77d');
+        if (stage === 3) {
+          p.rect(x - 1, 60, 16, 4, '#805035');
+          [1, 6, 11].forEach(function (dx) { p.rect(x + dx, 58, 3, 3, '#587449'); p.px(x + dx, 57, '#f4bf85'); });
+        }
+      }
+      windowAt(12); windowAt(55);
+      p.rect(35, 43, 16, 29, '#67452f'); p.rect(38, 45, 11, 26, '#493a2d');
+      p.rect(38, 45, 2, 26, '#d4a16b'); p.px(47, 58, '#f5d18a');
+      if (stage) {
+        p.rect(76, 42, 31, 29, stage === 1 ? '#66513c' : '#bc8954');
+        if (stage > 1) {
+          for (y = 46; y < 71; y += 5) p.rect(76, y, 31, 1, '#96623e');
+          windowAt(86);
+        } else {
+          p.rect(82, 66, 18, 4, '#dcc08a'); p.rect(83, 67, 16, 1, '#a66148');
+        }
+        p.rect(104, 40, 3, 34, '#765033');
+        p.poly([[70, 24], [109, 37], [111, 44], [73, 44]], '#a96c44');
+        p.line(73, 29, 108, 40, '#d89c62', 2);
+        p.line(76, 35, 109, 43, '#805035');
+        p.rect(75, 43, 36, 3, '#70462e'); p.rect(76, 43, 34, 1, '#e4b47a');
+      }
+      p.rect(3, 71, right - 1, 5, '#8a5938'); p.rect(3, 71, right - 1, 2, '#e0b77d');
+      // The main roof meets the lower extension roof above the shared veranda.
+      p.poly([[1, 37], [38, 5], [43, 5], [79, 37], [77, 41], [3, 41]], '#75472f');
+      p.poly([[5, 36], [39, 8], [42, 8], [75, 36]], '#b7794c');
+      for (y = 15; y <= 35; y += 5) {
+        var inset = Math.round((36 - y) * 1.1);
+        p.line(5 + inset, y, 75 - inset, y, '#d49b62');
+        p.line(5 + inset, y + 1, 75 - inset, y + 1, '#985e3b');
+      }
+      p.line(2, 37, 40, 5, stage === 3 ? '#ebc67a' : '#e0b078', 2);
+      p.line(40, 5, 78, 37, stage === 3 ? '#ebc67a' : '#e0b078', 2);
+      p.rect(2, 38, 77, 3, '#69432d'); p.rect(3, 38, 75, 1, '#e2b47b');
+      if (stage === 3) {
+        p.rect(39, 2, 3, 7, '#eac576'); p.px(40, 1, '#fff0b1');
+        for (var x = 9; x < 75; x += 6) p.rect(x, 41, 2, 3, '#eac576');
+      }
+      [[6, 32], [54, right - 2]].forEach(function (rail) {
+        for (var x = rail[0]; x < rail[1]; x += 5) p.rect(x, 65, 2, 7, '#98663e');
+        p.rect(rail[0], 63, rail[1] - rail[0], 2, '#e1b77c');
+      });
+      [0, 1, 2, 3].forEach(function (step) {
+        p.rect(33 - step, 76 + step * 4, 21 + step * 2, 4, '#8c603f');
+        p.rect(33 - step, 76 + step * 4, 21 + step * 2, 1, '#ddba83');
+      });
+      [62, 67].forEach(function (x) { p.rect(x, 88, 3, 5, '#895638'); p.rect(x, 88, 3, 1, '#d9a465'); });
     }
-    sprite('house', 0, 0, 80, 96, house);
-    sprite('house_ukir', 0, 0, 80, 96, function (p) {
-      house(p);
-      [10, 18, 26].forEach(function (x) {
-        p.rect(x, 65, 7, 3, '#824c34');
-        p.rect(x + 1, 63, 5, 2, '#557141');
-        p.px(x + 2, 62, '#ffbbac'); p.px(x + 4, 63, '#f3c758');
-      });
-      p.line(39, 32, 52, 16, '#ffe3a0'); p.line(52, 16, 65, 32, '#efbb70');
+    [0, 1, 2, 3].forEach(function (stage) {
+      var whole = document.createElement('canvas'); whole.width = 112; whole.height = 96;
+      house(new Art.Painter(whole.getContext('2d'), 112, 96, 7), stage);
+      var key = stage === 3 ? 'house_ukir' : stage ? 'house_stage' + stage : 'house';
+      Art.make(scene, key, 80, 96, function (p, ctx) { ctx.drawImage(whole, 0, 0, 80, 96, 0, 0, 80, 96); });
+      if (stage) Art.make(scene, 'wing_' + stage, 32, 96, function (p, ctx) { ctx.drawImage(whole, 80, 0, 32, 96, 0, 0, 32, 96); });
     });
     sprite('well', 80, 0, 26, 32);
     sprite('dapur', 108, 0, 36, 30);

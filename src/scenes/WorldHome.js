@@ -133,7 +133,7 @@ window.LC = window.LC || {};
     refreshHouse: function () {
       if (this.area !== 'farm') return;
       var self = this, st = this.S.house || 0;
-      if (this.houseImg) this.houseImg.setTexture(st >= 3 ? 'house_ukir' : 'house');
+      if (this.houseImg) this.houseImg.setTexture(st >= 3 ? 'house_ukir' : st > 0 ? 'house_stage' + st : 'house');
       if (st < 1) return;
       this.objects.forEach(function (o) {
         if (o.id !== 'h_wing') return;

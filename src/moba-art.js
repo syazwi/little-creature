@@ -46,7 +46,12 @@ window.LC = window.LC || {};
     },
     belalang: {
       stand: [{ f: [[-3, 0], [3, 0]], n: [5, 8], r: [-5, 8], w: 'back' }, { b: 1, f: [[-3, 0], [3, 0]], n: [5, 8], r: [-6, 8], w: 'back' }],
-      walk: walk([[[-3, 7], [5, 5]], [[3, 8], [-2, 8]], [[6, 5], [-5, 6]], [[3, 8], [-2, 8]]], 'back'),
+      walk: [
+        { l: 2, f: [[-5, 0], [5, 3]], n: [-4, 6], r: [5, 5], w: 'back' },
+        { l: 2, b: -1, f: [[0, 3], [2, 0]], n: [1, 7], r: [-1, 7], w: 'back' },
+        { l: 2, f: [[5, 3], [-5, 0]], n: [6, 5], r: [-4, 6], w: 'back' },
+        { l: 2, b: -1, f: [[2, 0], [0, 3]], n: [1, 7], r: [-1, 7], w: 'back' }
+      ],
       attack: [{ l: -2, f: [[-5, 0], [4, 0]], n: [6, -4], r: [12, -5], w: 'aim' }, { l: 2, f: [[-6, 0], [5, 0]], n: [6, -4], r: [13, -5], w: 'blow' }, { l: 0, f: [[-4, 0], [4, 0]], n: [6, 2], r: [11, 5], w: 'low' }],
       cast: [{ l: -3, b: 3, f: [[-8, 0], [6, 0]], n: [6, -4], r: [13, -5], w: 'aim' }, { l: 2, b: 3, f: [[-8, 0], [7, 0]], n: [6, -4], r: [13, -5], w: 'blow' }],
       ult: [{ l: -2, b: 2, f: [[-7, 0], [5, 0]], n: [4, -7], r: [8, -12], w: 'sky' }, { l: -2, b: 1, f: [[-7, 0], [5, 0]], n: [4, -7], r: [8, -12], w: 'skyblow' }, { l: -2, b: 2, f: [[-7, 0], [5, 0]], n: [4, -7], r: [8, -12], w: 'skyblow' }],
@@ -65,7 +70,7 @@ window.LC = window.LC || {};
   };
   var LOOKS = {
     badang: { skin: '#b9764a', dark: '#925636', light: '#d1905e', arm: 5, shoulder: 7, head: [0, -11] },
-    belalang: { skin: '#c78a5c', dark: '#9d6440', light: '#dba274', arm: 2, shoulder: 3, head: [0, -10] },
+    belalang: { skin: '#c78a5c', dark: '#9d6440', light: '#dba274', arm: 2, shoulder: 3, head: [2, -8] },
     lampai: { skin: '#d3ab86', dark: '#a87f60', light: '#e6c5a2', arm: 3, shoulder: 4, head: [1, -9] }
   };
   // the heads, drawn round (x, y), the middle of the face
@@ -138,7 +143,10 @@ window.LC = window.LC || {};
       }
     });
     // 3: the head
-    s.layer(function (p) { head(kind, p, hx, hy, q.e); });
+    s.layer(function (p) {
+      if (kind === 'belalang') p.line(sx + 1, sy, hx, hy + 4, L.skin, 3);
+      head(kind, p, hx, hy, q.e);
+    });
     // 4: the near arm, and what it holds
     s.layer(function (p) {
       if (kind === 'badang') {

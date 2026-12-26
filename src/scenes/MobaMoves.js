@@ -16,7 +16,7 @@ window.LC = window.LC || {};
   }, SHOOTS = ['release', 16, 1, -2.4], COLOR = { badang: 0xff9a3c, semaun: GOLD, kesuma: 0xff7a5c, kancil: 0xffd23f, belalang: 0x7fd6df, lampai: 0x9ae06c, pelita: 0xffa53d, bualang: 0x9ccfff, rimau: 0xffc94a };
   // cloth: where it is tied (see knots in moba-moves.js), its two colours, how long, how wide
   var CLOTH = {
-    semaun: { c: 0xe0a83e, d: 0x9a6424, long: 21, wide: 4.6 }, kesuma: { c: 0xd2443a, d: 0x7a1e1a, long: 16, wide: 3.2, two: true }, badang: { c: 0xd9a441, d: 0x8a5f24, long: 13, wide: 4.4 },
+    kesuma: { c: 0xd2443a, d: 0x7a1e1a, long: 16, wide: 3.2, two: true }, badang: { c: 0xd9a441, d: 0x8a5f24, long: 13, wide: 4.4 },
     belalang: { c: 0x7cc05c, d: 0x3c7a38, long: 15, wide: 2.8, two: true }, bualang: { c: 0x7fa8ea, d: 0x3c66b0, long: 22, wide: 4 }, kancil: { c: 0xc33a32, d: 0x7e2020, long: 11, wide: 3.4 }
   }, LINKS = 5;
 

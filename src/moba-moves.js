@@ -76,7 +76,7 @@ window.LC = window.LC || {};
   function knot(kind, q) {
     var y = q.y || 0, b = q.b || 0, l = q.l || 0, h = q.h || [0, 0], hip, sy, nod = q.nod || [0, 0];
     if (kind === 'kancil') return [7 + h[0], -20 - y + b + h[1]];
-    if (kind === 'badang' || kind === 'belalang') { hip = -7 - y + Math.min(b, 4); sy = hip - (kind === 'badang' ? 11 : 9) + Math.max(0, b - 4); return kind === 'badang' ? [Math.round(l / 2) - 7, hip - 2] : [l - 7 + nod[0], sy - 12 + nod[1]]; }
+    if (kind === 'badang' || kind === 'belalang') { hip = -7 - y + Math.min(b, 4); sy = hip - (kind === 'badang' ? 11 : 9) + Math.max(0, b - 4); return kind === 'badang' ? [Math.round(l / 2) - 7, hip - 2] : [l - 5 + nod[0], sy - 10 + nod[1]]; }
     hip = -9 - y + Math.min(b, 5); sy = hip - 9 + Math.max(0, b - 5);
     return kind === 'semaun' || kind === 'bualang' ? [Math.round(l / 2) - 5, hip - 1] : kind === 'kesuma' ? [l - 8 + nod[0], sy - 10 + nod[1]] : null;
   }
