@@ -75,7 +75,6 @@ window.LC = window.LC || {};
     var y = q.y || 0, b = q.b || 0, l = q.l || 0, h = q.h || [0, 0], hip, sy, nod = q.nod || [0, 0];
     if (kind === 'kancil') return [7 + h[0], -20 - y + b + h[1]];
     if (kind === 'badang') return [Math.round(l / 2) - 7, -9 - y + Math.min(b, 4)];
-    if (kind === 'belalang') return [Math.round(l / 2) - 6, -11 - y + Math.min(b, 6)];
     hip = -9 - y + Math.min(b, 5); sy = hip - 9 + Math.max(0, b - 5);
     return kind === 'semaun' || kind === 'bualang' ? [Math.round(l / 2) - 5, hip - 1] : kind === 'kesuma' ? [l - 8 + nod[0], sy - 10 + nod[1]] : null;
   }

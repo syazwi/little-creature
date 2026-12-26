@@ -19,7 +19,7 @@ window.LC = window.LC || {};
   // cloth: where it is tied (see knots in moba-moves.js), its two colours, how long, how wide
   var CLOTH = {
     kesuma: { c: 0xd2443a, d: 0x7a1e1a, long: 16, wide: 3.2, two: true }, badang: { c: 0xd9a441, d: 0x8a5f24, long: 13, wide: 4.4 },
-    belalang: { c: 0x5fb35c, d: 0x286b40, long: 13, wide: 4.4 }, bualang: { c: 0x7fa8ea, d: 0x3c66b0, long: 22, wide: 4 }, kancil: { c: 0xc33a32, d: 0x7e2020, long: 11, wide: 3.4 }
+    bualang: { c: 0x7fa8ea, d: 0x3c66b0, long: 22, wide: 4 }, kancil: { c: 0xc33a32, d: 0x7e2020, long: 11, wide: 3.4 }
   }, LINKS = 5;
 
   function fresh() { return { l: 0, vl: 0, kx: 0, vkx: 0, ky: 0, vky: 0, r: 0, vr: 0, sx: 1, vsx: 0, sy: 1, vsy: 0, turn: 0, way: 0, air: false }; }
