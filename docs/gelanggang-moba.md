@@ -601,13 +601,13 @@ Positions are in game pixels. The game is always 640 high or more, and `w` is th
 | Battle spell (Phase 2B) | `w-349`, `h-184` | r 43 | |
 | Balik (recall) | `w-367`, `h-62` | r 43 | |
 | Cancel aim | `w-104`, `h-418` | r 40 | Only while aiming |
-| Your health, level, shield | box centred, top `h-60` | up to 340 x 48 | Fits between x 268 and `w-418`: shift or shrink it on narrow screens |
+| Your health, level, shield | box centred, top `h-82` | up to 340 x 70 | Fits between x 268 and `w-418`: shift or shrink it on narrow screens |
 
 **Keyboard and mouse layout.** The minimap, quick buy, score, announcement, record, scoreboard and menu stay where they are. The stick, Attack and Cancel buttons are gone. The rest becomes one row at the bottom centre:
 
 | Element | Centre or box | Size | Key |
 |---|---|---|---|
-| Your health, level, shield | box at `w/2-330`, top `h-58` | 300 x 48 | |
+| Your health, level, shield | box at `w/2-330`, top `h-80` | 300 x 70 | |
 | Skill 1 | `w/2+8`, `h-34` | r 26 | Q |
 | Skill 2 | `w/2+72`, `h-34` | r 26 | E |
 | Ultimate | `w/2+138`, `h-34` | r 28 | R |
@@ -656,7 +656,7 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 | Pressed while not ready | Small shake and a soft click |
 | Stunned | All skills dim, with a chain mark |
 
-**Above each hero:** level, health bar with a mark every 250 health, shield in white, and the team mark. Yours is wider with a gold outline. Teammates show a name. Laskar show a thin bar only after being hurt.
+**Above each hero:** level, health bar in pieces of 100 health with a stronger line at every 1,000 (v3.63.1), shield in white, and the team mark. Yours is wider with a gold outline. A bar grows with a very tough hero, up to 126 px, so that a piece stays about 3 px wide. The big bar at the bottom of the screen has the same pieces, with the numbers above it. Teammates show a name. Laskar show a thin bar only after being hurt.
 
 **Danger the player must notice**
 

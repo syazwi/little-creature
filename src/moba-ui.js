@@ -175,8 +175,8 @@ window.LC = window.LC || {};
       this.box = { map: { x: 16 + s.l, y: 16 + s.t, w: 224, h: 134 }, score: { x: Math.round(w / 2 - 150), y: 8 + s.t, w: 300, h: 48 }, say: { x: Math.round(w / 2 - 210), y: 116 + s.t, w: 420, h: 48 } };   // under Sang Murai's bubble
       this.box.record = w < 1150 ? { x: w - 166 - s.r, y: 96 + s.t, w: 150, h: 56 } : { x: w - 350 - s.r, y: 16 + s.t, w: 150, h: 56 };
       this.box.quick = { x: 16 + s.l, y: 158 + s.t, w: 224, h: 76 };
-      if (touch) { var L = left ? 418 + s.l : 268 + s.l, R = left ? w - 268 - s.r : w - 418 - s.r, hw = Math.min(340, R - L); this.box.health = { x: Math.round(Math.max(L, Math.min(R - hw, w / 2 - hw / 2))), y: h - 60 - s.b, w: hw, h: 48 }; }
-      else this.box.health = { x: Math.round(w / 2 - 330), y: h - 58 - s.b, w: 300, h: 48 };
+      if (touch) { var L = left ? 418 + s.l : 268 + s.l, R = left ? w - 268 - s.r : w - 418 - s.r, hw = Math.min(340, R - L); this.box.health = { x: Math.round(Math.max(L, Math.min(R - hw, w / 2 - hw / 2))), y: h - 82 - s.b, w: hw, h: 70 }; }
+      else this.box.health = { x: Math.round(w / 2 - 330), y: h - 80 - s.b, w: 300, h: 70 };
       this.box.hint = { x: Math.max(Math.round(w / 2 - 260), this.box.quick.x + this.box.quick.w + 10), y: this.box.say.y + 52, w: 520, h: 62 };
       var bw = 780, bx = Math.round(w / 2 - bw / 2);
       this.box.board = { x: left ? Math.max(bx, 160 + s.l) : touch ? Math.min(bx, w - 160 - s.r - bw) : bx, y: 64 + s.t, w: bw, h: 326 };   // on a phone it leaves the ultimate free
@@ -201,7 +201,7 @@ window.LC = window.LC || {};
       this.mark(g, 0, x + 26, y, 9); this.mark(g, 1, x + B.score.w - 26, y, 9);
       this.tScore[0].setPosition(x + 66, y); this.tScore[1].setPosition(x + B.score.w - 66, y); this.tTime.setPosition(x + 150, y);
       this.tRecord.setPosition(B.record.x + 75, B.record.y + 17); this.tManik.setPosition(B.record.x + 75, B.record.y + 39);
-      this.tLevel.setPosition(B.health.x + 26, B.health.y + 23); this.tHealth.setPosition(B.health.x + 48 + (B.health.w - 60) / 2, B.health.y + 20);
+      this.tLevel.setPosition(B.health.x + 26, B.health.y + 34); this.tHealth.setPosition(B.health.x + 48 + (B.health.w - 60) / 2, B.health.y + 17);   // above the bar, so that every piece of it can be seen
     }
     mark(g, team, x, y, r, rim) {   // the team's own shape, never colour alone
       if (rim) { g.fillStyle(0x181425, 1); if (team) g.fillCircle(x, y, r + 1.5); else g.fillTriangle(x - r - 3, y, x, y - r - 3, x + r + 3, y).fillTriangle(x - r - 3, y, x, y + r + 3, x + r + 3, y); }
@@ -420,6 +420,13 @@ window.LC = window.LC || {};
       else if (this.aimKey >= 0) W.aiming = Object.assign({ slot: this.aimKey }, this.mouse.seen ? this.mouseAim(this.aimKey) : S.aim(W.m, this.hero(), this.aimKey));
       else W.aiming = null;
     }
+    // one piece of a health bar is 100 health, and a stronger line stands at every 1000. full: what the whole width stands for
+    notches(g, x, y, w, h, full, thin, thick, solid) {
+      for (var n = 100; n < full; n += 100) {
+        var big = n % 1000 === 0, at = Math.round(x + w * n / full), wide = big ? thick : thin;
+        g.fillStyle(0x181425, big || solid ? 1 : 0.62).fillRect(at - Math.floor(wide / 2) + 0.25, y, wide, big || solid ? h : h * 0.72);   // the quarter: on a canvas with an odd width everything sits half a pixel to the left, and a thin line on the edge of a pixel can vanish
+      }
+    }
     drawBars(m) {   // health above everyone on screen. When hero bars would overlap, they stack upward
       var g = this.bars, W = this.world, self = this, me = this.hero(), placed = [];
       g.clear();
@@ -452,14 +459,14 @@ window.LC = window.LC || {};
       order.reverse().forEach(function (v) {
         var h = v.h, tag = self.tags[v.tag];
         if (!v.on || h.hp <= 0) return;
-        var mine = h.id === me.id, w = mine ? 98 : 72, bh = mine ? 11 : 9, q = W.toScreen(v.rx, v.ry - LC.MobaArt.height[h.kind] - 9), x = Math.round(q.x - w / 2 + 11), y = Math.round(Math.max(20, q.y)), named = h.team === W.side && !mine, tall = named ? 46 : 26;
+        var mine = h.id === me.id, w = Math.min(126, Math.max(mine ? 98 : 72, Math.ceil(h.max / 100) * 3)), bh = mine ? 11 : 9, q = W.toScreen(v.rx, v.ry - LC.MobaArt.height[h.kind] - 9), x = Math.round(q.x - w / 2 + 11), y = Math.round(Math.max(20, q.y)), named = h.team === W.side && !mine, tall = named ? 46 : 26;
         for (var tries = 0; tries < 9; tries++) { var hitBox = placed.find(function (p) { return Math.abs(p.x - q.x) < (p.w + w) / 2 + 22 && y - tall + 12 < p.y + 14 && y + 14 > p.y - p.tall + 12; }); if (!hitBox) break; y = hitBox.y - hitBox.tall - 2; }
         placed.push({ x: q.x, y: y, w: w, tall: tall });
         var c = D.teams[h.team].color, full = Math.max(h.max, h.hp + h.shield);
         if (mine) g.fillStyle(C.gold, 1).fillRect(x - 5, y - 5, w + 10, bh + 10);
         bar(x, y, w, bh, h.hp / full, c, 0x3a2f42);
         if (h.shield > 0) g.fillStyle(0xffffff, 0.95).fillRect(x + w * h.hp / full, y, w * h.shield / full, bh);
-        g.fillStyle(0x181425, 0.8); for (var n = 250; n < full; n += 250) g.fillRect(Math.round(x + w * n / full), y, 1.5, bh * 0.7);
+        self.notches(g, x, y, w, bh, full, 1, 2);
         g.fillStyle(0x181425, 1).fillCircle(x - 13, y + bh / 2, 14); g.lineStyle(2, mine ? C.gold : c, 1).strokeCircle(x - 13, y + bh / 2, 13);
         self.mark(g, h.team, x + w + 11, y + bh / 2, 7, true);
         self.put(tag.lv, h.level).setPosition(x - 13, y + bh / 2).setVisible(true);
@@ -476,9 +483,12 @@ window.LC = window.LC || {};
       g.clear(); d.clear();
       for (var t = 0; t < 2; t++) for (var i = 0; i < 6; i++) { g.fillStyle(i < up[t] ? D.teams[t].color : 0x4a3c4a, 1).fillRect(t ? B.score.x + B.score.w - 30 - i * 15 : B.score.x + 18 + i * 15, B.score.y + 37, 11, 5); }   // towers left
       var b = B.health, bx = b.x + 48, bw = b.w - 60, full = Math.max(me.max, me.hp + me.shield), low = me.hp > 0 && me.hp < me.max * 0.3;
-      g.fillStyle(0x181425, 1).fillRect(bx - 2, b.y + 8, bw + 4, 24).fillRect(bx - 2, b.y + 36, bw + 4, 6); g.fillStyle(low ? C.red : 0x5fc46a, 1).fillRect(bx, b.y + 10, bw * me.hp / full, 20); g.fillStyle(0xffffff, 0.2).fillRect(bx, b.y + 10, bw * me.hp / full, 7);
-      if (me.shield > 0) g.fillStyle(0xffffff, 0.95).fillRect(bx + bw * me.hp / full, b.y + 10, bw * me.shield / full, 20);
-      g.fillStyle(0xb99ae0, 1).fillRect(bx, b.y + 37, bw * Math.max(0, Math.min(1, S.xpPart(me))), 4); g.lineStyle(2, C.gold, 1).strokeCircle(b.x + 26, b.y + 24, 18);
+      var by = b.y + 32;
+      g.fillStyle(0x181425, 1).fillRect(bx - 2, by - 2, bw + 4, 24).fillRect(bx - 2, by + 26, bw + 4, 6); g.fillStyle(0x3a2f42, 1).fillRect(bx, by, bw, 20);
+      g.fillStyle(low ? C.red : 0x5fc46a, 1).fillRect(bx, by, bw * me.hp / full, 20); g.fillStyle(0xffffff, 0.2).fillRect(bx, by, bw * me.hp / full, 7);
+      if (me.shield > 0) g.fillStyle(0xffffff, 0.95).fillRect(bx + bw * me.hp / full, by, bw * me.shield / full, 20);
+      this.notches(g, bx, by, bw, 20, full, 2, 4, true);
+      g.fillStyle(0xb99ae0, 1).fillRect(bx, by + 27, bw * Math.max(0, Math.min(1, S.xpPart(me))), 4); g.lineStyle(2, C.gold, 1).strokeCircle(b.x + 26, b.y + 35, 18);
       // the minimap
       var k = B.map.w / M.w, ky = B.map.h / M.h, mx = B.map.x, my = B.map.y, v = W.view;
       var lit = W.lit();
