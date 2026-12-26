@@ -23,7 +23,7 @@ LC.ArenaLobby = (function (LC) {
       '<button data-field="join">Join duel</button></div></div>' +
       '<button data-field="ai">Fight AI</button></div>' +
       '<div data-field="five"><button class="big" data-field="five-bots">Play with bots</button>' +
-      '<p class="sub">Or play with friends: 1 to 10 people, phones and computers together. Bots take the empty places.</p>' +
+      '<p class="sub">Or play with friends: 1 to 12 people, phones and computers together. Ten heroes and two Commanders, and bots take the empty places.</p>' +
       '<label>Your name<input data-field="five-name" maxlength="12" autocomplete="off"></label>' +
       '<div class="cols"><div class="col"><button data-field="five-host">Host room</button></div>' +
       '<div class="col"><input class="code" data-field="five-code" maxlength="5" autocomplete="off" placeholder="CODE" aria-label="Room code">' +
@@ -107,7 +107,7 @@ LC.ArenaLobby = (function (LC) {
     LC.Net.saveName(name);
     setBusy(true);
     status(role === 'host' ? 'Opening a room…' : 'Joining the room…');
-    var me = { name: name, hero: s.hero, job: s.job, spell: s.spell, level: s.bots, phone: !!LC.TouchHUD.enabled(arena) }, hooks = {
+    var me = { name: name, hero: s.hero, job: s.job, spell: s.spell, lead: s.role === 'lead', level: s.bots, phone: !!LC.TouchHUD.enabled(arena) }, hooks = {
       ready: function (invite, room) { fiveVsFive(room); if (onReady) onReady(invite); },
       joined: function (room) { fiveVsFive(room); },
       error: function (message) { pending = null; setBusy(false); status(message, true); }

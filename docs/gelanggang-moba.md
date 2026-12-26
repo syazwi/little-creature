@@ -919,7 +919,7 @@ Done when:
 
 ### Phase 3: with friends
 
-- 1 to 10 people in a private room by code, on phones and computers together. Empty places become bots.
+- 1 to 10 people in a private room by code (1 to 12 since the Commanders, v3.65), on phones and computers together. Empty places become bots.
 - The host chooses **Friends together against bots** (the default, best for 2 to 5 people) or **Split into two teams**, and can move people between teams.
 - Follow `src/arena-room.js`, with the prefix `littlecreature-moba-` and its own version number. Do not change the duel's or the farm's protocol.
 - The host runs the simulation. Guests send inputs 20 times a second and receive snapshots 15 times a second.

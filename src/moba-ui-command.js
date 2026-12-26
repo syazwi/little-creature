@@ -12,6 +12,7 @@ window.LC = window.LC || {};
   var WHO = [{ kind: 'nakhoda', name: 'Nakhoda Idris', of: 'Commander of the River, on the left', text: 'The storm captain of Storm Reef. Bedil Kapal: the ship\'s guns fire from the water.', world: 0 },
     { kind: 'panglima', name: 'Panglima Jelutong', of: 'Commander of the Rimba, on the right', text: 'As steady as the great forest tree of that name. Hujan Durian: it rains durians.', world: 1 }];
   function within(b, x, y) { return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; }
+  function towers(n) { return n + (n === 1 ? ' tower' : ' towers'); }
   function secs(n) { return Math.max(1, Math.ceil(n)) + ' s'; }
 
   // the help of a Commander's first match
@@ -315,22 +316,27 @@ window.LC = window.LC || {};
     // ------------------------------------------------------------------ choosing your place, before the match
     roleTabs: function (g, L, T, lead) {   // Hero or Commander: the two ways to play
       var self = this;
-      this.button(g, L + 66, T, 112, 48, 'Hero', function () { if (lead) { self.store.role = 'hero'; LC.MobaStore.save(self.store); self.showPick(); } }, { size: 24, on: !lead });
-      this.button(g, L + 186, T, 178, 48, 'Commander', function () { if (!lead) { self.store.role = 'lead'; LC.MobaStore.save(self.store); self.showPick(); } }, { size: 24, on: lead });
+      function go(to) {
+        if (to === lead) return;
+        if (self.room) { self.focus = -1; self.panel = to ? self.drawLead : self.drawPick; self.panel(); return; }   // with friends it counts when you press Done
+        self.store.role = to ? 'lead' : 'hero'; LC.MobaStore.save(self.store); self.showPick();
+      }
+      this.button(g, L + 66, T, 112, 48, 'Hero', function () { go(false); }, { size: 24, on: !lead });
+      this.button(g, L + 186, T, 178, 48, 'Commander', function () { go(true); }, { size: 24, on: lead });
     },
     drawLead: function () {
-      var self = this, w = this.W, h = this.H, s = this.safe, L = 20 + s.l, R = w - 20 - s.r, T = 14 + s.t, Bt = h - 16 - s.b, wide = R - L, focus = this.focus, st = this.store, pickd = st.lead === 'panglima' ? 1 : 0;
+      var self = this, w = this.W, h = this.H, s = this.safe, L = 20 + s.l, R = w - 20 - s.r, T = 14 + s.t, Bt = h - 16 - s.b, wide = R - L, focus = this.focus, st = this.store, room = this.room, mine = room && room.mine(), pickd = room ? mine ? mine.team : 0 : st.lead === 'panglima' ? 1 : 0, by = room && room.chief(pickd), taken = !!by && by !== mine;   // with friends your team decides which of the two
       this.clearScreen(); this.focus = focus;
       var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g); g.fillStyle(0x0f0b16, 0.5).fillRect(0, 0, w, h);
-      function choose(i) { st.lead = i ? 'panglima' : 'nakhoda'; LC.MobaStore.save(st); self.drawLead(); }
-      function go() { self.startMatch(); }
-      function back() { self.world.leave(); }
+      function choose(i) { if (room) { if (i !== pickd) LC.MobaSound.play('no'); return; } st.lead = i ? 'panglima' : 'nakhoda'; LC.MobaStore.save(st); self.drawLead(); }
+      function go() { if (!room) self.startMatch(); else if (taken) LC.MobaSound.play('no'); else self.toRoom(true); }
+      function back() { if (room) self.toRoom(false); else self.world.leave(); }
       this.button(g, L, T, 54, 48, '<', back, { size: 30, back: 1 }); this.roleTabs(g, L, T, true);
-      this.button(g, R - 158, T, 158, 48, { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[st.bots] + ' bots', function () { st.bots = { easy: 'normal', normal: 'hard', hard: 'easy' }[st.bots]; LC.MobaStore.save(st); self.drawLead(); }, { size: 22, bots: 1 });
+      if (!room) this.button(g, R - 158, T, 158, 48, { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[st.bots] + ' bots', function () { st.bots = { easy: 'normal', normal: 'hard', hard: 'easy' }[st.bots]; LC.MobaStore.save(st); self.drawLead(); }, { size: 22, bots: 1 });
       this.label(w / 2, T + 78, 'Build towers beside the lanes and help your five heroes win', 24, TXT, { ox: 0.5, stroke: 4 });
       var top = T + 102, foot = 62, gap = 16, cw = (wide - gap) / 2, ch = Bt - foot - 14 - top, moving = [];
       WHO.forEach(function (q, i) {
-        var x = L + i * (cw + gap), on = i === pickd, stage = Math.max(118, Math.min(270, ch - 176)), mid = x + cw / 2, floor = top + 14 + stage - 16;
+        var x = L + i * (cw + gap), on = i === pickd, who = room && room.chief(i), stage = Math.max(118, Math.min(270, ch - 176)), mid = x + cw / 2, floor = top + 14 + stage - 16;
         g.fillStyle(on ? P.pick : P.panel, 0.95).fillRoundedRect(x, top, cw, ch, 14); g.lineStyle(on ? 3 : 2, on ? P.gold : P.edge, 1).strokeRoundedRect(x + 1, top + 1, cw - 2, ch - 2, 14);
         g.fillStyle(i ? 0x2b4a34 : 0x24505c, 1).fillRoundedRect(x + 14, top + 14, cw - 28, stage, 10); g.fillStyle(i ? 0x36603c : 0x2f7080, 1).fillEllipse(mid, floor + 2, cw * 0.62, 34); g.fillStyle(0x181425, 0.35).fillEllipse(mid, floor, 86, 18);
         var seat = i ? 'lookout' : 'ship', fr = LC.game.textures.getFrame('moba', seat), big = Math.max(1, Math.floor(Math.min((stage - 22) / fr.height, cw * 0.5 / fr.width) * 2) / 2);
@@ -338,10 +344,11 @@ window.LC = window.LC || {};
         var im = self.pic(mid, floor, q.kind + '0', 4).setOrigin(0.5, 1).setFlipX(i === 1); moving.push({ im: im, kind: q.kind, on: on });
         // two of their towers, one on each side
         [[-0.3, 'lela2'], [0.3, 'damak3']].forEach(function (v) { var f = 'post' + i + '_' + v[1], t = self.pic(mid + v[0] * cw, floor + 6, f, 2); t.setOrigin(0.5, LC.MobaArt.anchor[f]); var n = +v[1].slice(-1), gun = self.pic(mid + v[0] * cw, floor + 6 - (LC.MobaArt.postTop(n) + 8) * 2, 'gun' + i + '_' + v[1], 2); gun.setOrigin(0.36, 0.5); if (i) gun.setFlipX(true).setOrigin(0.64, 0.5); });
-        self.label(mid, top + stage + 36, q.name, 30, on ? '#ffd166' : GOLD, { ox: 0.5 }); self.label(mid, top + stage + 66, q.of, 22, D.teams[i].css, { ox: 0.5 }); self.label(mid, top + stage + 86, q.text, 22, TXT, { ox: 0.5, oy: 0, wrap: cw - 40, align: 'center' });
+        self.label(mid, top + stage + 36, q.name, 30, on ? '#ffd166' : GOLD, { ox: 0.5 }); self.label(mid, top + stage + 66, who ? who === mine ? 'Your place' : who.name + ' has this place' : q.of, 22, who ? '#79e6da' : D.teams[i].css, { ox: 0.5 }); self.label(mid, top + stage + 86, q.text, 22, TXT, { ox: 0.5, oy: 0, wrap: cw - 40, align: 'center' });
+        if (room && !on) { var shade = LC.MobaArt.quick(self.add.graphics()); self.screen.add(shade); shade.fillStyle(0x0f0b16, 0.5).fillRoundedRect(x, top, cw, ch, 14); }
         self.zone(x, top, cw, ch, function () { choose(i); }, { lead: i });
       });
-      this.button(g, L, Bt - foot, wide, foot, 'START MATCH AS ' + WHO[pickd].name.toUpperCase(), go, { main: 1, size: 28, start: 1 });
+      this.button(g, L, Bt - foot, wide, foot, taken ? by.name + ' has this place' : room ? 'Done' : 'START MATCH AS ' + WHO[pickd].name.toUpperCase(), go, { main: taken ? 0 : 1, size: 28, start: 1 });
       this.screenTick = function (time) { moving.forEach(function (v) { if (v.im.active) v.im.setFrame(v.kind + (v.on && time % 3600 > 2500 ? 2 : Math.floor(time / 520) % 2)); }); };
       this.panelKeys = function (c) {
         if (/^(ArrowRight|ArrowLeft|KeyA|KeyD|Digit[12])$/.test(c)) { LC.Audio.sfx('click'); choose(c === 'Digit1' ? 0 : c === 'Digit2' ? 1 : 1 - pickd); return true; }
@@ -351,13 +358,13 @@ window.LC = window.LC || {};
     },
     // ------------------------------------------------------------------ after the match: a line for each Commander under its team
     leadLine: function (g, L, x, y, w) {
-      var mine = L === this.chief(), text = 'Built ' + L.built + ' towers, stopped ' + L.stopped;
+      var mine = L === this.chief(), text = 'Built ' + towers(L.built) + ', stopped ' + L.stopped;
       g.fillStyle(mine ? P.pick : P.row, 1).fillRoundedRect(x, y, w, 46, 10); if (mine) g.lineStyle(2, P.gold, 1).strokeRoundedRect(x + 1, y + 1, w - 2, 44, 10);
       this.pic(x + 28, y + 22, L.kind + '_face', 1.5); this.label(x + 54, y + 13, L.name, 22, mine ? '#fff2d2' : TXT); this.label(x + 54, y + 33, text, 22, QUIET);
     },
     leadPraise: function () {   // one kind word for the Commander's own work
       var m = this.world.m, L = this.chief(), o = m.leaders[1 - L.team];
-      if (L.stopped > o.stopped * 1.15) return 'Stopped ' + L.stopped + ' laskar'; if (L.fixed > 1500) return 'Repaired ' + Math.round(L.fixed); if (L.harm > o.harm) return 'Hardest towers'; return 'Built ' + L.built + ' towers';
+      if (L.stopped > o.stopped * 1.15) return 'Stopped ' + L.stopped + ' laskar'; if (L.fixed > 1500) return 'Repaired ' + Math.round(L.fixed); if (L.harm > o.harm) return 'Hardest towers'; return 'Built ' + towers(L.built);
     }
   });
 })(window.LC);

@@ -605,9 +605,9 @@ window.LC = window.LC || {};
   // Ten heroes: the people, with the heroes and jobs they chose, and a bot in every empty place. Nobody appears twice in
   // a team. The River team comes first, people before bots. The same seed always gives the same teams.
   var NAMES = ['Awan', 'Melur', 'Jati', 'Suri', 'Damar', 'Kenanga', 'Rimau', 'Seroja', 'Tuah'], MORE = ['Sekar', 'Kasturi', 'Indera', 'Bayu', 'Cempaka', 'Lela', 'Wira', 'Puteri', 'Teja'];
-  function roster(people, seed) {
+  function roster(people, seed, others) {   // others: more people whose names are taken
     var pick = { rng: seed | 0 }, ready = D.order.filter(function (k) { return D.heroes[k].hp; }), list = [];
-    var taken = people.map(function (p) { return String(p.name).toLowerCase(); }), names = NAMES.filter(function (n) { return taken.indexOf(n.toLowerCase()) < 0; });
+    var taken = people.concat(others || []).map(function (p) { return String(p.name).toLowerCase(); }), names = NAMES.filter(function (n) { return taken.indexOf(n.toLowerCase()) < 0; });
     MORE.forEach(function (n) { if (names.length < 10 - people.length && taken.indexOf(n.toLowerCase()) < 0) names.push(n); });
     function random() { return S.random(pick); }
     [0, 1].forEach(function (team) {

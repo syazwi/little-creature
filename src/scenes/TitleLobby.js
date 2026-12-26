@@ -634,14 +634,17 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders'], seen;   // oldest first
+  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends'], seen;   // oldest first
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   var at = NOTES.indexOf(seen), caughtUp = at >= 0;
   function read(id) { return at >= NOTES.indexOf(id); }   // this note, or a later one, has been read
   LC.NEWS = { id: NOTES[NOTES.length - 1], lines: [
+    { text: '✦ New in Lima Pendekar: Commanders with friends ✦  Each team in a room now has a Commander\'s place. Press Take it, build towers while your friends fight, or command against a friend. A room holds up to 12 people, and bots take the empty places.' },
+    { text: 'Playing with friends? Everyone needs this new version.' }
+  ].concat(read('v3.64-commanders') ? [] : [
     { text: '✦ New in Lima Pendekar: play as the Commander ✦  Nakhoda Idris commands the River from his ship, Panglima Jelutong the Rimba from his lookout. Build towers beside the lanes, make them better, repair them, call a strike and send help, while your five heroes fight.' },
-    { text: 'Choose Commander or Hero before a match with bots. Play as a hero and a Commander builds for you too. Matches with friends will get their Commanders soon.' }
-  ].concat(read('v3.63-stand-together') ? [] : [
+    { text: 'Choose Commander or Hero before the match. Play as a hero and a Commander builds for you too.' }
+  ]).concat(read('v3.63-stand-together') ? [] : [
     { text: '✦ New in Lima Pendekar: stand together ✦  Your teammates now run to a tower that is under attack, and to anyone on the team who is in trouble. That means you too! So do the enemy\'s, so win the fight before you push.' },
     { text: 'Stay by your tower: alone it falls much faster. A team that is behind now learns faster to catch up, and the beaten Gergasi hits towers much harder. Playing with friends? Everyone needs this new version.' },
     { text: 'Each piece of a hero\'s health bar is now 100 health, with a stronger line at every 1,000. Your own bar is green, and your health stands in numbers right above it.' }
@@ -670,7 +673,7 @@ window.LC = window.LC || {};
     { text: '✦ New: heavier fights ✦  An axe, a club or the cangkul lands with a hard shake and a spray of sparks, and a quick blade with a light tap. The arrow under a charging boar now shows how far it will run.' },
     { text: 'Small marks show who is turned to stone, lulled by a song or guarded. On a phone, a fight swaps the farm panel for your health. Outside, grass bends as you walk through it, and you can hear your steps on wood.' }
   ]).concat(read('v3.53-lima-pendekar') ? [] : [
-    { text: '✦ New: Lima Pendekar ✦  Five heroes against five, three lanes, and the gelanggang in the middle. Open Gelanggang Rimba and choose Lima Pendekar. Play against bots offline, or with up to 10 friends on phones and computers. It is a Beta, and still growing.' }
+    { text: '✦ New: Lima Pendekar ✦  Five heroes against five, three lanes, and the gelanggang in the middle. Open Gelanggang Rimba and choose Lima Pendekar. Play against bots offline, or with friends on phones and computers. It is a Beta, and still growing.' }
   ]).concat(read('v3.51-meal') ? [] : [
     { text: '✦ New: a meal with Pelita ✦  Feed it raw durian, watch its face and listen to it munch. Then bring the dish it is craving: the picture beside its name on its card shows today\'s dish, and the card says where to find it.' },
     { text: 'On the farm, a watered plant keeps a dark patch at its stem, the path holds puddles in the monsoon, and you and Pelita are easier to see at night.' }

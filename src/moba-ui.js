@@ -745,9 +745,9 @@ window.LC = window.LC || {};
       g.fillStyle(0x0f0b16, 0.5).fillRect(0, 0, w, h);
       var room = this.room, back = function () { if (room) self.toRoom(false); else self.world.leave(); }, go = function () { if (!room) self.startMatch(); else if (room.takenBy(self.kind)) LC.MobaSound.play('no'); else self.toRoom(true); };
       this.button(g, L, T, 54, 48, '<', back, { size: 30, back: 1 });
-      if (room) this.label(L + 70, T + 25, 'Choose your hero', 32, GOLD, { stroke: 4 }); else this.roleTabs(g, L, T, false);
+      this.roleTabs(g, L, T, false);
       // the team that comes with this choice
-      this.team = room ? room.people.filter(function (p) { return room.mine() && p.team === room.mine().team; }).map(function (p) { return { kind: p.id === room.me ? self.kind : p.hero, team: 0, bot: p.id !== room.me }; }) : LC.MobaBots.lineup(this.kind, this.job, this.seed);
+      this.team = room ? room.people.filter(function (p) { return room.mine() && p.team === room.mine().team && (!p.lead || p.id === room.me); }).map(function (p) { return { kind: p.id === room.me ? self.kind : p.hero, team: 0, bot: p.id !== room.me }; }) : LC.MobaBots.lineup(this.kind, this.job, this.seed);
       var x = R - 8;
       var bots = this.store.bots, bw = 158;
       if (!room) this.button(g, x - bw + 8, T, bw, 48, { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[bots] + ' bots', function () { self.store.bots = { easy: 'normal', normal: 'hard', hard: 'easy' }[bots]; LC.MobaStore.save(self.store); self.drawPick(); }, { size: 22, bots: 1 });
@@ -788,7 +788,7 @@ window.LC = window.LC || {};
       // job and start
       var y = Bt - foot, jw = (cw - 62 - gap * 3) / 4;
       this.label(L, y + 30, 'Job', 24, TXT, { stroke: 3 });
-      JOBS.forEach(function (j, i) { self.button(g, L + 62 + i * (jw + gap), y, jw, 60, j[1], function () { self.job = j[0]; self.drawPick(); }, { on: self.job === j[0], job: j[0] }); });
+      JOBS.forEach(function (j, i) { self.button(g, L + 62 + i * (jw + gap), y, jw, 60, j[1], function () { self.job = j[0]; self.drawPick(); }, { on: self.job === j[0] || self.job === 'bottom2' && j[0] === 'bottom', job: j[0] }); });
       D.spellOrder.forEach(function (id, i) {   // the battle spell: hold one, or point at it, to read what it does
         var sx = dx + i * 66, on = self.spell === id, q = D.spells[id];
         g.fillStyle(on ? C.pick : C.row, 1).fillRoundedRect(sx, y, 60, 60, 12); g.lineStyle(on ? 3 : 2, on ? C.gold : C.inner, 1).strokeRoundedRect(sx + 1, y + 1, 58, 58, 12);
@@ -935,7 +935,7 @@ window.LC = window.LC || {};
     back() {   // Esc on a phone: the Android back button
       if (this.world.skipFinale()) return;
       if (this.panel === this.drawMvp) { this.toTable(); return; }
-      if (this.world.mode === 'play') { if (this.panel) this.resume(); else this.openMenu(); } else if (this.room && this.panel === this.drawPick) this.toRoom(false); else this.world.leave();
+      if (this.world.mode === 'play') { if (this.panel) this.resume(); else this.openMenu(); } else if (this.room && (this.panel === this.drawPick || this.panel === this.drawLead)) this.toRoom(false); else this.world.leave();
     }
     resume() { this.closePanel(); this.panelKeys = null; this.world.paused = false; this.deadW = ''; this.cursorIs = null; }
 

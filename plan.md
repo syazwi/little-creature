@@ -368,12 +368,15 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
-### Lima Pendekar: the Commanders (v3.64)
-The owner asked for tower defence inside the 5v5: a Nakhoda on the left and a Panglima on the right who look after the towers while the heroes fight, and that you choose to play as one of them or as a hero, with bots or friends. The whole plan, the numbers and what was measured are in [docs/nakhoda-panglima.md](docs/nakhoda-panglima.md). v3.64 has steps 1 and 2: matches with bots.
+### Lima Pendekar: the Commanders (v3.64, with friends v3.65)
+The owner asked for tower defence inside the 5v5: a Nakhoda on the left and a Panglima on the right who look after the towers while the heroes fight, and that you choose to play as one of them or as a hero, with bots or friends. The whole plan, the numbers and what was measured are in [docs/nakhoda-panglima.md](docs/nakhoda-panglima.md). v3.64 has steps 1 and 2: matches with bots. v3.65 has step 3: rooms of 12.
 - **Rules:** `src/moba-command.js`, plain data and no chance of its own. `m.leaders` (two) and `m.posts` (18 building places). Orders are plain data and go through `refuse`, for people, bots and the screen alike, so the button and the rule can never disagree. Numbers: `command` in `src/moba-data.js`. The bot is `src/moba-command-bot.js`.
 - **On screen:** `src/scenes/MobaCommand.js` (towers, ship, lookout, strikes, and the free camera of a Commander), `src/moba-ui-command.js` (their buttons and the ring of choices), `src/moba-art-command.js` (the pictures).
 - **Playing as a Commander:** `world.chief` is set, `world.me` is -1 and `world.own()` gives a stand-in with no health instead of your hero. Use `own()` and `myId`, never `m.heroes[this.me]`. The mouse aims and drags in `chiefPress`, `chiefDrag` and `chiefRelease`.
-- **Without Commanders** (rooms with friends for now) `m.leaders` and `m.posts` are empty and a match runs exactly as in v3.63.2, so the rooms' `VERSION` is still 5.
+- **In a room (v3.65):** a person has `lead` when they are their team's Commander. `settle` in `src/moba-net.js` keeps at most five heroes and one Commander in a team. `start` sends `leaders`, and `you` is -1 for a Commander while `lead` is their team. The guest's copy has `mirror.chief` instead of `mirror.me`.
+- **On the line:** orders go as `do{a:{order}}` with the words, so each arrives once and in turn. Every order names what it wants (the place, the next level), so the same press twice changes nothing. A Commander's packets hold the whole field and their own bekal, strike and help, but no enemy hero whom their team cannot see. Built towers go to everyone in the part `POSTS`. `order` and `post` are news.
+- **Without Commanders** (`create` without `leaders`, only in tests now) `m.leaders` and `m.posts` are empty and a match runs exactly as in v3.63.2.
+- Packets changed, so the rooms' `VERSION` is 6. Friends need the same version of the game to play together.
 
 ### Lima Pendekar: stand together (v3.63)
 The owner asked for the first tower to weigh less, and for bots that hurry to save a tower and to help a teammate who is attacked.

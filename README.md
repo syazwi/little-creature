@@ -396,11 +396,12 @@ Both parts close Season 1. Chapter 21 will open Season 2. See [Story seasons](do
 Two teams of five heroes, three lanes, and one goal: bring down the enemy's Tiang Seri. A match takes about ten minutes. Open **Gelanggang Rimba** and choose **Lima Pendekar 5v5**.
 
 - **Heroes:** Badang, Sang Belalang, Nek Lampai, Awang Semaun, Pelita, Sang Kancil, Kesuma and Sang Bualang. Each has two skills and an ultimate. Your hero grows from level 1 to 10 in each match, and nothing is carried over: your farm is never touched.
-- **Play as the Commander (v3.64, matches with bots).** Choose **Commander** instead of **Hero** before the match. Nakhoda Idris commands the River from his ship, Panglima Jelutong the Rimba from his lookout in a tree. You see the field from above and pay with bekal, which comes in by itself and for every laskar that falls on your half.
+- **Play as the Commander (v3.64, and with friends from v3.65).** Choose **Commander** instead of **Hero** before the match. Nakhoda Idris commands the River from his ship, Panglima Jelutong the Rimba from his lookout in a tree. You see the field from above and pay with bekal, which comes in by itself and for every laskar that falls on your half.
   - **Build** on nine places beside your lanes: **Damak** (quick darts), **Lela** (a cannon for crowds), **Jaring** (a net that slows) and **Kentung** (a drum that makes towers near it shoot faster). Each has three levels.
   - **Improve** your old towers (more health, more harm or more reach), **repair** them, call a **strike** (the ship's guns, or a rain of durians) and **send help** with your next wave.
   - On a phone: drag to look around, pinch to see more, tap a place or a tower. On a computer: drag or use WASD, the wheel, a click, Q, E and R, 1 to 4 for the choices and Space for the last alarm.
-  - Play as a hero and a bot Commander builds for your team, and one for theirs. Built towers can be broken. Matches with friends have no Commanders yet.
+  - Play as a hero and a bot Commander builds for your team, and one for theirs. Built towers can be broken.
+  - **With friends (v3.65)** each team has a Commander's place in the room, under the five heroes. Press **Take it**. River has the Nakhoda and Rimba the Panglima. Play it together against bots, or command against each other. Everyone needs v3.65.
 - **Towers fight back (v3.55).** Outer towers hurl stones, inner towers burn a line of light, and the Tiang Seri does both. The ground is marked first: step off it.
 - **Laskar Perkasa (v3.55)**, a strongman, leads every second wave of your laskar. Towers do him only half the harm, so walk behind him.
 - **Towers come crashing down (v3.56).** A beaten tower breaks apart, and when a Tiang Seri falls the camera takes you there to watch.
@@ -416,7 +417,7 @@ Two teams of five heroes, three lanes, and one goal: bring down the enemy's Tian
 - **You never know who comes to the upper ring (v3.62).** Sea ghosts, **Harimau Bayang** the shadow tiger, **Raja Ketam** the crab king, **Naga Tasik** the lake dragon or **Kala Jengking** the scorpion, in random order. Each has two blows of its own, and the ground is marked red first. The team that beats it gets its power for 45 seconds: walk faster, hit harder, take less damage, faster skills or poisoned hits.
 - **The gelanggang is the middle of the map.** Fight for the boss of the upper ring, or wake the Gergasi in the lower one. Beat him and he marches on the enemy's towers for you.
 - **Items and battle spells:** spend manik in the shop anywhere on the map. There are twelve items, and each can be made better twice (v3.61). You carry three, a fourth from level 6 and a fifth from level 9. Pick one battle spell before the match.
-- **Play with bots** (Easy, Normal or Hard) works offline. **Host room** gives a five-character code for up to 10 people, on phones and computers together. Play on one team against bots, or split into two teams. Bots take the empty places.
+- **Play with bots** (Easy, Normal or Hard) works offline. **Host room** gives a five-character code for up to 12 people, ten heroes and two Commanders, on phones and computers together. Play on one team against bots, or split into two teams. Bots take the empty places.
 - **Phone:** the left thumb walks, the right thumb attacks and casts. Tap a skill to aim by itself, or drag to aim. There is a left-handed layout in the menu.
 - **Computer:** **WASD** to walk, the mouse to aim and attack, **Q**, **E** and **R** for skills, **C** for the battle spell, **B** to go home, **P** for the shop and **Tab** for the scoreboard. Every key can be changed in the menu.
 - **Talk with pings:** hold the minimap and slide to Attack, Defend, Help or Gergasi. Bots on your team come too. There is no text chat.

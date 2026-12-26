@@ -5,7 +5,7 @@ window.LC = window.LC || {};
   'use strict';
   var D = LC.MobaData;
   var C = { panel: 0x211a2c, row: 0x2d2339, pick: 0x55394b, edge: 0xa47a62, inner: 0x6b4c5a, gold: 0xffd694 };
-  var TXT = '#fbecc8', QUIET = '#c9b48e', GOLD = '#ffd694', JOB = { top: 'Top', mid: 'Middle', bottom: 'Bottom', roam: 'Roam' }, LEVEL = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+  var TXT = '#fbecc8', QUIET = '#c9b48e', GOLD = '#ffd694', JOB = { top: 'Top', mid: 'Middle', bottom: 'Bottom', bottom2: 'Bottom', roam: 'Roam' }, LEVEL = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 
   Object.assign(LC.MobaUIScene.prototype, {
     // once, when the scene opens with a room
@@ -32,7 +32,7 @@ window.LC = window.LC || {};
       if (W.leaving) return;
       if (r.phase === 'open' && W.mode !== 'pick') { W.toPick(); this.setNotice(''); this.showRoom(); return; }   // the host opened the room again
       if (this.panel === this.drawRoom) this.drawRoom();
-      else if (this.panel === this.drawPick && W.mode === 'pick') this.drawPick();
+      else if ((this.panel === this.drawPick || this.panel === this.drawLead) && W.mode === 'pick') this.panel();
     },
     setNotice: function (s) {   // over everything, for as long as it is true
       this.noticeS = s; this.placeNotice();
@@ -49,7 +49,7 @@ window.LC = window.LC || {};
     startOnline: function (info) {
       if (LC.FriendsUI && LC.FriendsUI.isOpen) LC.FriendsUI.close();
       this.prepare();
-      this.world.startMatch(info.heroes, info.seed, info.level, { me: info.you, mirror: info.mirror });
+      this.world.startMatch(info.heroes, info.seed, info.level, { me: info.you, mirror: info.mirror }, info.leaders, info.lead);
       this.layout();
     },
 
@@ -75,28 +75,34 @@ window.LC = window.LC || {};
       var ty = T + 78;
       this.label(L + 2, ty, tip, 22, loud ? '#ffd166' : TXT, { stroke: 3 });
       // the two teams
-      var top = ty + 24, foot = 66, gap = 14, cw = (wide - gap) / 2, ch = Bt - foot - 12 - top, rh = Math.min(74, (ch - 50) / 5);
+      var top = ty + 20, foot = 66, gap = 14, cw = (wide - gap) / 2, ch = Bt - foot - 10 - top, rh = Math.min(74, (ch - 46) / 6), open = r.phase === 'open';
       [0, 1].forEach(function (team) {
-        var x = L + team * (cw + gap), people = r.people.filter(function (p) { return p.team === team; });
-        self.frame(g, { x: x, y: top, w: cw, h: 48 + rh * 5 }, C.panel, team === (mine ? mine.team : 0) ? C.gold : C.edge);
-        self.mark(g, team, x + 26, top + 24, 10); self.label(x + 46, top + 24, D.teams[team].name, 24, D.teams[team].css);
-        for (var i = 0; i < 5; i++) (function (p, i) {
-          var y = top + 44 + i * rh, bh = rh - 8;
+        var x = L + team * (cw + gap), people = r.heroes(team), chief = r.chief(team), boss = team ? 'panglima' : 'nakhoda', ours = !!mine && mine.team === team;
+        self.frame(g, { x: x, y: top, w: cw, h: 46 + rh * 6 }, C.panel, team === (mine ? mine.team : 0) ? C.gold : C.edge);
+        self.mark(g, team, x + 26, top + 22, 10); self.label(x + 46, top + 22, D.teams[team].name, 24, D.teams[team].css);
+        for (var i = 0; i < 6; i++) (function (p, i) {   // five heroes, and the Commander
+          var y = top + 42 + i * rh, bh = rh - 6, lead = i === 5, face = Math.min(1.75, (bh - 4) / 28);
           g.fillStyle(p ? p.id === r.me ? C.pick : C.row : C.row, p ? 1 : 0.45).fillRoundedRect(x + 10, y, cw - 20, bh, 10);
           if (p && p.id === r.me) g.lineStyle(2, C.gold, 1).strokeRoundedRect(x + 11, y + 1, cw - 22, bh - 2, 10);
+          if (!p && lead) {   // free: whoever wants it takes it here
+            var may = ours && open && !mine.lead;
+            self.pic(x + 40, y + bh / 2, boss + '_face', face).setAlpha(may ? 1 : 0.6); self.label(x + 66, y + bh / 2, may ? 'Commander' : 'Commander, a bot', 22, may ? TXT : '#8a7a72');
+            if (may) { g.lineStyle(2, C.edge, 1).strokeRoundedRect(x + 11, y + 1, cw - 22, bh - 2, 10); self.label(x + cw - 24, y + bh / 2, 'Take it', 22, GOLD, { ox: 1 }); self.zone(x + 10, y, cw - 20, bh, function () { self.store.role = 'lead'; LC.MobaStore.save(self.store); r.pick(Object.assign({}, mine, { lead: true })); }, { take: 1 }); }
+            return;
+          }
           if (!p) { self.label(x + 66, y + bh / 2, 'Bot', 22, '#8a7a72'); return; }
-          self.pic(x + 40, y + bh / 2, p.hero + '_face', 1.75);
+          self.pic(x + 40, y + bh / 2, lead ? boss + '_face' : p.hero + '_face', face);
           self.label(x + 66, y + bh * 0.29, p.name + (p.id === r.me ? ', you' : ''), 24, p.id === r.me ? '#fff2d2' : TXT);
-          self.label(x + 66, y + bh * 0.73, D.heroes[p.hero].short + ', ' + JOB[p.job], 22, QUIET);
+          self.label(x + 66, y + bh * 0.73, lead ? 'Commander' : D.heroes[p.hero].short + ', ' + JOB[p.job], 22, QUIET);
           self.label(x + cw - 24, y + bh * 0.29, p.ready ? p.id === 1 ? 'Host' : p.phone ? 'Phone' : 'Computer' : 'Joining', 22, p.ready ? QUIET : '#ffd166', { ox: 1 });
           if (r.hosting && r.mode === 'split') { self.label(x + cw - 24, y + bh * 0.73, team ? '< Move' : 'Move >', 22, GOLD, { ox: 1 }); self.zone(x + 10, y, cw - 20, bh, function () { if (!r.move(p.id)) LC.MobaSound.play('no'); }); }
-        })(people[i], i);
+        })(i < 5 ? people[i] : chief, i);
       });
       // along the bottom
       var by = Bt - foot, bw = Math.min(250, wide * 0.26);
-      this.button(g, L, by, bw, foot, 'Change hero', function () { self.focus = -1; self.fromRoom(); }, { size: 24 });
+      this.button(g, L, by, bw, foot, mine && mine.lead ? 'Change place' : 'Change hero', function () { self.focus = -1; self.fromRoom(); }, { size: 24 });
       if (r.hosting) {
-        var two = r.mode === 'split', only = r.people.length > 5, tw = Math.min(260, wide * 0.27), wait = r.waitingFor().length;
+        var two = r.mode === 'split', only = r.people.length > 6, tw = Math.min(260, wide * 0.27), wait = r.waitingFor().length;
         [['Together', 'together'], ['Two teams', 'split']].forEach(function (m, i) { self.button(g, L + bw + 10 + i * (tw / 2 + 32), by, tw / 2 + 26, foot, m[0], function () { if (only) LC.MobaSound.play('no'); else r.setMode(m[1]); }, { size: 22, on: (two ? 1 : 0) === i }); });
         var sx = L + bw + 20 + tw + 58;
         this.button(g, sx, by, R - sx, foot, wait ? 'Joining' : R - sx > 330 ? 'START MATCH' : 'START', function () { if (!r.start()) LC.MobaSound.play('no'); }, { main: wait ? 0 : 1, size: 30, start: 1 });
@@ -109,9 +115,10 @@ window.LC = window.LC || {};
       this.screenTick = function (time) { if (self.roomSay && time > self.roomSayT) { self.roomSay = ''; self.drawRoom(); } };
       this.drawFocus(); this.placeNotice();
     },
-    fromRoom: function () { var my = this.room.mine(); if (my) { this.kind = my.hero; this.job = my.job; this.spell = my.spell; } this.previewAt = this.time.now; this.panel = this.drawPick; this.drawPick(); },
+    fromRoom: function () { var my = this.room.mine(); if (my) { this.kind = my.hero; this.job = my.job; this.spell = my.spell; } this.previewAt = this.time.now; this.panel = my && my.lead ? this.drawLead : this.drawPick; this.panel(); },
     toRoom: function (keep) {
-      if (keep) { this.store.hero = this.kind; this.store.job = this.job; this.store.spell = this.spell; LC.MobaStore.save(this.store); this.room.pick({ hero: this.kind, job: this.job, spell: this.spell }); }
+      var lead = this.panel === this.drawLead;
+      if (keep) { this.store.hero = this.kind; this.store.job = this.job; this.store.spell = this.spell; this.store.role = lead ? 'lead' : 'hero'; LC.MobaStore.save(this.store); this.room.pick({ hero: this.kind, job: this.job, spell: this.spell, lead: lead }); }
       this.focus = -1; this.panel = this.drawRoom; this.drawRoom();
     },
 

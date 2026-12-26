@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const LC = {};
-for (const file of ['moba-data', 'moba-map', 'moba-command', 'moba-sim', 'moba-bots', 'moba-wire']) runInNewContext(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8'), { window: { LC }, TextEncoder, TextDecoder, console });
-const { Moba: S, MobaBots: B, MobaWire: W, MobaData: D } = LC, STEP = 1 / 30;
+for (const file of ['moba-data', 'moba-map', 'moba-command', 'moba-sim', 'moba-bots', 'moba-command-bot', 'moba-wire']) runInNewContext(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8'), { window: { LC }, TextEncoder, TextDecoder, console });
+const { Moba: S, MobaBots: B, MobaWire: W, MobaData: D, MobaCommand: C } = LC, STEP = 1 / 30;
 let checks = 0;
 function test(name, run) { try { run(); checks++; } catch (e) { console.error(`FAILED: ${name}`); throw e; } }
 
@@ -19,20 +19,20 @@ function pipe(random, delay, jitter, loss, ordered) {
   return { send(at, data) { let t = at + delay + random() * jitter; if (random() < loss) t += delay * 2 + 0.05; if (ordered) t = last = Math.max(t, last); line.push([t, data]); },
     take(now) { const out = line.filter((q) => q[0] <= now).sort((a, b) => a[0] - b[0]); for (const q of out) line.splice(line.indexOf(q), 1); return out.map((q) => q[1]); } };
 }
-// one whole match. who: which heroes are guests. A bot decides for each of them, seeing only the guest's own copy
-export function play({ seed = 5, who = [1], delay = 0.075, jitter = 0.02, loss = 0.02, seconds = 800, until = null, watch = null }) {
-  const heroes = B.lineup('badang', 'top', seed).map((h, i) => ({ ...h, bot: !who.includes(i), name: h.name })), m = S.create({ seed, heroes }), feed = new W.Feed(m), random = chance(seed * 77 + who.length);
-  const guests = who.map((i) => ({ i, feed: feed.join(i), hand: new W.Hand(), mirror: new W.Mirror(JSON.parse(JSON.stringify({ seed, heroes, you: i }))), down: pipe(random, delay, jitter, loss), news: pipe(random, delay, jitter, loss, true), up: pipe(random, delay, jitter, loss), asks: pipe(random, delay, jitter, loss, true), skew: random() * 0.033, seen: [], far: [], own: [], jumps: 0, packets: 0, news$: 0 }));
-  const inputs = [], past = []; let now = 100, ended = 0;
+// one whole match. who: which heroes are guests, and 10 and 11 are the two Commanders. A bot decides for each of them, seeing only the guest's own copy
+export function play({ seed = 5, who = [1], delay = 0.075, jitter = 0.02, loss = 0.02, seconds = 800, until = null, watch = null, input = null }) {
+  const heroes = B.lineup('badang', 'top', seed).map((h, i) => ({ ...h, bot: !who.includes(i), name: h.name })), leaders = [0, 1].map((t) => ({ name: D.command.names[t], bot: !who.includes(10 + t) })), m = S.create({ seed, heroes, leaders }), feed = new W.Feed(m), random = chance(seed * 77 + who.length);
+  const guests = who.map((k) => [k < 10 ? k : -1, k - 10]).map(([i, lead]) => ({ i, lead, feed: feed.join(i, lead), hand: new W.Hand(), mirror: new W.Mirror(JSON.parse(JSON.stringify({ seed, heroes, leaders, you: i, lead }))), down: pipe(random, delay, jitter, loss), news: pipe(random, delay, jitter, loss, true), up: pipe(random, delay, jitter, loss), asks: pipe(random, delay, jitter, loss, true), skew: random() * 0.033, seen: [], far: [], own: [], jumps: 0, packets: 0, news$: 0 }));
+  const inputs = [], orders = [null, null], past = []; let now = 100, ended = 0;
   while (now < 100 + seconds) {
     now += STEP;
     for (const g of guests) { for (const p of g.up.take(now)) g.hand.take(W.readInput(p), m.t, g.feed); for (const a of g.asks.take(now)) g.hand.ask(JSON.parse(a)); }
     if (m.phase === 'play') {
-      for (const g of guests) inputs[g.i] = g.hand.input(m.heroes[g.i], m.t);
-      B.fill(m, inputs, 'normal'); S.step(m, inputs, STEP); feed.look();
+      for (const g of guests) if (g.i < 0) orders[g.lead] = g.hand.order(); else inputs[g.i] = g.hand.input(m.heroes[g.i], m.t);
+      B.fill(m, inputs, 'normal'); C.fill(m, orders, 'normal'); S.step(m, inputs, STEP, orders); feed.look();
       past.push(m.heroes.map((h) => [h.x, h.y, h.hp > 0])); if (past.length > 60) past.shift();
       for (const g of guests) {
-        if ((m.n + g.i) % 2 === 0) g.down.send(now, feed.pack(g.feed));
+        if ((m.n + g.i + 10) % 2 === 0) g.down.send(now, feed.pack(g.feed));
         const list = feed.news(g.feed); if (list.length) { const s = JSON.stringify({ t: 'e', l: list }); g.news$ += s.length; g.news.send(now, s); }
       }
       if (m.phase === 'done') for (const g of guests) { g.down.send(now, feed.pack(g.feed)); g.news.send(now, JSON.stringify({ t: 'end', r: feed.result() })); }
@@ -43,15 +43,15 @@ export function play({ seed = 5, who = [1], delay = 0.075, jitter = 0.02, loss =
       for (const s of g.news.take(now + g.skew)) { const j = JSON.parse(s); if (j.t === 'end') q.finish(j.r); else q.news(j.l); }
       if (c.phase !== 'play') continue;
       S.fill(c);   // one page has one match, but here they all share the table of who is near
-      const was = [q.me.x, q.me.y, q.me.hp], out = q.step(q.got ? B.think(c, g.i, 'normal') : {}, now + g.skew);
+      const me = q.me, was = me && [me.x, me.y, me.hp], out = q.step(input ? input(g, m) : !q.got ? null : me ? B.think(c, g.i, 'normal') : C.think(c, g.lead, 'normal'), now + g.skew);
       if (out && out.packet) { g.up.send(now, out.packet); g.packets++; }
       if (out && out.ask) g.asks.send(now, JSON.stringify(out.ask));
       if (watch) watch(g, m, now);
       if (m.t > 3 && m.phase === 'play') {
-        const h = m.heroes[g.i];
-        if (h.hp > 0 && q.me.hp > 0) { const d = S.dist(h, q.me); g.own.push(d); const go = Math.hypot(q.me.x - was[0], q.me.y - was[1]); if (go > 14 && go < 60 && !h.dash && !q.me.dash) g.jumps++; }
+        const h = m.heroes[g.i], side = me ? me.team : g.lead;
+        if (me && h.hp > 0 && me.hp > 0) { const d = S.dist(h, me); g.own.push(d); const go = Math.hypot(me.x - was[0], me.y - was[1]); if (go > 14 && go < 60 && !h.dash && !me.dash) g.jumps++; }
         const back = Math.round(m.n - q.f), then = past[past.length - 1 - back];
-        if (then) c.heroes.forEach((o, i) => { if (i !== g.i && o.hp > 0 && then[i][2] && (o.seen || o.team === q.me.team)) g.far.push(Math.hypot(o.x - then[i][0], o.y - then[i][1])); });
+        if (then) c.heroes.forEach((o, i) => { if (i !== g.i && o.hp > 0 && then[i][2] && (o.seen || o.team === side)) g.far.push(Math.hypot(o.x - then[i][0], o.y - then[i][1])); });
         g.seen.push(back);
       }
     }
@@ -138,16 +138,55 @@ test('a guest presses a skill of three moves quickly: all three happen, over a s
   }
 });
 test('back after losing the connection: a new copy in the middle of the match', () => {
-  const { m, feed } = play({ who: [1], delay: 0.05, seconds: 150, seed: 12 }), start = plain({ seed: 12, heroes: m.heroes.map((h) => ({ kind: h.kind, team: h.team, job: h.job, name: h.name, spell: h.spell })), you: 1, resume: feed.resume() });
-  const g = feed.join(1), q = new W.Mirror(start); let now = 900; const inputs = [];
-  for (let i = 0; i < 90; i++) { now += STEP; m.heroes[1].bot = true; B.fill(m, inputs, 'normal'); S.step(m, inputs, STEP); feed.look(); if (i % 2 === 0) q.take(feed.pack(g), now); q.news(feed.news(g)); q.step({}, now); }
+  const { m, feed } = play({ who: [1], delay: 0.05, seconds: 150, seed: 12 }), start = plain({ seed: 12, heroes: m.heroes.map((h) => ({ kind: h.kind, team: h.team, job: h.job, name: h.name, spell: h.spell })), leaders: m.leaders.map((L) => ({ name: L.name, bot: L.bot })), you: 1, resume: feed.resume() });
+  const g = feed.join(1), q = new W.Mirror(start); let now = 900; const inputs = [], orders = [];
+  for (let i = 0; i < 90; i++) { now += STEP; m.heroes[1].bot = true; B.fill(m, inputs, 'normal'); C.fill(m, orders, 'normal'); S.step(m, inputs, STEP, orders); feed.look(); if (i % 2 === 0) q.take(feed.pack(g), now); q.news(feed.news(g)); q.step({}, now); }
   assert.ok(Math.abs(q.m.t - m.t) < 0.4, 'the same time'); assert.equal(q.m.phase, 'play');
   q.m.heroes.forEach((h, i) => { const o = m.heroes[i]; if (o.hp > 0 && h.hp > 0 && (h.seen || h.team === q.me.team)) assert.ok(S.dist(h, o) < 45, `hero ${i} off by ${S.dist(h, o)}`); assert.equal(h.max, o.max); assert.equal(h.items.join(), o.items.join()); assert.equal(h.tiers.join(), o.tiers.join()); });
   assert.deepEqual(q.m.towers.map((t) => Math.ceil(t.hp)), m.towers.map((t) => Math.ceil(t.hp))); assert.ok(q.m.laskar.length + q.m.far.length > m.laskar.length * 0.7);
   assert.equal(q.m.events.filter((e) => e.type === 'start').length, 0, 'no second beginning');
 });
 
-const count = +(process.argv[2] || 9), delay = +(process.argv[3] || 150) / 2000, loss = +(process.argv[4] || 2) / 100, who = [1, 5, 2, 6, 3, 7, 4, 8, 9].slice(0, count);
+// ------------------------------------------------------------------ the Commanders
+const post = (p) => [p.kind, p.level, Math.ceil(p.hp), p.max, p.paid], small = (o) => { const m = S.create({ seed: 1, heroes: [{ kind: 'badang', team: 0 }, { kind: 'kancil', team: 1 }], leaders: [{ name: 'Idris', bot: false }, { bot: false }] }); m.heroes.forEach((h) => { h.bot = false; }); Object.assign(m.leaders[0], { bekal: 5000 }, o); return m; };
+test('an order is one order: every kind arrives, the same press twice does nothing more, and rubbish is dropped', () => {
+  const m = small({ strikeCd: 0 }), hand = new W.Hand(), L = m.leaders[0], T = m.towers.find((t) => t.team === 0 && t.tier === 'outer'), done = []; m.nextWave = 1e9; T.hp = 100;
+  const send = (o) => { hand.ask(JSON.parse(JSON.stringify({ order: o }))); S.step(m, [], STEP, [hand.order(), null]); done.push(...m.events.filter((e) => e.type === 'order' && e.t === m.t).map((e) => e.do)); };
+  for (const o of [{ do: 'build', place: 1, kind: 'lela' }, { do: 'raise', place: 1, level: 2 }, { do: 'better', id: T.id, kind: 'garang', level: 1 }, { do: 'repair', id: T.id }, { do: 'send', lane: 2, kind: 'tank' }, { do: 'strike', x: 700, y: 200 }, { do: 'ping', kind: 'defend', x: 300, y: 300 }]) { send(o); send(o); }
+  assert.deepEqual(done, ['build', 'raise', 'better', 'repair', 'send', 'strike']); assert.equal(m.posts[1].level, 2); assert.equal(m.pings.length, 1);
+  const was = L.bekal; for (const o of [null, 5, 'build', {}, { do: 'build' }, { do: 'build', place: -1, kind: 'lela' }, { do: 'build', place: 2, kind: 'constructor' }, { do: 'raise', place: 1, level: 9 }, { do: 'strike', x: 'a', y: null }, { do: 'send', lane: 7, kind: 'spear' }, { do: 'win' }]) send(o); assert.ok(L.bekal >= was); assert.equal(done.length, 6);
+  for (let i = 0; i < 20; i++) hand.ask({ order: { do: 'sell', place: 1 } }); assert.ok(hand.asks.length <= 8, 'they do not pile up');
+});
+test('a Commander sees the whole field and their own purse, but no hidden enemy and not the other purse', () => {
+  const m = small({ bekal: 321, send: ['', 'spear', 'tank'] }), bush = LC.MobaMap.bushes[0]; m.leaders[1].bekal = 999; Object.assign(m.heroes[1], { x: bush[0] + bush[2] / 2, y: bush[1] + bush[3] / 2 }); Object.assign(m.heroes[0], { x: 800, y: 480 }); C.obey(m, m.leaders[0], { do: 'build', place: 4, kind: 'damak' }); m.leaders[0].bekal = 321;
+  S.step(m, [], STEP); m.laskar.push(...[[200, 200], [1500, 900]].map(([x, y], i) => ({ id: 900 + i, type: 'laskar', team: i, kind: 'spear', lane: 0, x, y, fx: 1, act: 'walk', hp: 10, max: 20, effects: [] })));
+  const f = new W.Feed(m), g = f.join(-1, 0), h = f.join(1); m.events.push({ id: ++m.lastEvent, t: m.t, type: 'stun', who: 2, x: m.heroes[1].x, y: m.heroes[1].y }); f.look(); const stuns = (x) => x.events.filter((e) => e[1].type === 'stun').length; assert.equal(stuns(g), 0, 'nothing of what the hidden one does'); assert.equal(stuns(h), 1);
+  const s = W.readSnapshot(f.pack(g), 2, 15, 14), o = W.readSnapshot(f.pack(h), 2, 15, 14);
+  assert.equal(s.chief, true); assert.equal(s.me.bekal, 321); assert.deepEqual(plain(s.me.send), ['', 'spear', 'tank']); assert.equal(s.heroes[1].hidden, true); assert.equal(s.heroes[1].x, undefined); assert.equal(s.laskar.length, 2, 'both ends of the field'); assert.equal(s.posts.length, 18); assert.equal(s.posts[4].hp, 700);
+  assert.equal(o.chief, false); assert.equal(o.me.bekal, undefined); assert.equal(o.posts[4].hp, 700, 'the heroes see what was built');
+  const q = new W.Mirror(plain({ seed: 1, heroes: [{ kind: 'badang', team: 0 }, { kind: 'kancil', team: 1 }], leaders: [{ name: 'Idris', bot: false }, { bot: false }], you: -1, lead: 0 })); q.take(f.pack(h), 50); assert.equal(q.m.leaders[0].bekal, D.command.start, 'a hero\'s packet does not fit a Commander');
+});
+test('a guest who commands builds, betters, repairs and strikes over a slow line, and every copy shows it', () => {
+  let same = 0, seen = 0; const { m, guests } = play({ who: [10, 1, 11], delay: 0.075, loss: 0.02, seconds: 420, seed: 31, until: (m) => m.t > 400, watch: (g, m) => {
+    if (m.n === 3000) m.towers.filter((t) => t.tier === 'core').forEach((t) => { if (!t.betterN) { m.leaders[t.team].bekal += 150; C.obey(m, m.leaders[t.team], { do: 'better', id: t.id, kind: 'kukuh', level: 1 }); } });
+    if (m.n % 90) return; const a = JSON.stringify(m.posts.map((p) => [p.kind, p.level])), b = JSON.stringify(g.mirror.m.posts.map((p) => [p.kind, p.level])); seen++; if (a === b) same++; } });
+  const [a, h, b] = guests, news = (g, d) => m.leaders[g.lead].spent > 0 && d; assert.ok(m.leaders[0].built > 3 && m.leaders[1].built > 3, 'both built'); assert.ok(m.leaders[0].stopped > 5); assert.ok(news(a, 1) && news(b, 1)); assert.ok(same > seen * 0.9, `${same} of ${seen}`);
+  for (const g of [a, b]) { const L = m.leaders[g.lead], q = g.mirror.chief; assert.ok(Math.abs(L.bekal - q.bekal) < 25, `${L.bekal} and ${q.bekal}`); assert.ok(Math.abs(L.strikeCd - q.strikeCd) < 0.5); }
+  for (const g of guests) m.posts.forEach((p, i) => { const q = g.mirror.m.posts[i]; if (p.hp > 0 && q.hp > 0 && m.t - p.hurtT > 1 && !(p.fix > 0)) assert.deepEqual(post(q), post(p)); });
+  assert.ok(h.mirror.m.towers.some((t) => t.betterN > 0), 'old towers made better'); m.towers.forEach((t, i) => assert.equal(h.mirror.m.towers[i].max, t.max));
+});
+test('a Commander comes back in the middle: the same towers, the same bekal', () => {
+  const { m, feed } = play({ who: [10], delay: 0.05, seconds: 200, seed: 12 }), start = plain({ seed: 12, heroes: m.heroes.map((h) => ({ kind: h.kind, team: h.team, job: h.job, name: h.name, spell: h.spell })), leaders: m.leaders.map((L) => ({ name: L.name, bot: L.bot })), you: -1, lead: 0, resume: feed.resume() });
+  const g = feed.join(-1, 0), q = new W.Mirror(start), inputs = [], orders = []; let now = 900; m.leaders[0].bot = true;
+  for (let i = 0; i < 60; i++) { now += STEP; B.fill(m, inputs, 'normal'); C.fill(m, orders, 'normal'); S.step(m, inputs, STEP, orders); feed.look(); if (i % 2 === 0) q.take(feed.pack(g), now); q.news(feed.news(g)); q.step(null, now); }
+  assert.ok(m.posts.some((p) => p.hp > 0)); assert.deepEqual(q.m.posts.map((p) => p.kind + p.level), m.posts.map((p) => p.kind + p.level)); assert.ok(Math.abs(q.chief.bekal - m.leaders[0].bekal) < 5); assert.ok(q.m.laskar.length > m.laskar.length * 0.8, 'all of the field');
+});
+test('a quick double press at a slow shop buys one level', () => {
+  let bought = 0, n = 0; const { m } = play({ who: [1], delay: 0.15, loss: 0, seconds: 12, seed: 6, watch: (g, m) => { if (m.n === 5) m.heroes[1].manik = 5000; }, input: (g) => { const h = g.mirror.me, id = 'keris'; n++; return n === 30 || n === 33 ? (bought++, { buy: id, tier: S.tier(h, id) + 1 }) : {}; } });
+  assert.equal(bought, 2); assert.equal(m.heroes[1].tiers.join(), '1');
+});
+
+const count = +(process.argv[2] || 11), delay = +(process.argv[3] || 150) / 2000, loss = +(process.argv[4] || 2) / 100, who = [1, 5, 10, 2, 6, 11, 3, 7, 4, 8, 9].slice(0, count);
 test(`a whole match with ${count} guests, ${delay * 2000} ms there and back, ${loss * 100}% lost`, () => {
   const { m, guests } = play({ who, delay, loss, seed: 11 });
   assert.equal(m.phase, 'done');
@@ -155,9 +194,10 @@ test(`a whole match with ${count} guests, ${delay * 2000} ms there and back, ${l
   for (const g of guests) {
     const c = g.mirror.m; assert.equal(c.phase, 'done', `guest ${g.i} saw no end`); assert.equal(c.winner, m.winner); assert.equal(c.reason, m.reason);
     assert.deepEqual(c.heroes.map((h) => [h.kos, h.falls, h.helps, h.level, h.items.join(), h.tiers.join()]), m.heroes.map((h) => [h.kos, h.falls, h.helps, h.level, h.items.join(), h.tiers.join()])); assert.ok(m.heroes.some((h) => h.items.length > 3 && h.tiers.includes(2)), 'more than three items, and better ones'); assert.deepEqual(plain(S.honours(c)), plain(S.honours(m))); assert.deepEqual(plain(S.mvp(c)), plain(S.mvp(m)), 'the same best players on every screen');
+    m.leaders.forEach((L, i) => ['stopped', 'harm', 'fixed', 'built'].forEach((k) => assert.equal(c.leaders[i][k], Math.round(L[k]), k)));
     // bytes: the packets, the news, and about 95 bytes round each packet, plus one small answer for every two inputs
     const wrapped = g.feed.sent * 95 + g.packets / 2 * 95; up += (g.feed.bytes + g.news$ + wrapped) * 8 / m.t / 1000;
-    rows.push([g.i, (g.feed.bytes / g.feed.sent).toFixed(0), ((g.feed.bytes + g.news$ + wrapped) * 8 / m.t / 1000).toFixed(0), part(g.own, 0.5).toFixed(1), part(g.own, 0.95).toFixed(1), part(g.far, 0.5).toFixed(2), part(g.far, 0.95).toFixed(1), part(g.seen, 0.5), g.jumps, m.heroes[g.i].kos + '/' + m.heroes[g.i].falls]);
+    rows.push([g.i < 0 ? 'C' + g.lead : g.i, (g.feed.bytes / g.feed.sent).toFixed(0), ((g.feed.bytes + g.news$ + wrapped) * 8 / m.t / 1000).toFixed(0), part(g.own, 0.5).toFixed(1), part(g.own, 0.95).toFixed(1), part(g.far, 0.5).toFixed(2), part(g.far, 0.95).toFixed(1), part(g.seen, 0.5), g.jumps, g.i < 0 ? m.leaders[g.lead].built + ' built' : m.heroes[g.i].kos + '/' + m.heroes[g.i].falls]);
   }
   console.log(`match ${Math.floor(m.t / 60)}:${String(Math.floor(m.t % 60)).padStart(2, '0')}, ${m.reason}, winner ${m.winner}. The host sends ${up.toFixed(0)} kbps`);
   console.log('guest  bytes  kbps  own px (half, 95%)  others px (half, 95%)  steps behind  jumps  ko'); for (const r of rows) console.log(r.map((v) => String(v).padStart(6)).join(' '));

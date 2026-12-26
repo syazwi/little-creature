@@ -1,6 +1,6 @@
 # Nakhoda and Panglima: tower defence inside Lima Pendekar
 
-**Status:** steps 1 and 2 are built (v3.64.0, Beta): the rules, the bot Commander and matches with bots. Step 3, matches with friends, comes next. Until then a room has no Commanders. The owner chose the first answer to each question in section 10.
+**Status:** steps 1 to 3 are built (Beta): the rules, the bot Commander and matches with bots (v3.64.0), and rooms of 12 with friends (v3.65.0). Step 4, polish, is left. The owner chose the first answer to each question in section 10.
 
 Each team gets one more place, the **Commander**. The five heroes fight as they do now. The Commander has no body on the field: they look down on the map, build towers beside the lanes, make them better, repair them and call help. **Nakhoda** commands the River on the left from his ship. **Panglima** commands the Rimba on the right from a lookout in a giant tree.
 
@@ -204,8 +204,11 @@ A Commander must matter, but must not decide the match alone.
 - A room grows from 10 to 12 people. Teams of up to six: at most one Commander and five heroes.
 - The host's game runs the match, as now. The Commander's orders go the way purchases do: in order, never twice.
 - Places, kinds, levels and health of built towers are new in the packets, so the rooms' `VERSION` goes up to 6. Everyone needs the new version.
-- A Commander looks at more of the map than a hero, so their packets are larger. Ten people measured 280 to 404 kbps from the host. Eleven guests should come to about 340 to 500, still under the limit of 600. It has to be measured.
-- If twelve is not steady on real phones, people stay at ten and bots take the last places.
+- A Commander looks at more of the map than a hero, so their packets are larger. Ten people measured 280 to 404 kbps from the host. Measured with twelve people at 150 ms and 2% lost (three drawn windows, and nine pages with the real connection but no picture): 457 kbps in the middle and 514 at most, under the limit of 600. All eleven guests had the same result as the host, and at every look the same built towers. Not yet measured on real phones.
+- If twelve is not steady on real phones, people stay at ten and bots take the last places. Real phones have not been tried.
+- The Commander's place is the sixth row of each team in the room. When it is free, people in that team see **Take it** there. Whoever was a Commander the last time gets the place again when it is free.
+- Six people can stay together in one team: when all six chose a hero, the sixth becomes the Commander, and everyone reads it. A seventh person splits the room into two teams, and then the sixth has their hero again.
+- When a Commander's connection breaks, a bot commands after 5 seconds, and they get their place back when they return within 90 seconds. Tried with real pages, also with a page that was closed and opened again.
 
 ## 9. Building it
 

@@ -194,10 +194,10 @@ window.LC = window.LC || {};
         this.acc += dt;
         for (var n = 0; this.acc >= STEP && n < 5 && m.phase === 'play'; n++) {
           var t0 = performance.now();
-          if (this.mirror) this.room.step(this.ui.takeInput(), this.watch);
+          if (this.mirror) this.room.step(this.chief ? this.ui.takeOrder() : this.ui.takeInput(), this.watch);
           else {
             if (this.chief) this.orders[this.side] = this.ui.takeOrder(); else this.inputs[this.me] = this.ui.takeInput();
-            if (this.room) this.room.before(m, this.inputs);
+            if (this.room) this.room.before(m, this.inputs, this.orders);
             B.fill(m, this.inputs, this.level);
             LC.MobaCommand.fill(m, this.orders, this.level);
             S.step(m, this.inputs, STEP, this.orders);
