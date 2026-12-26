@@ -1,7 +1,7 @@
 /* Lima Pendekar: the match on screen. Steps the simulation (moba-sim.js) 30 times a second, draws it smoothly at any
  * frame rate, and turns its events into effects and sound, each once. The buttons, bars and menus are in moba-ui.js,
  * a second scene on top of this one. Monsters, bushes and the newer heroes' effects are in MobaWild.js, blows and the
- * towers' powers in MobaFight.js, falling towers and the end of a match in MobaFall.js, the Commanders and what they build in MobaCommand.js, the wind in MobaWind.js, and water and fireflies in MobaLand.js. Nothing here changes the match except through the inputs. */
+ * towers' powers in MobaFight.js, falling towers and the end of a match in MobaFall.js, the Commanders and what they build in MobaCommand.js, the wind in MobaWind.js, water and fireflies in MobaLand.js, and day and night in MobaNight.js. Nothing here changes the match except through the inputs. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
@@ -11,7 +11,7 @@ window.LC = window.LC || {};
   // what a blow sounds like where it lands: by the hero's weapon, by skill, and by everything else that hits
   var BLOW = { badang: 'punch', kesuma: 'punch', semaun: 'slash', kancil: 'kick', belalang: 'stab', lampai: 'zap', pelita: 'zap', bualang: 'puff', rimau: 'slash' }, CLOSE = { badang: 1, kesuma: 1, semaun: 1, kancil: 1, rimau: 1 };
   function kindOf(h) { return h.type === 'hero' ? LC.MobaMoves.look(h, h.actT) : h.kind; }
-  var LAND = { batu: 'crash', bumi: 'punch', sumpit: 'stab', undur: 'stab', hujan: 'stab', lada: 'sizzle', bulatan: 'sizzle', kawah: 'sizzle', langkah: 'slash', libas: 'slash', percik: 'zap', sergap: 'slash', lompat: 'kick', bayang: 'puff', buaya: 'bite',
+  var LAND = { malam: 'dingin', batu: 'crash', bumi: 'punch', sumpit: 'stab', undur: 'stab', hujan: 'stab', lada: 'sizzle', bulatan: 'sizzle', kawah: 'sizzle', langkah: 'slash', libas: 'slash', percik: 'zap', sergap: 'slash', lompat: 'kick', bayang: 'puff', buaya: 'bite',
     tumbuk: 'punch', sapu: 'kick', kunci: 'punch', tiupan: 'puff', pusaran: 'puff', ribut: 'puff', tower: 'pijar', damak: 'stab', lela: 'letup', jaring: 'ayun', bedil: 'thump', claw: 'bite', wail: 'zap',
     cakar: 'slash', terkam: 'punch', sepit: 'punch', pusing: 'kick', semburan: 'puff', libasan: 'kick', sengat: 'stab', kapit: 'kick' };
   var LOUD = [1, 1, 0.85, 0.7, 0.6, 0.5, 0.45, 0.4, 0.4];   // by rank: you first, then the others
@@ -34,7 +34,7 @@ window.LC = window.LC || {};
       this.side = 0;                         // your team
       this.look = { x: 800, y: 480 }; this.aiming = null;
       this.stepMs = 0; this.lines = []; this.lastSounds = []; this.lastCheer = -99; this.cheerUntil = 0; this.crowdNext = 0;
-      this.add.image(0, 0, 'moba_ground').setOrigin(0).setDepth(-10);
+      this.ground = this.add.image(0, 0, 'moba_ground').setOrigin(0).setDepth(-10);
       this.under = LC.MobaArt.quick(this.add.graphics(), ZOOM).setDepth(-5);
       this.over = LC.MobaArt.quick(this.add.graphics(), ZOOM).setDepth(2000);
       this.sprites = []; this.shotPool = []; this.shotViews = new Map(); this.parts = []; this.rings = []; this.splats = []; this.motifs = []; this.strokes = []; this.beams = []; this.flags = []; this.view = null;
@@ -43,6 +43,7 @@ window.LC = window.LC || {};
       this.buildBushes();
       this.buildWind();
       this.buildLand();
+      this.buildNight();
       this.pingIms = []; this.signs = []; this.beastViews = []; this.copies = []; this.decals = new Map(); this.echoes = []; this.echoPool = [];
       this.heroViews = []; this.towerViews = []; this.laskarViews = new Map(); this.laskarPool = [];
       this.pieces = []; this.puffs = []; this.quakes = []; this.finale = null; this.zoom = ZOOM; this.bornAt = 0;
@@ -158,7 +159,7 @@ window.LC = window.LC || {};
       this.clearFalls(); this.clearPosts();
       this.heroViews.forEach(function (v) { v.spr.destroy(); v.mark.destroy(); });
       this.towerViews.forEach(function (v) { v.spr.destroy(); v.glow.destroy(); if (v.arm) { v.arm.destroy(); v.stone.destroy(); } });
-      this.beastViews.forEach(function (v) { v.spr.destroy(); this.dropClub(v); }, this); this.pingIms.forEach(function (im) { im.setVisible(false); });
+      this.beastViews.forEach(function (v) { v.spr.destroy(); if (v.halo) v.halo.destroy(); this.dropClub(v); }, this); this.pingIms.forEach(function (im) { im.setVisible(false); });
       this.decals.forEach(function (d) { d.ims.forEach(function (im) { im.destroy(); }); }); this.decals.clear(); this.copies.length = 0;
       this.echoes.forEach(function (e) { e.im.setVisible(false); this.echoPool.push(e.im); }, this); this.echoes.length = 0;
       this.heroViews = []; this.towerViews = []; this.beastViews = [];
@@ -322,9 +323,10 @@ window.LC = window.LC || {};
     render(a, dt, time) {
       var g = this.under, o = this.over, m = this.m, self = this, me = m && this.own(), flick = LC.Display.preset().flicker;
       g.clear(); o.clear();
-      this.fires.forEach(function (f, i) { if (flick) f.setAlpha(0.42 + Math.sin(time / 90 + i * 2.1) * 0.06 + Math.sin(time / 37 + i) * 0.04); });
+      this.stepNight(g, time);
+      this.fires.forEach(function (f, i) { if (flick) f.setAlpha(0.42 + self.dark * 0.25 + Math.sin(time / 90 + i * 2.1) * 0.06 + Math.sin(time / 37 + i) * 0.04); });
       if (!m) return;
-      this.towerViews.forEach(function (v, i) { if (flick && v.state < 2) v.glow.setAlpha((v.state ? 0.22 : 0.4) + Math.sin(time / 260 + i) * 0.06 + (v.state ? Math.sin(time / 47 + i) * 0.08 : 0)); });
+      this.towerViews.forEach(function (v, i) { if (flick && v.state < 2) v.glow.setAlpha((v.state ? 0.22 : 0.4) + self.dark * 0.15 + Math.sin(time / 260 + i) * 0.06 + (v.state ? Math.sin(time / 47 + i) * 0.08 : 0)); });
       this.drawLand(g, dt, time);
       this.drawTowers(g, o, dt, time);
       this.drawPosts(g, o, dt, time);

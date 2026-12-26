@@ -33,11 +33,11 @@ window.LC = window.LC || {};
     // a ring on the water, flat because we look from above and in front. The oldest makes room for the newest
     wake: function (x, y, r, life, a) { if (this.wakes.length > 40) this.wakes.shift(); this.wakes.push({ x: x, y: y, r: r, t: 0, life: life, a: a }); },
     drawLand: function (g, dt, time) {
-      var P = LC.Display.preset(), v = this.view, s = time / 1000, self = this, i, q, k, n;
+      var P = LC.Display.preset(), v = this.view, s = time / 1000, self = this, night = this.dark > 0.4, i, q, k, n;
       if (this.calm || !P.flicker || !v) { this.wakes.length = 0; this.fish = null; return; }
       function near(x, y, pad) { return x > v.x - pad && x < v.x + v.w + pad && y > v.y - pad && y < v.y + v.h + pad; }
       if (v.x < 720) {
-        glints.forEach(function (q) { var a = Math.sin(s * q[4] + q[3]); if (a > 0.1 && near(q[0], q[1], 12)) g.fillStyle(0xa7d8d2, a * 0.6).fillRect(q[0] + Math.sin(s * 0.5 + q[3]) * 4, q[1], q[2] * a, 1); });
+        glints.forEach(function (q) { var a = Math.sin(s * q[4] + q[3]); if (a > 0.1 && near(q[0], q[1], 12)) g.fillStyle(night ? 0xffffff : 0xa7d8d2, a * 0.6).fillRect(q[0] + Math.sin(s * 0.5 + q[3]) * 4, q[1], q[2] * a, 1); });
         LC.MobaLand.pools.forEach(function (q, i) {
           if (!near(q[0], q[1], q[2])) return;
           k = (s / (3.6 + i % 3) + i * 0.37) % 1.6;   // a ring, then a pause
@@ -51,11 +51,13 @@ window.LC = window.LC || {};
         if (k >= 1) { this.wakes.splice(i, 1); continue; }
         n = q.r * (0.3 + 0.7 * Math.sqrt(k)); g.lineStyle(1.1, 0xe2f6f0, q.a * (1 - k)).strokeEllipse(q.x, q.y, n * 2, n * 0.95);
       }
+      var f = night ? this.nightG : g, big = night ? 1.5 : 1;   // at night they shine over the dark
       if (v.x + v.w > 860) for (i = 0; i < flies.length; i += P.density < 0.75 ? 2 : 1) {
         q = flies[i]; k = Math.sin(s * q[3] * 1.9 + q[2] * 3);
         var x = q[0] + Math.sin(s * q[3] * 0.6 + q[2]) * 17 + Math.sin(s * 1.3 + q[2]) * 4, y = q[1] + Math.cos(s * q[3] * 0.5 + q[2] * 2) * 10;
-        if (k < 0 || !near(x, y, 6)) continue;
-        g.fillStyle(0xd9f08a, 0.10 * k).fillCircle(x, y, 6).fillStyle(0xe6f59a, 0.24 * k).fillCircle(x, y, 3).fillStyle(0xfffbd0, k).fillRect(x - 0.8, y - 0.8, 1.6, 1.6);
+        if (night) k = k * 0.5 + 0.5;   // hardly one is out
+        if (k <= 0 || !near(x, y, 6)) continue;
+        f.fillStyle(0xd9f08a, 0.10 * k).fillCircle(x, y, 6 * big).fillStyle(0xe6f59a, 0.24 * k).fillCircle(x, y, 3 * big).fillStyle(0xfffbd0, k).fillRect(x - 0.8, y - 0.8, 1.6, 1.6);
       }
     },
     // feet in a pool. Only of those you can see: a ring must never give away who hides

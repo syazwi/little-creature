@@ -7,6 +7,13 @@ window.LC = window.LC || {};
     step: 1 / 30,
     w: 1600, h: 960,
     times: { wave: 15, waveEvery: 30, income: 20, dusk: 510, end: 780, group: 360, fight: 5, assist: 8, recall: 4 },
+    // Day and night: the first night falls after `first` seconds, lasts `last`, and one comes every `every`, so the third begins with the last dusk.
+    // At night the spirits of each half walk their rounds (ways: for the River, turned over for the Rimba), one more every `gap` seconds.
+    // see: how near an enemy hero must be. leave: how far they go from their round. edge: they keep to their own half, this far from its end.
+    // crowd: no more than so many go for the same hero. up: seconds to rise. calm: the share of their speed on their round
+    night: { first: 150, last: 60, every: 180, warn: 10, gap: 0.5, see: 105, leave: 150, edge: 660, crowd: 3, up: 0.9, calm: 0.42, kinds: ['mayang', 'hutan'], ways: [
+      [[612, 182], [380, 186], [330, 214]], [[612, 778], [380, 774], [330, 746]], [[616, 440], [462, 452], [596, 372]], [[600, 476], [486, 478], [576, 580]], [[566, 344], [392, 344], [392, 236]],
+      [[566, 616], [392, 616], [392, 724]], [[490, 176], [250, 174], [372, 226]], [[490, 784], [250, 786], [372, 734]], [[330, 370], [400, 300], [580, 280]], [[330, 590], [400, 660], [580, 680]]] },
     dusk: { hit: 4, def: 0.2 },        // last dusk: laskar hit harder, towers and cores keep only this share of their defence
     // behind: extra manik a second for each tower your team is behind
     // catch: the team with less experience gets more of it, and more manik, from laskar, camps and knockouts: `part` of how far it is behind, up to `max`
@@ -21,6 +28,9 @@ window.LC = window.LC || {};
     camps: {
       raptor: { name: 'Pemburu Purba', count: 1, hp: 700, power: 40, rate: 0.8, range: 22, speed: 92, r: 9, first: 45, every: 75, pay: { manik: 60, xp: 60 } },
       zombie: { name: 'Graveyard zombies', count: 2, hp: 420, power: 26, rate: 0.75, range: 20, speed: 46, r: 8, first: 45, every: 75, pay: { manik: 60, xp: 60 } },
+      // The spirits of the night (see night): one of each stands on every round, and both have the same numbers. more and fiercer: health and power for each minute of the match
+      mayang: { name: 'Puteri Mayang', count: 1, hp: 260, more: 25, power: 18, fiercer: 2, rate: 0.75, range: 22, speed: 60, r: 8, night: true, pay: { manik: 16, xp: 16 } },
+      hutan: { name: 'Night zombie', count: 1, hp: 260, more: 25, power: 18, fiercer: 2, rate: 0.75, range: 22, speed: 60, r: 8, night: true, pay: { manik: 16, xp: 16 } },
       // The bosses of the upper ring. One kind comes at a time, picked at random (see bosses), and each leaves its own gift with the team
       // that beats it (boon, for cheer.last seconds). fast: walk faster out of a fight. hit: harm done. guard: harm not taken.
       // quick: how much faster skills come back. venom: [share of health a second, seconds] from the heroes' attacks. grip: [slow, seconds] from them.

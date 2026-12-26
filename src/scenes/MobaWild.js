@@ -75,14 +75,15 @@ window.LC = window.LC || {};
         v.rx = ease(v.px, v.x, a); v.ry = ease(v.py, v.y, a);
         v.on = fade > 0 && self.sees(v.rx, v.ry, boss ? 90 : 50);
         spr.setVisible(v.on);
-        if (!v.on) { if (v.club) v.club.setVisible(false); return; }
+        if (!v.on) { if (v.club) v.club.setVisible(false); if (v.halo) v.halo.setVisible(false); return; }
         var y = v.ry, up = 0, sx = 1, sy = 1, alpha = fade;
         if (boss) self.drawBoss(g, o, v, b, dt, time, gone);
         else if (b.kind === 'siren') {   // they fly in, then hover over a small pool of light
           var wave = (time / 740 + b.id * 0.3) % 1, k = part01(age / 0.9);
           up = 5 + Math.sin(time / 380 + b.id) * 2 + (1 - k) * (1 - k) * 90; alpha *= k;
           g.fillStyle(0x509aab, 0.28).fillEllipse(v.rx, y, 30, 12); g.lineStyle(1, 0xa3f1ed, 0.6 * (1 - wave)).strokeEllipse(v.rx, y, 24 + wave * 20, 9 + wave * 8);
-        } else {
+        } else if (b.home !== undefined) self.spiritGround(g, v, b, age, fade, time);   // the night's own: MobaNight.js
+        else {
           g.fillStyle(0x1a1520, 0.34 * fade).fillEllipse(v.rx, y + 1, b.asleep ? 84 : L.wide, L.wide * 0.32);
           if (b.kind === 'zombie' && age < 1) g.fillStyle(0x614430, 0.5).fillEllipse(v.rx, y, 30 - age * 9, 11);
           else alpha *= part01(age / 0.5);
@@ -100,6 +101,7 @@ window.LC = window.LC || {};
         if (boss) { self.fade(v, dt); return; }
         self.plain(v);
         if (b.kind === 'gergasi') { self.drawGiant(g, o, v, b, L.scale, dt, time, alpha, gone); self.fade(v, dt); return; }
+        if (b.home !== undefined) { self.drawSpirit(v, b, age, fade, gone, time); self.fade(v, dt); return; }
         var key = self.beastFrame(b, age, time);
         if (key !== v.key) { v.key = key; spr.setTexture(key); }
         spr.setPosition(v.rx, y + 2 - up).setDepth(y + 0.1).setFlipX(b.fx < 0).setAlpha(part01(alpha));
@@ -379,10 +381,11 @@ window.LC = window.LC || {};
           else this.ring(e.x, e.y, 10, 32, 0.35, 0xffe08a, 3);
           break;
         case 'guard': if (this.sees(e.x, e.y, 40)) { this.say('tangkis', mine ? 0 : 3, e.x, e.y); this.say('besi', mine ? 0 : 3, e.x, e.y); this.ring(e.x, e.y - 14, 8, 32, 0.45, 0xffd166, 5, 0.3); this.burst(e.x, e.y - 14, 14, [0xffd166, 0xfff2c8], 70); } if (mine) ui.number('guard', e.x, e.y - 48, 'Loket Fajar!', 'gold'); break;
+        case 'sky': this.skyTurns(e); break;
         case 'soon': this.say('arenaGong', 0, 0, 0, true); words = this.bossSoon(e.kind); if (!this.told) ui.announce(words, null, 2); break;
         case 'rise':
           if (!this.sees(e.x, e.y, 60)) break;
-          if (this.bossRise(e)) break;
+          if (this.spiritRise(e) || this.bossRise(e)) break;
           if (e.kind === 'siren') { this.say('wailing', 3, e.x, e.y); this.ring(e.x, e.y, 8, 50, 0.7, 0xa3f1ed, 3); }
           else if (e.kind === 'gergasi') { this.ring(e.x, e.y, 10, 56, 0.6, 0xe6c583, 5); this.burst(e.x, e.y, 30, [0xb98757, 0xe6c583], 90); }
           else this.burst(e.x, e.y, 10, [0x614430, 0x8a7a4a], 50);

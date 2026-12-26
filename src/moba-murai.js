@@ -71,6 +71,12 @@ window.LC = window.LC || {};
     gergasi_wake_2: ['Siapa yang kejutkan Gergasi?', 'Who woke the Gergasi?', 'glad'],
     gergasi_own_1: ['Gergasi berpihak kepada kita!', 'The Gergasi is on our side!', 'shout'],
     gergasi_foe_1: ['Jaga-jaga!|Gergasi ikut pihak lawan!', 'Look out!|The Gergasi is with the enemy!', 'low'],
+    night_soon_1: ['Malam hampir tiba…|Jangan merayau di tempat lawan!', 'Night is coming…|Don\'t wander into the enemy\'s side!', 'low'],
+    night_soon_2: ['Pasang pelita!|Hari sudah hendak malam.', 'Light the lamps!|It will be dark soon.', 'soft'],
+    night_1: ['Malam sudah tiba!|Penjaga malam keluar!', 'Night has come!|The night guards are out!', 'low'],
+    night_2: ['Dengar nyanyian dari sungai itu?', 'Hear that singing from the river?', 'low'],
+    day_1: ['Matahari naik!|Selamat pagi, pendekar!', 'Sunrise!|Good morning, pendekar!', 'glad'],
+    day_2: ['Kukuruyuk!|Eh, itu suara ayam, bukan saya.', 'Cock-a-doodle-doo!|Oh, that was the rooster, not me.', 'glad'],
     dusk_1: ['Senja akhir!|Sekarang atau tidak sama sekali!', 'Last dusk!|It\'s now or never!', 'shout'],
     minute_1: ['Tinggal seminit!', 'One minute left!', 'shout'],
     quiet_1: ['Senyap saja.|Semua orang tidur?', 'So quiet.|Is everyone asleep?', 'soft'],
@@ -95,7 +101,7 @@ window.LC = window.LC || {};
     gergasi_soon: [4], gergasi_wake: [4, 60], gergasi_own: [4], gergasi_foe: [4], dusk: [4], minute: [4, 0, 1],
     tower_foe: [5], tower_own: [5], core_foe_low: [5, 0, 1], saved: [5, 60], post_own: [5, 45],
     built: [6, 0, 1], strike: [6, 90], held: [6, 90],
-    start: [6], wave: [6, 0, 1], tank: [6, 0, 1], siren_soon: [6], harimau_soon: [6], ketam_soon: [6], naga_soon: [6], kala_soon: [6], kraken_soon: [6], cheer_own: [6], cheer_foe: [6], boon_own: [6], boon_foe: [6], back: [6, 60],
+    start: [6], wave: [6, 0, 1], tank: [6, 0, 1], siren_soon: [6], harimau_soon: [6], ketam_soon: [6], naga_soon: [6], kala_soon: [6], kraken_soon: [6], cheer_own: [6], cheer_foe: [6], boon_own: [6], boon_foe: [6], night_soon: [6], night: [6], day: [6], back: [6, 60],
     mate_ko: [7, 60], mate_down: [7, 60], quiet: [8, 0, 2]
   };
   var REST = [0, 0, 0.8, 0.8, 2, 2, 4, 8, 8];               // seconds of silence before a line of each importance
@@ -145,6 +151,7 @@ window.LC = window.LC || {};
         case 'wake': if (e.kind === 'gergasi') this.say('gergasi_wake'); break;
         case 'cleared': if (e.court && e.kind !== 'gergasi' && e.team >= 0) this.say((e.kind === 'siren' ? 'cheer' : 'boon') + (e.team === ours ? '_own' : '_foe')); break;
         case 'giant': this.say(e.team === ours ? 'gergasi_own' : 'gergasi_foe'); break;
+        case 'sky': this.say(e.is === 'soon' ? 'night_soon' : e.is); break;
         case 'dusk': this.say('dusk'); break;
         case 'order':   // the first one is often built while he is still greeting: it can wait a little
           if (e.do !== 'build' || e.team !== ours || this.built) break;

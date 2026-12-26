@@ -121,7 +121,7 @@ window.LC = window.LC || {};
     for (var lane = 0; lane < 3; lane++) if (view.heroes[1 - h.team][lane] > view.heroes[h.team][lane] && view.front[1 - h.team][lane] > M.laneLen[lane] * 0.6) { ai.camp = -1; return null; }
     var best = null, score = 1e9;
     m.camps.forEach(function (b) {
-      if (D.camps[b.kind].court !== undefined || (b.hx < 800) !== !h.team || b.hp <= 0 && b.back - m.t > 6) return;
+      if (b.home !== undefined || D.camps[b.kind].court !== undefined || (b.hx < 800) !== !h.team || b.hp <= 0 && b.back - m.t > 6) return;
       var d = Math.hypot(b.hx - h.x, b.hy - h.y) + (b.hp > 0 ? 0 : 90) - (ai.camp === b.camp ? 80 : 0);
       if (d < score) { score = d; best = b; }
     });
@@ -328,15 +328,16 @@ window.LC = window.LC || {};
     if (c.kind === 'hero' && m.survey && m.survey.free[h.team] && m.survey.group[h.team]) return false;   // we have just won a fight: a tower is worth more
     if (m.t - h.hurtT < 1.5 && m.t - h.hitHeroT < 2) return false;
     if (m.towers.some(function (t) { return t.team !== h.team && t.hp > 0 && (t.escort || t.hp < t.max * 0.4) && (c.kind === 'hero' || t.hp < c.hp) && S.dist(t, h) < 170 && !S.guarded(m, t); })) return false;
-    return !m.camps.some(function (b) { return b.hp > 0 && b.hp < b.max * (b.kind === 'gergasi' ? 0.45 : 0.6) && S.dist(b, h) < (b.kind === 'gergasi' ? 170 : 90); });
+    return !m.camps.some(function (b) { return b.hp > 0 && b.home === undefined && b.hp < b.max * (b.kind === 'gergasi' ? 0.45 : 0.6) && S.dist(b, h) < (b.kind === 'gergasi' ? 170 : 90); });
   }
   function listen(m, w, team, L) {
     var foe = 1 - team, list = [], asked = [];
+    function man(id) { return m.heroes[id - 1]; }   // the hero of this match as it is now, so that nobody is counted twice
     function old(u) { return w.list.find(function (c) { return c.id === u.id; }); }
     function known(kind, u) { return old(u) || { kind: kind, id: u.id, x: u.x, y: u.y, from: m.t, hit: m.t, hp: u.hp, was: u.hp, need: 0, crew: [], foes: [], look: -9, hot: false, lost: -9 }; }
     // whoever is on the way stays, and the quickest others join until there are enough. far: too far to be of use
     function gather(c, far, enough) {
-      c.crew = c.crew.filter(function (id) { var h = S.find(m, id); return h.hp > h.max * 0.3 && asked.indexOf(id) < 0 && !(h.ai && h.ai.home); });
+      c.crew = c.crew.filter(function (id) { var h = man(id); return h.hp > h.max * 0.3 && asked.indexOf(id) < 0 && !(h.ai && h.ai.home); });
       if (m.t - c.look >= 0.5 && !enough()) {
         c.look = m.t;
         m.heroes.filter(function (h) { return h.team === team && h.hp > 0 && h.id !== c.id && c.crew.indexOf(h.id) < 0 && asked.indexOf(h.id) < 0 && able(m, h, c); })
@@ -379,8 +380,8 @@ window.LC = window.LC || {};
       if (foes.length > mates.length || c.was - h.hp > h.max * 0.14 || h.hp < h.max * 0.55) c.hot = true;   // one stray shot is no trouble
       if (!foes.length || !c.hot) c.crew = [];
       else {
-        var theirs = force(m, foes), ours = function () { return force(m, mates.concat(c.crew.map(function (id) { return S.find(m, id); }).filter(function (o) { return mates.indexOf(o) < 0; }))); };
-        gather(c, function (q) { return q.d > L.ear; }, function () { return ours() > theirs * 1.15 || mates.length + c.crew.filter(function (id) { return mates.indexOf(S.find(m, id)) < 0; }).length > foes.length; });
+        var theirs = force(m, foes), ours = function () { return force(m, mates.concat(c.crew.map(man).filter(function (o) { return mates.indexOf(o) < 0; }))); };
+        gather(c, function (q) { return q.d > L.ear; }, function () { return ours() > theirs * 1.15 || mates.length + c.crew.filter(function (id) { return mates.indexOf(man(id)) < 0; }).length > foes.length; });
         if (ours() < theirs * 0.45) c.crew = [];   // far too many of them: do not walk into it one by one
       }
       list.push(c);
@@ -401,6 +402,7 @@ window.LC = window.LC || {};
     var friends = m.heroes.filter(function (u) { return u.team === h.team && u.hp > 0 && u !== h && (S.dist(u, h) < 170 || cry && S.dist(u, cry) < 150); });
     var met = !!cry && foes.some(function (f) { return cry.foes.indexOf(f.id) >= 0; });   // whoever does it is in sight
     var base = M.mirror(M.spots.fountain, h.team), atBase = Math.hypot(h.x - base.x, h.y - base.y) < 58;
+    var ghost = LC.MobaNight.haunts(m, h, 125), hunted = !!ghost && ghost.target === h.id;   // a spirit of the night, on the enemy's side
     var tower = enemyTower(m, h, 4), chased = foes.some(function (f) { return S.dist(f, h) < 130; });
     var ratio = foes.length ? force(m, friends.concat(h)) / Math.max(1, force(m, foes)) : 9;
     var safe = m.towers.some(function (t) { return t.team === h.team && t.hp > 0 && S.dist(t, h) < 105; });
@@ -413,10 +415,11 @@ window.LC = window.LC || {};
 
     // go home, and stay until healed
     if (hp < L.low * (urgent ? 0.7 : 1) || !urgent && !cry && hp < (view.push[h.team] >= 0 ? 0.3 : 0.42) && !foes.length && m.t - h.fightT > 2) ai.home = true;
+    if (hunted && !urgent && !foes.length && hp < 0.5) ai.home = true;
     if (ai.home && hp > (urgent ? 0.6 : 0.93)) ai.home = false;
     if (ai.home) return atBase ? out : homeward(base, 260);
     function homeward(to, limit) {   // by the way home when that is quicker than walking, and nobody is near
-      var quiet = !chased && !tower && !S.near(h.x, h.y, 105, foe).length;
+      var quiet = !chased && !tower && !ghost && !S.near(h.x, h.y, 105, foe).length;
       if (h.recall > 0 && !tower && !foes.some(function (f) { return S.dist(f, h) < 115; })) return out;   // do not give up at the first shadow
       if (quiet && S.dist(h, to) > limit) { out.recall = true; return out; }
       var flee = toward(h, to.x, to.y);
@@ -519,7 +522,8 @@ window.LC = window.LC || {};
     } else press = false;
     var spot = post ? { x: post.x, y: post.y } : point(h.team, lane, want), side = (h.seat - 2) * 11, off = post ? S.dist(post, h) : Math.abs(me - want);
     var here = S.pickTarget(m, h, 0), close = here || S.pickTarget(m, h, ranged ? 12 : 60);
-    if (close && close.type === 'beast') here = close = null;   // not our business now
+    if (hunted && !foes.length && S.dist(ghost, h) < range + (ranged ? 12 : 40)) { close = ghost; here = S.dist(ghost, h) <= range ? ghost : null; out.target = ghost.id; }
+    else if (close && close.type === 'beast') here = close = null;   // not our business now
     out.cast = support(m, h);
     go = toward(h, spot.x, spot.y + side, 14);
     if (close && off < 130) {
@@ -534,6 +538,7 @@ window.LC = window.LC || {};
       if (here) go = ranged && close.type === 'laskar' && S.dist(close, h) < 52 ? toward(h, h.x * 2 - close.x, h.y * 2 - close.y) : { x: 0, y: 0 };
       else go = toward(h, close.x, close.y, 8);
       if (close.type === 'laskar' && !out.cast) out.cast = choose(m, h, ai, L, 'wave', foes, close);
+      if (close === ghost && !out.cast) out.cast = choose(m, h, ai, L, 'camp', foes, ghost);
     }
     go = careful(m, h, go, press);
     out.x = go.x; out.y = go.y;

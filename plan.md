@@ -368,6 +368,13 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Lima Pendekar: day and night (v3.69)
+The owner asked for day and night in the 5v5, with more zombies at night in the Rimba on the right and ghosts like the Ulek Mayang on the River on the left, who do not harm the players of that side. The numbers are in [docs/gelanggang-moba.md](docs/gelanggang-moba.md).
+- **Rules:** `src/moba-night.js`. `LC.MobaNight.at(t)` works out day or night from the match time alone, so guests need no packet for it. The spirits are in `m.camps` with `home`: the team they belong to. Anything that looks for something to hit must leave out whoever has `home` equal to its own team. `near`, `hurt` and `targetable` in `src/moba-sim.js` do.
+- **On screen:** `src/scenes/MobaNight.js`. `LC.MobaDark(t)` gives how dark it is and the colour. Half of the dark is a tint on the ground picture and half a sheet over everything at depth 1490, so marks of danger lose less. Lamps, haloes and fireflies are above that sheet. The princesses are in `src/moba-art-night.js`, and the zombies are those of the graveyard.
+- **Over the network:** there are 35 monsters now, so which of them are up is sent in bytes and no longer in one number of 16 bits.
+- **To change the times:** `night` in `src/moba-data.js`. Run `tools/test-moba.mjs` afterwards: it checks that the rounds are free and that a night falls with the last dusk.
+
 ### Lima Pendekar: the Kraken (v3.68)
 The owner asked for the giant octopus of the story as a boss in the 5v5. It is a sixth boss of the upper ring, built as "To add a boss" says (under v3.62).
 - **Rules:** `many` on a blow marks the ground under each of the nearest heroes, never two marks on one spot. `grip` on a `boon` slows whoever the team's attacks hit.

@@ -17,11 +17,11 @@ window.LC = window.LC || {};
   D.order.forEach(function (k) { (D.heroes[k].skills || []).forEach(function (sk) { WHAT.push(sk.id); }); if (D.heroes[k].tiger) WHAT.push(D.heroes[k].tiger.leap.id); });
   WHAT.push('manjanik', 'sinar');
   D.bosses.forEach(function (k) { (D.camps[k].blows || []).forEach(function (b) { WHAT.push(b.id); }); });
-  WHAT = WHAT.concat(Q.kindOrder, Q.strike.id);
+  WHAT = WHAT.concat(Q.kindOrder, Q.strike.id, 'malam');
   var SHOTS_OF = ['attack', 'laskar', 'tower', 'wail', '', '', '', '', 'damak', 'lela', 'jaring'];   // 4 to 7: a hero's skill that flies in a line
   var BUILT = Q.kindOrder.length * 3, RUBBLE = BUILT + 1;   // how a building place is written: 0 free, 1 to BUILT its kind and level, RUBBLE
   // news everyone must hear, and in order: sent apart, on the other connection
-  var NEWS = { ko: 1, tower: 1, wave: 1, dusk: 1, cleared: 1, giant: 1, soon: 1, wake: 1, post: 1 };
+  var NEWS = { ko: 1, tower: 1, wave: 1, dusk: 1, cleared: 1, giant: 1, soon: 1, wake: 1, post: 1, sky: 1 };
   var LEAD = ['stopped', 'harm', 'fixed', 'built', 'got', 'spent'];
   var STATE = ['kos', 'falls', 'helps', 'streak', 'best', 'razed', 'dealt', 'mended', 'taken', 'held', 'lasts', 'camps', 'level', 'manik', 'max'];
 
@@ -191,7 +191,7 @@ window.LC = window.LC || {};
       g.sent++; g.bytes += at;
       return done();
     },
-    alive: function () { var bits = 0; this.m.camps.forEach(function (c, n) { if (c.hp > 0) bits |= 1 << n; }); n16(bits); },
+    alive: function () { for (var list = this.m.camps, n = 0, k, bits; n < list.length; n += 8) { for (bits = k = 0; k < 8 && n + k < list.length; k++) if (list[n + k].hp > 0) bits |= 1 << k; u8(bits); } },   // which monsters are up, one bit each
     statsKey: function () { return this.m.heroes.map(function (q) { return [q.max, q.kos, q.falls, q.helps, q.items.join('+'), q.tiers.join('+'), q.bot].join('.'); }).join() + this.m.leaders.map(function (q) { return q.built + '.' + q.bot; }).join(); },
     shapeKey: function () { var t = this.m.t; return this.m.posts.map(function (p) { return p.hp > 0 ? p.kind + p.level : p.free > t ? 'x' : ''; }).join() + this.m.towers.map(function (q) { return q.betterN; }).join(''); },
     news: function (g) { var out = g.news; g.news = []; return out; },
@@ -207,6 +207,7 @@ window.LC = window.LC || {};
   };
   function plain(z) { var o = {}; ['id', 'kind', 'team', 'by', 'slot', 'shape', 'x', 'y', 'ax', 'ay', 'r', 'len', 'wait', 'full', 'left', 'bound', 'trap', 'copy', 'vx', 'vy', 'hp', 'level'].forEach(function (k) { if (z[k] !== undefined && z[k] !== false) o[k] = short(z[k]); }); return o; }
 
+  function upOf(r, camps) { for (var out = [], n = 0, bits; n < camps; n++) { if (n % 8 === 0) bits = r.u8(); out.push(!!(bits & 1 << n % 8)); } return out; }
   function readSnapshot(buffer, heroes, camps, towers) {
     try {
       var r = new Reader(buffer), i, k, n, q, type = r.u8();
@@ -226,9 +227,9 @@ window.LC = window.LC || {};
         s.laskar = []; s.beasts = [];
         for (n = r.u8(); n > 0; n--) { q = { id: r.u16() }; k = r.u8(); q.team = k & 1; q.kind = LASKAR[k >> 1 & 3] || 'spear'; q.act = ['stand', 'walk', 'attack', 'cast'][k >> 3 & 3]; q.fx = k & 32 ? 1 : -1; q.x = r.u16() / 32; q.y = r.u16() / 32; q.hp = r.u8(); s.laskar.push(q); }
         for (n = r.u8(); n > 0; n--) { q = { i: r.u8() }; k = r.u8(); q.act = ACTS[k & 7]; q.fx = k & 8 ? 1 : -1; q.asleep = !!(k & 16); q.homeward = !!(k & 32); q.actT = r.u8() / 40; q.x = r.u16() / 32; q.y = r.u16() / 32; q.hp = r.u16(); q.max = r.u16(); if (q.i < camps) s.beasts.push(q); }
-        s.alive = r.u16();
+        s.alive = upOf(r, camps);
       }
-      if (s.parts & DOTS) { s.dots = []; for (n = r.u8(); n > 0; n--) { q = { x: r.u8() * 8 + 4 }; k = r.u8(); q.y = (k & 127) * 8 + 4; q.team = k >> 7; q.kind = 'spear'; s.dots.push(q); } s.alive = r.u16(); }
+      if (s.parts & DOTS) { s.dots = []; for (n = r.u8(); n > 0; n--) { q = { x: r.u8() * 8 + 4 }; k = r.u8(); q.y = (k & 127) * 8 + 4; q.team = k >> 7; q.kind = 'spear'; s.dots.push(q); } s.alive = upOf(r, camps); }
       if (s.parts & TOWERS) { s.towers = []; for (i = 0; i < towers; i++) { q = { hp: r.u16(), target: r.u8() }; k = r.u8(); q.better = Q.betterOrder[(k & 3) - 1] || ''; q.betterN = q.better ? k >> 2 & 3 : 0; q.beat = k >> 4 & 1; q.fix = k >> 5 & 1; q.fixT = r.u8() / 5; s.towers.push(q); } }
       if (s.parts & POSTS) {
         s.posts = [];
@@ -332,7 +333,7 @@ window.LC = window.LC || {};
       s.beasts.forEach(function (q) { var L = beasts[q.i]; L.push({ n: s.n, x: q.x, y: q.y, q: q }); if (L.length > 5) L.shift(); });
       beasts.forEach(function (L, i) { if (L.length && L[L.length - 1].n !== s.n) L.length = 0; });
     },
-    takeAlive: function (s) { var self = this; this.m.camps.forEach(function (c, i) { c.up = !!(s.alive & 1 << i); if (!c.up) self.beasts[i].length = 0; }); },
+    takeAlive: function (s) { var self = this; this.m.camps.forEach(function (c, i) { c.up = s.alive[i]; if (!c.up) self.beasts[i].length = 0; }); },
     takeOwn: function (s) {   // cooldowns and such at once, and where the host has you
       var h = this.me, q = s.heroes[this.you], v = s.me, L = this.chief;
       if (s.chief !== !!L) return;

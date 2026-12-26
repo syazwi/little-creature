@@ -39,11 +39,11 @@ window.LC = window.LC || {};
     { id: 'menu', top: true, touch: function (w) { return [w - 52, 48, 26, 43]; }, keys: function (w) { return [w - 52, 48, 26]; } }
   ];
   // who knocked you out, when it was not a hero
-  var BLAME = { tower: ['A tower', 'fell to a tower'], manjanik: ['A tower\'s stone', 'fell to a tower\'s stone'], sinar: ['A tower\'s beam', 'fell to a tower\'s beam'], laskar: ['The laskar', 'fell to the laskar'], claw: ['A jungle beast', 'fell in the jungle'], wail: ['A sea ghost', 'fell to a sea ghost'], hentak: ['The Gergasi', 'fell to the Gergasi'], ayunan: ['The Gergasi', 'fell to the Gergasi\'s club'],
+  var BLAME = { tower: ['A tower', 'fell to a tower'], manjanik: ['A tower\'s stone', 'fell to a tower\'s stone'], sinar: ['A tower\'s beam', 'fell to a tower\'s beam'], laskar: ['The laskar', 'fell to the laskar'], claw: ['A jungle beast', 'fell in the jungle'], wail: ['A sea ghost', 'fell to a sea ghost'], malam: ['A spirit of the night', 'fell to a spirit of the night'], hentak: ['The Gergasi', 'fell to the Gergasi'], ayunan: ['The Gergasi', 'fell to the Gergasi\'s club'],
     cakar: ['Harimau Bayang', 'fell to Harimau Bayang'], terkam: ['Harimau Bayang', 'fell to Harimau Bayang'], sepit: ['Raja Ketam', 'fell to Raja Ketam'], pusing: ['Raja Ketam', 'fell to Raja Ketam'],
     semburan: ['Naga Tasik', 'fell to Naga Tasik'], libasan: ['Naga Tasik', 'fell to Naga Tasik'], sengat: ['Kala Jengking', 'fell to Kala Jengking'], kapit: ['Kala Jengking', 'fell to Kala Jengking'],
     belit: ['The Kraken', 'fell to the Kraken\'s arms'], dakwat: ['The Kraken', 'fell to the Kraken\'s ink'] };
-  var SOURCE = { tower: 'Tower', raptor: 'Pemburu Purba', zombie: 'Zombie', siren: 'Sea ghost', gergasi: 'Gergasi', giant: 'Gergasi', harimau: 'Harimau Bayang', ketam: 'Raja Ketam', naga: 'Naga Tasik', kala: 'Kala Jengking', kraken: 'Kraken' }, POWER = { manjanik: 'Tower stone', sinar: 'Tower beam', hentak: 'Gergasi, ground smash', ayunan: 'Gergasi, club swing' };
+  var SOURCE = { tower: 'Tower', raptor: 'Pemburu Purba', zombie: 'Zombie', siren: 'Sea ghost', mayang: 'Puteri Mayang', hutan: 'Night zombie', gergasi: 'Gergasi', giant: 'Gergasi', harimau: 'Harimau Bayang', ketam: 'Raja Ketam', naga: 'Naga Tasik', kala: 'Kala Jengking', kraken: 'Kraken' }, POWER = { manjanik: 'Tower stone', sinar: 'Tower beam', hentak: 'Gergasi, ground smash', ayunan: 'Gergasi, club swing' };
   ['harimau', 'ketam', 'naga', 'kala', 'kraken'].forEach(function (k) { D.camps[k].blows.forEach(function (b) { POWER[b.id] = SOURCE[k] + ', ' + b.name; }); });
   // the help of a first match: shown when it matters, gone once done
   var HINTS = [
@@ -56,6 +56,7 @@ window.LC = window.LC || {};
       when: function (m, h) { return m.towers.some(function (t) { return t.team === h.team && t.tier !== 'core' && t.hp > 0 && t.hp < t.max * 0.85 && S.dist(t, h) < 260 && S.near(t.x, t.y, 160, 1 - h.team).some(function (u) { return u.type === 'hero' && u.seen; }); }); } },
     { id: 'power', touch: 'Towers throw stones and burn lines. Step off the marked ground', keys: 'Towers throw stones and burn lines. Step off the marked ground', last: 6,
       when: function (m, h) { return m.zones.some(function (z) { return z.team !== h.team && z.wait > 0 && (z.kind === 'manjanik' || z.kind === 'sinar') && Math.hypot(z.x - h.x, z.y - h.y) < 130; }); } },
+    { id: 'night', touch: 'At night, spirits guard the enemy\'s side. Yours are friendly', keys: 'At night, spirits guard the enemy\'s side. Yours are friendly', last: 7, when: function (m) { return LC.MobaNight.at(m.t).on; } },
     { id: 'home', touch: 'Hurt? Step back, tap the house and stand still to go home', keys: 'Hurt? Step back, press {recall} and stand still to go home',
       when: function (m, h) { return h.hp > 0 && h.hp < h.max * 0.42; } },
     { id: 'buy', touch: 'You can afford an item. Tap it under the map', keys: 'You can afford an item. Click it under the map, or press {shop}',
@@ -137,6 +138,7 @@ window.LC = window.LC || {};
       });
       this.tScore = [0, 1].map(function (t) { return self.text(0, 0, '0', 30, D.teams[t].css, { ox: 0.5, stroke: 3 }); });
       this.tTime = this.text(0, 0, '0:00', 26, TXT, { ox: 0.5, stroke: 3 });
+      this.skyIcon = this.add.image(0, 0, 'moba', 'ic_sun').setDepth(this.tTime.depth);
       this.tRecord = this.text(0, 0, '', 22, TXT, { ox: 0.5 }); this.tManik = this.text(0, 0, '', 22, '#ffd166', { ox: 0.5 });
       this.tHealth = this.text(0, 0, '', 22, '#ffffff', { ox: 0.5, stroke: 4, depth: 6 }).setVisible(false);   // your health in numbers, over your own bar
       this.faces = []; this.tags = [];
@@ -156,7 +158,7 @@ window.LC = window.LC || {};
       this.sayG = LC.MobaArt.quick(this.add.graphics()).setDepth(51);
       this.buildMurai();
       this.hintT = this.text(0, 0, '', 22, TXT, { ox: 0, depth: 46 }); this.hintSkip = this.text(0, 0, 'Skip hints', 22, QUIET, { ox: 0.5, depth: 46 }); this.hintG = LC.MobaArt.quick(this.add.graphics()).setDepth(45);
-      this.matchParts = [this.map, this.tTime, this.tRecord, this.tManik, this.tCheer, this.tBoss, this.courtIcons.siren, this.courtIcons.gergasi].concat(this.tScore, this.faces, this.quickParts);
+      this.matchParts = [this.map, this.tTime, this.skyIcon, this.tRecord, this.tManik, this.tCheer, this.tBoss, this.courtIcons.siren, this.courtIcons.gergasi].concat(this.tScore, this.faces, this.quickParts);
       this.screen = null; this.focusG = LC.MobaArt.quick(this.add.graphics()).setDepth(95); this.tipBox = this.add.container(0, 0).setDepth(97).setVisible(false);
     }
     playing() { return this.world.mode === 'play' && !this.panel; }
@@ -206,7 +208,7 @@ window.LC = window.LC || {};
       this.frame(g, B.score); if (!under) this.frame(g, B.record); this.tRecord.setAlpha(under ? 0 : 1); this.tManik.setAlpha(under ? 0 : 1);
       var y = B.score.y + 20, x = B.score.x;
       this.mark(g, 0, x + 26, y, 9); this.mark(g, 1, x + B.score.w - 26, y, 9);
-      this.tScore[0].setPosition(x + 66, y); this.tScore[1].setPosition(x + B.score.w - 66, y); this.tTime.setPosition(x + 150, y);
+      this.tScore[0].setPosition(x + 66, y); this.tScore[1].setPosition(x + B.score.w - 66, y); this.tTime.setPosition(x + 154, y); this.skyIcon.setPosition(x + 102, y);
       this.tRecord.setPosition(B.record.x + 75, B.record.y + 17); this.tManik.setPosition(B.record.x + 75, B.record.y + 39);
     }
     mark(g, team, x, y, r, rim) {   // the team's own shape, never colour alone
@@ -293,7 +295,7 @@ window.LC = window.LC || {};
     tapLock(x, y, r, clear) {   // tap an enemy hero or a monster to keep attacking them, tap again to stop
       var best = 0, d = r, self = this, m = this.world.m;
       m.heroes.concat(m.camps).forEach(function (u) {
-        if (u.team === self.world.side || u.hp <= 0 || u.seen === false) return;
+        if (u.team === self.world.side || u.home === self.world.side || u.hp <= 0 || u.seen === false) return;   // the spirits of your own side cannot be hurt
         var big = u.type === 'beast' && !!D.camps[u.kind].blows, q = self.world.toScreen(u.x, u.y - (big ? 28 : 16)), n = Math.hypot(q.x - x, q.y - y) - (big ? 50 : 0) + (u.type === 'beast' ? 12 : 0);   // a hero first, when both are close
         if (n < d) { d = n; best = u.id; }
       });
@@ -500,6 +502,9 @@ window.LC = window.LC || {};
       this.put(this.tTime, Math.floor(left / 60) + ':' + ('0' + Math.floor(left % 60)).slice(-2), 0, m.dusk ? '#ffb09c' : TXT);
       if (W.chief) { this.put(this.tRecord, 'Stopped'); this.put(this.tManik, W.chief.stopped); } else { this.put(this.tRecord, me.kos + ' / ' + me.falls + ' / ' + me.helps); this.put(this.tManik, Math.floor(me.manik)); }
       g.clear(); d.clear();
+      var sky = LC.MobaNight.at(m.t), N = D.night, whole = sky.on ? N.last : sky.first ? N.first : N.every - N.last;   // sun or moon, and round it how long it will be there
+      this.skyIcon.setFrame(sky.on ? 'ic_moon' : 'ic_sun');
+      g.lineStyle(3, 0x4a3c4a, 1).strokeCircle(this.skyIcon.x, this.skyIcon.y, 15); g.lineStyle(3, sky.on ? 0xa9c4ff : 0xffc45a, !sky.on && sky.left < N.warn && Math.floor(time / 260) % 2 ? 0.35 : 1).beginPath(); g.arc(this.skyIcon.x, this.skyIcon.y, 15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * sky.left / whole); g.strokePath();
       for (var t = 0; t < 2; t++) for (var i = 0; i < 6; i++) { g.fillStyle(i < up[t] ? D.teams[t].color : 0x4a3c4a, 1).fillRect(t ? B.score.x + B.score.w - 30 - i * 15 : B.score.x + 18 + i * 15, B.score.y + 37, 11, 5); }   // towers left
       // the minimap
       var k = B.map.w / M.w, ky = B.map.h / M.h, mx = B.map.x, my = B.map.y, v = W.view;
@@ -512,7 +517,7 @@ window.LC = window.LC || {};
       lit.forEach(function (q) { var p = Math.sin(time / 150); d.fillStyle(0xffd166, 0.45 + p * 0.2).fillCircle(mx + q.x * k, my + q.y * ky, 9); d.lineStyle(2.5, 0xffd166, 1).strokeCircle(mx + q.x * k, my + q.y * ky, 11 + p * 2); });
       var last = -1;
       m.camps.forEach(function (b) {   // jungle camps that are waiting: one small pale mark each
-        if (b.hp <= 0 || b.camp === last || D.camps[b.kind].court !== undefined) return;
+        if (b.hp <= 0 || b.camp === last || b.home !== undefined || D.camps[b.kind].court !== undefined) return;
         last = b.camp;
         var x = mx + b.hx * k, y = my + b.hy * ky; d.fillStyle(0x181425, 0.9).fillTriangle(x - 6, y + 5, x, y - 6, x + 6, y + 5); d.fillStyle(0xf0dfa0, 1).fillTriangle(x - 3.4, y + 3.4, x, y - 3, x + 3.4, y + 3.4);
       });

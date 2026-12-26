@@ -138,6 +138,17 @@ A Commander hears their own greeting instead of a hero's. *Everyone in the team*
 | `gergasi_own_1` ★ | Your team beats the Gergasi | Gergasi berpihak kepada kita! | The Gergasi is on our side! | Amazed and happy |
 | `gergasi_foe_1` ★ | The enemy team beats it | Jaga-jaga! Gergasi ikut pihak lawan! | Look out! The Gergasi is with the enemy! | Warning |
 
+### Day and night
+
+| Clip | When | Sang Murai says | English on screen | How to say it |
+|---|---|---|---|---|
+| `night_soon_1` | Ten seconds before nightfall | Malam hampir tiba… Jangan merayau di tempat lawan! | Night is coming… Don't wander into the enemy's side! | Quiet, like a warning to children |
+| `night_soon_2` | Another version | Pasang pelita! Hari sudah hendak malam. | Light the lamps! It will be dark soon. | Homely and calm |
+| `night_1` | Night falls and the spirits come out | Malam sudah tiba! Penjaga malam keluar! | Night has come! The night guards are out! | A shiver in the voice |
+| `night_2` | Another version | Dengar nyanyian dari sungai itu? | Hear that singing from the river? | Whisper |
+| `day_1` | The sun comes up and the spirits are gone | Matahari naik! Selamat pagi, pendekar! | Sunrise! Good morning, pendekar! | Bright and awake |
+| `day_2` | Another version | Kukuruyuk! Eh, itu suara ayam, bukan saya. | Cock-a-doodle-doo! Oh, that was the rooster, not me. | Very funny |
+
 ### Late in the match
 
 | Clip | When | Sang Murai says | English on screen | How to say it |
@@ -231,6 +242,7 @@ Each line plays as short bird chatter made in code: one chirp for each syllable.
 | `boon_*` | `cleared` with any other boss of the upper ring, by `team` |
 | `gergasi_wake_*` | `wake` with `kind` `gergasi`: at most once a minute |
 | `gergasi_own_1`, `gergasi_foe_1` | `giant`, by `team` |
+| `night_soon_*`, `night_*`, `day_*` | `sky`, with `is` `soon`, `night` or `day`. The third night falls together with the last dusk, and then only `dusk_1` is said |
 | `dusk_1` | `dusk` |
 | `minute_1` | No event. When the match clock reaches 12:00 |
 | `core_crack`, `core_fall` | The finale in `src/scenes/MobaFall.js`: when it starts, and when the tower bursts |

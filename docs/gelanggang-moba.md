@@ -339,6 +339,26 @@ The one who marches for you does the same: round him (52 px, small push) or down
 
 A camp walks home and heals if dragged more than 120 px away. The Gergasi sleeps until it is hit. When beaten, a friendly giant (5500 health, 280 damage to towers every 2 s; until v3.62 3000 and 160) walks from your core down the lane where the enemy has fewer towers left. On a tie it takes the middle lane.
 
+### Day and night (v3.69)
+
+The match begins by day. The first night falls at 2:30, and each night lasts one minute: 2:30, 5:30, 8:30 and 11:30. Between them are two minutes of day. The third night falls together with the last dusk. A sun or a moon beside the clock shows which it is, with a ring for the time left, and Sang Murai warns everyone ten seconds before nightfall.
+
+At night ten spirits come out on each side, and at sunrise they are gone:
+
+| Spirit | Where | Health | Power | Reward |
+|---|---|---|---|---|
+| Puteri Mayang, the sea princesses of Chapter 9 | The River's half | 260 + 25 a minute | 18 + 2 a minute | 16 manik, 16 experience, shared |
+| Night zombies, from the old graveyard | The Rimba's half | the same | the same | the same |
+
+- **They guard their home.** They never touch the team that lives there, and that team cannot hurt them or aim at them.
+- They go for enemy heroes only, not for towers, laskar or Commanders. They must see the hero: a bush hides you.
+- Each walks its own round of three points. It sees 105 px far, goes no further than 150 px from its round, and stays in its own half. No more than three go for one hero.
+- They strike every 1.3 s from 22 px away, and are slower than any hero (60 px a second), so you can always run.
+- A beaten one comes back the next night. Nobody is paid for those that go at sunrise.
+- Both kinds have the same numbers and mirrored rounds, so neither side has more of it.
+
+It gets darker for everyone alike, and it hides nobody: heroes, towers and every mark of danger stay easy to see.
+
 ### Knocked out, going home
 
 - You return after 4 + 1.6 x level seconds, and after 6:00 4 seconds more for each minute since then (v3.63), so that a fight won late is worth a tower. You can shop and watch teammates while waiting.

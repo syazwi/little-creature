@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const LC = {};
-for (const file of ['moba-data', 'moba-map', 'moba-command', 'moba-sim', 'moba-bots', 'moba-command-bot', 'moba-wire', 'moba-murai']) runInNewContext(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8'), { window: { LC }, TextEncoder, TextDecoder, console });
+for (const file of ['moba-data', 'moba-map', 'moba-command', 'moba-night', 'moba-sim', 'moba-bots', 'moba-command-bot', 'moba-wire', 'moba-murai']) runInNewContext(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8'), { window: { LC }, TextEncoder, TextDecoder, console });
 const { Moba: S, MobaBots: B, MobaWire: W, MobaData: D, MobaCommand: C } = LC, STEP = 1 / 30;
 let checks = 0;
 function test(name, run) { try { run(); checks++; } catch (e) { console.error(`FAILED: ${name}`); throw e; } }
@@ -73,7 +73,7 @@ test('rubbish from the other side is dropped, never thrown', () => {
   for (let i = 0; i < 4000; i++) {
     const b = i % 2 ? Uint8Array.from({ length: Math.floor(random() * 300) }, () => random() * 256) : good.slice(0, Math.floor(random() * good.length));
     if (!(i % 2)) for (let k = 0; k < 4; k++) b[Math.floor(random() * b.length)] = random() * 256;
-    W.readInput(b.buffer); W.readSnapshot(b.buffer, 10, 15, 14);
+    W.readInput(b.buffer); W.readSnapshot(b.buffer, 10, 35, 14);
   }
   const bad = [null, 5, {}, [], [[1]], [[1, null]], [[NaN, { type: 'ko' }]], [[1, { type: 'ko', who: 99 }]], [[1, { type: 'ko', who: 3, recap: 5, back: 9, x: 1, y: 1 }]], [[1, { type: 'cast', who: 2, slot: 9 }]], [[1, { type: 'cast', who: 12, slot: 0 }]], [[1, { type: 'ping', kind: 'x', who: 1 }]], [[1, { type: 'buy', who: 2, item: 'gold' }]], [[1, { type: 'zone', z: null }]], [[1, { type: 'zone', z: { by: 77, x: 1, y: 1 } }]], [[1, { type: 'spell', who: 2, spell: 'zzz' }]]];
   for (const b of bad) { g.mirror.news(b); g.mirror.step({}, 500); }
@@ -83,7 +83,7 @@ test('rubbish from the other side is dropped, never thrown', () => {
 test('a hidden enemy is not in the packet at all', () => {
   const m = S.create({ seed: 1, heroes: [{ kind: 'badang', team: 0 }, { kind: 'kancil', team: 1 }] }), bush = LC.MobaMap.bushes[0]; m.heroes.forEach((h) => { h.bot = false; });
   Object.assign(m.heroes[1], { x: bush[0] + bush[2] / 2, y: bush[1] + bush[3] / 2 }); Object.assign(m.heroes[0], { x: 800, y: 480 }); S.step(m, [], STEP);
-  const f = new W.Feed(m), a = f.join(0), b = f.join(1); f.look(); const seen = W.readSnapshot(f.pack(a), 2, 15, 14), own = W.readSnapshot(f.pack(b), 2, 15, 14);
+  const f = new W.Feed(m), a = f.join(0), b = f.join(1); f.look(); const seen = W.readSnapshot(f.pack(a), 2, m.camps.length, 14), own = W.readSnapshot(f.pack(b), 2, m.camps.length, 14);
   assert.equal(seen.heroes[1].hidden, true); assert.equal(seen.heroes[1].x, undefined); assert.equal(own.heroes[1].hidden, false);
 });
 test('one guest, a good connection: the copy keeps up', () => {
@@ -170,7 +170,7 @@ test('a Commander sees the whole field and their own purse, but no hidden enemy 
   const m = small({ bekal: 321, send: ['', 'spear', 'tank'] }), bush = LC.MobaMap.bushes[0]; m.leaders[1].bekal = 999; Object.assign(m.heroes[1], { x: bush[0] + bush[2] / 2, y: bush[1] + bush[3] / 2 }); Object.assign(m.heroes[0], { x: 800, y: 480 }); C.obey(m, m.leaders[0], { do: 'build', place: 4, kind: 'damak' }); m.leaders[0].bekal = 321;
   S.step(m, [], STEP); m.laskar.push(...[[200, 200], [1500, 900]].map(([x, y], i) => ({ id: 900 + i, type: 'laskar', team: i, kind: 'spear', lane: 0, x, y, fx: 1, act: 'walk', hp: 10, max: 20, effects: [] })));
   const f = new W.Feed(m), g = f.join(-1, 0), h = f.join(1); m.events.push({ id: ++m.lastEvent, t: m.t, type: 'stun', who: 2, x: m.heroes[1].x, y: m.heroes[1].y }); f.look(); const stuns = (x) => x.events.filter((e) => e[1].type === 'stun').length; assert.equal(stuns(g), 0, 'nothing of what the hidden one does'); assert.equal(stuns(h), 1);
-  const s = W.readSnapshot(f.pack(g), 2, 15, 14), o = W.readSnapshot(f.pack(h), 2, 15, 14);
+  const s = W.readSnapshot(f.pack(g), 2, m.camps.length, 14), o = W.readSnapshot(f.pack(h), 2, m.camps.length, 14);
   assert.equal(s.chief, true); assert.equal(s.me.bekal, 321); assert.deepEqual(plain(s.me.send), ['', 'spear', 'tank']); assert.equal(s.heroes[1].hidden, true); assert.equal(s.heroes[1].x, undefined); assert.equal(s.laskar.length, 2, 'both ends of the field'); assert.equal(s.posts.length, 18); assert.equal(s.posts[4].hp, 700);
   assert.equal(o.chief, false); assert.equal(o.me.bekal, undefined); assert.equal(o.posts[4].hp, 700, 'the heroes see what was built');
   const q = new W.Mirror(plain({ seed: 1, heroes: [{ kind: 'badang', team: 0 }, { kind: 'kancil', team: 1 }], leaders: [{ name: 'Idris', bot: false }, { bot: false }], you: -1, lead: 0 })); q.take(f.pack(h), 50); assert.equal(q.m.leaders[0].bekal, D.command.start, 'a hero\'s packet does not fit a Commander');
@@ -219,4 +219,21 @@ test(`a whole match with ${count} guests, ${delay * 2000} ms there and back, ${l
   console.log('guest  bytes  kbps  own px (half, 95%)  others px (half, 95%)  steps behind  jumps  ko'); for (const r of rows) console.log(r.map((v) => String(v).padStart(6)).join(' '));
   assert.ok(up < 600, 'under 0.6 Mbps');
 });
+test('day and night: a guest sees the spirits near them where the host has them, and they are gone at sunrise', () => {
+  let near = 0, most = 0, off = 0, late = 0, told = new Set(), sky = 0;
+  play({ seed: 12, who: [1, 6], seconds: 260, watch(g, m) {
+    const c = g.mirror.m, me = c.heroes[g.i], q = LC.MobaNight.at(m.t);
+    c.events.forEach((e) => { if (e.type === 'sky') told.add(g.i + e.is); });
+    if (m.t > 5 && LC.MobaNight.at(c.t).on !== q.on) sky++;
+    c.camps.forEach((b, i) => {
+      if (b.home === undefined || b.hp <= 0) return;
+      const o = m.camps[i];
+      if (!q.on && q.since > 0.6) late++;
+      if (o.hp > 0 && S.dist(b, me) < 220) { near++; const d = Math.hypot(b.x - o.x, b.y - o.y); most = Math.max(most, d); if (d > 26) off++; }
+    });
+  } });
+  assert.ok(near > 200, `only ${near} looks at a spirit`); assert.ok(off < near * 0.02, `${off} of ${near} were more than 26 px off, the furthest ${most.toFixed(0)}`); assert.equal(late, 0, 'still there by day');
+  assert.ok(sky < 40, `the sky differed ${sky} times`); for (const i of [1, 6]) for (const is of ['soon', 'night', 'day']) assert.ok(told.has(i + is), `guest ${i} never heard ${is}`);
+});
+
 console.log(`Lima Pendekar with friends: ${checks} checks passed.`);
