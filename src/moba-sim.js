@@ -27,7 +27,7 @@ window.LC = window.LC || {};
   function defenceOf(m, e) {
     if (e.type === 'hero') return at(spec(e).def, e.level) + e.gear.def;
     if (e.type === 'tower') return D.towers[e.tier].def * (m.dusk ? D.dusk.def : 1);
-    return e.type === 'beast' ? 0 : D.laskar[e.kind].def;
+    return e.type === 'beast' ? D.camps[e.kind].def || 0 : D.laskar[e.kind].def;
   }
   function sizeOf(e) { return e.type === 'hero' ? HR : (e.type === 'tower' ? D.towers[e.tier] : e.type === 'beast' ? D.camps[e.kind] : D.laskar[e.kind]).r; }
   // how close a middle must be for a blow of this range: big things can be hit from further away
@@ -51,7 +51,16 @@ window.LC = window.LC || {};
     }
   }
   function heavy(e) { return e.type === 'beast' && !!D.camps[e.kind].heavy || e.kind === 'giant'; }   // too big to stop or push
-  function skillOf(h, slot) { return h.type === 'beast' ? D.camps[h.kind].blows[slot] : h.type === 'tower' ? D.towerPowers[D.towers[h.tier].powers[slot]] : spec(h).skills[slot]; }
+  // part: which move of a skill of three. Without it, the one that comes next
+  function skillOf(h, slot, part) {
+    if (h.type === 'beast') return D.camps[h.kind].blows[slot];
+    if (h.type === 'tower') return D.towerPowers[D.towers[h.tier].powers[slot]];
+    var sk = spec(h).skills[slot];
+    return sk.parts ? sk.parts[part === undefined ? h.stepOn === slot ? h.step : 0 : part] : sk;
+  }
+  // what the team has from the boss it beat, while it lasts
+  var NO_BOON = {};
+  function boonOf(m, team) { return m.t < m.cheer[team] && m.boon[team] && D.camps[m.boon[team]].boon || NO_BOON; }
   function opened(h, slot) { return h.level >= D.unlock[slot]; }
   function cooldown(h, slot) { return slot === 3 ? D.spells[h.spell].cd : skillOf(h, slot).cd * (1 - h.gear.sooner); }   // 3 is the battle spell
   function damage(h, sk, m) { return h.type === 'beast' ? h.power * sk.part : h.type === 'tower' ? sk.dmg[0] + sk.dmg[1] * m.t / 60 : sk.dmg ? sk.dmg[0] + sk.dmg[1] * (h.level - 1) + sk.dmg[2] * powerOf(h) : 0; }
@@ -111,7 +120,7 @@ window.LC = window.LC || {};
   function create(options) {
     var o = options || {}, seed = (o.seed || 1) | 0;
     var m = { v: 1, seed: seed, rng: seed, t: 0, n: 0, phase: 'play', winner: -1, reason: '', dusk: false,
-      nextWave: D.times.wave, waves: 0, lastId: 99, lastEvent: 0, firstKo: false, cheer: [0, 0], behind: [0, 0],
+      nextWave: D.times.wave, waves: 0, lastId: 99, lastEvent: 0, firstKo: false, cheer: [0, 0], boon: ['', ''], boss: '', met: [], behind: [0, 0],
       heroes: [], laskar: [], towers: [], camps: [], shots: [], zones: [], pings: [], events: [] };
     var count = [0, 0];
     (o.heroes || []).slice(0, 10).forEach(function (p, i) {
@@ -119,7 +128,7 @@ window.LC = window.LC || {};
       m.heroes.push({ id: i + 1, type: 'hero', team: team, kind: kind, name: String(p.name || D.heroes[kind].short).slice(0, 12),
         job: D.jobs[p.job] ? p.job : 'mid', bot: !!p.bot, seat: count[team]++, x: 0, y: 0, vx: 0, vy: 0, fx: team ? -1 : 1, fy: 0,
         hp: D.heroes[kind].hp[0], max: D.heroes[kind].hp[0], shield: 0, shieldLeft: 0, level: 1, xp: 0, manik: D.start,
-        act: 'stand', actT: 0, aimX: 0, aimY: 0, cds: [0, 0, 0], atkCd: 0, wind: 0, windOn: 0, count: 0, root: 0, dash: null, lock: 0,
+        act: 'stand', actT: 0, aimX: 0, aimY: 0, cds: [0, 0, 0], step: 0, stepOn: 0, stepT: 0, stepCd: 0, atkCd: 0, wind: 0, windOn: 0, count: 0, root: 0, dash: null, lock: 0,
         effects: [], recall: 0, back: 0, kos: 0, falls: 0, helps: 0, items: [], tiers: [], streak: 0, best: 0, slump: 0, razed: 0, dealt: 0,
         fightT: -99, hurtT: -99, hitHeroT: -99, hitHero: 0, hurtBy: {}, recap: {}, loud: -99, bush: 0, seen: true, aid: {}, mended: 0,
         spell: D.spellOrder.indexOf(p.spell) >= 0 ? p.spell : D.heroes[kind].spell, spellCd: 0, gear: gearOf([], []), guardT: 0, pingT: 0, taken: 0, held: 0, lasts: 0, camps: 0 });
@@ -131,12 +140,12 @@ window.LC = window.LC || {};
           hp: D.towers[s.tier].hp, max: D.towers[s.tier].hp, target: 0, cd: 0, ramp: 0, escort: false, warn: 0, powerCd: D.towerPowers.first, turn: 0 });
       });
     });
-    M.camps.concat([{ kind: 'siren' }, { kind: 'gergasi' }]).forEach(function (c, n) {
+    M.camps.concat([{ kind: D.bosses[0] }, { kind: 'gergasi' }]).forEach(function (c, n) {   // which boss it is, is decided when it is on its way
       var C = D.camps[c.kind], p = C.court === undefined ? c : M.court.rings[C.court];
       for (var j = 0; j < C.count; j++) {
         var x = p.x + (C.count > 1 ? (j ? 13 : -13) : 0);
         m.camps.push({ id: ++m.lastId, type: 'beast', team: 2, kind: c.kind, camp: n, x: x, y: p.y, hx: x, hy: p.y, fx: x < 800 ? 1 : -1, hp: 0, max: C.hp, power: C.power,
-          act: 'stand', actT: 0, asleep: false, back: C.first, warned: false, target: 0, cd: 0, wind: 0, homeward: false, hurtT: -99, effects: [], turn: 0 });
+          act: 'stand', actT: 0, asleep: false, back: C.first, warned: false, target: 0, cd: 0, wind: 0, homeward: false, hurtT: -99, effects: [], turn: 0, off: false, jump: null });
       }
     });
     emit(m, 'start', {});
@@ -210,6 +219,8 @@ window.LC = window.LC || {};
     if (!(amount > 0) || e.hp <= 0 || m.phase === 'done') return 0;
     var hero = e.type === 'hero', byHero = from && from.type === 'hero';
     if (hero && effect(e, 'aloft')) return 0;
+    if (byHero) amount *= 1 + (boonOf(m, from.team).hit || 0);
+    if (hero) amount *= 1 - (boonOf(m, e.team).guard || 0);
     if (e.type === 'beast' && byHero) rouse(m, e, from);
     if (e.type === 'tower') {
       if (guarded(m, e)) return 0;
@@ -251,6 +262,8 @@ window.LC = window.LC || {};
       r.amount += full; r.t = m.t;
     }
     if (hero || byHero) emit(m, 'hit', { target: e.id, from: from ? from.id : 0, x: Math.round(e.x), y: Math.round(e.y), amount: Math.round(full), what: what });
+    var bite = hero && byHero && what === 'attack' && e.hp > 0 && boonOf(m, from.team).venom;
+    if (bite) afflict(m, e, 'burn', bite[1], e.max * bite[0], { by: from.id });
     if (e.hp <= 0) fall(m, e, from, what);
     else if (hero && byHero && what === 'attack' && e.gear.thorns) hurt(m, from, full * e.gear.thorns, e, 'duri');   // Baju Landak pricks back
     return full;
@@ -320,7 +333,7 @@ window.LC = window.LC || {};
     if (by) m.firstKo = true;
     e.falls++; e.slump++; e.streak = 0;
     e.hp = 0; e.shield = e.shieldLeft = 0; e.effects = []; e.wind = e.root = e.recall = 0; e.dash = null; e.lock = 0;
-    e.act = 'ko'; e.actT = 0; e.vx = e.vy = 0; e.hurtBy = {}; e.aid = {};
+    e.act = 'ko'; e.actT = 0; e.vx = e.vy = 0; e.hurtBy = {}; e.aid = {}; endSteps(e);
     e.back = m.t + K.back + K.backLevel * e.level;
   }
   function finish(m, winner, reason) {
@@ -347,7 +360,7 @@ window.LC = window.LC || {};
     if (c && typeof c === 'object' && (c.slot === 0 || c.slot === 1 || c.slot === 2)) {
       var ax = num(c.ax), ay = num(c.ay), n = Math.hypot(ax, ay);
       if (n > 1) { ax /= n; ay /= n; }
-      cast = { slot: c.slot, ax: ax, ay: ay };
+      cast = { slot: c.slot, ax: ax, ay: ay, press: Number.isInteger(c.press) ? c.press : 0 };
     }
     if (p && typeof p === 'object' && D.pingOrder.indexOf(p.kind) >= 0 && Number.isFinite(p.x) && Number.isFinite(p.y)) ping = { kind: p.kind, x: clamp(p.x, 0, D.w), y: clamp(p.y, 0, D.h) };
     return { x: d < 0.12 ? 0 : x, y: d < 0.12 ? 0 : y, attack: raw.attack === true, cast: cast, recall: raw.recall === true, spell: raw.spell === true, ping: ping,
@@ -404,6 +417,7 @@ window.LC = window.LC || {};
     if (sk.stun) { afflict(m, target, 'stun', sk.stun); if (target.type === 'hero' && h.type === 'hero') h.held += sk.stun; }
     if (sk.slow) afflict(m, target, 'slow', sk.slowFor, sk.slow);
     if (sk.show) afflict(m, target, 'shown', sk.show);
+    if (sk.venom && target.type === 'hero') afflict(m, target, 'burn', sk.venom[1], target.max * sk.venom[0], { by: h.id });
     pepper(m, h, target);
   }
   function shove(m, e, dx, dy, far) {   // pushed off the feet; walls stop it
@@ -461,11 +475,18 @@ window.LC = window.LC || {};
     ux /= k; uy /= k;
     if (held) { ux = held.x - h.x; uy = held.y - h.y; k = Math.hypot(ux, uy) || 1; ux /= k; uy /= k; }
     if (d <= 0.05 && (sk.shape === 'lob' || sk.shape === 'leap')) { ax = ux * 0.6; ay = uy * 0.6; }
-    h.cds[slot] = cooldown(h, slot); h.wind = 0; h.recall = 0;
-    h.act = slot === 2 ? 'ult' : 'cast'; h.actT = 0; h.aimX = ux; h.aimY = uy;
+    var whole = spec(h).skills[slot], part = whole.parts ? sk.part : undefined;
+    if (whole.parts) {   // three moves, three presses. The cooldown began with the first
+      if (!part) h.stepCd = cooldown(h, slot);
+      if (part < whole.parts.length - 1) { h.step = part + 1; h.stepOn = slot; h.stepT = whole.again; h.cds[slot] = whole.gap; } else endSteps(h);
+    } else h.cds[slot] = cooldown(h, slot);
+    h.wind = 0; h.recall = 0;
+    if (whole.parts) h.atkCd = part < 2 ? 0.13 : sk.time + 0.17;   // a blow may follow each at once, so that they run into each other. After the last he needs a moment
+    h.act = slot === 2 ? 'ult' : 'cast'; h.actT = 0; h.aimX = ux; h.aimY = uy; h.airy = part === 2;
     if (sk.shape !== 'decoy') h.loud = m.t;
     if (!/self|slam|heal|ward/.test(sk.shape)) { h.fx = ux; h.fy = uy; }
     var e = emit(m, 'cast', { who: h.id, skill: sk.id, slot: slot, x: Math.round(h.x), y: Math.round(h.y), ax: ux, ay: uy });
+    if (part !== undefined) e.part = part;
     if (sk.shape === 'bolt') {
       m.shots.push({ id: ++m.lastId, kind: sk.id, team: h.team, by: h.id, slot: slot, x: h.x, y: h.y, tx: ux, ty: uy, line: true, left: sk.range, speed: sk.speed, hit: [] });
     } else if (sk.shape === 'cone') {
@@ -483,10 +504,10 @@ window.LC = window.LC || {};
       zone(m, h, sk, slot, h.x, h.y).trap = true;
       h.dash = { x: -ux * sk.range / 0.18, y: -uy * sk.range / 0.18, left: 0.18 };
     } else if (sk.shape === 'dash' || sk.shape === 'step') {
-      h.dash = { x: ux * sk.range / sk.time, y: uy * sk.range / sk.time, left: sk.time, slot: slot, ux: ux, uy: uy, hit: [] };
+      h.dash = { x: ux * sk.range / sk.time, y: uy * sk.range / sk.time, left: sk.time, slot: slot, part: part, ux: ux, uy: uy, hit: [] };
     } else if (sk.shape === 'leap') {
       var far = Math.max(18, Math.min(1, Math.hypot(ax, ay)) * sk.range), to = landing(h, ux, uy, far);
-      h.dash = { x: (to.x - h.x) / sk.time, y: (to.y - h.y) / sk.time, left: sk.time, slot: slot, over: true, tx: to.x, ty: to.y };
+      h.dash = { x: (to.x - h.x) / sk.time, y: (to.y - h.y) / sk.time, left: sk.time, slot: slot, part: part, over: true, tx: to.x, ty: to.y };
       afflict(m, h, 'aloft', sk.time + 0.02);
       e.tx = Math.round(to.x); e.ty = Math.round(to.y);
     } else if (sk.shape === 'line' || sk.shape === 'drift') {
@@ -517,15 +538,19 @@ window.LC = window.LC || {};
     var p = spec(h).passive;
     if (p.haste) afflict(m, h, 'haste', p.last, p.haste);
   }
+  function endSteps(h) {   // the last of the three moves, or too late for the next: what is left of the cooldown begins to show
+    if (h.stepCd > 0) h.cds[h.stepOn] = Math.max(h.stepCd, 0.5);
+    h.step = 0; h.stepT = 0; h.stepCd = 0;
+  }
   function dashed(m, h, D0) {   // a dash is over: what its skill does at the end
-    var sk = skillOf(h, D0.slot);
+    var sk = skillOf(h, D0.slot, D0.part), more = D0.part ? { part: D0.part } : null;
     if (sk.shape === 'step') {
-      emit(m, 'burst', { kind: sk.id, by: h.id, x: Math.round(h.x + D0.ux * 18), y: Math.round(h.y + D0.uy * 18), r: 20 });
+      emit(m, 'burst', Object.assign({ kind: sk.id, by: h.id, x: Math.round(h.x + D0.ux * 18), y: Math.round(h.y + D0.uy * 18), r: 20 }, more));
       near(h.x, h.y, sk.reach + 12, h.team, true).slice().forEach(function (u) { if (inCone(h, D0.ux, D0.uy, { range: sk.reach, half: sk.half }, u)) harm(m, h, sk, u); });
     } else if (sk.shape === 'leap') {
       h.x = D0.tx; h.y = D0.ty;
       h.effects = h.effects.filter(function (f) { return f.kind !== 'aloft'; });
-      emit(m, 'burst', { kind: sk.id, by: h.id, x: Math.round(h.x), y: Math.round(h.y), r: sk.r });
+      emit(m, 'burst', Object.assign({ kind: sk.id, by: h.id, x: Math.round(h.x), y: Math.round(h.y), r: sk.r }, more));
       near(h.x, h.y, sk.r + 4, h.team, true).slice().forEach(function (u) { harm(m, h, sk, u); });
     }
   }
@@ -627,7 +652,7 @@ window.LC = window.LC || {};
   // ------------------------------------------------------------------ one hero, one step
   function speedOf(m, h) {
     var slow = effect(h, 'slow'), fast = effect(h, 'haste'), wind = effect(h, 'breeze'), run = effect(h, 'run');
-    var up = (fast ? fast.amount : 0) + (run ? run.amount : 0) + (wind ? wind.amount : 0) + (m.t < m.cheer[h.team] && m.t - h.fightT > D.times.fight ? D.cheer.fast : 0);
+    var up = (fast ? fast.amount : 0) + (run ? run.amount : 0) + (wind ? wind.amount : 0) + (m.t - h.fightT > D.times.fight ? boonOf(m, h.team).fast || 0 : 0);
     return (spec(h).speed + h.gear.speed) * (1 + up) * (1 - (slow ? slow.amount : 0));
   }
   // who can be seen by the other team. A bush hides you from anyone outside it who is not very close
@@ -680,7 +705,9 @@ window.LC = window.LC || {};
     var stun = effect(h, 'stun'), wasX = h.x, wasY = h.y;
     h.actT += dt;
     h.atkCd = Math.max(0, h.atkCd - dt);
-    for (i = 0; i < 3; i++) h.cds[i] = Math.max(0, h.cds[i] - dt);
+    var cool = dt * (1 + (boonOf(m, h.team).quick || 0));
+    for (i = 0; i < 3; i++) h.cds[i] = Math.max(0, h.cds[i] - cool);
+    if (h.stepCd > 0) { h.stepCd = Math.max(0.01, h.stepCd - cool); if ((h.stepT -= dt) <= 0) endSteps(h); }
     if (h.shieldLeft > 0 && (h.shieldLeft -= dt) <= 0) h.shield = h.shieldLeft = 0;
     for (i = h.effects.length - 1; i >= 0; i--) {
       var f = h.effects[i];
@@ -707,7 +734,7 @@ window.LC = window.LC || {};
     var moving = (input.x || input.y) && !stun && !h.root && !h.dash;
     if (h.root > 0 && (h.root = Math.max(0, h.root - dt)) === 0) h.hold = 0;
     if (h.dash) {
-      var run = h.dash, part = Math.min(dt, run.left), dsk = run.slot === undefined ? null : skillOf(h, run.slot);
+      var run = h.dash, part = Math.min(dt, run.left), dsk = run.slot === undefined ? null : skillOf(h, run.slot, run.part);
       if (run.over) { h.x += run.x * part; h.y += run.y * part; } else M.move(h, run.x * part, run.y * part, HR);
       if (dsk && dsk.shape === 'dash') near(h.x, h.y, dsk.width + 8, h.team, true).slice().forEach(function (u) { if (!run.hit.includes(u.id)) { run.hit.push(u.id); harm(m, h, dsk, u); } });
       if (dsk && dsk.shape === 'step' && near(h.x, h.y, 16, h.team, true).some(function (u) { return u.type === 'hero'; })) run.left = 0;   // close enough
@@ -756,7 +783,7 @@ window.LC = window.LC || {};
       if (moving || stun || h.dash) { h.recall = 0; emit(m, 'recallStop', { who: h.id }); }
       else if ((h.recall += dt) >= D.times.recall) { h.recall = 0; home(h); emit(m, 'home', { who: h.id }); }
     } else if (input.recall && !moving && !stun && !athome && !h.wind && !h.root) { h.recall = dt; emit(m, 'recall', { who: h.id }); }
-    var busy = h.act === 'attack' && h.actT < 0.42 || h.act === 'cast' && h.actT < 0.32 || h.act === 'ult' && h.actT < 0.7;
+    var busy = h.act === 'attack' && h.actT < 0.45 || h.act === 'cast' && h.actT < (h.airy ? 0.5 : 0.32) || h.act === 'ult' && h.actT < 0.7;
     if (stun) { if (h.act !== 'hurt') { h.act = 'hurt'; h.actT = 0; } }
     else if (!busy) { var now = moving && Math.abs(h.vx) + Math.abs(h.vy) > 12 ? 'walk' : 'stand'; if (h.act !== now) { h.act = now; h.actT = 0; } }
   }
@@ -854,6 +881,23 @@ window.LC = window.LC || {};
   }
 
   // ------------------------------------------------------------------ the camps
+  // the upper ring belongs to one boss at a time: who comes next, and how many there are of them
+  function become(m, kind) {
+    var C = D.camps[kind], ring = M.court.rings[C.court], n = 0;
+    m.boss = kind;
+    m.camps.forEach(function (o) {
+      if (D.camps[o.kind].court !== C.court) return;
+      o.kind = kind; o.off = n >= C.count; o.power = C.power; o.max = C.hp; o.turn = 0; o.jump = null;
+      o.x = o.hx = ring.x + (C.count > 1 ? n ? 13 : -13 : 0); o.y = o.hy = ring.y; o.fx = 1; n++;
+    });
+  }
+  function another(m) {   // in any order, but each of them has been before one comes again
+    function left(k) { return k !== m.boss && m.met.indexOf(k) < 0; }
+    var list = D.bosses.filter(left), kind;
+    if (!list.length) { m.met = []; list = D.bosses.filter(left); }
+    kind = list[Math.floor(random(m) * list.length)]; m.met.push(kind);
+    return kind;
+  }
   function rouse(m, b, by) {   // hurt one, and the whole camp turns on you
     m.camps.forEach(function (o) {
       if (o.camp !== b.camp || o.hp <= 0) return;
@@ -876,7 +920,7 @@ window.LC = window.LC || {};
     m.camps.forEach(function (o) { if (o.camp === b.camp) { o.back = m.t + C.every; o.warned = false; } });
     if (C.gift) m.heroes.forEach(function (h) { if (h.team === team) h.manik += C.gift; });
     emit(m, 'cleared', { kind: b.kind, team: team, by: by ? by.id : 0, x: Math.round(b.x), y: Math.round(b.y), court: C.court !== undefined });
-    if (b.kind === 'siren') m.cheer[team] = m.t + D.cheer.last;
+    if (C.boon && by) { m.cheer[team] = m.t + D.cheer.last; m.boon[team] = b.kind; }
     if (b.kind === 'gergasi') march(m, team);
   }
   function march(m, team) {   // the giant walks with the winners, down the lane where the enemy has fewer towers left
@@ -889,9 +933,11 @@ window.LC = window.LC || {};
   }
   function stepBeast(m, b, dt) {
     var C = D.camps[b.kind], i, u, d;
+    if (b.off && b.hp <= 0) { if (b.actT < 9) b.actT += dt; return; }   // the boss that is here now has no use for a second one
     b.actT += dt; b.cd -= dt;
     if (b.hp <= 0) {
       if (C.court !== undefined && !b.warned && m.t >= b.back - D.warn) {
+        if (C.boss) { become(m, another(m)); C = D.camps[b.kind]; }
         m.camps.forEach(function (o) { if (o.camp === b.camp) o.warned = true; });
         emit(m, 'soon', { kind: b.kind });
       }
@@ -903,6 +949,11 @@ window.LC = window.LC || {};
     }
     if (b.asleep) { b.max = b.hp = C.hp + C.grow * Math.max(0, m.t - C.first) / 60; return; }   // stronger the longer it sleeps
     for (i = b.effects.length - 1; i >= 0; i--) if ((b.effects[i].left -= dt) <= 0) b.effects.splice(i, 1);
+    if (b.jump) {   // Terkam: the last quarter of a second is in the air
+      var j = b.jump, step = Math.min(1, dt / Math.max(dt, j.left));
+      if (j.left <= 0.26) M.move(b, (j.x - b.x) * step, (j.y - b.y) * step, HR);
+      if ((j.left -= dt) <= 0) b.jump = null;
+    }
     if (effect(b, 'stun')) { b.wind = 0; b.act = 'stand'; return; }
     var slow = effect(b, 'slow'), pace = C.speed * (1 - (slow ? slow.amount : 0)) * dt, far = Math.hypot(b.x - b.hx, b.y - b.hy);
     if (b.homeward) {
@@ -935,19 +986,25 @@ window.LC = window.LC || {};
     if (d <= C.range) {
       if (b.cd <= 0) {
         b.cd = 1 / C.rate; b.act = 'attack'; b.actT = 0;
-        if (C.blows) swingClub(m, b, C, t, d);
+        if (C.blows) strikeOut(m, b, C, t, d);
         else b.wind = 0.28;
       } else if (b.act !== 'attack' && b.act !== 'cast' || b.actT > (C.swing || 0.5)) { if (b.act !== 'stand') { b.act = 'stand'; b.actT = 0; } }
     } else if (C.blows && ((b.act === 'attack' || b.act === 'cast') && b.actT < C.swing || far > C.r * 2 && Math.hypot(t.x - b.hx, t.y - b.hy) > far)) {
-      if (b.act === 'walk') { b.act = 'stand'; b.actT = 0; }   // the Gergasi does not leave its ring
-    } else walk(b, t.x, t.y, pace);
+      if (b.act === 'walk') { b.act = 'stand'; b.actT = 0; }   // the Gergasi and the bosses do not leave their ring
+    } else if (C.speed) walk(b, t.x, t.y, pace);
   }
-  function swingClub(m, b, C, t, d) {   // the Gergasi: round and round, or down on the one in front of him
-    var slot = b.turn++ % 2, sk = C.blows[slot], z;
-    if (!slot) { zone(m, b, sk, slot, b.x, b.y).bound = true; return; }
-    b.act = 'cast';   // the ground stays marked where he aimed, so you can step aside
-    z = zone(m, b, sk, slot, b.x + (d > 1 ? (t.x - b.x) / d : b.fx) * sk.ahead, b.y + (d > 1 ? (t.y - b.y) / d : 0) * sk.ahead);
+  function reaches(sk, d) { return d <= (sk.shape === 'slam' ? sk.r : sk.shape === 'line' ? sk.range : sk.leap || sk.ahead + sk.r * 0.6) + 4; }
+  // The Gergasi and the bosses: two blows by turns, all round them or at the one in front. The first is drawn as an attack, the second as a cast
+  function strikeOut(m, b, C, t, d) {
+    var slot = b.turn++ % 2, ux = d > 1 ? (t.x - b.x) / d : b.fx, uy = d > 1 ? (t.y - b.y) / d : 0, sk, z, far;
+    if (!reaches(C.blows[slot], d) && reaches(C.blows[1 - slot], d)) slot = 1 - slot;
+    sk = C.blows[slot]; b.act = slot ? 'cast' : 'attack';
+    if (sk.shape === 'slam') { zone(m, b, sk, slot, b.x, b.y).bound = true; return; }
+    if (sk.shape === 'line') { z = zone(m, b, sk, slot, b.x, b.y); z.shape = 'line'; z.len = sk.range; z.ax = ux; z.ay = uy; z.held = true; return; }
+    far = sk.leap ? Math.max(0, d - 10) : Math.min(sk.ahead, C.boss ? Math.max(d, C.r + 8) : sk.ahead);   // the ground stays marked where he aimed, so you can step aside
+    z = zone(m, b, sk, slot, b.x + ux * far, b.y + uy * far);
     z.held = true;
+    if (sk.leap) b.jump = { x: z.x, y: z.y, left: sk.wait };
   }
   function walk(b, x, y, pace) {
     var way = M.steer(b.x, b.y, x, y);
@@ -1120,6 +1177,6 @@ window.LC = window.LC || {};
 
   LC.Moba = { create: create, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill,
     guarded: guarded, standing: standing, targetable: targetable, power: powerOf, defence: defenceOf, damage: damage, speed: speedOf,
-    skill: skillOf, opened: opened, effect: effect, form: form, inZone: inZone, sight: sight, rate: rateOf, mend: mend, heavy: heavy, landing: landing, dist: dist, clean: clean, hurt: hurt, gain: gain, random: random,
+    skill: skillOf, boon: boonOf, become: become, opened: opened, effect: effect, form: form, inZone: inZone, sight: sight, rate: rateOf, mend: mend, heavy: heavy, landing: landing, dist: dist, clean: clean, hurt: hurt, gain: gain, random: random,
     xpPart: function (h) { return h.level >= 10 ? 1 : (h.xp - D.xp[h.level - 1]) / (D.xp[h.level] - D.xp[h.level - 1]); } };
 })(window.LC);

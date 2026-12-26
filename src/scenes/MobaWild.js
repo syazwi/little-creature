@@ -45,7 +45,7 @@ window.LC = window.LC || {};
       var self = this;
       this.beastViews = this.m.camps.map(function (b) {
         return { b: b, x: b.x, y: b.y, px: b.x, py: b.y, rx: b.x, ry: b.y, hp: 0, hurt: -99, hurtT: 0, born: -9, on: false, key: '',
-          spr: self.add.image(b.x, b.y, BEAST[b.kind].tex).setOrigin(0.5, 0.97).setScale(BEAST[b.kind].scale).setVisible(false) };
+          spr: self.add.image(b.x, b.y, (BEAST[b.kind].tex ? BEAST[b.kind] : BEAST.siren).tex).setOrigin(0.5, 0.97).setVisible(false) };   // the upper ring's picture changes with whoever is there: MobaBoss.js
       });
     },
     syncBeasts: function () {
@@ -67,14 +67,16 @@ window.LC = window.LC || {};
     },
     drawBeasts: function (g, o, a, dt, time) {
       var self = this, m = this.m;
+      LC.MobaBossArt.more(this, 1, true);   // when a boss is on its way: one of its pictures now and then
       this.beastViews.forEach(function (v) {
-        var b = v.b, L = BEAST[b.kind], spr = v.spr, gone = b.hp <= 0, fade = gone ? b.act === 'ko' ? 1 - b.actT / 0.6 : 0 : 1, age = m.t - v.born;
+        var b = v.b, L = BEAST[b.kind], boss = !L.tex, spr = v.spr, gone = b.hp <= 0, fade = gone ? b.act === 'ko' && !(boss && b.off) ? 1 - b.actT / (boss ? 1.5 : 0.6) : 0 : 1, age = m.t - v.born;
         v.rx = ease(v.px, v.x, a); v.ry = ease(v.py, v.y, a);
-        v.on = fade > 0 && self.sees(v.rx, v.ry, 50);
+        v.on = fade > 0 && self.sees(v.rx, v.ry, boss ? 90 : 50);
         spr.setVisible(v.on);
         if (!v.on) { if (v.club) v.club.setVisible(false); return; }
         var y = v.ry, up = 0, sx = 1, sy = 1, alpha = fade;
-        if (b.kind === 'siren') {   // they fly in, then hover over a small pool of light
+        if (boss) self.drawBoss(g, o, v, b, dt, time, gone);
+        else if (b.kind === 'siren') {   // they fly in, then hover over a small pool of light
           var wave = (time / 740 + b.id * 0.3) % 1, k = part01(age / 0.9);
           up = 5 + Math.sin(time / 380 + b.id) * 2 + (1 - k) * (1 - k) * 90; alpha *= k;
           g.fillStyle(0x509aab, 0.28).fillEllipse(v.rx, y, 30, 12); g.lineStyle(1, 0xa3f1ed, 0.6 * (1 - wave)).strokeEllipse(v.rx, y, 24 + wave * 20, 9 + wave * 8);
@@ -90,8 +92,11 @@ window.LC = window.LC || {};
           }
         }
         if (gone) { sy = Math.max(0.3, fade); alpha = Math.min(1, fade * 1.6); }
-        if (S.effect(b, 'slow')) g.lineStyle(1.5, 0x9fc4ff, 0.8).strokeEllipse(v.rx, y + 1, L.wide + 8, L.wide * 0.4 + 4);
-        if (self.ui.lock === b.id && !gone) g.lineStyle(2, 0xffd166, 1).strokeEllipse(v.rx, y + 1, L.wide + 12, L.wide * 0.45 + 6);
+        var wide = L.wide || 90;
+        if (S.effect(b, 'slow')) g.lineStyle(1.5, 0x9fc4ff, 0.8).strokeEllipse(v.rx, y + 1, wide + 8, wide * 0.4 + 4);
+        if (self.ui.lock === b.id && !gone) g.lineStyle(2, 0xffd166, 1).strokeEllipse(v.rx, y + 1, wide + 12, wide * 0.45 + 6);
+        if (boss) { self.fade(v, dt); return; }
+        self.plain(v);
         if (b.kind === 'gergasi') { self.drawGiant(g, o, v, b, L.scale, dt, time, alpha, gone); self.fade(v, dt); return; }
         var key = self.beastFrame(b, age, time);
         if (key !== v.key) { v.key = key; spr.setTexture(key); }
@@ -162,20 +167,24 @@ window.LC = window.LC || {};
       var m = this.m, out = [];
       m.camps.forEach(function (b) {
         var C = D.camps[b.kind];
-        if (C.court === undefined || b.hp > 0 || !b.warned || m.t > b.back || out.some(function (q) { return q.kind === b.kind; })) return;
+        if (C.court === undefined || b.hp > 0 || b.off || !b.warned || m.t > b.back || out.some(function (q) { return q.kind === b.kind; })) return;
         out.push({ x: M.court.rings[C.court].x, y: M.court.rings[C.court].y, kind: b.kind, left: part01((b.back - m.t) / D.warn) });
       });
       return out;
     },
     drawLit: function (g, time) {
-      var self = this;
-      this.lit().forEach(function (q) {
+      var self = this, n = 0;
+      if (!this.finale) this.lit().forEach(function (q) {
         if (!self.sees(q.x, q.y, 70)) return;
         var R = M.court.r, p = 0.6 + Math.sin(time / 150) * 0.25;
         g.fillStyle(0xffd166, 0.1 + p * 0.14).fillEllipse(q.x, q.y, R * 2, R * 1.68); g.lineStyle(3.4, 0xffd166, 0.55 + p * 0.45).strokeEllipse(q.x, q.y, R * 2, R * 1.68);
         g.lineStyle(2, 0xfff2c8, 0.9).strokeEllipse(q.x, q.y, R * 2 * q.left, R * 1.68 * q.left);
         if (Math.random() < 0.35) { var a = Math.random() * 6.28; self.part(q.x + Math.cos(a) * R, q.y + Math.sin(a) * R * 0.84, 0, -30, 0, 0.7, Math.random() < 0.5 ? 0xffd166 : 0xfff2c8, 1); }
+        var im = self.signs[n++] || (self.signs[n - 1] = self.add.image(0, 0, 'moba', 'ic_siren').setDepth(1690));   // whoever it is
+        var top = q.y - R * 0.84 - 6; self.over.fillStyle(0x211a2c, 0.85).fillCircle(q.x, top, 15); self.over.lineStyle(2, 0xffd166, 1).strokeCircle(q.x, top, 15);
+        im.setFrame('ic_' + q.kind).setPosition(q.x, top).setVisible(true).setDepth(2001);
       });
+      for (; n < this.signs.length; n++) this.signs[n].setVisible(false);
     },
 
     // ------------------------------------------------------------------ things a skill leaves on the ground that need a picture
@@ -199,7 +208,7 @@ window.LC = window.LC || {};
         var z = d.z, ours = z.team === self.side, k = ours && z.by !== self.me + 1 ? 0.6 : 1, x = ease(d.px, d.x, a), y = ease(d.py, d.y, a);
         if (z.copy) {   // to the other team it looks exactly like him; his own team sees through it
           var im = d.ims[0], owner = S.find(m, z.by), on = self.sees(x, y, 40), T = D.teams[z.team];
-          im.setVisible(on).setPosition(x, y + 2).setDepth(y + 0.2).setFlipX(z.vx < 0).setFrame('kancil_walk' + Math.floor(time / 110) % 4).setAlpha(ours ? 0.55 : 1);
+          im.setVisible(on).setPosition(x, y + 2).setDepth(y + 0.2).setFlipX(z.vx < 0).setFrame(LC.MobaMoves.frame('kancil', 'walk', time / 1000)).setAlpha(ours ? 0.55 : 1);
           if (!on) return;
           g.fillStyle(0x1a1520, 0.34).fillEllipse(x, y + 1, 22, 8); g.lineStyle(1.8, T.color, ours ? 0.4 : 0.95).strokeEllipse(x, y + 1, 26, 11);
           if (!ours) { g.fillStyle(T.color, 1).fillCircle(x, y + 7, 2.4); self.copies.push({ on: true, rx: x, ry: y, tag: 10, h: { id: 0, team: z.team, kind: 'kancil', hp: z.hp, max: owner.max, shield: 0, level: z.level, name: owner.name } }); }
@@ -239,14 +248,14 @@ window.LC = window.LC || {};
     // ------------------------------------------------------------------ marks on heroes
     marks: function (g, o, v, time, dt) {
       var h = v.h, x = v.rx, y = v.ry, self = this, m = this.m;
-      if (h.dash && h.dash.slot !== undefined && (v.echoT = (v.echoT || 0) - dt) <= 0) { v.echoT = 0.045; this.echo(v); }
+      if (h.dash && h.dash.slot !== undefined && (v.echoT = (v.echoT || 0) - dt) <= 0) { v.echoT = 0.034; this.echo(v); }
       if (S.effect(h, 'fury')) {   // Janji Pendekar
         g.fillStyle(0xf2802f, 0.32).fillEllipse(x, y + 1, 38, 17); g.lineStyle(2.4, 0xffc94a, 0.75 + Math.sin(time / 70) * 0.25).strokeEllipse(x, y + 1, 38, 17);
         for (var f = 0; f < 2; f++) this.part(x + (Math.random() - 0.5) * 22, y - Math.random() * 6, 0, -44, 0, 0.45, Math.random() < 0.5 ? 0xffd166 : 0xf2802f, Math.random() < 0.4 ? 2 : 1);
       }
       if (S.effect(h, 'shown') && h.team !== this.side) o.lineStyle(1.6, 0xffd166, 0.9).strokeCircle(x, y - LC.MobaArt.height[h.kind] - 2, 4 + Math.sin(time / 120));
       if (S.effect(h, 'run') && h.act === 'walk' && Math.random() < 0.5) this.part(x - h.fx * 8, y - 3 - Math.random() * 14, -h.fx * 60, -h.fy * 40, 0, 0.25, 0xffe08a, 1);
-      if (h.act === 'walk' && m.t < m.cheer[h.team] && Math.random() < 0.16) this.part(x - h.fx * 8, y - 2, -h.fx * 20, -14, 0, 0.4, 0xffd166, 1);
+      if (m.t < m.cheer[h.team]) this.bossSpark(h, x, y);
       if (h.hold && h.root > 0) {   // Kunci: a chain between the two
         var u = S.find(m, h.hold), w = u && u.type === 'hero' ? this.heroViews[u.id - 1] : null;
         if (w) for (var i = 1; i < 6; i++) { var k = i / 6; o.lineStyle(1.6, i % 2 ? 0xffd166 : 0xfff2c8, 1).strokeCircle(ease(x, w.rx, k), ease(y, w.ry, k) - 14, 2.6); }
@@ -254,9 +263,9 @@ window.LC = window.LC || {};
       }
     },
     echo: function (v) {   // a fading picture of where a dash has just been
-      if (this.echoes.length > 14) return;
+      if (this.echoes.length > 20) return;
       var s = v.spr, im = this.echoPool.pop() || this.add.image(0, 0, 'moba', s.frame.name);
-      im.setFrame(s.frame.name).setOrigin(s.originX, s.originY).setPosition(s.x, s.y).setFlipX(s.flipX).setDepth(s.depth - 0.5).setTintFill(D.teams[v.h.team].color).setVisible(true);
+      im.setFrame(s.frame.name).setOrigin(s.originX, s.originY).setPosition(s.x, s.y).setScale(s.scaleX, s.scaleY).setRotation(s.rotation).setFlipX(s.flipX).setDepth(s.depth - 0.5).setTintFill(D.teams[v.h.team].color).setVisible(true);
       this.echoes.push({ im: im, t: 0 });
     },
     drawEchoes: function (dt) {
@@ -276,8 +285,7 @@ window.LC = window.LC || {};
     },
     castMore: function (id, e, who, quiet) {
       var x = e.x, y = e.y, n = quiet ? 0.5 : 1, i, a;
-      if (id === 'langkah') this.streaks(x, y - 12, e.ax, e.ay, 18 * n, [0xffffff, 0xffe9a8], 260, 24);
-      else if (id === 'libas') { this.sweep(x, y - 6, 40, Math.atan2(e.ay, e.ax) - 1, 6.6, 0.34, 0xffc65c, 0.86); this.ring(x, y - 4, 20, 40, 0.34, 0xfff2c8, 2, 0.2); }
+      if (id === 'libas') { this.sweep(x, y - 6, 40, Math.atan2(e.ay, e.ax) - 1, 6.6, 0.34, 0xffc65c, 0.86); this.ring(x, y - 4, 20, 40, 0.34, 0xfff2c8, 2, 0.2); }
       else if (id === 'sapu') this.sweep(x, y, 42, Math.atan2(e.ay, e.ax) - 1.5, 6.2, 0.36, 0xc98a4a, 0.7);
       else if (id === 'janji') { this.ring(x, y - 10, 6, 48, 0.55, 0xf2802f, 5, 0.35); this.ring(x, y - 10, 2, 30, 0.4, 0xffd166, 4, 0.4); this.burst(x, y - 12, 30 * n, [0xffd166, 0xf2802f, 0xfff2c8], 110); }
       else if (id === 'percik') this.burst(x + e.ax * 12, y - 14 + e.ay * 12, 10 * n, [0xffb347, 0xfff6c8], 60);
@@ -291,7 +299,6 @@ window.LC = window.LC || {};
       } else if (id === 'lompat') { this.burst(x, y, 8 * n, [0xb98757, 0xe6c583], 50); this.ring(x, y, 4, 18, 0.25, 0xe6c583, 2); }
       else if (id === 'bayang') { this.ring(x, y - 8, 6, 26, 0.4, 0xc6b8dc, 4); this.burst(x, y - 10, 22 * n, [0xe9e2f4, 0xc6b8dc, 0x8d7fb4], 60); }
       else if (id === 'kunci') { var u = S.find(this.m, e.on); if (u) { this.ring(u.x, u.y - 12, 26, 9, 0.3, 0xffd166, 4); this.burst(u.x, u.y - 14, 12 * n, [0xffd166, 0xffffff], 70); } }
-      else if (id === 'tumbuk') this.streaks(x, y - 12, e.ax, e.ay, 8 * n, [0xffffff, 0xffd166], 200, 14);
       else if (id === 'tiupan') this.streaks(x + e.ax * 10, y - 12 + e.ay * 10, e.ax, e.ay, 16 * n, [0xffffff, 0xa8d0ff], 300, 26);
       else if (id === 'pusaran') this.ring(x, y, 6, 28, 0.35, 0xd8ecff, 3);
       else if (id === 'ribut') this.ring(e.tx, e.ty, 55, 14, 0.3, 0x5f86c8, 5, 0.25);
@@ -301,7 +308,6 @@ window.LC = window.LC || {};
       switch (e.kind) {
         case 'libas': for (i = 0; i < 14; i++) { var a = i * 0.45; this.part(x + Math.cos(a) * 20, y - 6 + Math.sin(a) * 16, Math.cos(a + 1.2) * 130, Math.sin(a + 1.2) * 100, 0, 0.22, i % 2 ? 0xffffff : 0xffe9a8, 2); } break;
         case 'sapu': for (i = 0; i < 12; i++) this.part(x + Math.cos(i * 0.52) * 30, y + Math.sin(i * 0.52) * 22, Math.cos(i * 0.52) * 60, Math.sin(i * 0.52) * 40 - 20, 120, 0.4, i % 2 ? 0x8a5f3f : 0xfff2d8, 2); break;
-        case 'tumbuk': this.ring(x, y - 12, 3, 20, 0.26, 0xf2802f, 5, 0.6); this.burst(x, y - 12, 14, [0xffffff, 0xffd166], 80); break;
         case 'lompat': this.say('stamp', r, x, y); this.ring(x, y, 6, e.r, 0.34, 0xfff2d8, 5, 0.4); this.burst(x, y, 18, [0x8a5f3f, 0x6a4632, 0xfff2d8], 100); break;
         case 'bayang': this.say('poof', r, x, y); this.ring(x, y - 6, 6, e.r, 0.4, 0x8d7fb4, 6, 0.5); this.burst(x, y - 8, 26, [0xe9e2f4, 0xc6b8dc, 0x8d7fb4], 100); break;
         case 'buaya': this.say('splash', r, x, y); for (i = 0; i < 5; i++) { var q = 12 + i * 26, bx = x + e.ax * q, by = y + e.ay * q; this.ring(bx, by, 4, 22, 0.35 + i * 0.04, 0xbfe8ee, 3); this.burst(bx, by - 4, 8, [0xd8fbff, 0x8fdbe0, 0x6a9a58], 90); } if (near) this.shake(3, 160); break;
@@ -327,7 +333,7 @@ window.LC = window.LC || {};
 
     // ------------------------------------------------------------------ what the wild does, each thing once. true when it was one of these
     playMore: function (e, who, me, mine) {
-      var ui = this.ui, close = Math.hypot(me.x - 800, me.y - 480) < 300 + 128, lane, ours;
+      var ui = this.ui, close = Math.hypot(me.x - 800, me.y - 480) < 300 + 128, lane, ours, words;
       switch (e.type) {
         case 'heal':
           if (e.amount >= 8 && this.sees(e.x, e.y, 20)) for (var i = 0; i < (e.amount >= 40 ? 5 : 1) && this.parts.length < 200; i++) this.parts.push({ x: e.x + (Math.random() - 0.5) * 26, y: e.y - 4 - Math.random() * 20, vx: 0, vy: -26, g: 0, t: 0, life: 0.5 + Math.random() * 0.4, c: 0x8fe388, s: 1, plus: true });
@@ -349,9 +355,10 @@ window.LC = window.LC || {};
           else this.ring(e.x, e.y, 10, 32, 0.35, 0xffe08a, 3);
           break;
         case 'guard': if (this.sees(e.x, e.y, 40)) { this.say('tangkis', mine ? 0 : 3, e.x, e.y); this.say('besi', mine ? 0 : 3, e.x, e.y); this.ring(e.x, e.y - 14, 8, 32, 0.45, 0xffd166, 5, 0.3); this.burst(e.x, e.y - 14, 14, [0xffd166, 0xfff2c8], 70); } if (mine) ui.number('guard', e.x, e.y - 48, 'Loket Fajar!', 'gold'); break;
-        case 'soon': this.say('arenaGong', 0, 0, 0, true); if (!this.told) ui.announce(e.kind === 'siren' ? 'Sea ghosts are coming' : 'The Gergasi is coming', null, 2); break;
+        case 'soon': this.say('arenaGong', 0, 0, 0, true); words = this.bossSoon(e.kind); if (!this.told) ui.announce(words, null, 2); break;
         case 'rise':
           if (!this.sees(e.x, e.y, 60)) break;
+          if (this.bossRise(e)) break;
           if (e.kind === 'siren') { this.say('wailing', 3, e.x, e.y); this.ring(e.x, e.y, 8, 50, 0.7, 0xa3f1ed, 3); }
           else if (e.kind === 'gergasi') { this.ring(e.x, e.y, 10, 56, 0.6, 0xe6c583, 5); this.burst(e.x, e.y, 30, [0xb98757, 0xe6c583], 90); }
           else this.burst(e.x, e.y, 10, [0x614430, 0x8a7a4a], 50);
@@ -365,7 +372,7 @@ window.LC = window.LC || {};
           if (this.sees(e.x, e.y, 40)) this.burst(e.x, e.y - 10, 16, [0xfff0c8, 0xe0b45c, 0x8fe388], 80);
           if (!e.court) break;
           this.cheer(!close);
-          if (e.kind === 'siren' && e.team >= 0) ui.announce(e.team !== this.side ? 'The crowd cheers for the enemy' : 'The crowd cheers for you! Walk faster', null, e.team);
+          if (D.camps[e.kind].boon && e.team >= 0) ui.announce(this.bossWon(e.kind, e.team === this.side), null, e.team);
           break;
         case 'giant':
           lane = ['top', 'middle', 'bottom'][e.lane]; ours = e.team === this.side;

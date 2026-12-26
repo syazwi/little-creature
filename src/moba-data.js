@@ -19,7 +19,27 @@ window.LC = window.LC || {};
     camps: {
       raptor: { name: 'Pemburu Purba', count: 1, hp: 700, power: 40, rate: 0.8, range: 22, speed: 92, r: 9, first: 45, every: 75, pay: { manik: 60, xp: 60 } },
       zombie: { name: 'Graveyard zombies', count: 2, hp: 420, power: 26, rate: 0.75, range: 20, speed: 46, r: 8, first: 45, every: 75, pay: { manik: 60, xp: 60 } },
-      siren: { name: 'Sea ghosts', count: 2, hp: 1100, power: 45, rate: 0.7, range: 78, speed: 58, r: 9, shot: 170, first: 90, every: 120, court: 0, gift: 50 },
+      // The bosses of the upper ring. One kind comes at a time, picked at random (see bosses), and each leaves its own gift with the team
+      // that beats it (boon, for cheer.last seconds). fast: walk faster out of a fight. hit: harm done. guard: harm not taken.
+      // quick: how much faster skills come back. venom: [share of health a second, seconds] from the heroes' attacks.
+      siren: { name: 'Sea ghosts', count: 2, hp: 1100, power: 45, rate: 0.7, range: 78, speed: 58, r: 9, shot: 170, first: 90, every: 120, court: 0, gift: 50, boss: true, boon: { name: 'Cheer', fast: 0.2 } },
+      // blows, by turns, but never one that cannot reach. ahead: how far in front it lands. leap: he jumps onto the marked ground, from this far
+      harimau: { name: 'Harimau Bayang', count: 1, hp: 2300, power: 105, rate: 0.62, range: 88, speed: 84, r: 13, first: 90, every: 120, court: 0, gift: 50, boss: true, boon: { name: 'Fangs', hit: 0.1 },
+        heavy: true, swing: 1.1, blows: [
+          { id: 'cakar', name: 'Cakar', shape: 'slam', r: 42, wait: 0.55, part: 0.8 },
+          { id: 'terkam', name: 'Terkam', shape: 'spot', r: 30, wait: 0.8, part: 1.15, leap: 88, slow: 0.3, slowFor: 1 }] },
+      ketam: { name: 'Raja Ketam', count: 1, hp: 2100, power: 110, def: 20, rate: 0.55, range: 46, speed: 58, r: 16, first: 90, every: 120, court: 0, gift: 50, boss: true, boon: { name: 'Shell', guard: 0.1 },
+        heavy: true, swing: 1.2, blows: [
+          { id: 'sepit', name: 'Sepit', shape: 'spot', r: 27, wait: 0.75, part: 1.1, ahead: 34, stun: 0.5 },
+          { id: 'pusing', name: 'Pusing', shape: 'slam', r: 52, wait: 0.85, part: 0.75, push: 22 }] },
+      naga: { name: 'Naga Tasik', count: 1, hp: 2100, power: 105, rate: 0.55, range: 112, speed: 0, r: 15, first: 90, every: 120, court: 0, gift: 50, boss: true, boon: { name: 'Flow', quick: 0.25 },
+        heavy: true, swing: 1.25, blows: [
+          { id: 'semburan', name: 'Semburan', shape: 'line', range: 120, r: 13, wait: 0.85, part: 1 },
+          { id: 'libasan', name: 'Libasan', shape: 'slam', r: 58, wait: 0.85, part: 0.8, push: 22 }] },
+      kala: { name: 'Kala Jengking', count: 1, hp: 2200, power: 100, rate: 0.58, range: 56, speed: 70, r: 14, first: 90, every: 120, court: 0, gift: 50, boss: true, boon: { name: 'Venom', venom: [0.008, 2.05] },
+        heavy: true, swing: 1.1, blows: [
+          { id: 'sengat', name: 'Sengat', shape: 'spot', r: 24, wait: 0.7, part: 0.9, ahead: 56, venom: [0.012, 3.05] },
+          { id: 'kapit', name: 'Kapit', shape: 'slam', r: 44, wait: 0.6, part: 0.8 }] },
       gergasi: { name: 'Gergasi', count: 1, hp: 6500, grow: 400, power: 140, rate: 0.36, range: 54, speed: 40, r: 20, first: 240, every: 150, court: 2, gift: 150,
         // by turns: the club goes all the way round and knocks everyone back, or comes down on the ground in front of him.
         // part: the share of his power. ahead: how far in front of him it lands. swing: how long he takes over it
@@ -27,6 +47,7 @@ window.LC = window.LC || {};
           { id: 'ayunan', name: 'Ayunan', shape: 'slam', r: 74, wait: 0.95, part: 0.8, push: 26 },
           { id: 'hentak', name: 'Hentak', shape: 'spot', r: 42, wait: 1.05, part: 1.3, ahead: 38, stun: 0.6 }] }
     },
+    bosses: ['siren', 'harimau', 'ketam', 'naga', 'kala'],   // who may come to the upper ring: in any order, and each once before one comes again
     // Items: one of each, and every one has three levels: buy it, then make it better twice. gear holds one number for each level: hp, power, def,
     // speed, rate (share of attack speed), drain (share of damage to heroes that heals), sooner (share off every skill's cooldown), mend (health
     // a second), thorns (share of a hero's attack that goes back), pierce (share of a hero's defence that does not count).
@@ -62,7 +83,7 @@ window.LC = window.LC || {};
     // crew: how many bots come before the teams group up
     pings: { attack: { name: 'Attack', say: 'Attack here!' }, defend: { name: 'Defend', say: 'Defend here!' }, help: { name: 'Help', say: 'Help me!' }, giant: { name: 'Gergasi', say: 'To the Gergasi!' } },
     pingOrder: ['attack', 'defend', 'help', 'giant'], ping: { last: 8, every: 1.5, answer: 16, crew: 3 },
-    leash: 120, warn: 10, cheer: { last: 45, fast: 0.2 },
+    leash: 120, warn: 10, cheer: { last: 45 },
     teams: [
       { name: 'Pasukan Sungai', short: 'River', color: 0x79e6da, css: '#79e6da', mark: 'diamond' },
       { name: 'Pasukan Rimba', short: 'Forest', color: 0xff9276, css: '#ff9276', mark: 'circle' }
@@ -106,6 +127,8 @@ window.LC = window.LC || {};
     //   step: step in `range`, then strike `reach` far. leap: over walls, out of reach on the way, hurting `r` round the landing.
     //   decoy: a running copy that bursts. line: `range` long and `r` each side; `track` seconds it stays to run on.
     //   grab: the nearest hero within `range`. drift: a circle that travels `range`. heal, ward: for friends.
+    // parts: a skill of three moves, each on its own press. `again` seconds to press again, `gap` seconds between two. The cooldown counts
+    //   from the first, and after each the next attack comes at once, so blows and moves run into each other.
     heroes: {
       badang: {
         name: 'Badang', short: 'Badang', role: 'Tank', title: 'the strongman of the river', level: 'Easy', job: 'top', phase: 1,
@@ -154,8 +177,10 @@ window.LC = window.LC || {};
         hp: [760, 90], power: [58, 7], def: [24, 3], rate: 0.95, range: 22, speed: 82,
         passive: { name: 'Semangat', text: 'Each hit on a hero makes the next one come faster.', zeal: 0.05, most: 0.25, last: 4 },
         skills: [
-          { id: 'langkah', name: 'Langkah Semaun', text: 'Dash through and cut everyone you pass.', cd: 8, shape: 'dash', range: 70, width: 14, time: 0.2,
-            dmg: [60, 10, 0.6] },
+          { id: 'langkah', name: 'Langkah Semaun', text: 'Press 3 times: cut, cut, then leap and knock them up.', cd: 10, again: 3.5, gap: 0.42, parts: [
+            { shape: 'dash', range: 40, width: 15, time: 0.15, dmg: [26, 5, 0.26] },
+            { shape: 'dash', range: 40, width: 15, time: 0.15, dmg: [26, 5, 0.26] },
+            { shape: 'leap', range: 46, r: 32, time: 0.28, dmg: [40, 7, 0.4], stun: 0.5 }] },
           { id: 'libas', name: 'Libas', text: 'Spin and cut everyone round you.', cd: 7, shape: 'slam', r: 38, wait: 0.1, free: true, dmg: [70, 10, 0.7] },
           { id: 'janji', name: 'Janji Pendekar', text: 'Strike faster, and heal from every hit.', cd: 50, shape: 'self', fury: 0.4, drain: 0.25, last: 6 }
         ]
@@ -187,12 +212,15 @@ window.LC = window.LC || {};
       kesuma: {
         name: 'Kesuma', short: 'Kesuma', role: 'Fighter', title: 'the silat master', level: 'Medium', job: 'top', phase: 2,
         build: ['keris', 'rantai', 'gelang', 'lembing', 'perisai'], spell: 'lari',
-        hp: [700, 82], power: [60, 7], def: [20, 3], rate: 1.00, range: 20, speed: 85,
-        passive: { name: 'Rentak', text: 'Every third hit in a row does more.', every: 3, more: 0.3 },
+        hp: [710, 84], power: [58, 7], def: [20, 3], rate: 1.00, range: 20, speed: 85,
+        passive: { name: 'Rentak', text: 'Every third hit in a row does more.', every: 3, more: 0.2 },
         skills: [
-          { id: 'tumbuk', name: 'Tumbuk', text: 'Step in and strike.', cd: 6, shape: 'step', range: 40, reach: 28, half: 0.8, time: 0.13, dmg: [65, 10, 0.6] },
-          { id: 'sapu', name: 'Sapu', text: 'A low sweep that slows everyone near.', cd: 9, shape: 'slam', r: 40, wait: 0.12, free: true, dmg: [50, 8, 0.5], slow: 0.3, slowFor: 1.2 },
-          { id: 'kunci', name: 'Kunci', text: 'Lock one hero. You both stand still.', cd: 45, shape: 'grab', range: 30, dmg: [120, 22, 0.8], stun: 1 }
+          { id: 'tumbuk', name: 'Tumbuk', text: 'Press 3 times: punch, kick, then a flying kick that knocks down.', cd: 9, again: 3.5, gap: 0.42, parts: [
+            { shape: 'step', range: 34, reach: 28, half: 0.8, time: 0.13, dmg: [20, 4, 0.2] },
+            { shape: 'step', range: 34, reach: 30, half: 1.2, time: 0.13, dmg: [20, 4, 0.2] },
+            { shape: 'step', range: 58, reach: 30, half: 0.9, time: 0.19, dmg: [30, 5, 0.3], stun: 0.5 }] },
+          { id: 'sapu', name: 'Sapu', text: 'A low sweep that slows everyone near.', cd: 9, shape: 'slam', r: 40, wait: 0.12, free: true, dmg: [48, 8, 0.45], slow: 0.3, slowFor: 1.2 },
+          { id: 'kunci', name: 'Kunci', text: 'Lock one hero. You both stand still.', cd: 45, shape: 'grab', range: 30, dmg: [90, 16, 0.55], stun: 1 }
         ]
       },
       bualang: {
@@ -211,4 +239,13 @@ window.LC = window.LC || {};
       }
     }
   };
+  // each part of such a skill is a whole skill, with the name and the cooldown of the skill it belongs to
+  LC.MobaData.order.forEach(function (kind) {
+    LC.MobaData.heroes[kind].skills.forEach(function (sk) {
+      if (!sk.parts) return;
+      var all = Object.assign({}, sk); delete all.parts;
+      sk.parts = sk.parts.map(function (p, i) { return Object.assign({}, all, p, { part: i }); });
+      ['shape', 'range', 'width', 'time', 'reach', 'half', 'dmg'].forEach(function (k) { if (sk.parts[0][k] !== undefined) sk[k] = sk.parts[0][k]; });
+    });
+  });
 })(window.LC);

@@ -368,6 +368,15 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Lima Pendekar: fighters that flow, and random bosses (v3.62)
+The owner asked that the fighters should not look stiff but flow from blow to blow like Riven in League of Legends, and that the boss of the upper ring should be random, not only the sea ghosts. The moves, names and pictures are our own.
+- **A skill of three moves:** `parts` in `src/moba-data.js`, so far for Awang Semaun and Kesuma. `again` is how long the next press may wait, `gap` the least time between two. The state is `step`, `stepOn`, `stepT` and `stepCd` in `src/moba-sim.js`; `S.skill(h, slot)` gives the move that comes next. An attack is ready again right after each move, which is what makes the combo flow. A press carries a number (`press`), so one tap never counts as two over a slow line.
+- **How they move:** `src/moba-moves.js` holds the extra poses and works out the pictures in between. `src/scenes/MobaMoves.js` moves the body: three different blows in turn, drawing back, lunging, giving when hit, leaning into a run. A body never turns more than 0.33 rad, so no head is ever upside down. Reduced motion keeps only the pictures and small steps.
+- **The bosses:** `bosses` and `camps` in `src/moba-data.js`. `another` in `src/moba-sim.js` picks one from a shuffled bag (`m.met`), so each comes once before one comes again, and `become` turns the camp into it. `blows` gives each its two attacks; the ground is marked before both. `boon` is what the team gets for 45 s.
+- **How they look:** `src/moba-art-boss.js` draws one texture for each boss, a picture now and then during the 10 s of warning, so nothing stops for it. `src/scenes/MobaBoss.js` moves them. As with the Gergasi's club, the moment a blow lands is in the rules (`wait`) and the pictures follow it: change both together.
+- **To add a boss:** a line in `camps` and in `bosses`, its drawing in `moba-art-boss.js`, its look in `MobaBoss.js`, its name and icon in `moba-ui.js`, its sounds in `moba-sound.js`, and Sang Murai's line in both of his files. No blow may reach further than 120 px, and no boss may knock out a hero from full health in under 3 s. The tests check both.
+- Packets and numbers changed, so the rooms' `VERSION` is 4. Friends need the same version of the game to play together.
+
 ### Lima Pendekar: items that get better, and the Gergasi's club (v3.61)
 The owner said the items were too few and should be upgradable, and that the Gergasi had lost his stick: he should swing it round and smash the ground.
 - **Why items first:** a hero earned about 3,600 manik in a match of bots and could spend about 2,000, so half was never used. Now about 300 is left.

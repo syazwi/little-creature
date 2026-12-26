@@ -82,8 +82,8 @@ window.LC = window.LC || {};
         if (k > 0 && size > 0.4) g.fillStyle(0xffd694, 0.75 * Math.sin(k * Math.PI)).fillRect(x - size / 2, top + 190 - k * 172, size, size);
       }
       if (far && v.spr.active) {
-        var q = Math.max(0, t) % 3.4, f = q < 1.7 ? '_stand' + Math.floor(q * 3) % 2 : q < 1.86 ? '_ult0' : q < 2.05 ? '_ult1' : q < 2.7 ? '_ult2' : '_stand' + Math.floor(q * 3) % 2;
-        v.spr.setFrame(v.kind + f);
+        var q = Math.max(0, t) % 3.4;
+        v.spr.setFrame(LC.MobaMoves.frame(v.kind, q > 1.7 && q < 2.4 ? 'ult' : 'stand', q > 1.7 && q < 2.4 ? q - 1.7 : t));
       }
     }
   });

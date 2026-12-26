@@ -39,8 +39,11 @@ window.LC = window.LC || {};
     { id: 'menu', top: true, touch: function (w) { return [w - 52, 48, 26, 43]; }, keys: function (w) { return [w - 52, 48, 26]; } }
   ];
   // who knocked you out, when it was not a hero
-  var BLAME = { tower: ['A tower', 'fell to a tower'], manjanik: ['A tower\'s stone', 'fell to a tower\'s stone'], sinar: ['A tower\'s beam', 'fell to a tower\'s beam'], laskar: ['The laskar', 'fell to the laskar'], claw: ['A jungle beast', 'fell in the jungle'], wail: ['A sea ghost', 'fell to a sea ghost'], hentak: ['The Gergasi', 'fell to the Gergasi'], ayunan: ['The Gergasi', 'fell to the Gergasi\'s club'] };
-  var SOURCE = { tower: 'Tower', raptor: 'Pemburu Purba', zombie: 'Zombie', siren: 'Sea ghost', gergasi: 'Gergasi', giant: 'Gergasi' }, POWER = { manjanik: 'Tower stone', sinar: 'Tower beam', hentak: 'Gergasi, ground smash', ayunan: 'Gergasi, club swing' };
+  var BLAME = { tower: ['A tower', 'fell to a tower'], manjanik: ['A tower\'s stone', 'fell to a tower\'s stone'], sinar: ['A tower\'s beam', 'fell to a tower\'s beam'], laskar: ['The laskar', 'fell to the laskar'], claw: ['A jungle beast', 'fell in the jungle'], wail: ['A sea ghost', 'fell to a sea ghost'], hentak: ['The Gergasi', 'fell to the Gergasi'], ayunan: ['The Gergasi', 'fell to the Gergasi\'s club'],
+    cakar: ['Harimau Bayang', 'fell to Harimau Bayang'], terkam: ['Harimau Bayang', 'fell to Harimau Bayang'], sepit: ['Raja Ketam', 'fell to Raja Ketam'], pusing: ['Raja Ketam', 'fell to Raja Ketam'],
+    semburan: ['Naga Tasik', 'fell to Naga Tasik'], libasan: ['Naga Tasik', 'fell to Naga Tasik'], sengat: ['Kala Jengking', 'fell to Kala Jengking'], kapit: ['Kala Jengking', 'fell to Kala Jengking'] };
+  var SOURCE = { tower: 'Tower', raptor: 'Pemburu Purba', zombie: 'Zombie', siren: 'Sea ghost', gergasi: 'Gergasi', giant: 'Gergasi', harimau: 'Harimau Bayang', ketam: 'Raja Ketam', naga: 'Naga Tasik', kala: 'Kala Jengking' }, POWER = { manjanik: 'Tower stone', sinar: 'Tower beam', hentak: 'Gergasi, ground smash', ayunan: 'Gergasi, club swing' };
+  ['harimau', 'ketam', 'naga', 'kala'].forEach(function (k) { D.camps[k].blows.forEach(function (b) { POWER[b.id] = SOURCE[k] + ', ' + b.name; }); });
   // the help of a first match: shown when it matters, gone once done
   var HINTS = [
     { id: 'move', touch: 'Slide your left thumb to walk. Follow the gold arrow', keys: 'Walk with {up} {left} {down} {right}. Follow the gold arrow', when: function () { return true; } },
@@ -138,7 +141,8 @@ window.LC = window.LC || {};
       }
       this.numbers = [];
       for (i = 0; i < 12; i++) this.numbers.push({ t: this.text(0, 0, '', 26, '#fff', { ox: 0.5, stroke: 5, depth: 12 }).setVisible(false), life: 0, key: '' });
-      this.courtIcons = { siren: this.add.image(0, 0, 'moba', 'ic_siren').setDepth(22.5).setScale(0.75), gergasi: this.add.image(0, 0, 'moba', 'ic_gergasi').setDepth(22.5).setScale(0.75) };
+      this.courtIcons = { siren: this.add.image(0, 0, 'moba', 'ic_siren').setDepth(22.5).setScale(0.75), gergasi: this.add.image(0, 0, 'moba', 'ic_gergasi').setDepth(22.5).setScale(0.75) };   // the first is for the upper ring, whoever is there
+      this.tBoss = this.text(0, 0, '', 22, '#ffe9b8', { ox: 0.5, stroke: 4, depth: 6 }).setVisible(false);
       this.tCheer = this.text(0, 0, '', 22, '#ffd166', { ox: 0.5, stroke: 3 });
       this.buildBoard();
       this.buildChoices();
@@ -146,7 +150,7 @@ window.LC = window.LC || {};
       this.sayG = LC.MobaArt.quick(this.add.graphics()).setDepth(51);
       this.buildMurai();
       this.hintT = this.text(0, 0, '', 22, TXT, { ox: 0, depth: 46 }); this.hintSkip = this.text(0, 0, 'Skip hints', 22, QUIET, { ox: 0.5, depth: 46 }); this.hintG = LC.MobaArt.quick(this.add.graphics()).setDepth(45);
-      this.matchParts = [this.map, this.tTime, this.tRecord, this.tManik, this.tHealth, this.tLevel, this.tCheer, this.courtIcons.siren, this.courtIcons.gergasi].concat(this.tScore, this.faces, this.quickParts);
+      this.matchParts = [this.map, this.tTime, this.tRecord, this.tManik, this.tHealth, this.tLevel, this.tCheer, this.tBoss, this.courtIcons.siren, this.courtIcons.gergasi].concat(this.tScore, this.faces, this.quickParts);
       this.screen = null; this.focusG = LC.MobaArt.quick(this.add.graphics()).setDepth(95); this.tipBox = this.add.container(0, 0).setDepth(97).setVisible(false);
     }
     playing() { return this.world.mode === 'play' && !this.panel; }
@@ -280,7 +284,7 @@ window.LC = window.LC || {};
       var best = 0, d = r, self = this, m = this.world.m;
       m.heroes.concat(m.camps).forEach(function (u) {
         if (u.team === self.world.side || u.hp <= 0 || u.seen === false) return;
-        var big = u.kind === 'gergasi', q = self.world.toScreen(u.x, u.y - (big ? 34 : 16)), n = Math.hypot(q.x - x, q.y - y) - (big ? 50 : 0) + (u.type === 'beast' ? 12 : 0);   // a hero first, when both are close
+        var big = u.type === 'beast' && !!D.camps[u.kind].blows, q = self.world.toScreen(u.x, u.y - (big ? 28 : 16)), n = Math.hypot(q.x - x, q.y - y) - (big ? 50 : 0) + (u.type === 'beast' ? 12 : 0);   // a hero first, when both are close
         if (n < d) { d = n; best = u.id; }
       });
       if (best) { this.lock = this.lock === best ? 0 : best; LC.Audio.sfx('click'); } else if (clear) this.lock = 0;
@@ -321,12 +325,13 @@ window.LC = window.LC || {};
     refuse(slot) { var b = this.btns.find(function (q) { return slot === 3 ? q.id === 'spell' : q.slot === slot; }); this.shakeBtn[b.id] = this.time.now; LC.MobaSound.play('no'); }
     canCast(slot, b) {   // every press answers at once, even when the answer is no
       var h = this.hero();
-      if (S.opened(h, slot) && h.cds[slot] <= 0.25 && h.hp > 0) return true;
+      if (S.opened(h, slot) && h.cds[slot] <= (this.next(h, slot) ? 0.5 : 0.25) && h.hp > 0) return true;
       b = b || this.btns.find(function (q) { return q.slot === slot; });
       this.shakeBtn[b.id] = this.time.now; LC.MobaSound.play('no');
       return false;
     }
-    castAt(slot, a) { this.cast = { slot: slot, ax: a.ax, ay: a.ay, until: this.time.now + 300 }; }
+    next(h, slot) { return h.step > 0 && h.stepOn === slot; }   // the next of three moves waits for its press
+    castAt(slot, a) { this.pressN = (this.pressN || 0) % 1e6 + 1; this.cast = { slot: slot, ax: a.ax, ay: a.ay, press: this.pressN, until: this.time.now + (this.next(this.hero(), slot) ? 550 : 300) }; }
     tryRecall(b) {
       var h = this.hero();
       if (h.recall > 0) return;
@@ -377,7 +382,7 @@ window.LC = window.LC || {};
       out.target = foe ? foe.id : 0;
       if (this.cast) {   // kept for a moment, so a press just before it is ready still counts
         if (h.cds[this.cast.slot] > 1 || this.time.now > this.cast.until) this.cast = null;
-        else { out.cast = { slot: this.cast.slot, ax: this.cast.ax, ay: this.cast.ay }; if (h.cds[this.cast.slot] <= 0 && !h.root && !S.effect(h, 'stun')) this.cast = null; }
+        else { out.cast = { slot: this.cast.slot, ax: this.cast.ax, ay: this.cast.ay, press: this.cast.press }; if (h.cds[this.cast.slot] <= 0 && !h.root && !S.effect(h, 'stun')) this.cast = null; }
       }
       if (this.wantSpell) { if (h.spellCd > 1 || this.time.now > this.wantSpell) this.wantSpell = 0; else { out.spell = true; if (h.spellCd <= 0 && !h.root && !h.dash && !S.effect(h, 'stun')) this.wantSpell = 0; } }
       out.recall = this.wantRecall; this.wantRecall = false;
@@ -417,11 +422,14 @@ window.LC = window.LC || {};
       var g = this.bars, W = this.world, self = this, me = this.hero(), placed = [];
       g.clear();
       function bar(x, y, w, h, part, color, back) { g.fillStyle(0x181425, 0.95).fillRect(x - 2, y - 2, w + 4, h + 4); g.fillStyle(back || 0x4a3c4a, 1).fillRect(x, y, w, h); g.fillStyle(color, 1).fillRect(x, y, Math.max(0, w * part), h); g.fillStyle(0xffffff, 0.22).fillRect(x, y, Math.max(0, w * part), Math.max(1, h * 0.35)); }
-      W.beastViews.forEach(function (v) {   // monsters once they are hurt, the Gergasi whenever it is awake
-        var b = v.b, big = b.kind === 'gergasi', w = big ? 150 : 54;
+      var bossOn = false;
+      W.beastViews.forEach(function (v) {   // monsters once they are hurt, the bosses and the Gergasi whenever they are awake
+        var b = v.b, boss = !!D.camps[b.kind].blows, giant = b.kind === 'gergasi', big = boss, w = giant ? 150 : boss ? 124 : 54;
         if (!v.on || b.hp <= 0 || b.asleep || !big && b.hp >= b.max && m.t - v.hurt > 4) return;
         var q = W.toScreen(v.rx, v.ry - W.beastLook[b.kind].tall - 6); bar(Math.round(q.x - w / 2), Math.round(Math.max(q.y, 6)), w, big ? 10 : 6, b.hp / b.max, 0xe9b84a);
+        if (boss && !giant && q.y > 30) { bossOn = true; self.put(self.tBoss, D.camps[b.kind].name).setPosition(Math.round(q.x), Math.round(q.y) - 15); }
       });
+      this.tBoss.setVisible(bossOn);
       W.laskarViews.forEach(function (v) {
         if (v.giant) {
           if (!W.sees(v.rx, v.ry, 40)) return;
@@ -471,12 +479,13 @@ window.LC = window.LC || {};
       g.fillStyle(0xb99ae0, 1).fillRect(bx, b.y + 37, bw * Math.max(0, Math.min(1, S.xpPart(me))), 4); g.lineStyle(2, C.gold, 1).strokeCircle(b.x + 26, b.y + 24, 18);
       // the minimap
       var k = B.map.w / M.w, ky = B.map.h / M.h, mx = B.map.x, my = B.map.y, v = W.view;
-      Object.keys(this.courtIcons).forEach(function (kind) {   // who stands in the court, and a ring that lights up before they come
-        var ring = M.court.rings[D.camps[kind].court], x = mx + ring.x * k, y = my + ring.y * ky, up = m.camps.some(function (b) { return b.kind === kind && b.hp > 0; });
+      var lit = W.lit();
+      Object.keys(this.courtIcons).forEach(function (slot) {   // who stands in the court, and a ring that lights up before they come
+        var kind = slot === 'siren' && m.boss || slot, ring = M.court.rings[D.camps[kind].court], x = mx + ring.x * k, y = my + ring.y * ky, up = m.camps.some(function (b) { return b.kind === kind && b.hp > 0; });
         if (up) d.fillStyle(0x181425, 0.85).fillCircle(x, y, 9);
-        self.courtIcons[kind].setPosition(Math.round(x), Math.round(y)).setVisible(up);
+        self.courtIcons[slot].setFrame('ic_' + kind).setPosition(Math.round(x), Math.round(y)).setVisible(up || lit.some(function (q) { return q.kind === kind; }));
       });
-      W.lit().forEach(function (q) { var p = Math.sin(time / 150); d.fillStyle(0xffd166, 0.45 + p * 0.2).fillCircle(mx + q.x * k, my + q.y * ky, 9); d.lineStyle(2.5, 0xffd166, 1).strokeCircle(mx + q.x * k, my + q.y * ky, 11 + p * 2); });
+      lit.forEach(function (q) { var p = Math.sin(time / 150); d.fillStyle(0xffd166, 0.45 + p * 0.2).fillCircle(mx + q.x * k, my + q.y * ky, 9); d.lineStyle(2.5, 0xffd166, 1).strokeCircle(mx + q.x * k, my + q.y * ky, 11 + p * 2); });
       var last = -1;
       m.camps.forEach(function (b) {   // jungle camps that are waiting: one small pale mark each
         if (b.hp <= 0 || b.camp === last || D.camps[b.kind].court !== undefined) return;
@@ -508,10 +517,10 @@ window.LC = window.LC || {};
         f.setPosition(x, y - 1).setScale(0.67).setDepth(mine ? 23.5 : 23);
       });
       d.lineStyle(1.5, 0xffffff, 0.75).strokeRect(mx + Math.max(0, v.x) * k, my + Math.max(0, v.y) * ky, Math.min(M.w, v.w) * k, Math.min(M.h, v.h) * ky);
-      // the crowd's cheer, while it lasts
+      // what the last boss left with your team, while it lasts
       var cheer = me.hp > 0 && !this.panel ? Math.ceil(m.cheer[W.side] - m.t) : 0;
       this.tCheer.setVisible(cheer > 0);
-      if (cheer > 0) { g.fillStyle(C.panel, 0.9).fillRoundedRect(b.x, b.y - 38, 124, 32, 10); g.lineStyle(2, C.gold, 1).strokeRoundedRect(b.x + 1, b.y - 37, 122, 30, 10); this.put(this.tCheer, 'Cheer ' + cheer).setPosition(b.x + 62, b.y - 22); }
+      if (cheer > 0) { g.fillStyle(C.panel, 0.9).fillRoundedRect(b.x, b.y - 38, 124, 32, 10); g.lineStyle(2, C.gold, 1).strokeRoundedRect(b.x + 1, b.y - 37, 122, 30, 10); this.put(this.tCheer, (D.camps[m.boon[W.side]] || D.camps.siren).boon.name + ' ' + cheer).setPosition(b.x + 62, b.y - 22); }
       // low health: a soft red edge, once a second
       var e = this.edge; e.clear();
       if (low && !this.panel) { var a = W.calm ? 0.22 : 0.16 + 0.16 * Math.sin(time / 1000 * Math.PI * 2); for (i = 0; i < 5; i++) e.lineStyle(12, 0xe0342c, a * (1 - i / 5)).strokeRect(6 + i * 11, 6 + i * 11, this.W - 12 - i * 22, this.H - 12 - i * 22); }
@@ -533,17 +542,22 @@ window.LC = window.LC || {};
         if (b.id === 'attack') { b.icon.setFrame('ic_hit_' + h.kind); ring = 0xe0a06a; }
         if (b.id === 'recall' && h.recall > 0) { ring = C.gold; }
         if (b.slot !== undefined) {
-          var sk = S.skill(h, b.slot), open = S.opened(h, b.slot), cd = h.cds[b.slot];
+          var sk = S.skill(h, b.slot), open = S.opened(h, b.slot), cd = h.cds[b.slot], chain = open && D.heroes[h.kind].skills[b.slot].parts, more = self.next(h, b.slot);
           b.icon.setFrame('ic_' + sk.id);
-          if (open && b.was > 0 && cd <= 0) { b.glow = 1; LC.MobaSound.play('ready'); }
+          if (open && b.was > 0 && cd <= 0) { b.glow = 1; if (!more) LC.MobaSound.play('ready'); }
           b.was = open ? cd : 0;
+          if (more) { ring = 0xffd166; ringW = 5 + Math.round(Math.sin(time / 70) * 1.4); }   // whole steps: every width is a picture that is kept
           if (b.slot === 2 && open && cd <= 0) { ring = 0xffc94a; ringW = 5; }
           L.disc(x, y, b.r, fill, 0.9 * f); L.ring(x, y, b.r - 1, ring, f, ringW);
           if (!open) { P.disc(x, y, b.r - 3, 0x181425, 0.72 * f); self.put(b.label, 'Lv ' + D.unlock[b.slot], b.r > 40 ? 26 : 22, QUIET).setVisible(true); }
-          else if (cd > 0) { P.pie(x, y, b.r - 3, Math.min(1, cd / S.cooldown(h, b.slot)), 0x181425, 0.78 * f); self.put(b.label, cd > 1 ? Math.ceil(cd) : cd.toFixed(1), 26, '#ffffff').setVisible(true); }
+          else if (cd > 0 && !more) { P.pie(x, y, b.r - 3, Math.min(1, cd / S.cooldown(h, b.slot)), 0x181425, 0.78 * f); self.put(b.label, cd > 1 ? Math.ceil(cd) : cd.toFixed(1), 26, '#ffffff').setVisible(true); }
           else if (stun) P.disc(x, y, b.r - 3, 0x181425, 0.6 * f);
           if (stun) b.label.setVisible(false);
-          b.icon.setAlpha((open ? cd > 0 || stun ? 0.55 : 1 : 0.35) * f).setPosition(x, y);
+          b.icon.setAlpha((open ? cd > 0 && !more || stun ? 0.55 : 1 : 0.35) * f).setPosition(x, y);
+          if (chain && (more || cd <= 0) && !stun) for (var n = 0; n < 3; n++) {   // three moves: the ones that are still to come shine
+            var px = x + (n - 1) * (b.r > 40 ? 15 : 10), py = y - b.r + (b.r > 40 ? 12 : 8), pr = b.r > 40 ? 5 : 3.4, lit = n >= (more ? h.step : 0);
+            P.disc(px, py, pr + 1.8, 0x181425, f); P.disc(px, py, pr, lit ? 0xffd166 : 0x6b4c5a, f);
+          }
         } else if (b.id === 'spell') {
           var wait = h.spellCd;
           b.icon.setFrame('ic_sp_' + h.spell).setPosition(x, y).setAlpha((wait > 0 || stun ? 0.55 : 1) * f);
@@ -734,10 +748,8 @@ window.LC = window.LC || {};
       var tall = Math.max(96, dh - 300), px = dx + 76, py = top + tall - 12;
       g.fillStyle(0x2f4a34, 1).fillRoundedRect(dx + 12, top + 12, 150, tall - 8, 10); g.fillStyle(0x181425, 0.4).fillEllipse(px, py, 84, 18);
       var show = this.pic(px, py, this.kind + '_stand0', 3); show.setOrigin(0.5, LC.MobaArt.anchor[this.kind + '_stand0']);
-      this.screenTick = function (time) {   // the hero moves, then uses Skill 1
-        var t = (time - self.previewAt) / 1000 % 4.2, f = t < 1.3 ? '_stand' + Math.floor(t * 3) % 2 : t < 2.6 ? '_walk' + Math.floor(t * 9) % 4 : t < 2.72 ? '_cast0' : t < 3.1 ? '_cast1' : '_stand' + Math.floor(t * 3) % 2;
-        if (self.kind !== 'lampai' && t > 3.1 && t < 3.75) f = '_attack' + (t < 3.3 ? 0 : t < 3.5 ? 1 : 2);
-        if (show.active) show.setFrame(self.kind + f);
+      this.screenTick = function (time) {   // the hero stands, walks, and then shows the blows and the skills
+        if (show.active) show.setFrame(LC.MobaMoves.preview(self.kind, (time - self.previewAt) / 1000));
       };
       this.label(dx + 176, top + 32, H.name, 30, GOLD); this.label(dx + 176, top + 62, H.role + ', ' + H.level.toLowerCase(), 22, TXT); this.label(dx + 176, top + 76, H.title.charAt(0).toUpperCase() + H.title.slice(1), 22, QUIET, { oy: 0, wrap: dw - 186 });
       H.skills.forEach(function (sk, i) {

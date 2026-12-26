@@ -111,9 +111,31 @@ test('a guest sees the strongman, the stones and the beams where the host has th
 test('a guest sees both blows of the Gergasi, and his club at the same moment', () => {
   const acts = new Set(), zones = new Set(); play({ who: [1], delay: 0.04, seconds: 780, seed: 33, until: () => acts.size > 3 && zones.size > 1, watch: (g, m) => {
     const o = m.camps.find((c) => c.kind === 'gergasi'), q = g.mirror.m.camps.find((c) => c.kind === 'gergasi'); if (q && q.hp > 0 && (q.act === 'attack' || q.act === 'cast')) acts.add('wild ' + q.act);
-    if (q && q.hp > 0 && o.hp > 0 && q.act === o.act && (q.act === 'attack' || q.act === 'cast') && o.actT > 0.6) assert.ok(o.actT - q.actT > -0.1 && o.actT - q.actT < 0.5, `${q.actT} and ${o.actT}`);
+    const near = q && g.mirror.beasts[g.mirror.m.camps.indexOf(q)].length;   // further away he is not on the screen, and nothing is sent about him
+    if (near && q.hp > 0 && o.hp > 0 && q.act === o.act && (q.act === 'attack' || q.act === 'cast') && o.actT > 0.6) assert.ok(o.actT - q.actT > -0.1 && o.actT - q.actT < 0.5, `${q.actT} and ${o.actT}`);
     g.mirror.m.laskar.forEach((l) => { if (l.kind === 'giant' && (l.act === 'attack' || l.act === 'cast')) acts.add('march ' + l.act); }); g.mirror.m.zones.forEach((z) => { if (z.kind === 'ayunan' || z.kind === 'hentak') zones.add(z.kind); }); } });
   assert.deepEqual([...acts].sort(), ['march attack', 'march cast', 'wild attack', 'wild cast']); assert.equal(zones.size, 2);
+});
+test('a guest sees the same boss as the host, however many times it changes', () => {
+  const kinds = new Set(); let seen = 0, wrong = 0, up = 0;
+  play({ who: [1], delay: 0.05, loss: 0.02, seconds: 330, seed: 17, until: () => kinds.size > 3, watch: (g, m) => {   // each is beaten after 8 seconds, and the next comes soon after
+    const live = m.camps.filter((c) => D.camps[c.kind].boss && c.hp > 0); if (live.length && ++up > 240) { live.forEach((c) => S.hurt(m, c, 1e5, m.heroes[0], 'attack')); m.camps.forEach((c) => { if (D.camps[c.kind].boss) c.back = m.t + 12; }); up = 0; }
+    const a = m.camps.filter((c) => D.camps[c.kind].boss && c.hp > 0).map((c) => c.kind + ':' + c.id).join(), b = g.mirror.m.camps.filter((c) => D.camps[c.kind].boss && c.hp > 0).map((c) => c.kind + ':' + c.id).join();
+    if (a) { seen++; kinds.add(m.boss); if (a !== b) wrong++; } } });
+  assert.ok(kinds.size > 3, [...kinds].join()); assert.ok(wrong < seen * 0.06, `${wrong} of ${seen} steps`);
+});
+test('a guest presses a skill of three moves quickly: all three happen, over a slow line too', () => {
+  for (const delay of [0.02, 0.09]) {
+    const heroes = [{ kind: 'belalang', team: 0 }, { kind: 'semaun', team: 0 }], m = S.create({ seed: 3, heroes }), feed = new W.Feed(m), g = feed.join(1), q = new W.Mirror(plain({ seed: 3, heroes, you: 1 })), hand = new W.Hand(), up = [], down = [], casts = []; Object.assign(m.heroes[1], { x: 700, y: 480 }); m.nextWave = 1e9; let now = 50, press = 0, asked = null;
+    for (let i = 0; i < 90; i++) { now += STEP;
+      if (i === 30 || i === 41 || i === 53) asked = { slot: 0, ax: 1, ay: 0, press: ++press };
+      const h = q.m.heroes[1], input = asked ? { cast: asked } : {}; if (asked && h.cds[0] <= 0) asked = null;
+      const out = q.step(input, now); if (out && out.packet) up.push([now + delay, out.packet]);
+      while (up.length && up[0][0] <= now) hand.take(W.readInput(up.shift()[1]), m.t, g);
+      S.step(m, [{}, hand.input(m.heroes[1], m.t)], STEP); casts.push(...m.events.filter((e) => e.type === 'cast' && e.t === m.t).map((e) => e.part)); feed.look(); if (i % 2 === 0) down.push([now + delay, feed.pack(g)]);
+      while (down.length && down[0][0] <= now) q.take(down.shift()[1], now); }
+    assert.deepEqual(casts, [0, 1, 2], `${delay * 2000} ms: ${casts}`);
+  }
 });
 test('back after losing the connection: a new copy in the middle of the match', () => {
   const { m, feed } = play({ who: [1], delay: 0.05, seconds: 150, seed: 12 }), start = plain({ seed: 12, heroes: m.heroes.map((h) => ({ kind: h.kind, team: h.team, job: h.job, name: h.name, spell: h.spell })), you: 1, resume: feed.resume() });

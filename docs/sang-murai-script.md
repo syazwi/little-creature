@@ -107,6 +107,12 @@ Only the hero you chose is called.
 | `siren_soon_2` | Another version | Dengar nyanyian itu? Hantu laut sudah dekat! | Hear that singing? The sea ghosts are near! | Whisper, then louder |
 | `cheer_own_1` ★ | Your team beats the sea ghosts | Dengar sorakan itu? Untuk kita! | Hear that cheer? It's for us! | Joyful |
 | `cheer_foe_1` | The enemy beats them | Penonton bersorak untuk lawan! | The crowd cheers for the enemy! | A little jealous |
+| `harimau_soon_1` | Harimau Bayang, the shadow tiger, is coming | Sejuknya bayang ini… Harimau Bayang sudah dekat! | Such a cold shadow… Harimau Bayang is near! | A shiver in the voice |
+| `ketam_soon_1` | Raja Ketam, the crab king, is coming | Tepi, tepi! Raja Ketam mahu lalu! | Make way, make way! Raja Ketam is coming through! | Like a herald, very funny |
+| `naga_soon_1` | Naga Tasik, the lake dragon, is coming | Air berkocak… Naga Tasik hampir timbul! | The water is stirring… Naga Tasik will soon rise! | Low and slow, then loud |
+| `kala_soon_1` | Kala Jengking, the scorpion, is coming | Jaga-jaga sengatnya! Kala Jengking datang! | Mind that sting! Kala Jengking is coming! | Quick warning |
+| `boon_own_1` | Your team beats one of these four | Hebat! Kuasanya milik kita! | Splendid! Its power is ours! | Proud |
+| `boon_foe_1` | The enemy beats one of them | Alamak, kuasanya jatuh ke tangan lawan! | Oh no, the enemy has its power now! | Worried |
 | `gergasi_soon_1` ★ | The Gergasi is about to appear | Tanah bergegar… Gergasi hampir tiba! | The ground is shaking… the Gergasi is near! | Low and slow, then loud |
 | `gergasi_wake_1` ★ | Someone hits the sleeping Gergasi | Gergasi sudah bangun! | The Gergasi is awake! | Alarm |
 | `gergasi_wake_2` | Another version | Siapa yang kejutkan Gergasi? | Who woke the Gergasi? | Scolding, but funny |
@@ -195,8 +201,9 @@ Each line plays as short bird chatter made in code: one chirp for each syllable.
 | `tower_foe_*`, `tower_own_*` | `tower`, by `team`. Not for the `core` tier |
 | `core_foe_low` | No event. The enemy Tiang Seri is under half health: once a match |
 | `core_own_low` | No event. Your Tiang Seri loses health: at most every 40 seconds |
-| `siren_soon_*`, `gergasi_soon_1` | `soon`, by `kind` |
+| `siren_soon_*`, `harimau_soon_1`, `ketam_soon_1`, `naga_soon_1`, `kala_soon_1`, `gergasi_soon_1` | `soon`, by `kind` |
 | `cheer_*` | `cleared` with `kind` `siren`, by `team` |
+| `boon_*` | `cleared` with any other boss of the upper ring, by `team` |
 | `gergasi_wake_*` | `wake` with `kind` `gergasi` |
 | `gergasi_own_1`, `gergasi_foe_1` | `giant`, by `team` |
 | `dusk_1` | `dusk` |

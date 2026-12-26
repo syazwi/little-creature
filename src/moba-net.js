@@ -11,7 +11,7 @@ window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var D = LC.MobaData, W = LC.MobaWire;
-  var PREFIX = 'littlecreature-moba-', ALPHABET = 'ACDEFHJKLMNPRTUVWXY3469', VERSION = 3, MAX = 10, SEAT = 'littleCreature.mobaSeat';
+  var PREFIX = 'littlecreature-moba-', ALPHABET = 'ACDEFHJKLMNPRTUVWXY3469', VERSION = 4, MAX = 10, SEAT = 'littleCreature.mobaSeat';
   var SILENT = 5, AWAY = 90, WAIT = 60, FULL = 16384;   // seconds until a bot helps, until a place is given up, until everyone stops waiting for the host; bytes waiting before a snapshot is skipped
   function now() { return performance.now() / 1000; }
   // no pairs that look alike in the game's letters: 2 and Z, 5 and S, 8 and B, 6 and G, O and Q and 0, 7 and I and 1
@@ -258,7 +258,7 @@ window.LC = window.LC || {};
     }
     function safeResume(q) {
       if (!q || typeof q !== 'object' || !Number.isFinite(q.n) || !Array.isArray(q.back) || q.back.length !== 10 || !Array.isArray(q.camps) || !Array.isArray(q.zones) || !Array.isArray(q.cheer)) return undefined;
-      return { n: q.n, dusk: !!q.dusk, cheer: [+q.cheer[0] || 0, +q.cheer[1] || 0], back: q.back.map(function (v) { return +v || 0; }), camps: q.camps.map(function (c) { return Array.isArray(c) ? c : [null, false]; }), zones: q.zones.filter(function (z) { return z && Number.isFinite(z.x + z.y) && z.by; }) };
+      return { n: q.n, dusk: !!q.dusk, cheer: [+q.cheer[0] || 0, +q.cheer[1] || 0], boon: Array.isArray(q.boon) ? [text(q.boon[0], 12), text(q.boon[1], 12)] : ['', ''], boss: text(q.boss, 12), back: q.back.map(function (v) { return +v || 0; }), camps: q.camps.map(function (c) { return Array.isArray(c) ? c : [null, false]; }), zones: q.zones.filter(function (z) { return z && Number.isFinite(z.x + z.y) && z.by; }) };
     }
     function keep() { try { sessionStorage.setItem(SEAT, JSON.stringify({ code: room.code, token: token, at: Date.now() })); } catch (e) { /* this page only */ } }
     function notice(s) { if (s !== told) { told = s; ui('notice', s); } }

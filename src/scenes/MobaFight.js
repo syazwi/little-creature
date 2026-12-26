@@ -7,11 +7,7 @@ window.LC = window.LC || {};
   var D = LC.MobaData, S = LC.Moba, A = LC.CombatArt, STEP = D.step;
   function ease(a, b, k) { return a + (b - a) * k; }
   function part01(v) { return Math.max(0, Math.min(1, v)); }
-  // how each hero strikes: the kind of blow, how far its trail reaches, its colour
-  var BLOWS = {
-    badang: ['heavy', 28, 0xff9a3c], semaun: ['cut', 32, 0xffb52e], kesuma: ['thrust', 30, 0xff7a5c], kancil: ['cut', 25, 0xffd23f],
-    belalang: ['release', 16, 0x7fd6df], lampai: ['release', 16, 0x9ae06c], pelita: ['release', 16, 0xffa53d], bualang: ['release', 16, 0x9ccfff]
-  }, BOLD = 1.8;
+  var BOLD = 1.8;
   // what flies leaves a trail: its length, width and colour. Bolts take the colour of their side
   var TRAILS = { dart: [13, 2, 0xa4cdd1], bigdart: [30, 3, 0x8fe388], spell: [15, 3, 0x91cb69], spark: [15, 3, 0xffa945], wind: [17, 3, 0xa5d0ff], percik: [20, 3, 0xffb347], gust: [22, 3, 0xa5e9e4],
     rock: [17, 4, 0xc9a877], wail: [15, 3, 0x5aa8c8], bolt0: [18, 3, 0x79e6da], bolt1: [18, 3, 0xff9276] };
@@ -57,22 +53,6 @@ window.LC = window.LC || {};
     // the time an action has run, smooth between two steps of the match
     since: function (actT) { return Math.max(0, actT - STEP + (this.paused ? STEP : Math.min(STEP, this.acc))); },
 
-    // ------------------------------------------------------------------ a hero's blow. Returns how far the body leans into it
-    blow: function (o, v) {
-      var h = v.h, at = this.since(h.actT), B = BLOWS[h.kind], land, dim = h.team === this.side && h.id !== this.me + 1 ? 0.75 : 1;
-      if (h.act !== v.was || h.actT < v.wasT) { v.sign = -(v.sign || -1); v.struck = false; }   // one from the left, one from the right
-      v.was = h.act; v.wasT = h.actT;
-      if (h.act === 'cast') return at < 0.09 ? -2.5 : 4 * part01(1 - (at - 0.09) / 0.2);
-      if (h.act !== 'attack' || !B) return 0;
-      land = Math.min(0.26, 0.3 / S.rate(h));
-      if (!v.struck && at > land - 0.1) {   // the trail starts just before the blow lands
-        var far = B[0] === 'release' ? 12 : 2, face = Math.atan2(h.fy, h.fx);
-        v.struck = true;
-        this.stroke(Math.cos(face) * far, Math.sin(face) * far - (h.kind === 'kancil' ? 12 : 15), face, B[0], B[1], B[2], B[0] === 'heavy' ? 0.38 : B[0] === 'release' ? 0.26 : 0.34, dim, v, v.sign);
-      }
-      if (at < land) return -2.6 * Math.sin(Math.PI / 2 * at / land);   // draw back, then in
-      return (B[0] === 'release' ? -2.4 : B[0] === 'heavy' ? 7 : 5) * part01(1 - (at - land) / 0.2);
-    },
     // The same look as LC.CombatArt.trail, from triangles: a line costs Phaser several times as much, and here a volley has twenty
     streak: function (o, x, y, dx, dy, len, width, color, alpha, small) {
       var w = width / 2, n = len * 0.65;
@@ -147,8 +127,8 @@ window.LC = window.LC || {};
         if (LC.Display.preset().flicker && Math.random() < 0.6) this.part(x, y, (Math.random() - 0.5) * 14, 8, 30, 0.35, Math.random() < 0.5 ? 0xb9b5bf : 0xb98757, 1);
       } else v.stone.setVisible(up && (z ? p <= RELEASE : !v.flew)).setPosition(cx, cy).setDepth(t.y + 6).setRotation(turn).setScale(1);
     },
-    newZone: function (z) {   // a tower has just aimed
-      if (z.kind !== 'manjanik' && z.kind !== 'sinar') return;
+    newZone: function (z) {   // a tower has just aimed, or a boss
+      if (z.kind !== 'manjanik' && z.kind !== 'sinar') { this.bossWarn(z); return; }
       var t = S.find(this.m, z.by), me = this.m.heroes[this.me];
       if (!t || !this.sees(t.x, t.y - 20, 40)) return;
       this.say(z.kind, 2, t.x, t.y, true);
@@ -193,7 +173,6 @@ window.LC = window.LC || {};
         case 'lada': this.motif('lada', x + ux * 44, y + uy * 44, 36, dim); break;
         case 'bulatan': this.motif('bulatan', e.tx, e.ty, 36, dim); break;
         case 'kawah': this.motif('lada', x, y - 12, 20, dim, 0x91cb69); break;
-        case 'langkah': this.motif('langkah', x, y - 4, 24, dim); break;
         case 'libas': this.motif('langkah', x, y - 4, 36, dim, 0xffc65c); break;
         case 'janji': this.motif('suria', x, y - 6, 46, dim); break;
         case 'percik': this.motif('suria', x + ux * 12, y - 12 + uy * 12, 16, dim); break;
@@ -202,7 +181,6 @@ window.LC = window.LC || {};
         case 'lompat': this.motif('angin', x, y, 20, dim, 0xe6c583); break;
         case 'bayang': this.motif('hilai', x, y - 6, 24, dim); break;
         case 'buaya': this.motif('naga', x, y - 2, 22, dim); break;
-        case 'tumbuk': this.motif('langkah', x, y - 2, 18, dim); break;
         case 'sapu': this.motif('angin', x, y, 38, dim, 0xd9a878); break;
         case 'kunci': to = S.find(this.m, e.on); if (to) this.motif('pantul', to.x, to.y - 14, 22, dim, 0xffd166); break;
         case 'tiupan': this.motif('angin', x + ux * 14, y - 10 + uy * 14, 22, dim); break;
@@ -219,7 +197,6 @@ window.LC = window.LC || {};
         case 'ayunan': this.motif('angin', x, y, e.r * 0.9, 0.8, 0xd9a878); break;
         case 'kawah': this.motif('bulatan', x, y, e.r, dim); break;
         case 'undur': this.motif('bulatan', x, y, 28, dim); break;
-        case 'tumbuk': if (by) this.stroke(by.x, by.y - 14, Math.atan2(y - by.y, x - by.x), 'thrust', 40, 0xf2802f, 0.34, dim); break;
         case 'lompat': this.motif('batu', x, y, e.r, dim, 0xe6c583); break;
         case 'bayang': this.motif('hilai', x, y - 4, e.r, dim); break;
         case 'buaya': for (i = 0; i < 3; i++) this.motif('naga', x + e.ax * (20 + i * 38), y + e.ay * (20 + i * 38), 22, dim); break;

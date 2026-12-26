@@ -171,7 +171,7 @@ World size **1600 x 960** pixels (100 x 60 tiles of 16). Origin at the top left.
 | Upper jungle: raptor, zombies | 504, 324 and 288, 376 | |
 | Lower jungle: zombies, raptor | 504, 636 and 288, 584 | |
 
-**Shared:** the sea ghosts at 800, 328 and the Gergasi at 800, 632. Each needs a clear circle of 56.
+**Shared:** the boss of the upper ring at 800, 328 and the Gergasi at 800, 632. Each needs a clear circle of 56.
 
 **Walls `[x, y, w, h]`**
 
@@ -202,7 +202,7 @@ A long clay court like the one in the duel, with the village watching from the s
 | North and south gates | x 728 to 872 | 144 wide, facing the side lanes |
 | Four jungle doors | y 296 to 360 and 600 to 664 | 64 wide |
 | Centre ring | 800, 480, radius 56 | The duel's circles and diamond. The middle laskar meet here |
-| Upper ring | 800, 328, radius 56 | The sea ghosts |
+| Upper ring | 800, 328, radius 56 | A boss picked at random (v3.62) |
 | Lower ring | 800, 632, radius 56 | The Gergasi |
 | Stands | the three stand walls, four times each | About 100 villagers |
 | Four stone pillars | the pillar wall, four times | Something to dodge around |
@@ -230,7 +230,7 @@ The court with its stands is 320 wide, so all of it fits across the screen on bo
 | 0:00 | Heroes appear at the fountain with 300 manik |
 | 0:15 | First laskar, then a wave in all three lanes every 30 s |
 | 0:45 | The eight jungle camps appear. Each returns 75 s after being cleared |
-| 1:30 | The sea ghosts fly in to the upper ring of the gelanggang. They return after 120 s |
+| 1:30 | A boss comes to the upper ring of the gelanggang: sea ghosts, tiger, crab, dragon or scorpion. 120 s after it is beaten another one comes |
 | 4:00 | The Gergasi appears in the lower ring, asleep. It returns after 150 s |
 | 10:00 | **Senja akhir (last dusk):** laskar hit twice as hard, towers and cores lose half their defence |
 | 13:00 | Time is up. The winner has more towers standing, then more knockouts, then more core health. Otherwise a draw |
@@ -307,8 +307,23 @@ Laskar take 60% of that. A tower that falls takes its beam with it, but a stone 
 |---|---|---|---|
 | Pemburu Purba (1 raptor) | 700 | 40 | 60 manik, 60 experience |
 | Graveyard zombies (2) | 420 each | 26 | 60 manik, 60 experience |
-| Sea ghosts (2 sirens) | 1100 each | 45 | 50 manik each, and **Sorakan**, the crowd's cheer: 20% faster while out of combat for 45 s, for the team |
+| Sea ghosts (2 sirens) | 1100 each | 45 | 50 manik each, and **Cheer** (Sorakan) for the team: 20% faster while out of combat for 45 s |
+| Harimau Bayang, the shadow tiger | 2300 | 105 | 50 manik each, and **Fangs**: 10% more harm for 45 s |
+| Raja Ketam, the crab king | 2100 | 110 | 50 manik each, and **Shell**: 10% less harm taken for 45 s |
+| Naga Tasik, the lake dragon | 2100 | 105 | 50 manik each, and **Flow**: skills come back 25% faster for 45 s |
+| Kala Jengking, the scorpion | 2200 | 100 | 50 manik each, and **Venom**: attacks on heroes poison them for 0.8% of their health a second, for 45 s |
 | Gergasi | 6500 + 400 per minute after 4:00 | 140, with his club, about 1 s warning (below) | 150 manik each, and the giant marches for you |
+
+**The bosses of the upper ring (v3.62).** One of the five comes at a time, in random order, and each has been once before one comes again. The gong and Sang Murai say who it is 10 s before, and its sign stands over the ring. It fights inside its ring, by turns with two blows, and the ground shows red first:
+
+| Boss | First blow | Second blow |
+|---|---|---|
+| Harimau Bayang | *Cakar:* claws, 42 px round it, after 0.55 s: 80% | *Terkam:* leaps up to 88 px onto the marked ground, 30 px, after 0.8 s: 115% and a 30% slow |
+| Raja Ketam | *Sepit:* the big claw comes down in front, 27 px, after 0.75 s: 110% and a 0.5 s stun | *Pusing:* spins, 52 px, after 0.85 s: 75%, and throws everyone back 22 px |
+| Naga Tasik | *Semburan:* a jet of water along a line of 120 px, after 0.85 s: 100%. The dragon itself never leaves its pool | *Libasan:* the tail goes round, 58 px, after 0.85 s: 80%, and throws everyone back 22 px |
+| Kala Jengking | *Sengat:* the sting, up to 56 px in front, 24 px, after 0.7 s: 90% and poison for 3 s | *Kapit:* both claws, 44 px, after 0.6 s: 80% |
+
+The sea ghosts are as they were: two of them, who fly and shoot. All percentages are of the boss's Power.
 
 **The Gergasi's club (v3.61).** A whole tree trunk. He strikes by turns, about every 2.8 s, and the ground shows red first:
 
@@ -366,7 +381,7 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 | Awang Semaun | Fighter | 760 +90 | 58 +7 | 24 +3 | 0.95 | 22 | 82 | Easy | 2A |
 | Pelita | Support | 640 +70 | 44 +5 | 18 +2 | 0.80 | 85 | 79 | Medium | 2A |
 | Sang Kancil | Trickster | 620 +70 | 60 +8 | 16 +2 | 1.05 | 20 | 90 | Hard | 2A |
-| Kesuma | Fighter | 700 +82 | 60 +7 | 20 +3 | 1.00 | 20 | 85 | Medium | 2A |
+| Kesuma | Fighter | 710 +84 | 58 +7 | 20 +3 | 1.00 | 20 | 85 | Medium | 2A |
 | Sang Bualang | Mage | 620 +68 | 52 +7 | 15 +2 | 0.80 | 88 | 80 | Medium | 2A |
 
 **Badang**, the strongman of the river
@@ -389,7 +404,7 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 
 **Awang Semaun**, the swift warrior
 - Passive, *Semangat:* each hit on a hero gives 5% attack speed for 4 s, up to 25%.
-- Skill 1, *Langkah Semaun* (8 s): dash 70 px and cut everyone passed: 60 + 10/lv + 60%.
+- Skill 1, *Langkah Semaun* (10 s, three moves, v3.62): press it three times. Twice a dash of 40 px that cuts everyone passed: 26 + 5/lv + 26%. Then a leap of 46 px that lands on a circle of 32 px: 40 + 7/lv + 40% and a 0.5 s stun.
 - Skill 2, *Libas* (7 s): a spin 38 px around him: 70 + 10/lv + 70%.
 - Ultimate, *Janji Pendekar* (50 s): for 6 s, 40% attack speed and he heals for 25% of the damage he deals.
 
@@ -406,10 +421,12 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 - Ultimate, *Hitung Buaya* (45 s): crocodile backs surface in a line 120 x 36: 130 + 22/lv + 90%, held for 0.8 s. He may run along them.
 
 **Kesuma**, the silat master of the hidden village
-- Passive, *Rentak:* every third hit in a row does 30% more.
-- Skill 1, *Tumbuk* (6 s): step in 40 px and strike: 65 + 10/lv + 60%.
-- Skill 2, *Sapu* (9 s): a low sweep 40 px around him: 50 + 8/lv + 50% and a 30% slow for 1.2 s.
-- Ultimate, *Kunci* (45 s): lock one hero within 30 px: 120 + 22/lv + 80%, held for 1 s. Both stand still while it lasts.
+- Passive, *Rentak:* every third hit in a row does 20% more.
+- Skill 1, *Tumbuk* (9 s, three moves, v3.62): press it three times. Twice a step of 34 px with a punch, then a kick: 20 + 4/lv + 20%. Then a flying kick of 58 px: 30 + 5/lv + 30% and a 0.5 s stun.
+- Skill 2, *Sapu* (9 s): a low sweep 40 px around him: 48 + 8/lv + 45% and a 30% slow for 1.2 s.
+- Ultimate, *Kunci* (45 s): lock one hero within 30 px: 90 + 16/lv + 55%, held for 1 s. Both stand still while it lasts.
+
+**A skill of three moves (v3.62).** The cooldown counts from the first move. The next one is ready after 0.42 s and waits 3.5 s for its press. An attack is ready 0.13 s after a move, so the best run is move, hit, move, hit, move, hit. Three dots above the button show what is left. A knockout, or waiting too long, ends it.
 
 **Sang Bualang**, the wind that rides a kite
 - Passive, *Angin Belakang:* allies within 80 px move 6% faster.

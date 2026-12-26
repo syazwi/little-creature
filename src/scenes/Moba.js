@@ -6,13 +6,13 @@ window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var D = LC.MobaData, M = LC.MobaMap, S = LC.Moba, B = LC.MobaBots, STEP = D.step, ZOOM = 2.5;
-  var SIZE = LC.MobaArt.frames, FIRST = { badang: 1, belalang: 1, lampai: 1 };   // the first three have one picture for both skills
   // what flies: by the skill's name, or by who is attacking
   var FLY = { batu: 'rock', sumpit: 'bigdart', percik: 'percik', tiupan: 'gust', wail: 'wail', laskar: 'dart' }, THROW = { lampai: 'spell', pelita: 'spark', bualang: 'wind' };
   // what a blow sounds like where it lands: by the hero's weapon, by skill, and by everything else that hits
   var BLOW = { badang: 'punch', kesuma: 'punch', semaun: 'slash', kancil: 'kick', belalang: 'stab', lampai: 'zap', pelita: 'zap', bualang: 'puff' }, CLOSE = { badang: 1, kesuma: 1, semaun: 1, kancil: 1 };
   var LAND = { batu: 'crash', bumi: 'punch', sumpit: 'stab', undur: 'stab', hujan: 'stab', lada: 'sizzle', bulatan: 'sizzle', kawah: 'sizzle', langkah: 'slash', libas: 'slash', percik: 'zap', lompat: 'kick', bayang: 'puff', buaya: 'bite',
-    tumbuk: 'punch', sapu: 'kick', kunci: 'punch', tiupan: 'puff', pusaran: 'puff', ribut: 'puff', tower: 'pijar', claw: 'bite', wail: 'zap' };
+    tumbuk: 'punch', sapu: 'kick', kunci: 'punch', tiupan: 'puff', pusaran: 'puff', ribut: 'puff', tower: 'pijar', claw: 'bite', wail: 'zap',
+    cakar: 'slash', terkam: 'punch', sepit: 'punch', pusing: 'kick', semburan: 'puff', libasan: 'kick', sengat: 'stab', kapit: 'kick' };
   var LOUD = [1, 1, 0.85, 0.7, 0.6, 0.5, 0.45, 0.4, 0.4];   // by rank: you first, then the others
   function ease(a, b, k) { return a + (b - a) * k; }
 
@@ -41,7 +41,7 @@ window.LC = window.LC || {};
       this.buildBushes();
       this.buildWind();
       this.buildLand();
-      this.pingIms = []; this.beastViews = []; this.copies = []; this.decals = new Map(); this.echoes = []; this.echoPool = [];
+      this.pingIms = []; this.signs = []; this.beastViews = []; this.copies = []; this.decals = new Map(); this.echoes = []; this.echoPool = [];
       this.heroViews = []; this.towerViews = []; this.laskarViews = new Map(); this.laskarPool = [];
       this.pieces = []; this.puffs = []; this.quakes = []; this.finale = null; this.zoom = ZOOM; this.bornAt = 0;
       var cam = this.cameras.main;
@@ -310,19 +310,6 @@ window.LC = window.LC || {};
     }
 
     // ------------------------------------------------------------------ drawing
-    frameOf(h, v) {
-      var t = h.actT, k = h.act, n = 0;
-      if (this.finale && h.hp > 0) return h.kind + '_stand' + Math.floor(this.time.now / 330 + h.id) % 2;   // the match is over
-      if (h.hold && h.root > 0) return h.kind + '_ult2';   // Kunci: he does not let go
-      if (k === 'walk') n = Math.floor(t * 9) % 4;
-      else if (k === 'attack') { var w = Math.min(0.26, 0.3 / S.rate(h)); n = t < w - 0.02 ? 0 : t < w + 0.12 ? 1 : 2; }
-      else if (k === 'cast') { n = t < 0.09 ? 0 : 1; if (v.slot === 1 && !FIRST[h.kind]) k = 'castb'; }
-      else if (k === 'ult') n = h.kind === 'badang' ? t < 0.28 ? 0 : t < 0.49 ? 1 : 2 : t < 0.16 ? 0 : t < 0.42 ? 1 : 2;
-      else if (k === 'ko') n = t < 0.22 ? 0 : 1;
-      else if (k === 'hurt') n = 0;
-      else { k = 'stand'; n = Math.floor(this.m.t * 3 + h.id) % 2; }
-      return h.kind + '_' + k + n % SIZE[k];
-    }
     render(a, dt, time) {
       var g = this.under, o = this.over, m = this.m, self = this, me = m && m.heroes[this.me], flick = LC.Display.preset().flicker;
       g.clear(); o.clear();
@@ -385,13 +372,16 @@ window.LC = window.LC || {};
         }
         if (Math.abs(h.fx) > 0.15) v.flip = h.fx < 0;
         if (h.act === 'attack' || h.act === 'cast' || h.act === 'ult') { if (Math.abs(h.fx) > 0.02) v.flip = h.fx < 0; }
+        self.count(v);
+        var was = v.fx0 === undefined ? 0 : Math.hypot(v.rx - v.fx0, v.ry - v.fy0); v.fx0 = v.rx; v.fy0 = v.ry; v.far = ((v.far || 0) + Math.min(12, was)) % 100000;   // the feet turn as fast as the ground goes by
+        v.mx = (v.x - v.px) / D.step; v.my = (v.y - v.py) / D.step;
         if (time >= v.hold) { var key = self.frameOf(h, v); if (key !== v.key) { v.key = key; spr.setFrame(key); } }
         var air = h.dash && h.dash.over ? Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - h.dash.left / 0.3))) * 24 : 0;   // a leap goes up and over
         if (self.finale) air = self.joy(h);
         v.lift = ease(v.lift, air, Math.min(1, dt * 28));
         var lean = h.hp > 0 && !self.finale ? self.blow(o, v) : 0;
-        spr.setPosition(v.rx + h.fx * lean, y + 2 - v.lift + h.fy * lean * 0.6).setDepth(y + (mine ? 0.6 : 0.2)).setFlipX(v.flip)
-          .setAlpha(h.hp <= 0 ? h.actT > 2.4 ? Math.max(0, 1 - (h.actT - 2.4) * 2) : 1 : h.team === self.side && !h.seen ? 0.55 : 1);   // see-through while the enemy cannot see you
+        spr.setDepth(y + (mine ? 0.6 : 0.2)).setAlpha(h.hp <= 0 ? h.actT > 2.4 ? Math.max(0, 1 - (h.actT - 2.4) * 2) : 1 : h.team === self.side && !h.seen ? 0.55 : 1);   // see-through while the enemy cannot see you
+        self.move(g, o, v, y, v.lift, lean, dt);
         self.marks(g, o, v, time, dt);
         if (h.hp > 0) v.sat = false;
         else if (h.actT > 0.22) { if (!v.sat) { v.sat = true; if (h.actT < 0.6) self.puffsAt(v.rx, y + 1, 5, 26, 7, 0.5, 0.5); } if (spr.alpha > 0) self.dizzy(o, v, time); }
@@ -586,7 +576,7 @@ window.LC = window.LC || {};
       var HF = LC.HitFeel;
       if (!HF) return;
       if (!this.calm) HF.flash(v);
-      if (v.h) { v.hold = this.time.now + 50; if (v.h.hp > 0) HF.squash(this, v, 0.35); }
+      if (v.h) v.hold = this.time.now + 50;
     }
 
     // ------------------------------------------------------------------ what happened, each thing once
@@ -634,7 +624,10 @@ window.LC = window.LC || {};
       if (!target || burn) return;
       var v = target.type === 'hero' ? this.heroViews[target.id - 1] : target.type === 'laskar' ? this.laskarViews.get(target.id) : target.type === 'beast' ? this.beastViews.find(function (q) { return q.b === target; }) : null;
       if (v && this.sees(e.x, e.y, 20)) this.flash(v, byMe || onMe ? 0 : 1);
-      var from = e.from ? S.find(m, e.from) : null, hv = target.type === 'hero' ? v : null, shield = hv && hv.shWas > target.shield + 0.5, rank = byMe || onMe ? 0 : target.type === 'hero' ? 3 : target.team === this.side ? 5 : 6;
+      var from = e.from ? S.find(m, e.from) : null, hv = target.type === 'hero' ? v : null;
+      if (hv && hv.on) this.jolt(hv, from, Math.min(1, e.amount / target.max * 6));
+      if (hv && e.what === 'attack' && from && from.type === 'hero' && from.act === 'attack' && CLOSE[from.kind]) this.bite(this.heroViews[from.id - 1], byMe ? 45 : 25);
+      var shield = hv && hv.shWas > target.shield + 0.5, rank = byMe || onMe ? 0 : target.type === 'hero' ? 3 : target.team === this.side ? 5 : 6;
       this.say(target.type === 'tower' ? 'tebuk' : e.what === 'attack' ? from && BLOW[from.kind] || 'hit' : LAND[e.what] || 'hit', rank, e.x, e.y);
       if (shield) { this.say(target.shield < 1 ? 'pecah' : 'tangkis', byMe || onMe ? 0 : 3, e.x, e.y); hv.shWas = target.shield; }   // the shield took it
       else if (hv && byMe) this.say('kena', 1, e.x, e.y);
@@ -652,11 +645,12 @@ window.LC = window.LC || {};
     }
     playCast(e, who, view, mine) {
       var sk = S.skill(who, e.slot), on = this.sees(e.x, e.y, 60), i;
-      this.say(sk.id, mine ? 0 : who.team !== this.side ? 2 : 3, e.x, e.y);
+      this.say(sk.id + (e.part ? e.part + 1 : ''), mine ? 0 : who.team !== this.side ? 2 : 3, e.x, e.y);
       if (e.slot === 2) this.say(who.team === this.side ? 'agung' : 'agungFoe', mine ? 0 : who.team !== this.side ? 1 : 2, e.x, e.y);
       if (mine) this.ui.did('skill' + e.slot);
-      if (view) view.slot = e.slot;
+      if (view) { view.slot = e.slot; view.part = e.part || 0; }
       if (!on) return;
+      if (e.part !== undefined) { this.moveArt(sk.id, e, who, who.team === this.side && !mine); return; }
       this.castArt(sk.id, e, who, who.team === this.side && !mine);
       if (e.slot === 2) this.ui.number('ult' + e.id, e.x, e.y - 44, sk.name + '!', who.team !== this.side ? 'foe' : 'ally');
       var quiet = who.team === this.side && !mine;
@@ -672,7 +666,8 @@ window.LC = window.LC || {};
     }
     playBurst(e, me) {
       var near = Math.hypot(me.x - e.x, me.y - e.y) < e.r + 30;
-      if (this.towerBurst(e, near)) return;
+      if (this.towerBurst(e, near) || this.bossLands(e, near)) return;
+      if (e.kind === 'langkah' || e.kind === 'tumbuk') { if (this.sees(e.x, e.y, 60)) this.moveLands(e, near, near ? 1 : 3); return; }
       if (this.sees(e.x, e.y, 60)) this.landArt(e);
       if (this.burstMore(e, me, near)) return;
       if (e.kind === 'bumi') { this.say('bumi', near ? 1 : 3, e.x, e.y); this.ring(e.x, e.y, 10, e.r, 0.4, 0xffe0a0, 5); this.ring(e.x, e.y, 4, e.r * 0.7, 0.3, 0xb98757, 4); this.burst(e.x, e.y, 26, [0xb98757, 0x8a5f3f, 0xe6c583], 120); if (near) this.shake(4, 220); }

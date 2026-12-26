@@ -5,7 +5,7 @@ window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var D = LC.MobaData, M = LC.MobaMap, OUT = '#181425';
-  var HW = 78, HH = 66, CX = 39, FLOOR = 62;   // a hero's frame: the feet stand on FLOOR, in the middle
+  var HW = 88, HH = 70, CX = 44, FLOOR = 66;   // a hero's frame: the feet stand on FLOOR, in the middle
 
   function canvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   function rng(seed) { return function () { seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -33,6 +33,7 @@ window.LC = window.LC || {};
   var WALK = [{ b: 0, f: [[-7, 0], [6, 2]] }, { b: -1, f: [[-2, 2], [2, 0]] }, { b: 0, f: [[6, 2], [-7, 0]] }, { b: -1, f: [[2, 0], [-2, 2]] }];
   function walk(hands, w) { return WALK.map(function (q, i) { return { b: q.b, f: q.f, l: 1, n: hands[i][0], r: hands[i][1], w: w }; }); }
   var STAND = [[-5, 0], [4, 0]], WIDE = [[-8, 0], [7, 0]];
+  var UP = [0.12, -1], OUTWARD = [0.98, -0.1];   // which way the ladle points
   var POSES = {
     badang: {
       stand: [{ f: STAND, n: [9, 9], r: [-9, 9] }, { b: 1, f: STAND, n: [10, 9], r: [-10, 9] }],
@@ -53,11 +54,11 @@ window.LC = window.LC || {};
       ko: [{ b: 7, l: 2, f: [[-7, 0], [5, 0]], n: [6, 9], r: [-4, 10], w: 'back', e: 1 }, { b: 3, l: -2, f: [[7, 4], [14, 0]], n: [7, 6], r: [-7, 10], w: 'back', nod: [2, 2], sit: 1, e: 1 }]
     },
     lampai: {
-      stand: [{ f: [[-3, 0], [3, 0]], n: [9, 6], r: [-6, 8], w: 'up' }, { b: 1, f: [[-3, 0], [3, 0]], n: [9, 6], r: [-7, 8], w: 'up' }],
-      walk: walk([[[8, 6], [-7, 7]], [[9, 5], [-6, 8]], [[10, 5], [-4, 8]], [[9, 5], [-6, 8]]], 'up'),
-      attack: [{ l: -3, f: STAND, n: [-7, -9], r: [7, 5], w: 'behind' }, { l: 4, b: 1, f: [[-6, 0], [6, 0]], n: [13, -2], r: [-7, 5], w: 'out' }, { l: 2, b: 1, f: STAND, n: [10, 8], r: [-6, 8], w: 'down' }],
+      stand: [{ f: [[-3, 0], [3, 0]], n: [9, 6], r: [-6, 8], w: UP }, { b: 1, f: [[-3, 0], [3, 0]], n: [9, 6], r: [-7, 8], w: UP }],
+      walk: walk([[[8, 6], [-7, 7]], [[9, 5], [-6, 8]], [[10, 5], [-4, 8]], [[9, 5], [-6, 8]]], UP),
+      attack: [{ l: -3, f: STAND, n: [-7, -9], r: [7, 5], w: [-0.6, -0.7] }, { l: 4, b: 1, f: [[-6, 0], [6, 0]], n: [13, -2], r: [-7, 5], w: OUTWARD }, { l: 2, b: 1, f: STAND, n: [10, 8], r: [-6, 8], w: [0.75, 0.55] }],
       cast: [{ l: -3, b: 1, f: STAND, n: [-6, 2], r: [4, 4], w: 'none' }, { l: 4, b: 1, f: [[-7, 0], [6, 0]], n: [15, -3], r: [-8, 3], w: 'none', dust: 1 }],
-      ult: [{ b: 3, f: STAND, n: [8, 4], r: [5, 6], w: 'up' }, { b: -1, y: 3, f: [[-4, 1], [4, 1]], n: [9, -14], r: [-9, -13], w: 'high' }, { l: 4, b: 2, f: [[-7, 0], [6, 0]], n: [14, -1], r: [10, 1], w: 'out' }],
+      ult: [{ b: 3, f: STAND, n: [8, 4], r: [5, 6], w: UP }, { b: -1, y: 3, f: [[-4, 1], [4, 1]], n: [9, -14], r: [-9, -13], w: [0.35, -0.95] }, { l: 4, b: 2, f: [[-7, 0], [6, 0]], n: [14, -1], r: [10, 1], w: OUTWARD }],
       hurt: [{ l: -4, f: [[-5, 0], [5, 1]], n: [6, -5], r: [-10, -3], w: 'none', e: 1 }],
       ko: [{ b: 6, l: 2, f: [[-6, 0], [5, 0]], n: [9, 9], r: [-6, 9], w: 'none', e: 1 }, { b: 4, l: -2, f: [[7, 0], [14, 0]], n: [8, 8], r: [-8, 9], w: 'none', nod: [2, 3], sit: 1, e: 1 }]
     }
@@ -150,8 +151,7 @@ window.LC = window.LC || {};
         if (/aim|blow|sky/.test(q.w)) { bend(p, sx + 1, sy + 1, r[0], r[1], 2, 3, '#4a7f3d'); hand(p, r); }
         bend(p, sx + 1, sy + 1, n[0], n[1], -2, 3, '#7cc05c'); hand(p, n);
       } else {
-        if (q.w === 'up') ladle(p, n, 0.12, -1); else if (q.w === 'behind') ladle(p, n, -0.6, -0.7); else if (q.w === 'out') ladle(p, n, 0.98, -0.1);
-        else if (q.w === 'down') ladle(p, n, 0.75, 0.55); else if (q.w === 'high') ladle(p, n, 0.35, -0.95);
+        if (Array.isArray(q.w)) ladle(p, n, q.w[0], q.w[1]);
         var dx = n[0] - sx, dy = n[1] - sy, d = Math.hypot(dx, dy) || 1;                                                      // the wide sleeve
         p.poly([[sx, sy], [sx + 3, sy + 4], [n[0] - dy / d * 6, n[1] + Math.abs(dx) / d * 7 + 1], [n[0] + dy / d * 2, n[1] - 2]], '#8fa58f');
         p.line(n[0] - dy / d * 6, n[1] + Math.abs(dx) / d * 7, n[0], n[1], '#c9544a', 1); hand(p, n);
@@ -159,7 +159,7 @@ window.LC = window.LC || {};
     });
     // 5: a little air
     s.layer(function (p) {
-      if (q.pow) { p.px(n[0] + 5, n[1] - 5, '#fff3c0'); p.px(n[0] + 6, n[1] + 4, '#fff3c0'); p.px(n[0] + 7, n[1] - 1, '#ffd166'); }
+      if (q.pow) { var at = q.pow === 2 ? r : n; p.px(at[0] + 5, at[1] - 5, '#fff3c0'); p.px(at[0] + 6, at[1] + 4, '#fff3c0'); p.px(at[0] + 7, at[1] - 1, '#ffd166'); }
       if (q.w === 'blow') { p.ell(mouth[0] + 20, mouth[1] - 1, 2, 2, '#fff6dd'); p.px(mouth[0] + 23, mouth[1] - 3, '#fff6dd'); p.px(mouth[0] + 23, mouth[1] + 1, '#fff6dd'); }
       if (q.w === 'skyblow') { p.ell(mouth[0] + 13, mouth[1] - 17, 2, 2, '#fff6dd'); p.px(mouth[0] + 16, mouth[1] - 19, '#fff6dd'); }
       if (q.dust) for (var i = 0; i < 7; i++) p.rect(n[0] + 2 + i % 4 * 2, n[1] - 5 + i * 2, 1 + i % 2, 1 + i % 2, i % 3 ? '#e2582e' : '#ffb347');
@@ -368,7 +368,7 @@ window.LC = window.LC || {};
   var ANCHOR = {};   // frame name: where its foot is, as a share of its size
   function ensure(scene) {
     if (scene.textures.exists('moba')) return;
-    var W = 1024, H = 2048, c = canvas(W, H), ctx = c.getContext('2d'), x = 1, y = 1, row = 0, spots = [];
+    var W = 2048, H = 2048, c = canvas(W, H), ctx = c.getContext('2d'), x = 1, y = 1, row = 0, spots = [];
     function add(name, pic, foot) {
       if (x + pic.width + 1 > W) { x = 1; y += row + 1; row = 0; }
       ctx.drawImage(pic, x, y);
@@ -378,14 +378,14 @@ window.LC = window.LC || {};
     }
     MORE.forEach(function (m) {
       Object.keys(m.poses).forEach(function (kind) {
-        Object.keys(m.poses[kind]).forEach(function (act) { m.poses[kind][act].forEach(function (q, i) { add(kind + '_' + act + i, m.draw(kind, q), FLOOR); }); });
+        LC.MobaMoves.frames(kind, m.poses[kind]).forEach(function (q) { add(q[0], m.draw(kind, q[1]), FLOOR); });
         add(kind + '_face', m.portrait(kind));
       });
       Object.keys(m.props).forEach(function (k) { PROPS[k] = m.props[k]; });
       Object.keys(m.icons).forEach(function (k) { ICONS[k] = m.icons[k]; });
     });
     Object.keys(POSES).forEach(function (kind) {
-      Object.keys(POSES[kind]).forEach(function (act) { POSES[kind][act].forEach(function (q, i) { add(kind + '_' + act + i, drawHero(kind, q), FLOOR); }); });
+      LC.MobaMoves.frames(kind, POSES[kind]).forEach(function (q) { add(q[0], drawHero(kind, q[1]), FLOOR); });
       var f = sheet(24, 24); f.layer(function (p) { head(kind, p, kind === 'lampai' ? 12 : 11, kind === 'badang' ? 15 : 13, false); }); add(kind + '_face', f.c);
     });
     [0, 1].forEach(function (team) {
@@ -549,7 +549,6 @@ window.LC = window.LC || {};
   LC.MobaArt = {
     brush: { canvas: canvas, tile: tile, polyline: polyline, light: light, rounded: rounded, ellipse: ellipse, crowns: crowns, crown: CROWN, sway: SWAY, onRoad: onRoad },   // for moba-art-land.js
     quick: quick, ensure: function (scene) { ensure(scene); ground(scene); }, atlas: ensure, anchor: ANCHOR, torches: TORCHES, banners: BANNERS, backs: BACKS.length, crown: CROWN, sway: SWAY, tufts: TUFTS,
-    tools: { sheet: sheet, bend: bend, w: HW, h: HH, cx: CX, floor: FLOOR }, add: more,
-    frames: { stand: 2, walk: 4, attack: 3, cast: 2, castb: 2, ult: 3, hurt: 1, ko: 2 }, height: HEIGHT,
+    tools: { sheet: sheet, bend: bend, w: HW, h: HH, cx: CX, floor: FLOOR }, add: more, height: HEIGHT,
     release: function (scene) { ['moba_ground', 'moba_map'].forEach(function (k) { if (scene.textures.exists(k)) scene.textures.remove(k); }); } };
 })(window.LC);

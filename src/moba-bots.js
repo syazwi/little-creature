@@ -67,8 +67,9 @@ window.LC = window.LC || {};
     }
     return s;
   }
-  // The monsters of the court: does a team go for one? Everyone comes for the Gergasi, two or three for the ghosts.
-  function up(m, kind, early) { return m.camps.some(function (b) { return b.kind === kind && (b.hp > 0 || b.back - m.t < early); }); }
+  // The monsters of the court: does a team go for one? Everyone comes for the Gergasi, two or three for the boss of the upper ring.
+  function up(m, kind, early) { return m.camps.some(function (b) { return is(b, kind) && !b.off && (b.hp > 0 || b.back - m.t < early); }); }
+  function is(b, kind) { return kind === 'boss' ? !!D.camps[b.kind].boss : b.kind === kind; }   // whichever boss has the upper ring now
   function hunt(m, s) {
     var alive = [0, 0], able = [0, 0], crew = [0, 0], there = [0, 0];
     m.heroes.forEach(function (h) {
@@ -77,7 +78,7 @@ window.LC = window.LC || {};
       if (h.seen && h.hp > h.max * 0.3 && Math.hypot(h.x - 800, h.y - 632) < 220) there[h.team]++;
       if (h.hp > h.max * 0.5 && !(h.ai && h.ai.home)) { able[h.team]++; if (h.job === 'roam' || h.job === 'mid') crew[h.team]++; }
     });
-    var giant = up(m, 'gergasi', 8), ghosts = up(m, 'siren', 5), g = m.camps.find(function (b) { return b.kind === 'gergasi'; });
+    var giant = up(m, 'gergasi', 8), boss = up(m, 'boss', 5), g = m.camps.find(function (b) { return b.kind === 'gergasi'; });
     for (var team = 0; team < 2; team++) {
       var foe = 1 - team, was = s.prey[team], threat = 0;
       for (var lane = 0; lane < 3; lane++) threat = Math.max(threat, s.front[foe][lane] / M.laneLen[lane]);
@@ -90,16 +91,16 @@ window.LC = window.LC || {};
       if (was === 'gergasi' && !go) s.rest[team] = m.t + 75;
       if (was !== 'gergasi' && go) s.preyT[team] = m.t;
       if (go) s.prey[team] = 'gergasi';
-      else if (ghosts && threat < 0.8 && (!s.group[team] || free) && (was === 'siren' ? crew[team] >= 1 && m.t - s.ghostT[team] < 32 : crew[team] >= 2 && m.t - s.ghostT[team] > 100)) {
-        if (was !== 'siren') s.ghostT[team] = m.t;
-        s.prey[team] = 'siren';
+      else if (boss && threat < 0.95 && (!s.group[team] || free) && (was === 'boss' ? crew[team] >= 1 && m.t - s.ghostT[team] < 32 : crew[team] >= 2 && m.t - s.ghostT[team] > 60)) {
+        if (was !== 'boss') s.ghostT[team] = m.t;
+        s.prey[team] = 'boss';
       } else s.prey[team] = '';
     }
   }
   // the camp this hero should take now, as a list of its monsters, or null
   function quarry(m, h, ai, view) {
-    var prey = view.prey[h.team], crew = h.job === 'roam' || h.job === 'mid' || h.job === 'top' && view.group[h.team], kind = prey === 'gergasi' || prey === 'siren' && crew ? prey : '';
-    if (kind) return m.camps.filter(function (b) { return b.kind === kind; });
+    var prey = view.prey[h.team], crew = h.job === 'roam' || h.job === 'mid' || h.job === 'top' && view.group[h.team], kind = prey === 'gergasi' || prey === 'boss' && crew ? prey : '';
+    if (kind) return m.camps.filter(function (b) { return is(b, kind) && !b.off; });
     if (h.job !== 'roam' || view.group[h.team] || h.hp < h.max * 0.45) { ai.camp = -1; return null; }
     // a lane is in trouble: help first
     for (var lane = 0; lane < 3; lane++) if (view.heroes[1 - h.team][lane] > view.heroes[h.team][lane] && view.front[1 - h.team][lane] > M.laneLen[lane] * 0.6) { ai.camp = -1; return null; }
@@ -167,6 +168,7 @@ window.LC = window.LC || {};
   function choose(m, h, ai, L, mode, foes, target, way) {
     for (var slot = 2; slot >= 0; slot--) {
       if (!S.opened(h, slot) || h.cds[slot] > 0) continue;
+      if (h.step && h.stepOn === slot && h.wind > 0) continue;   // between two moves of a skill of three, the blow that has begun comes first
       var sk = S.skill(h, slot), hp = h.hp / h.max, hit, d = target ? S.dist(target, h) : 999, tx = target ? (target.x - h.x) / (d || 1) : 0, ty = target ? (target.y - h.y) / (d || 1) : 0;
       if (sk.shape === 'heal' || sk.shape === 'ward') continue;   // see support
       if (mode === 'camp' && (slot === 2 || sk.shape === 'hop' || sk.shape === 'decoy')) continue;

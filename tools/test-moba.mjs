@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const LC = {};
-for (const file of ['moba-data.js', 'moba-map.js', 'moba-sim.js', 'moba-bots.js', 'moba-murai.js']) {
+for (const file of ['moba-data.js', 'moba-map.js', 'moba-sim.js', 'moba-bots.js', 'moba-murai.js', 'moba-moves.js']) {
   runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC } });
 }
 const { Moba: S, MobaBots, MobaData: D, MobaMap: M, Murai } = LC, dt = D.step;
@@ -23,8 +23,9 @@ function match(kinds, { quiet = true, seed = 7 } = {}) {
 }
 // brings one camp in now, and returns its monsters
 function camp(m, kind, far = false) {
-  const first = m.camps.find((b) => b.kind === kind && (far ? b.x > 800 : b.x <= 813)), list = m.camps.filter((b) => b.camp === first.camp);
-  list.forEach((b) => { b.back = 0; });
+  if (D.camps[kind].boss) S.become(m, kind);
+  const first = m.camps.find((b) => b.kind === kind && (far ? b.x > 800 : b.x <= 813)), list = m.camps.filter((b) => b.camp === first.camp && !b.off);
+  list.forEach((b) => { b.back = 0; b.warned = true; });
   S.step(m, [], dt);
   return list;
 }
@@ -66,7 +67,22 @@ test('map: lanes are clear, the court is neutral', () => {
 });
 test('nothing reaches further than 120', () => {
   for (const k of D.order) { const h = D.heroes[k]; if (h.hp) for (const r of [h.range, ...h.skills.map((s) => s.range || 0)]) assert.ok(r <= 120, `${k} reaches ${r}`); }
+  for (const k of D.order) for (const s of D.heroes[k].skills) for (const p of s.parts || []) assert.ok((p.range || 0) <= 120, `${k}: ${s.id} reaches ${p.range}`);
   for (const t of Object.values(D.towers)) assert.ok(t.range <= 120);
+  for (const [k, C] of Object.entries(D.camps)) { assert.ok(C.range <= 120, k); for (const q of C.blows || []) { const far = q.shape === 'slam' ? q.r : q.shape === 'line' ? q.range : (q.leap || q.ahead) + q.r; assert.ok(far <= 120, `${k}: ${q.id} reaches ${far}`); } }
+});
+test('no boss of the upper ring knocks out a hero from full health in under 3 s', () => {
+  for (const kind of D.bosses) for (const hero of D.order) {
+    const m = match([[hero, 0, 0, 0]]), h = m.heroes[0], list = camp(m, kind), g = list[0]; level(m, h, 2); let t = 0, first = 0;   // the first boss comes at 1:30
+    for (; t < 12 && h.hp > 0; t += dt) { Object.assign(h, { x: g.hx + 24, y: g.hy, vx: 0, vy: 0 }); list.forEach((b) => { if (!b.target) S.hurt(m, b, 1, h, 'attack'); }); S.step(m, [], dt); if (!first && h.hp < h.max) first = t; }
+    assert.ok(first > 0, `${kind} never hit ${hero}`); assert.ok(h.hp > 0 || t - first >= 3, `${kind} knocked out ${hero} in ${(t - first).toFixed(1)} s`);
+  }
+});
+
+test('every moment of every move has a picture, also when the clock starts below zero', () => {
+  for (const k of D.order) for (const act of ['stand', 'walk', 'attack', 'cast', 'ult', 'hurt', 'ko']) for (const t of [-3, -0.4, -0.01, 0, 0.2, 0.5, 2, 700]) for (const part of [0, 1, 2]) {
+    assert.match(LC.MobaMoves.frame(k, act, t, { part, turn: part, slot: part % 2, id: part }), new RegExp(`^${k}_[a-z]+(\\dm?|_in|_out)$`), `${k} ${act} ${t}`);
+  }
 });
 
 // ------------------------------------------------------------------ the same match twice
@@ -298,15 +314,30 @@ test('help with aiming points at the enemy', () => {
 
 // ------------------------------------------------------------------ the five heroes of Phase 2A
 test('Semaun: the dash cuts everyone passed, hits come faster, and Janji Pendekar heals', () => {
-  const m = match([['semaun', 0, 800, 480], ['badang', 1, 840, 484]]), [a, b] = m.heroes; level(m, a, 4); b.hurtT = 0;
+  const m = match([['semaun', 0, 800, 480], ['badang', 1, 832, 484]]), [a, b] = m.heroes; level(m, a, 4); b.hurtT = 0;
   const l = laskar(m, 1, 820, 474);
   once(m, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); run(m, 0.3);
-  near(a.x, 870, 3); assert.ok(b.hp < b.max && l.hp < l.max, 'both were cut');
+  near(a.x, 840, 3); assert.ok(b.hp < b.max && l.hp < l.max, 'both were cut'); run(m, 4); assert.ok(a.cds[0] > 4 && a.step === 0);
   Object.assign(a, { x: b.x - 20, y: b.y }); l.hp = 0;
   const slow = S.rate(a); run(m, 5, [{ attack: true }], () => { b.hp = b.max; }); near(S.rate(a) / slow, 1.25, 0.01, '25% at most');
   a.hp = 200; a.fightT = m.t; once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } }); near(S.rate(a) / slow, 1.65, 0.01);
   const e = seen(m, 3, [{ attack: true }]), dealt = e.filter((x) => x.type === 'hit' && x.from === 1).reduce((n, x) => n + x.amount, 0);
   near(a.hp - 200, dealt / 4, 3);
+});
+test('a skill of three moves: three presses, a stun on the last, and one cooldown that counts from the first', () => {
+  for (const kind of ['semaun', 'kesuma']) {
+    const m = match([[kind, 0, 800, 480], ['badang', 1, 900, 480]]), [a, b] = m.heroes, press = { cast: { slot: 0, ax: 1, ay: 0 } }, casts = [], sk = D.heroes[kind].skills[0]; b.hurtT = 0;
+    const go = (s, input) => { for (let i = 0; i < Math.round(s / dt); i++) { S.step(m, [input], dt); casts.push(...m.events.filter((e) => e.t === m.t && e.type === 'cast')); b.hp = b.max; } };
+    go(1.2, press); assert.deepEqual(casts.map((e) => e.part), [0, 1, 2], `${kind}: held down, the three come one after the other`); near(casts[1].t - casts[0].t, sk.gap, 0.05); assert.ok(casts[2].x > casts[0].x + 50, 'and carry him forward');
+    go(0.05, {}); assert.ok(S.effect(b, 'stun'), `${kind}: the third knocks them off their feet`); near(a.cds[0], sk.cd - 1.25, 0.1, 'the cooldown began with the first'); assert.equal(a.step, 0);
+    go(sk.cd, {}); casts.length = 0; go(dt, press); go(1, {}); assert.equal(a.step, 1); assert.equal(a.cds[0], 0, 'the second waits for you'); go(sk.again, {}); assert.equal(a.step, 0); near(a.cds[0], sk.cd - 1 - sk.again, 0.15, 'too late: the rest of the cooldown'); go(1, press); assert.equal(casts.length, 1);
+    go(sk.cd, {}); go(dt, press); go(0.5, {}); S.hurt(m, a, 1e5, b, 'attack'); assert.equal(a.step, 0, 'a knockout ends it'); assert.ok(a.cds[0] > 5);
+  }
+});
+test('blows and skills run into each other: a fighter may strike at once after a skill', () => {
+  const m = match([['semaun', 0, 800, 480], ['badang', 1, 818, 480]]), [a, b] = m.heroes; level(m, a, 3); const list = [];
+  for (let i = 0; i < 48; i++) { S.step(m, [{ attack: true, cast: !a.wind && a.step < 3 && a.cds[0] <= 0 && a.atkCd > 0 ? { slot: 0, ax: b.x > a.x ? 1 : -1, ay: 0 } : null }], dt); b.hp = b.max; list.push(...m.events.filter((e) => e.t === m.t && (e.type === 'cast' || e.type === 'hit' && e.what === 'attack')).map((e) => e.type)); }
+  assert.equal(list.slice(0, 6).join(), 'hit,cast,hit,cast,hit,cast', 'blow, move, blow, move, blow, move'); assert.equal(D.order.filter((k) => D.heroes[k].skills.some((s) => s.parts)).length, 2);
 });
 test('Pelita: Percik shows a hidden enemy, Suluh heals who needs it most, Purnama shields and frees', () => {
   const m = match([['pelita', 0, 520, 300], ['badang', 0, 540, 300], ['lampai', 0, 520, 320], ['kancil', 1, 606, 300]]), [p, b, l, k] = m.heroes; level(m, p, 4);
@@ -341,8 +372,8 @@ test('a leap never ends inside a wall, wherever it starts', () => {
 });
 test('Kesuma: every third hit is harder, Tumbuk closes in, Kunci holds both, and does nothing without anyone near', () => {
   const m = match([['kesuma', 0, 800, 480], ['badang', 1, 818, 480]]), [a, b] = m.heroes; level(m, a, 4); b.hurtT = 0;
-  const hits = seen(m, 3.4, [{ attack: true }]).filter((e) => e.type === 'hit').map((e) => e.amount); near(hits[2] / hits[0], 1.3, 0.03);
-  b.x = 855; once(m, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); const e = seen(m, 0.3); assert.ok(e.some((x) => x.what === 'tumbuk')); near(a.x, 838, 3);
+  const hits = seen(m, 3.4, [{ attack: true }]).filter((e) => e.type === 'hit').map((e) => e.amount); near(hits[2] / hits[0], 1.2, 0.03);
+  b.x = 850; once(m, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); const e = seen(m, 0.3); assert.ok(e.some((x) => x.what === 'tumbuk')); near(a.x, 833, 3);
   b.x = 1000; once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } }); assert.equal(a.cds[2], 0, 'the cooldown is kept'); assert.ok(m.events.some((x) => x.type === 'none'));
   b.x = a.x + 24; once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } }); assert.ok(S.effect(b, 'stun') && a.root > 0.9 && a.hold === 2);
   const at = [a.x, b.x]; run(m, 0.8, [{ x: -1 }, { x: 1 }]); assert.deepEqual([a.x, b.x], at); run(m, 0.4, [{ x: -1 }, { x: 1 }]); assert.ok(a.x < at[0] && b.x > at[1]);
@@ -387,8 +418,36 @@ test('bushes: towers and laskar lose sight too', () => {
 test('camps: they come on time, with a warning for the court', () => {
   const m = match([]); m.camps.forEach((b) => { b.back = D.camps[b.kind].first; });
   const e = seen(m, 241, []), t = (type, kind) => { const x = e.find((o) => o.type === type && o.kind === kind); return x ? Math.round(x.t) : -1; };
-  assert.equal(t('rise', 'raptor'), 45); assert.equal(t('rise', 'zombie'), 45); assert.equal(t('soon', 'siren'), 80); assert.equal(t('rise', 'siren'), 90); assert.equal(t('soon', 'gergasi'), 230); assert.equal(t('rise', 'gergasi'), 240);
-  assert.equal(e.filter((o) => o.type === 'soon').length, 2); assert.equal(m.camps.filter((b) => b.hp > 0).length, 15);
+  assert.equal(t('rise', 'raptor'), 45); assert.equal(t('rise', 'zombie'), 45); assert.equal(t('soon', m.boss), 80); assert.equal(t('rise', m.boss), 90); assert.equal(t('soon', 'gergasi'), 230); assert.equal(t('rise', 'gergasi'), 240);
+  assert.equal(e.filter((o) => o.type === 'soon').length, 2); assert.equal(m.camps.filter((b) => b.hp > 0).length, m.boss === 'siren' ? 15 : 14);
+});
+test('the upper ring: a boss picked at random, never the same twice running, and the same from the same seed', () => {
+  const firsts = {}, pairs = new Set();
+  const list = (seed) => { const m = match([['badang', 0, 60, 480]], { seed }), out = []; m.camps.forEach((b) => { if (D.camps[b.kind].boss) b.back = 11; }); m.t = 0;
+    for (let i = 0; i < 6; i++) { run(m, 12); const up = m.camps.filter((b) => D.camps[b.kind].boss && b.hp > 0); assert.equal(up.length, D.camps[m.boss].count); up.forEach((b) => assert.ok(b.kind === m.boss && Math.abs(b.x - 800) <= 13 && b.max === D.camps[m.boss].hp)); out.push(m.boss); up.forEach((b) => S.hurt(m, b, 1e5, m.heroes[0], 'attack')); m.camps.forEach((b) => { if (D.camps[b.kind].boss) b.back = m.t + 11; }); }
+    return out; };
+  for (let seed = 1; seed <= 60; seed++) { const q = list(seed); firsts[q[0]] = (firsts[q[0]] || 0) + 1; q.forEach((k, i) => { if (i) { assert.notEqual(k, q[i - 1]); pairs.add(k + q[i - 1]); } }); }
+  assert.deepEqual(Object.keys(firsts).sort(), [...D.bosses].sort()); assert.ok(Math.min(...Object.values(firsts)) >= 4, JSON.stringify(firsts)); assert.equal(pairs.size, 20, 'any of them can follow any other'); for (let s = 1; s < 9; s++) { const six = list(s); assert.equal(new Set(six.slice(0, 5)).size, 5, 'all five come before one comes again'); assert.notEqual(six[5], six[4]); } assert.deepEqual(list(5), list(5));
+});
+test('every boss warns before each blow, uses both, stays in its ring, and can be stepped away from', () => {
+  for (const kind of D.bosses.slice(1)) {
+    const C = D.camps[kind], m = match([['semaun', 0, 0, 0], ['badang', 0, 0, 0]]), [a, b] = m.heroes, [g] = camp(m, kind), used = new Set(), hits = {}; let far = 0;
+    const at = (h, x, y) => Object.assign(h, { x: g.hx + x, y: g.hy + y, vx: 0, vy: 0, dash: null, hp: h.max, effects: [] }); at(a, 30, 0); at(b, 0, 400); S.fill(m); S.hurt(m, g, 5, a, 'attack');
+    for (let i = 0; i < 700; i++) { at(a, i % 200 < 100 ? 30 : -36, i % 300 < 150 ? 0 : 22); S.step(m, [], dt); far = Math.max(far, Math.hypot(g.x - g.hx, g.y - g.hy)); m.zones.forEach((z) => { assert.ok(z.full >= 0.5, 'time to see it'); used.add(z.kind); }); m.events.forEach((e) => { if (e.t === m.t && e.type === 'hit' && e.target === a.id) hits[e.what] = (hits[e.what] || 0) + 1; }); }
+    assert.deepEqual([...used].sort(), Array.from(C.blows, (q) => q.id).sort(), kind); C.blows.forEach((q) => assert.ok(hits[q.id] > 0, `${kind}: ${q.id} never landed`)); assert.ok(far < 80, `${kind} went ${far}`);
+    // walk out of each mark as soon as it shows: nothing hits
+    const hurt = []; for (let i = 0; i < 400; i++) { const z = m.zones.find((q) => S.inZone(q, a.x, a.y, 8)); if (z) { const dx = a.x - z.x, dy = a.y - z.y, line = z.shape === 'line', side = -dx * z.ay + dy * z.ax < 0 ? -1 : 1, x = line ? -z.ay * side : dx || 1, y = line ? z.ax * side : dy, d = Math.hypot(x, y) || 1; S.step(m, [{ x: x / d, y: y / d }], dt); } else S.step(m, [{ target: g.id }], dt); m.events.forEach((e) => { if (e.t === m.t && e.type === 'hit' && e.target === a.id && e.what !== 'burn') hurt.push(e.what); }); a.hp = a.max; }
+    assert.ok(hurt.length <= 2, `${kind}: hit ${hurt} although it was avoided`);
+  }
+});
+test('each boss leaves its own gift with the team for 45 s', () => {
+  const win = (kind) => { const m = match([['badang', 0, 780, 340], ['semaun', 0, 40, 480], ['kancil', 1, 1500, 480]]), was = m.heroes[1].manik; camp(m, kind).forEach((g) => S.hurt(m, g, 1e5, m.heroes[0], 'attack')); near(m.heroes[1].manik - was, 50, 0.1); near(m.cheer[0] - m.t, 45, 0.1); assert.equal(m.boon[0], kind); assert.equal(m.cheer[1], 0); m.heroes.forEach((h) => { h.hurtT = m.t; }); return m; };
+  const blow = (m, from, to) => { const h = m.heroes[to]; h.hp = h.max; h.hurtT = m.t; return S.hurt(m, h, 100, m.heroes[from], 'attack'); };
+  let m = win('harimau'), none = match([['badang', 0], ['semaun', 0], ['kancil', 1]]); none.heroes.forEach((h) => { h.hurtT = 0; }); const plainHit = blow(none, 1, 2), plainTaken = blow(none, 2, 1);
+  near(blow(m, 1, 2) / plainHit, 1.1, 0.001, 'Fangs'); near(blow(m, 2, 1) / plainTaken, 1, 0.001); run(m, 46); near(blow(m, 1, 2) / plainHit, 1, 0.001, 'and then it is over');
+  m = win('ketam'); near(blow(m, 2, 1) / plainTaken, 0.9, 0.001, 'Shell'); near(blow(m, 1, 2) / plainHit, 1, 0.001);
+  m = win('naga'); m.heroes[1].cds[1] = m.heroes[2].cds[1] = 5; run(m, 2); near(m.heroes[1].cds[1], 2.5, 0.05, 'Flow'); near(m.heroes[2].cds[1], 3, 0.05);
+  m = win('kala'); blow(m, 1, 2); assert.ok(S.effect(m.heroes[2], 'burn'), 'Venom'); const hp = m.heroes[2].hp; run(m, 2.2); near(hp - m.heroes[2].hp, m.heroes[2].max * 0.016, 1.5); m = win('kala'); blow(m, 2, 1); assert.ok(!S.effect(m.heroes[1], 'burn'));
 });
 test('a jungle camp fights back, pays, and returns after 75 s', () => {
   const m = match([['badang', 0, 480, 324], ['lampai', 1, 1500, 480]]), h = m.heroes[0], [r] = camp(m, 'raptor');
@@ -406,7 +465,7 @@ test('a camp dragged too far walks home and heals', () => {
   assert.ok(far > 60 && far < 135, `it went ${far}`); assert.ok(home); near(r.x, r.hx, 5); assert.equal(r.hp, r.max);
 });
 test('the sea ghosts give Sorakan: 20% faster out of combat for 45 s', () => {
-  const m = match([['badang', 0, 780, 340], ['lampai', 0, 40, 480], ['kancil', 1, 1500, 480]]), [a, b, c] = m.heroes, s = camp(m, 'siren'), was = b.manik;
+  const m = match([['badang', 0, 780, 340], ['lampai', 0, 40, 480], ['kancil', 1, 1500, 480]]), [a, b, c] = m.heroes, s = camp(m, 'siren'), was = b.manik; assert.equal(s.length, 2);
   s.forEach((g) => S.hurt(m, g, 1e4, a, 'attack')); near(b.manik - was, 50, 0.1, 'everyone on the team'); near(m.cheer[0] - m.t, 45, 0.1); assert.equal(m.cheer[1], 0);
   near(S.speed(m, b), 76 * 1.2, 0.01); near(S.speed(m, a), 76, 0.01, 'not in a fight'); near(S.speed(m, c), 90, 0.01); run(m, 46); near(S.speed(m, b), 76, 0.01);
 });
@@ -586,8 +645,9 @@ test('Sang Murai: each side hears its own story, and what matters most comes fir
   const ko = (who, by, more) => ({ type: 'ko', who: who.id, by: by ? by.id : 0, streak: 1, ...more });
   assert.deepEqual([a, b, c, d].map((h) => hear(h, ko(c, a))), ['you_ko_1', 'mate_ko_1', 'you_down_1', 'mate_down_1']);
   assert.equal(hear(a, ko(c, a, { first: true })), 'first_1'); assert.equal(hear(a, ko(c, a, { streak: 3 })), 'streak3_1'); assert.equal(hear(a, ko(c, a, { streak: 6 })), 'streak5_1'); assert.equal(hear(a, ko(c, a, { ended: true })), 'ended_1');
-  for (const [e, own, foe] of [[{ type: 'tower', team: 1, tier: 'outer' }, 'tower_foe_1', 'tower_own_1'], [{ type: 'giant', team: 0 }, 'gergasi_own_1', 'gergasi_foe_1'], [{ type: 'cleared', kind: 'siren', team: 0 }, 'cheer_own_1', 'cheer_foe_1']]) assert.deepEqual([hear(a, e), hear(c, e)], [own, foe]);
-  assert.equal(hear(a, { type: 'tower', team: 1, tier: 'outer' }, ko(a, c), ko(c, a)), 'you_down_1'); assert.equal(hear(a, { type: 'cleared', kind: 'siren', team: -1 }), null);
+  for (const [e, own, foe] of [[{ type: 'tower', team: 1, tier: 'outer' }, 'tower_foe_1', 'tower_own_1'], [{ type: 'giant', team: 0 }, 'gergasi_own_1', 'gergasi_foe_1'], [{ type: 'cleared', kind: 'siren', team: 0, court: true }, 'cheer_own_1', 'cheer_foe_1'], [{ type: 'cleared', kind: 'naga', team: 0, court: true }, 'boon_own_1', 'boon_foe_1']]) assert.deepEqual([hear(a, e), hear(c, e)], [own, foe]);
+  assert.equal(hear(a, { type: 'tower', team: 1, tier: 'outer' }, ko(a, c), ko(c, a)), 'you_down_1'); assert.equal(hear(a, { type: 'cleared', kind: 'siren', team: -1, court: true }), null); assert.equal(hear(a, { type: 'cleared', kind: 'raptor', team: 0, court: false }), null);
+  for (const k of [...D.bosses, 'gergasi']) assert.equal(hear(a, { type: 'soon', kind: k }), `${k}_soon_1`);
 });
 test('Sang Murai: the Tiang Seri and the end cut him off, and old news is dropped', () => {
   const m = match([['badang', 0], ['lampai', 1]]), me = m.heroes[0], core = m.towers.find((t) => t.team === 0 && t.tier === 'core'), t = new Murai.Talk(() => 0), go = (s, whole) => { const list = []; for (let i = 0; i < Math.round(s / dt); i++) { const l = t.tick(dt, whole); if (l) list.push(l.id); } return list; };

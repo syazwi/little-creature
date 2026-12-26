@@ -1,5 +1,5 @@
 /* Lima Pendekar: the pictures of Phase 2A, added to the atlas in moba-art.js. Awang Semaun, Pelita, Sang Kancil, Kesuma
- * and Sang Bualang, the things their skills throw, and their icons. Same frame as the others: 78 x 66, feet on 62. */
+ * and Sang Bualang, the things their skills throw, and their icons. Same frame as the others: 88 x 70, feet on 66. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
@@ -75,8 +75,8 @@ window.LC = window.LC || {};
     p.line(x, y - 7, x, y + 8, '#6a4632'); [[-7, 3], [-7, 4], [-6, 5], [-5, 6], [-4, 7], [-2, 8], [0, 8], [2, 8], [4, 7], [5, 6], [6, 5], [7, 4], [7, 3]].forEach(function (o) { p.rect(x + o[0] - 1, y + o[1] - 1, 2, 2, '#ffce5a'); });
   }
   function arc(p, x, y, from, to, r, flat) {   // the bright trail of a blow
-    for (var a = from; a <= to; a += 0.06) {
-      var k = (a - from) / (to - from), c = k > 0.6 ? '#ffffff' : k > 0.25 ? '#fff0c0' : '#ffd58a', px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * (flat ? 0.45 : 0.8);
+    for (var i = 0, n = Math.abs(to - from) / 0.06; i <= n; i++) {   // brightest where it ends, whichever way it goes
+      var k = i / n, a = from + (to - from) * k, c = k > 0.6 ? '#ffffff' : k > 0.25 ? '#fff0c0' : '#ffd58a', px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * (flat ? 0.45 : 0.8);
       p.px(px, py, c); if (k > 0.35) p.px(px - Math.cos(a), py - Math.sin(a), c); if (k > 0.75) p.px(px - Math.cos(a) * 2, py - Math.sin(a) * 2, '#ffe9a8');
     }
   }
@@ -112,7 +112,10 @@ window.LC = window.LC || {};
     s.layer(function (p) {   // 5: a little air
       if (q.arc) arc(p, sx, sy + 5, q.arc[0], q.arc[1], q.arc[2], q.flat);
       if (q.dash) for (var i = 0; i < 4; i++) p.line(sx - 13 - i % 2 * 5, sy - 6 + i * 6, sx - 22 - i % 2 * 5, sy - 6 + i * 6, i % 2 ? '#fff0c0' : '#ffffff');
-      if (q.pow) { p.px(n[0] + 5, n[1] - 4, '#fff3c0'); p.px(n[0] + 6, n[1] + 3, '#fff3c0'); p.rect(n[0] + 5, n[1] - 1, 2, 2, '#ffd166'); }
+      if (q.pow) {   // 1: the near hand, 2: the far one, 3: the foot, 4: the point of the blade
+        var at = q.pow === 2 ? r : q.pow === 3 ? [CX + q.f[1][0], ground - q.f[1][1]] : q.pow === 4 ? [n[0] + q.w[0] * 17, n[1] + q.w[1] * 17] : n;
+        p.px(at[0] + 5, at[1] - 4, '#fff3c0'); p.px(at[0] + 6, at[1] + 3, '#fff3c0'); p.rect(at[0] + 5, at[1] - 1, 2, 2, '#ffd166');
+      }
       if (q.glow) [[-7, -20], [9, -16], [-10, -8], [13, -6], [2, -26]].forEach(function (o, i) { p.rect(sx + o[0], sy + o[1], 1 + i % 2, 1 + i % 2, i % 2 ? '#fff6c8' : '#ffd166'); });
       if (q.puff) for (i = 0; i < q.puff * 3; i++) { var y0 = n[1] - 5 + i * 3; p.line(n[0] + 4 + i % 2 * 2, y0, n[0] + 9 + i % 3 * 2, y0 - 1, '#ffffff'); }
     }, false);
@@ -192,7 +195,8 @@ window.LC = window.LC || {};
       if (q.e) p.rect(hx, hy, 4, 1, '#2a1a10'); else { p.rect(hx, hy - 2, 3, 4, '#1a1210'); p.rect(hx, hy - 2, 1, 2, '#fff2d0'); }
     });
     s.layer(function (p) {
-      if (q.pow) { p.rect(hx + 13, hy - 3, 2, 2, '#fff3c0'); p.px(hx + 15, hy + 2, '#ffd166'); p.px(hx + 12, hy + 6, '#fff3c0'); }
+      if (q.pow === 3) { p.rect(CX + q.f[3][0] + 5, g - q.f[3][1] - 3, 2, 2, '#fff3c0'); p.px(CX + q.f[3][0] + 6, g - q.f[3][1] - 7, '#ffd166'); p.px(CX + q.f[3][0] + 5, g - q.f[3][1] + 2, '#fff3c0'); }
+      else if (q.pow) { p.rect(hx + 13, hy - 3, 2, 2, '#fff3c0'); p.px(hx + 15, hy + 2, '#ffd166'); p.px(hx + 12, hy + 6, '#fff3c0'); }
       if (q.dash) for (var i = 0; i < 4; i++) p.line(CX - 19 - i % 2 * 4, y - 6 + i * 4, CX - 27 - i % 2 * 5, y - 5 + i * 4, i % 2 ? '#fff0c0' : '#ffffff');
       if (q.smoke) [[-16, 4], [-11, 9], [12, 8], [-4, 11], [6, 12], [-19, -2]].slice(0, q.smoke * 3).forEach(function (o, i) { p.ell(CX + o[0], y + o[1], 2.5 + i % 2, 2 + i % 2, i % 2 ? '#e9e2f4' : '#c6b8dc'); });
     }, false);

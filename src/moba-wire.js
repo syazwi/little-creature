@@ -16,6 +16,7 @@ window.LC = window.LC || {};
   var WHAT = ['attack', 'laskar', 'tower', 'burn', 'claw', 'wail', 'hentak', 'ayunan', 'duri'];
   D.order.forEach(function (k) { (D.heroes[k].skills || []).forEach(function (sk) { WHAT.push(sk.id); }); });
   WHAT.push('manjanik', 'sinar');
+  D.bosses.forEach(function (k) { (D.camps[k].blows || []).forEach(function (b) { WHAT.push(b.id); }); });
   // news everyone must hear, and in order: sent apart, on the other connection
   var NEWS = { ko: 1, tower: 1, wave: 1, dusk: 1, cleared: 1, giant: 1, soon: 1, wake: 1 };
   var STATE = ['kos', 'falls', 'helps', 'streak', 'best', 'razed', 'dealt', 'mended', 'taken', 'held', 'lasts', 'camps', 'level', 'manik', 'max'];
@@ -134,7 +135,7 @@ window.LC = window.LC || {};
         if (u.hold && u.root > 0) u8(u.hold);
       }
       for (i = 0; i < 3; i++) u16(h.cds[i] * 400);
-      u16(h.spellCd * 400); u16(S.speed(m, h) * 64); u8((S.effect(h, 'stun') ? 1 : 0) | (h.root > 0 ? 2 : 0) | (h.dash ? 4 : 0) | (h.wind > 0 ? 8 : 0)); u16(Math.floor(h.manik)); u16(h.xp);
+      u16(h.spellCd * 400); u16(S.speed(m, h) * 64); u8((S.effect(h, 'stun') ? 1 : 0) | (h.root > 0 ? 2 : 0) | (h.dash ? 4 : 0) | (h.wind > 0 ? 8 : 0)); u16(Math.floor(h.manik)); u16(h.xp); u8(h.stepCd > 0 ? h.step | h.stepOn << 2 : 0); u8(h.stepCd > 0 ? h.stepT * 50 : 0);
       if (parts & UNITS) {
         list = m.laskar.filter(function (l) { return Math.hypot(l.x - w.x, l.y - w.y) < NEAR || l.kind === 'giant'; });
         u8(list.length);
@@ -173,7 +174,7 @@ window.LC = window.LC || {};
     // all a guest needs to begin in the middle, after losing the connection
     resume: function () {
       var m = this.m;
-      return { n: m.n, cheer: m.cheer.map(short), dusk: m.dusk, zones: m.zones.map(plain), back: m.heroes.map(function (h) { return short(h.back); }), camps: m.camps.map(function (c) { return [short(c.back), c.warned]; }) };
+      return { n: m.n, cheer: m.cheer.map(short), boon: m.boon.slice(), boss: m.boss, dusk: m.dusk, zones: m.zones.map(plain), back: m.heroes.map(function (h) { return short(h.back); }), camps: m.camps.map(function (c) { return [short(c.back), c.warned]; }) };
     },
     result: function () {   // the end, the same numbers on every screen
       var m = this.m;
@@ -195,7 +196,7 @@ window.LC = window.LC || {};
         if (f & 8) h.shield = r.u16();
         if (f & 128) h.hold = r.u8();
       }
-      s.me = { cds: [r.u16() / 400, r.u16() / 400, r.u16() / 400], spellCd: r.u16() / 400, speed: r.u16() / 64, stuck: r.u8(), manik: r.u16(), xp: r.u16() };
+      s.me = { cds: [r.u16() / 400, r.u16() / 400, r.u16() / 400], spellCd: r.u16() / 400, speed: r.u16() / 64, stuck: r.u8(), manik: r.u16(), xp: r.u16(), step: r.u8(), stepT: r.u8() / 50 };
       if (s.parts & UNITS) {
         s.laskar = []; s.beasts = [];
         for (n = r.u8(); n > 0; n--) { q = { id: r.u16() }; k = r.u8(); q.team = k & 1; q.kind = LASKAR[k >> 1 & 3] || 'spear'; q.act = ['stand', 'walk', 'attack', 'cast'][k >> 3 & 3]; q.fx = k & 32 ? 1 : -1; q.x = r.u16() / 32; q.y = r.u16() / 32; q.hp = r.u8(); s.laskar.push(q); }
@@ -233,7 +234,7 @@ window.LC = window.LC || {};
     this.castId = this.spellId = this.recallId = 0; this.castHeld = null; this.sendIn = 0; this.stuck = 0; this.speed = S.speed(m, this.me); this.serverMe = null;
     m.heroes.forEach(function (h) { h.mask = 0; });
     if (back) {
-      m.events.length = 0; m.cheer = back.cheer; m.dusk = back.dusk; m.n = back.n; this.f = back.n; m.t = back.n * STEP; m.waves = 1;
+      m.events.length = 0; m.cheer = back.cheer; if (D.bosses.indexOf(back.boss) >= 0) S.become(m, back.boss); if (Array.isArray(back.boon)) m.boon = back.boon.map(function (k) { return D.bosses.indexOf(k) >= 0 ? k : ''; }); m.dusk = back.dusk; m.n = back.n; this.f = back.n; m.t = back.n * STEP; m.waves = 1;
       m.heroes.forEach(function (h, i) { h.back = back.back[i]; });
       m.camps.forEach(function (c, i) { if (back.camps[i]) { c.back = back.camps[i][0] === null ? 1e9 : back.camps[i][0]; c.warned = back.camps[i][1]; } });
       back.zones.forEach(function (z) { m.zones.push(z); });
@@ -291,7 +292,7 @@ window.LC = window.LC || {};
     takeOwn: function (s) {   // cooldowns and such at once, and where the host has you
       var h = this.me, q = s.heroes[this.you], v = s.me;
       if (q.hidden) return;
-      h.cds = v.cds; h.spellCd = v.spellCd; h.manik = v.manik; h.xp = v.xp; h.level = q.level; this.speed = v.speed; this.stuck = v.stuck; this.serverMe = q;
+      h.cds = v.cds; h.spellCd = v.spellCd; h.manik = v.manik; h.xp = v.xp; h.level = q.level; h.step = Math.min(2, v.step & 3); h.stepOn = Math.min(2, v.step >> 2); h.stepT = v.stepT; this.speed = v.speed; this.stuck = v.stuck; this.serverMe = q;
       if (s.n < this.downN) q.hp = 0;   // the news that you fell came first
       this.snapN = s.n;
       // from there, walk again every step the host has not seen yet
@@ -337,9 +338,9 @@ window.LC = window.LC || {};
     send: function (input) {
       var h = this.me, out = null, cast = null, spell = 0, recall = 0;
       if (input.cast) {   // the same press, asked again while its cooldown runs out, keeps its number
-        var c = this.castHeld;
-        if (!c || c.slot !== input.cast.slot || this.n - c.n > 12 || this.n < c.n) this.castId = this.castId % 250 + 1;
-        this.castHeld = { slot: input.cast.slot, n: this.n };
+        var c = this.castHeld, press = input.cast.press;   // a skill of three moves is pressed again before the first press has been heard
+        if (!c || c.slot !== input.cast.slot || this.n - c.n > 12 || this.n < c.n || press && press !== c.press) this.castId = this.castId % 250 + 1;
+        this.castHeld = { slot: input.cast.slot, n: this.n, press: press };
         cast = { id: this.castId, slot: input.cast.slot, ax: input.cast.ax, ay: input.cast.ay };
       }
       if (input.spell) { if (!this.spellN || this.n - this.spellN > 12 || this.n < this.spellN) this.spellId = this.spellId % 250 + 1; this.spellN = this.n; spell = this.spellId; }
@@ -502,8 +503,8 @@ window.LC = window.LC || {};
         case 'back': if (who === this.me) { this.pred = this.serverMe ? { x: this.serverMe.x, y: this.serverMe.y } : null; this.off = { x: 0, y: 0 }; } stale = false; break;
         case 'home': if (who === this.me) this.off = { x: 0, y: 0 }; break;
         case 'dusk': m.dusk = true; break;
-        case 'soon': m.camps.forEach(function (c) { if (c.kind === e.kind) { c.warned = true; c.back = m.t + D.warn; } }); break;
-        case 'cleared': if (e.kind === 'siren' && (e.team === 0 || e.team === 1)) m.cheer[e.team] = m.t + D.cheer.last; m.camps.forEach(function (c) { if (c.kind === e.kind && D.camps[c.kind].court !== undefined) c.warned = false; }); break;
+        case 'soon': if (!D.camps[e.kind]) return; if (D.camps[e.kind].boss) S.become(m, e.kind); m.camps.forEach(function (c) { if (c.kind === e.kind) { c.warned = true; c.back = m.t + D.warn; } }); break;
+        case 'cleared': if (!D.camps[e.kind]) return; if (D.camps[e.kind].boon && (e.team === 0 || e.team === 1)) { m.cheer[e.team] = m.t + D.cheer.last; m.boon[e.team] = e.kind; } m.camps.forEach(function (c) { if (c.kind === e.kind && D.camps[c.kind].court !== undefined) c.warned = false; }); break;
         case 'ping': if (!D.pings[e.kind] || !who) return; m.pings = m.pings.filter(function (p) { return p.by !== e.who; }); m.pings.push({ id: 0, kind: e.kind, team: e.team, by: e.who, x: e.x, y: e.y, t: m.t }); break;
         case 'cast': if (!who || who.type !== 'hero' || !(e.slot >= 0 && e.slot <= 2)) return; break;
         case 'wave': m.waves = 1; break;
@@ -527,7 +528,7 @@ window.LC = window.LC || {};
   Hand.prototype = {
     take: function (q, t, feed) {
       if (!q) return false;
-      if (q.cast && q.cast.id !== this.castId) { this.castId = q.cast.id; this.cast = { slot: q.cast.slot, ax: q.cast.ax, ay: q.cast.ay, until: t + 0.35 }; }
+      if (q.cast && q.cast.id !== this.castId) { this.castId = q.cast.id; this.cast = { slot: q.cast.slot, ax: q.cast.ax, ay: q.cast.ay, until: t + 0.45 }; }
       else if (q.cast && this.cast) { this.cast.ax = q.cast.ax; this.cast.ay = q.cast.ay; this.cast.until = t + 0.35; }
       if (q.spell && q.spell !== this.spellId) { this.spellId = q.spell; this.spell = { until: t + 0.35 }; }
       if (q.recall && q.recall !== this.recallId) { this.recallId = q.recall; this.recall = true; }
