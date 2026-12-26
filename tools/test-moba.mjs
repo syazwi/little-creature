@@ -201,6 +201,10 @@ test('tower powers: laskar take less, and a falling tower takes its beam with it
   const n = match([['belalang', 0, 1170, 480]]), h = n.heroes[0]; n.towers.find((o) => o.team === 1 && o.tier === 'outer' && o.lane === 1).hp = 0; const b = armed(n, 'inner'); h.hp = h.max = 1e5;
   S.step(n, [], dt); assert.equal(n.zones.length, 1); n.shots.length = 0; const was = h.hurtT; S.hurt(n, b, 1e6, h, 'attack'); run(n, 1.2); assert.equal(h.hurtT, was, 'burnt by a fallen tower');
 });
+test('a tower with one of its heroes near takes 35% from heroes without laskar, and all of it when nobody is there', () => {
+  const m = match([['badang', 0, 1040, 300], ['badang', 1, 1500, 480]]), [a, b] = m.heroes, t = m.towers.find((o) => o.team === 1 && o.tier === 'outer' && o.lane === 1), full = 100 * 100 / (100 + D.towers.outer.def);
+  run(m, 0.3); assert.equal(t.held, false); near(S.hurt(m, t, 100, a, 'attack'), full, 0.01, 'nobody there'); b.x = t.x + D.by - 20; b.y = t.y; run(m, 0.3); near(S.hurt(m, t, 100, a, 'attack'), full * 0.35, 0.01, 'defended');
+});
 test('inner towers and the core wait their turn, and heroes alone do 35%', () => {
   const m = match([['badang', 0, 1040, 470]]), a = m.heroes[0], get = (tier, lane) => m.towers.find((o) => o.team === 1 && o.tier === tier && (tier === 'core' || o.lane === lane));
   const outer = get('outer', 1), inner = get('inner', 1), core = get('core');
@@ -489,12 +493,12 @@ test('the Gergasi and his club: all the way round, then down on the ground, by t
 });
 test('beating the Gergasi: 150 manik each and a giant in the weakest lane, or the middle on a tie', () => {
   const m = match([['badang', 0, 800, 610], ['lampai', 0, 40, 480]]), [a, b] = m.heroes, [g] = camp(m, 'gergasi'), was = b.manik; S.hurt(m, g, 1e5, a, 'attack');
-  near(b.manik - was, 150, 0.1); let s = m.laskar.find((l) => l.kind === 'giant'); assert.ok(s && s.team === 0 && s.lane === 1); near(g.back - m.t, 150, 0.1); assert.equal(s.hp, 3000);
+  near(b.manik - was, 150, 0.1); let s = m.laskar.find((l) => l.kind === 'giant'); assert.ok(s && s.team === 0 && s.lane === 1); near(g.back - m.t, 150, 0.1); assert.equal(s.hp, D.laskar.giant.hp);
   const n = match([['badang', 1, 800, 610]]); n.towers.find((t) => t.team === 0 && t.lane === 2 && t.tier === 'outer').hp = 0; S.hurt(n, camp(n, 'gergasi')[0], 1e5, n.heroes[0], 'attack'); s = n.laskar[0]; assert.ok(s.lane === 2 && s.team === 1 && s.x > 1400);
 });
 test('the friendly giant breaks towers and brings the escort with it', () => {
   const m = match([['badang', 0, 800, 610]]); S.hurt(m, camp(m, 'gergasi')[0], 1e5, m.heroes[0], 'attack'); const g = m.laskar[0], t = m.towers.find((o) => o.team === 1 && o.tier === 'outer' && o.lane === 1);
-  g.x = 960; g.y = 480; const e = seen(m, 6.5, []); assert.ok(e.filter((x) => x.type === 'stomp').length >= 3); near(t.max - t.hp, 3 * 160 * 100 / 140, 60); assert.ok(t.escort);
+  g.x = 960; g.y = 480; const e = seen(m, 6.5, []); assert.ok(e.filter((x) => x.type === 'stomp').length >= 3); near(t.max - t.hp, 3 * D.laskar.giant.siege * 100 / (100 + D.towers.outer.def), 60); assert.ok(t.escort);
   S.fill(m); const l = laskar(m, 1, g.x + 12, g.y), k = laskar(m, 1, g.x + 20, g.y + 8), j = laskar(m, 1, g.x - 40, g.y), blows = seen(m, 5, []).filter((x) => x.type === 'stomp'); assert.ok(l.hp < l.max && k.hp < k.max, 'it lands on more than one');
   assert.ok(blows.some((x) => x.round) && j.hp < j.max, 'and his club goes round behind him too');
 });
@@ -598,6 +602,32 @@ test('bots: when their Tiang Seri is hit, the whole team comes home', () => {
   const few = siege('normal', (m, c) => [laskar(m, 1, c.x + 70, c.y)]); few.go(4, true); assert.ok(few.m.alarm[0].on); assert.equal(few.m.alarm[0].crew.length, 2, 'one laskar is work for two');
   const shut = siege('normal', hero); shut.m.towers.forEach((t) => { if (!t.team && t.tier !== 'core') t.hp = t.max; }); shut.go(3, true); assert.equal(shut.m.alarm[0].on, false, 'behind its towers it is safe');
 });
+// Five of the River team, bots but for `me`, and some of the Forest team, who are held where they stand and never tire
+function trouble(level, at, foes, me = -1) {
+  const m = match(at.map(([k, x, y]) => [k, 0, x, y]).concat(foes.map(([k, x, y]) => [k, 1, x, y]))), inputs = []; m.t = 200;
+  m.heroes.forEach((h, i) => { h.bot = i < 5 && i !== me; h.job = i < 5 ? D.jobOrder[i] : 'mid'; });
+  const go = (s, each) => { for (let i = 0; i < s * 30; i++) { MobaBots.fill(m, inputs, level); if (each) each(i); S.step(m, inputs, dt); m.heroes.slice(5).forEach((h, k) => { h.x = foes[k][1]; h.y = foes[k][2]; h.hp = h.max; }); } };
+  return { m, go, close: (p, r) => m.heroes.filter((h) => h.team === 0 && h.hp > 0 && S.dist(h, p) < r) };
+}
+test('bots: a tower that is hit is defended, by as many as it takes', () => {
+  // the hero of the top lane is knocked out, and two enemies are at that tower. The others are busy in the other lanes
+  const at = [['badang', 40, 480], ['bualang', 560, 480], ['lampai', 520, 784], ['pelita', 500, 760], ['kancil', 520, 640]], t = S.standing(match([]), 0, 'outer', 0);
+  for (const level of ['easy', 'normal', 'hard']) for (const [part, least] of [[0.9, 1], [0.45, 2]]) {
+    const q = trouble(level, at, [['kesuma', t.x + 60, t.y], ['semaun', t.x + 60, t.y + 20]]), tower = q.m.towers.find((o) => o.id === t.id), top = q.m.heroes[0]; let most = 0;
+    top.hp = 0; top.back = 1e9; tower.hp = tower.max * part;
+    q.go(10, (i) => { if (i % 15 === 0) S.hurt(q.m, tower, 20, q.m.heroes[5], 'attack'); tower.hp = tower.max * part - 1 - i / 100; most = Math.max(most, q.close(t, 230).length); });
+    assert.ok(most >= least && most < 4, `${level}, ${part}: ${most} came for two attackers`);
+  }
+});
+test('bots: a friend in trouble gets help, a person as well as a bot', () => {
+  const at = [['badang', 560, 480], ['bualang', 300, 480], ['lampai', 330, 300], ['pelita', 330, 660], ['kancil', 60, 480]], foes = [['kesuma', 600, 480], ['semaun', 600, 500]];
+  for (const me of [-1, 0]) {
+    const q = trouble('normal', at, foes, me), h = q.m.heroes[0]; q.go(4, (i) => { h.x = 560; h.y = 480; h.hp = Math.max(h.hp, h.max * 0.5); if (i % 10 === 0) S.hurt(q.m, h, 40, q.m.heroes[5], 'attack'); });
+    assert.ok(q.close(h, 175).length >= 3, `${q.close(h, 175).length - 1} came to ${me ? 'a bot' : 'you'}`);
+  }
+  const calm = trouble('normal', at, foes.slice(0, 1).map(([k]) => [k, 720, 480]), 0), c = calm.m.heroes[0]; S.hurt(calm.m, c, 20, calm.m.heroes[5], 'attack'); c.x = 560;
+  calm.go(1, () => { c.x = 560; c.y = 480; }); assert.ok(calm.m.cries[0].list.every((o) => !o.crew.length), 'one stray shot calls nobody');
+});
 test('the best player of each team', () => {
   const m = match([['badang', 0], ['lampai', 0], ['pelita', 0], ['belalang', 1], ['semaun', 1], ['kancil', 1]]), [a, b, c, d, e, f] = m.heroes, ids = () => S.mvp(m).map((q) => q.id);
   Object.assign(b, { kos: 9, helps: 3, dealt: 12000, taken: 6000, falls: 2 }); Object.assign(a, { kos: 1, helps: 4, dealt: 3000, taken: 9000 }); Object.assign(c, { helps: 5, mended: 2000, dealt: 1500, taken: 5000 });
@@ -694,9 +724,18 @@ test('laskar meet in the middle lane after about 16 s and turn on a hero who hit
   const n = match([['belalang', 0, 800, 480], ['badang', 1, 830, 480]]), l = laskar(n, 1, 860, 500); S.hurt(n, n.heroes[1], 5, n.heroes[0], 'attack');
   run(n, 0.2); assert.equal(l.target, 1);
 });
-test('last dusk at 10:00', () => {
-  const m = match([]); m.t = 599.98; const t = m.towers[0], was = S.defence(m, t); run(m, 0.1);
-  assert.ok(m.dusk); assert.equal(S.defence(m, t), was / 2); assert.ok(m.events.some((e) => e.type === 'dusk'));
+test('the later the match, the longer the wait after a knockout', () => {
+  const wait = (t) => { const m = match([['badang', 0, 300, 480]]), h = m.heroes[0]; m.t = t; S.hurt(m, h, 1e5, null, 'tower'); return h.back - m.t; };
+  near(wait(100), 4 + 1.6, 0.01); near(wait(360), 4 + 1.6, 0.01); near(wait(600), 4 + 1.6 + 16, 0.01);
+});
+test('the team with less experience catches up', () => {
+  const m = match([['badang', 0, 60, 480], ['badang', 1, 1540, 480]]), [a, b] = m.heroes; m.nextWave = 1e9; b.xp = 300; b.level = 3; run(m, 0.6); near(m.short[0], D.catch.max, 1e-9); assert.equal(m.short[1], 0);
+  const xp = a.xp, manik = a.manik; S.gain(m, a, 10, 10); near(a.xp - xp, 10 * (1 + D.catch.max), 1e-6); near(a.manik - manik, 10 * (1 + D.catch.max), 1e-6); S.gain(m, b, 10, 0); near(b.xp, 310, 1e-6);
+  a.xp = 300; a.level = 3; run(m, 0.6); near(m.short[0], 0, 0.05, 'level again');
+});
+test('last dusk at 8:30', () => {
+  const m = match([]); m.t = 509.98; const t = m.towers[0], was = S.defence(m, t); run(m, 0.1);
+  assert.ok(m.dusk); near(S.defence(m, t), was * D.dusk.def, 1e-9); assert.ok(m.events.some((e) => e.type === 'dusk'));
 });
 test('time up: towers, then knockouts, then core health, then a draw', () => {
   const end = (change) => { const m = match([['badang', 0], ['badang', 1]]); change(m); m.t = 779.98; run(m, 0.1); assert.equal(m.phase, 'done'); return [m.winner, m.reason]; };

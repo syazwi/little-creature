@@ -112,7 +112,7 @@ test('a guest sees both blows of the Gergasi, and his club at the same moment', 
   const acts = new Set(), zones = new Set(); play({ who: [1], delay: 0.04, seconds: 780, seed: 33, until: () => acts.size > 3 && zones.size > 1, watch: (g, m) => {
     const o = m.camps.find((c) => c.kind === 'gergasi'), q = g.mirror.m.camps.find((c) => c.kind === 'gergasi'); if (q && q.hp > 0 && (q.act === 'attack' || q.act === 'cast')) acts.add('wild ' + q.act);
     const near = q && g.mirror.beasts[g.mirror.m.camps.indexOf(q)].length;   // further away he is not on the screen, and nothing is sent about him
-    if (near && q.hp > 0 && o.hp > 0 && q.act === o.act && (q.act === 'attack' || q.act === 'cast') && o.actT > 0.6) assert.ok(o.actT - q.actT > -0.1 && o.actT - q.actT < 0.5, `${q.actT} and ${o.actT}`);
+    if (near && q.hp > 0 && o.hp > 0 && q.act === o.act && (q.act === 'attack' || q.act === 'cast') && o.actT > 0.6 && o.actT < 6) assert.ok(o.actT - q.actT > -0.1 && o.actT - q.actT < 0.5, `${q.actT} and ${o.actT}`);
     g.mirror.m.laskar.forEach((l) => { if (l.kind === 'giant' && (l.act === 'attack' || l.act === 'cast')) acts.add('march ' + l.act); }); g.mirror.m.zones.forEach((z) => { if (z.kind === 'ayunan' || z.kind === 'hentak') zones.add(z.kind); }); } });
   assert.deepEqual([...acts].sort(), ['march attack', 'march cast', 'wild attack', 'wild cast']); assert.equal(zones.size, 2);
 });

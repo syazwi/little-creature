@@ -123,7 +123,7 @@ Only the hero you chose is called.
 
 | Clip | When | Sang Murai says | English on screen | How to say it |
 |---|---|---|---|---|
-| `dusk_1` ★ | 10:00, last dusk | Senja akhir! Sekarang atau tidak sama sekali! | Last dusk! It's now or never! | Dramatic |
+| `dusk_1` ★ | 8:30, last dusk | Senja akhir! Sekarang atau tidak sama sekali! | Last dusk! It's now or never! | Dramatic |
 | `minute_1` | 12:00, one minute left | Tinggal seminit! | One minute left! | Quick and tense |
 
 ### When it goes quiet

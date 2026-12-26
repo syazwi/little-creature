@@ -568,7 +568,8 @@ window.LC = window.LC || {};
         self.calls[i] = step;
         if (self.sees(t.x, t.y, 0)) return;   // you are there and see it
         self.callAt = m.t; self.say('kentung', 0, 0, 0, true);
-        self.ui.announce(core ? 'Defend your Tiang Seri!' : 'Your ' + ['top', 'middle', 'bottom'][t.lane] + ' tower is under attack!', null, 1 - self.side);
+        var name = ['top', 'middle', 'bottom'][t.lane];
+        self.ui.announce(core ? 'Defend your Tiang Seri!' : step > 1 ? 'Save your ' + name + ' tower!' : 'Your ' + name + ' tower is under attack!', null, 1 - self.side);
       });
     }
     shake(px, ms) { if (!this.calm && this.ui.store.shake && LC.HitFeel) LC.HitFeel.shake(this, px, ms); }
@@ -615,7 +616,7 @@ window.LC = window.LC || {};
           if (mine) { this.grey(false); this.watch = this.me; this.look.x = who.x; this.look.y = who.y; if (!this.calm) this.cameras.main.flash(180, 255, 240, 200); }
           this.ring(who.x, who.y, 6, 34, 0.5, D.teams[who.team].color, 3);
           break;
-        case 'dusk': ui.announce('Last dusk! Laskar hit twice as hard', null, 2); this.say('arenaGong', 0, 0, 0, true); break;
+        case 'dusk': ui.announce('Last dusk! Laskar hit four times as hard', null, 2); this.say('arenaGong', 0, 0, 0, true); break;
       }
     }
     playHit(e, me) {

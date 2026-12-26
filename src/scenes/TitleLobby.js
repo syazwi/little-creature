@@ -634,14 +634,17 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters'], seen;   // oldest first
+  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together'], seen;   // oldest first
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   var at = NOTES.indexOf(seen), caughtUp = at >= 0;
   function read(id) { return at >= NOTES.indexOf(id); }   // this note, or a later one, has been read
   LC.NEWS = { id: NOTES[NOTES.length - 1], lines: [
+    { text: '✦ New in Lima Pendekar: stand together ✦  Your teammates now run to a tower that is under attack, and to anyone on the team who is in trouble. That means you too! So do the enemy\'s, so win the fight before you push.' },
+    { text: 'Stay by your tower: alone it falls much faster. A team that is behind now learns faster to catch up, and the beaten Gergasi hits towers much harder. Playing with friends? Everyone needs this new version.' }
+  ].concat(read('v3.62-flowing-fighters') ? [] : [
     { text: '✦ New in Lima Pendekar: fighters that flow ✦  Awang Semaun and Kesuma now have a skill of three moves. Press it three times: strike, strike, then leap and knock them down. Hit between the moves for the most harm. All eight heroes move more lively too.' },
-    { text: 'And who comes to the upper ring? Sea ghosts, a shadow tiger, a crab king, a lake dragon or a giant scorpion: you never know! Each leaves a different power with the team that beats it. Playing with friends? Everyone needs this new version.' }
-  ].concat(read('v3.61-item-levels') ? [] : [
+    { text: 'And who comes to the upper ring? Sea ghosts, a shadow tiger, a crab king, a lake dragon or a giant scorpion: you never know! Each leaves a different power with the team that beats it.' }
+  ]).concat(read('v3.61-item-levels') ? [] : [
     { text: '✦ New in Lima Pendekar: better and better items ✦  Four new items, and every item can now be upgraded twice. Carry a fourth from level 6 and a fifth from level 9.' },
     { text: 'And the Gergasi has found his club, a whole tree trunk! He swings it all the way round, or smashes the ground. Watch for the red mark and step aside.' }
   ]).concat(read('v3.60-sang-murai') ? [] : [

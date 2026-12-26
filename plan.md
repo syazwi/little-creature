@@ -368,6 +368,15 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Lima Pendekar: stand together (v3.63)
+The owner asked for the first tower to weigh less, and for bots that hurry to save a tower and to help a teammate who is attacked.
+- **Who hears what:** `listen` in `src/moba-bots.js` works out once a step, for each team, which towers and which heroes are in trouble and who comes (`m.cries`). `able` says who is free to go. `plea` gives one bot its call, after the time in `hear`. The Tiang Seri keeps its own alarm (`alarm`), which comes first. The spec has the rules in section 6.
+- **A won fight is worth a tower:** `opening` picks the tower that a team two or more ahead can be hitting soonest. Without it, bots that had won a fight went to the monsters or back to their own laskar.
+- **Why the numbers changed:** once towers are defended, matches run to 13:00. Health of the towers alone hardly changes that, because a fight that is won leaves too little time to reach a tower and break it. So a tower without defenders takes full harm (`open` and `by` in `src/moba-data.js`), the wait after a knockout grows after 6:00 (`ko.late`), laskar and the marching Gergasi hit towers harder, and last dusk comes at 8:30.
+- **What makes the first tower weigh less** is `catch`: the team with less experience gets more of it, and more manik. More manik for each lost tower (`behind`) looked good over 66 matches and did nothing over 330: judge such numbers over 300 matches or more, against the old version on the same seeds.
+- **To measure it:** `node tools/sim-moba.mjs` now also prints *defending* and *helping*: how often someone is there within 6 s, and how many of those who could help do so within 4 s.
+- Numbers changed, so the rooms' `VERSION` is 5.
+
 ### Lima Pendekar: fighters that flow, and random bosses (v3.62)
 The owner asked that the fighters should not look stiff but flow from blow to blow like Riven in League of Legends, and that the boss of the upper ring should be random, not only the sea ghosts. The moves, names and pictures are our own.
 - **A skill of three moves:** `parts` in `src/moba-data.js`, so far for Awang Semaun and Kesuma. `again` is how long the next press may wait, `gap` the least time between two. The state is `step`, `stepOn`, `stepT` and `stepCd` in `src/moba-sim.js`; `S.skill(h, slot)` gives the move that comes next. An attack is ready again right after each move, which is what makes the combo flow. A press carries a number (`press`), so one tap never counts as two over a slow line.

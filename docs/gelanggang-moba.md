@@ -232,7 +232,7 @@ The court with its stands is 320 wide, so all of it fits across the screen on bo
 | 0:45 | The eight jungle camps appear. Each returns 75 s after being cleared |
 | 1:30 | A boss comes to the upper ring of the gelanggang: sea ghosts, tiger, crab, dragon or scorpion. 120 s after it is beaten another one comes |
 | 4:00 | The Gergasi appears in the lower ring, asleep. It returns after 150 s |
-| 10:00 | **Senja akhir (last dusk):** laskar hit twice as hard, towers and cores lose half their defence |
+| 8:30 | **Senja akhir (last dusk):** laskar hit four times as hard, towers and cores keep a fifth of their defence (until v3.62: 10:00, twice and half) |
 | 13:00 | Time is up. The winner has more towers standing, then more knockouts, then more core health. Otherwise a draw |
 
 You win at once when the enemy Tiang Seri falls.
@@ -263,22 +263,22 @@ Every second wave is led by **Laskar Perkasa** in place of one spear: a strongma
 | Blowpipe | 210 | 20 | 0 | 0.9 | 80 | 42 |
 | Laskar Perkasa | 950 | 30 | 20 | 0.7 | 20 | 42 |
 
-Each minute they gain 8% health and 6% power. They do three times their damage to towers and cores, Laskar Perkasa one and a half. He feels only half of what a tower does to him, so walk behind him. Everyone near when he falls earns double. They fight the nearest enemy laskar, then towers, then a hero within 62 px when nothing else is near, and turn on a hero who hits an allied hero near them.
+Each minute they gain 8% health and 6% power. They do four times their damage to towers and cores, Laskar Perkasa one and a half. He feels only half of what a tower does to him, so walk behind him. Everyone near when he falls earns double. They fight the nearest enemy laskar, then towers, then a hero within 62 px when nothing else is near, and turn on a hero who hits an allied hero near them.
 
 ### Towers and core
 
 | | Health | Defence | Damage | Range |
 |---|---|---|---|---|
-| Outer tower | 2100 | 60 | 110 + 8 per minute | 110 |
-| Inner tower | 2700 | 75 | 110 + 8 per minute | 110 |
-| Tiang Seri | 3600 | 60 | 90 + 8 per minute | 110 |
+| Outer tower | 1700 | 60 | 110 + 8 per minute | 110 |
+| Inner tower | 1850 | 75 | 110 + 8 per minute | 110 |
+| Tiang Seri | 2200 | 60 | 90 + 8 per minute | 110 |
 
-Before there were items these were 1600, 2100 and 2700 health with 40, 50 and 40 defence, and before Laskar Perkasa 1900, 2500 and 3300 health.
+Before there were items these were 1600, 2100 and 2700 health with 40, 50 and 40 defence, and before Laskar Perkasa 1900, 2500 and 3300 health. Until v3.62 they were 2100, 2700 and 3600: since v3.63 somebody nearly always comes to defend, and with that health most matches ran to 13:00.
 
 - One shot a second. Each shot in a row at the same hero does 25% more, up to +150%. A level 1 hero survives 5 to 7 shots.
 - Towers shoot laskar first. They switch to an enemy hero who hurts an allied hero inside their range.
 - An inner tower cannot be hurt while the outer tower in its lane stands. The core cannot be hurt until one inner tower has fallen.
-- Heroes do only 35% damage to a tower or core when no allied laskar or giant is within its range.
+- Heroes do only 35% damage to a tower or core when no allied laskar or giant is within its range. That holds while one of its own heroes is within 190 px (v3.63): a tower that nobody defends takes all of it. So stay by your tower.
 
 **Their powers** come on top of the shots, once in 8 s and only while the tower has someone to shoot at. The first comes 2.5 s after somebody walks in. Both are aimed where they catch most (a hero counts as three laskar), then stay where they were aimed, so stepping out of the mark is always enough. Neither reaches further than a shot does.
 
@@ -294,12 +294,13 @@ Laskar take 60% of that. A tower that falls takes its beam with it, but a stone 
 
 - Levels 1 to 10. Total experience needed: 0, 80, 190, 330, 510, 730, 990, 1290, 1630, 2000.
 - Skill 1 opens at level 1, Skill 2 at level 2, the ultimate at level 4. Skills grow with your level by themselves, so there is no upgrade button.
-- Income: 1.6 manik a second from 0:20, and 0.5 more for each tower your team is behind.
+- Income: 1.6 manik a second from 0:20, and 1.2 more for each tower your team is behind (0.5 until v3.62).
 - Laskar: 30 experience and 12 manik to a hero within 140 px, plus 8 manik for the last hit. If two or more heroes share, each gets 80% of the experience and manik.
 - Knockout: 200 manik to the finisher, 200 split between everyone who helped in the last 8 s, and 40 + 14 x (their level) experience split between all of them.
-- Catching up: a hero on a streak of 3 or more is worth 100 extra. Each knockout in a row without scoring makes a hero worth 25% less, down to half.
+- Catching up (v3.63): the team with less experience gets more experience and manik from laskar, camps, towers and knockouts: two and a half times the share it is behind, up to 80% more. A team that is 20% behind gets 50% more. So a lost first tower is not a lost match.
+- Also: a hero on a streak of 3 or more is worth 100 extra. Each knockout in a row without scoring makes a hero worth 25% less, down to half.
 - Tower: 100 manik and 80 experience to everyone on the team.
-- Expected pace: level 4 near 2:30, first item (600 manik) near 1:45, three items between 6:10 and 7:20, level 10 near 9:30. The two heroes sharing the bottom lane are a little later. Measured over 300 bot matches in v3.61: average length 10:02, 5% reach 13:00, something bought at 2:18, 4:18 and 5:23, level 10 at 8:58, and the team with the first tower wins 66%.
+- Expected pace: level 4 near 2:30, first item (600 manik) near 1:45, three items between 6:10 and 7:20, level 10 near 9:30. The two heroes sharing the bottom lane are a little later. Measured over 330 bot matches in v3.63: average length 10:21, 11% reach 13:00, something bought at 2:03, 3:50 and 4:52, level 10 at 8:33, and the team with the first tower wins 60%.
 
 ### Camps
 
@@ -332,11 +333,11 @@ The sea ghosts are as they were: two of them, who fly and shoot. All percentages
 
 The one who marches for you does the same: round him (52 px, small push) or down on one spot. Against a tower he only smashes.
 
-A camp walks home and heals if dragged more than 120 px away. The Gergasi sleeps until it is hit. When beaten, a friendly giant (3000 health, 160 damage to towers every 2 s) walks from your core down the lane where the enemy has fewer towers left. On a tie it takes the middle lane.
+A camp walks home and heals if dragged more than 120 px away. The Gergasi sleeps until it is hit. When beaten, a friendly giant (5500 health, 280 damage to towers every 2 s; until v3.62 3000 and 160) walks from your core down the lane where the enemy has fewer towers left. On a tie it takes the middle lane.
 
 ### Knocked out, going home
 
-- You return after 4 + 1.6 x level seconds. You can shop and watch teammates while waiting.
+- You return after 4 + 1.6 x level seconds, and after 6:00 4 seconds more for each minute since then (v3.63), so that a fight won late is worth a tower. You can shop and watch teammates while waiting.
 - **Balik (recall):** stand still for 4 s to return to the fountain. Being hit or moving cancels it.
 - **Bushes (Phase 2A):** a hero in a bush cannot be seen or targeted by enemies unless they are in the same bush, within 40 px, or the hero attacked in the last 1 s.
 
@@ -471,6 +472,13 @@ Every empty place is filled by a bot, so a match is always 5v5. Offline you play
 The player picks a job before the match and the bots take the rest. After the first two outer towers fall, or at 6:00, bots stop holding lanes and group up in threes to fives. Teammate bots follow pings.
 
 **Their Tiang Seri is hit (v3.59):** all bots of that team drop everything, go home the quicker way (walking or the way home) and fight there until the attackers are gone. This comes before pings. One or two laskar call only the nearest two. Easy bots notice after 2.5 s, Normal after 1.2 s and Hard after 0.6 s.
+
+**A tower is hit, or a friend (v3.63):** the quickest bots come, and only as many as it takes. This comes before pings, camps and lanes, but a bot that answers a ping is left alone.
+
+- *A tower:* when it loses health, or three or more enemies walk up to it. One fewer than the attackers come, since the tower fights too, and as many as they are once it is half down. Three or more come for the giant, and one for a group of laskar. They walk or take the way home, whichever is quicker, and do not set out when the tower will be gone before they arrive.
+- *A friend, bot or person:* when outnumbered, below 55% health, or 14% of it lost. Bots within 420 px come (Easy 260, Hard 460) until the fight looks fair, and go for whoever is doing it. Nobody comes when it is hopeless.
+- Nobody leaves a fight, a tower with their own laskar at it, or a Gergasi or a camp that is nearly beaten. Sang Kancil is quick but frail: he comes to friends only when he is well, and to a tower only against one hero.
+- *A won fight:* a team that is two or more ahead after 6:00 goes for the tower it can be hitting soonest, before any monster. They meet at the edge of its reach and go in when three are there.
 
 ---
 

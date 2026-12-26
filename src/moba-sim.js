@@ -120,7 +120,7 @@ window.LC = window.LC || {};
   function create(options) {
     var o = options || {}, seed = (o.seed || 1) | 0;
     var m = { v: 1, seed: seed, rng: seed, t: 0, n: 0, phase: 'play', winner: -1, reason: '', dusk: false,
-      nextWave: D.times.wave, waves: 0, lastId: 99, lastEvent: 0, firstKo: false, cheer: [0, 0], boon: ['', ''], boss: '', met: [], behind: [0, 0],
+      nextWave: D.times.wave, waves: 0, lastId: 99, lastEvent: 0, firstKo: false, cheer: [0, 0], boon: ['', ''], boss: '', met: [], behind: [0, 0], short: [0, 0],
       heroes: [], laskar: [], towers: [], camps: [], shots: [], zones: [], pings: [], events: [] };
     var count = [0, 0];
     (o.heroes || []).slice(0, 10).forEach(function (p, i) {
@@ -137,7 +137,7 @@ window.LC = window.LC || {};
     [0, 1].forEach(function (team) {
       M.towerSpots(team).forEach(function (s) {
         m.towers.push({ id: 11 + m.towers.length, type: 'tower', team: team, lane: s.lane, tier: s.tier, x: s.x, y: s.y,
-          hp: D.towers[s.tier].hp, max: D.towers[s.tier].hp, target: 0, cd: 0, ramp: 0, escort: false, warn: 0, powerCd: D.towerPowers.first, turn: 0 });
+          hp: D.towers[s.tier].hp, max: D.towers[s.tier].hp, target: 0, cd: 0, ramp: 0, escort: false, held: true, warn: 0, powerCd: D.towerPowers.first, turn: 0 });
       });
     });
     M.camps.concat([{ kind: D.bosses[0] }, { kind: 'gergasi' }]).forEach(function (c, n) {   // which boss it is, is decided when it is on its way
@@ -224,7 +224,7 @@ window.LC = window.LC || {};
     if (e.type === 'beast' && byHero) rouse(m, e, from);
     if (e.type === 'tower') {
       if (guarded(m, e)) return 0;
-      if (byHero && !e.escort) amount *= D.alone;
+      if (byHero && !e.escort) amount *= e.held ? D.alone : D.open;
     }
     if (e.type === 'laskar' && from && from.type === 'tower') amount *= D.laskar[e.kind].brace || 1;
     if (hero) {
@@ -281,7 +281,8 @@ window.LC = window.LC || {};
     if (by !== h) h.aid[by.id] = m.t;
   }
   function gain(m, h, xp, manik) {
-    h.manik += manik;
+    var more = 1 + m.short[h.team];
+    xp *= more; h.manik += manik * more;
     if (h.level >= 10) return;
     h.xp += xp;
     while (h.level < 10 && h.xp >= D.xp[h.level]) {
@@ -300,7 +301,7 @@ window.LC = window.LC || {};
       sharers.forEach(function (h) { gain(m, h, D.laskarPay.xp * part, D.laskarPay.manik * part); });
       if (from && from.type === 'hero') {
         from.manik += D.laskarPay.last; from.lasts++;
-        emit(m, 'last', { who: from.id, x: Math.round(e.x), y: Math.round(e.y), manik: D.laskarPay.last + (sharers.includes(from) ? D.laskarPay.manik * part : 0) });
+        emit(m, 'last', { who: from.id, x: Math.round(e.x), y: Math.round(e.y), manik: D.laskarPay.last + (sharers.includes(from) ? D.laskarPay.manik * part * (1 + m.short[enemy]) : 0) });
       }
       return;
     }
@@ -334,7 +335,7 @@ window.LC = window.LC || {};
     e.falls++; e.slump++; e.streak = 0;
     e.hp = 0; e.shield = e.shieldLeft = 0; e.effects = []; e.wind = e.root = e.recall = 0; e.dash = null; e.lock = 0;
     e.act = 'ko'; e.actT = 0; e.vx = e.vy = 0; e.hurtBy = {}; e.aid = {}; endSteps(e);
-    e.back = m.t + K.back + K.backLevel * e.level;
+    e.back = m.t + K.back + K.backLevel * e.level + K.late * Math.max(0, m.t - D.times.group) / 60;
   }
   function finish(m, winner, reason) {
     if (m.phase === 'done') return;
@@ -914,7 +915,7 @@ window.LC = window.LC || {};
     if (C.pay && by) {
       var here = m.heroes.filter(function (h) { return h.team === team && h.hp > 0 && (h === by || dist(h, b) <= D.share); });
       here.forEach(function (h) { gain(m, h, C.pay.xp / C.count / here.length, C.pay.manik / C.count / here.length); });
-      emit(m, 'last', { who: by.id, x: Math.round(b.x), y: Math.round(b.y), manik: C.pay.manik / C.count / here.length });
+      emit(m, 'last', { who: by.id, x: Math.round(b.x), y: Math.round(b.y), manik: C.pay.manik / C.count / here.length * (1 + m.short[by.team]) });
     }
     if (m.camps.some(function (o) { return o.camp === b.camp && o.hp > 0; })) return;
     m.camps.forEach(function (o) { if (o.camp === b.camp) { o.back = m.t + C.every; o.warned = false; } });
@@ -1033,7 +1034,7 @@ window.LC = window.LC || {};
   function stepTower(m, t, dt) {
     var T = D.towers[t.tier], foe = 1 - t.team, list, i, u;
     if ((m.n + t.id) % 5 === 0) {   // is there anyone with the attackers to draw its fire?
-      t.escort = false;
+      t.escort = false; t.held = m.heroes.some(function (h) { return h.team === t.team && h.hp > 0 && dist(h, t) < D.by; });
       list = near(t.x, t.y, T.range, foe);
       for (i = 0; i < list.length; i++) if (list[i].type === 'laskar') { t.escort = true; break; }
     }
@@ -1092,7 +1093,8 @@ window.LC = window.LC || {};
     for (i = 0; i < n; i++) { var l = m.laskar[back ? n - 1 - i : i]; if (l.hp > 0) stepLaskar(m, l, dt, (l.id + m.n) % 3 === 0); }
     for (i = 0; i < m.camps.length; i++) stepBeast(m, m.camps[i], dt);
     n = m.towers.length;
-    if (m.n % 15 === 0) { var up = [0, 0]; m.towers.forEach(function (o) { if (o.hp > 0) up[o.team]++; }); m.behind = [Math.max(0, up[1] - up[0]), Math.max(0, up[0] - up[1])]; }
+    if (m.n % 15 === 0) { var up = [0, 0]; m.towers.forEach(function (o) { if (o.hp > 0) up[o.team]++; }); m.behind = [Math.max(0, up[1] - up[0]), Math.max(0, up[0] - up[1])];
+      var xp = [300, 300]; m.heroes.forEach(function (h) { xp[h.team] += h.xp; }); m.short = [0, 1].map(function (t) { return clamp((xp[1 - t] / xp[t] - 1) * D.catch.part, 0, D.catch.max); }); }
     for (i = 0; i < n; i++) { var t = m.towers[back ? n - 1 - i : i]; if (t.hp > 0) stepTower(m, t, dt); }
     keep(m.shots, function (s) { return stepShot(m, s, dt); });
     keep(m.zones, function (z) { return stepZone(m, z, dt); });

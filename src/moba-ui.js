@@ -51,6 +51,8 @@ window.LC = window.LC || {};
     { id: 'skill0', touch: 'Tap a skill to use it, or drag from it to aim', keys: 'Press {skill1} to use a skill. It goes toward the mouse', when: function (m, h, s) { return s.attack && h.cds[0] <= 0 && S.near(h.x, h.y, 110, 1 - h.team).length > 0; } },
     { id: 'tower', touch: 'Towers shoot laskar first. Let yours walk in before you', keys: 'Towers shoot laskar first. Let yours walk in before you', last: 7,
       when: function (m, h) { return m.towers.some(function (t) { return t.team !== h.team && t.hp > 0 && S.dist(t, h) < 165; }); } },
+    { id: 'guard', touch: 'Stay by your tower! Alone it falls much faster', keys: 'Stay by your tower! Alone it falls much faster', last: 6,
+      when: function (m, h) { return m.towers.some(function (t) { return t.team === h.team && t.tier !== 'core' && t.hp > 0 && t.hp < t.max * 0.85 && S.dist(t, h) < 260 && S.near(t.x, t.y, 160, 1 - h.team).some(function (u) { return u.type === 'hero' && u.seen; }); }); } },
     { id: 'power', touch: 'Towers throw stones and burn lines. Step off the marked ground', keys: 'Towers throw stones and burn lines. Step off the marked ground', last: 6,
       when: function (m, h) { return m.zones.some(function (z) { return z.team !== h.team && z.wait > 0 && (z.kind === 'manjanik' || z.kind === 'sinar') && Math.hypot(z.x - h.x, z.y - h.y) < 130; }); } },
     { id: 'home', touch: 'Hurt? Step back, tap the house and stand still to go home', keys: 'Hurt? Step back, press {recall} and stand still to go home',
