@@ -131,7 +131,7 @@ test('bot Commanders do all of their work, and whole matches end properly', () =
 const hurt = (h, share) => { h.hp = h.max * share; h.hurtT = -99; };
 const still = (m, seconds, each) => { const at = m.heroes.map((h) => [h.x, h.y]); run(m, seconds, () => { m.heroes.forEach((h, i) => { [h.x, h.y] = at[i]; }); if (each) each(m); }); };
 test('each side starts with a Pancur by its Tiang Seri, and a Rentaka', () => {
-  const m = match(); for (const t of [0, 1]) { const p = C.post(m, t, Q.given[0]), g = m.guards[t]; assert.equal(p.kind, 'pancur'); assert.equal(p.hp, p.max); assert.ok(S.dist(p, M.mirror(M.spots.core, t)) < 160); assert.ok(S.dist(g, M.mirror(M.spots.core, t)) < 120); assert.ok(!M.blocked(g.x, g.y, 8)); assert.equal(S.find(m, C.GUARD + t), g); }
+  const m = match(); for (const t of [0, 1]) { const p = C.post(m, t, Q.given[0]), g = m.guards[t]; assert.equal(p.kind, 'pancur'); assert.equal(p.hp, p.max); assert.ok(S.dist(p, M.mirror(M.spots.core, t)) < 160); assert.ok(S.dist(g, M.mirror(M.spots.fountain, t)) < D.fountain.r, 'right beside the pool at home'); assert.ok(!M.blocked(g.x, g.y, 8)); assert.equal(S.find(m, C.GUARD + t), g); }
   assert.ok(new Set([...m.heroes, ...m.towers, ...m.posts, ...m.leaders, ...m.guards].map((q) => q.id)).size === m.heroes.length + m.towers.length + m.posts.length + 4); assert.equal(S.create({ seed: 1, heroes: [{ kind: 'badang', team: 0, job: 'mid' }] }).guards.length, 0, 'only with Commanders');
 });
 test('a Pancur heals its own heroes near it: more with each level, less in a fight, and two do not add up', () => {
@@ -150,6 +150,13 @@ test('the Rentaka protects those at a Pancur beside it too, goes for the attacke
   const m = match([['badang', 0], ['semaun', 1], ['kancil', 1]]), [h, a, b] = m.heroes, p = C.post(m, 0, 3); Object.assign(h, { x: p.x + 10, y: p.y + 20 }); [a, b].forEach((e, i) => { Object.assign(e, { x: p.x + 40 + i * 30, y: p.y + 40, max: 1e6, hp: 1e6 }); });
   let first = 0; still(m, 1.5, () => { h.hp = h.max * 0.4; h.hurtBy[b.id] = m.t; if (!first && m.shots.some((s) => s.kind === Q.guard.id)) first = m.shots.find((s) => s.kind === Q.guard.id).target; }); assert.equal(first, b.id, 'the one who hurts them, not the nearest'); assert.ok(b.hp < 1e6);
   b.hp = 1; still(m, 1, () => { h.hp = h.max * 0.4; h.hurtBy[b.id] = m.t; }); assert.ok(b.hp <= 0); const ko = said(m, 'ko').find((e) => e.who === b.id); assert.ok(ko && !ko.by && ko.what === Q.guard.id);
+});
+test('the Tiang Seri heals by itself, once nobody has hit it for a while. Other towers do not', () => {
+  const m = match(), q = D.towers.core.mend, c = m.towers.find((t) => t.team === 0 && t.tier === 'core'), o = m.towers.find((t) => t.team === 0 && t.tier === 'outer'); m.towers.forEach((t) => { if (!t.team && t.tier !== 'core' && t !== o) t.hp = 0; });
+  c.hp = c.max / 2; o.hp = o.max / 2; const open = m.towers.filter((t) => !t.team && t.tier === 'inner'); assert.ok(open.every((t) => t.hp <= 0));
+  S.hurt(m, c, 50, null, 'laskar'); const hit = c.hp; assert.ok(hit < c.max / 2); still(m, q.after - 0.6); assert.equal(c.hp, hit, 'not yet');
+  still(m, 10.6); near(c.hp - hit, c.max * q.part * 10, c.max * q.part * 0.6, 'then a share of its health each second'); assert.equal(o.hp, o.max / 2);
+  S.hurt(m, c, 1, null, 'laskar'); const again = c.hp; still(m, 3); assert.equal(c.hp, again, 'a new hit stops it'); c.hp = c.max - 5; c.hurtT = -99; still(m, 2); assert.equal(c.hp, c.max);
 });
 test('nobody can hurt or aim at the Rentaka, or at a Commander', () => {
   const m = match([['badang', 1], ['belalang', 1]], { bekal: 0 }), g = m.guards[0]; m.heroes.forEach((h, i) => { h.x = g.x + 14 + i * 20; h.y = g.y; h.level = 12; }); assert.equal(S.pickTarget(m, m.heroes[0], 0), null); assert.ok(!S.near(g.x, g.y, 40, 0).includes(g));

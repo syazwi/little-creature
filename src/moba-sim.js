@@ -1106,6 +1106,7 @@ window.LC = window.LC || {};
       list = near(t.x, t.y, range, foe);
       for (i = 0; i < list.length; i++) if (list[i].type === 'laskar') { t.escort = true; break; }
     }
+    if (T.mend && t.hp < t.max && m.t - t.hurtT > T.mend.after && m.n % 15 === 0) t.hp = Math.min(t.max, t.hp + t.max * T.mend.part * 15 * dt);   // twice a second, so that guests need no more packets
     t.cd -= dt; t.powerCd -= dt;
     if (t.cd > 0) return;
     var target = find(m, t.target), pick = null, angry = null, best = 1e9;

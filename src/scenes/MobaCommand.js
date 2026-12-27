@@ -157,7 +157,11 @@ window.LC = window.LC || {};
         // an enemy's, when you walk near it
         if (p.team !== self.side && me.hp > 0 && Q.kinds[p.kind].harm) { var R = Q.kinds[p.kind].range; if (S.dist(me, p) < R + 26) { g.fillStyle(0xff9276, 0.05).fillCircle(p.x, p.y, R); g.lineStyle(1, 0xffb49c, 0.6).strokeCircle(p.x, p.y, R); } }
       });
-      this.towerViews.forEach(function (v) { if (v.t.hp > 0 && self.sees(v.t.x, v.t.y - 20, 30)) { if (v.t.beat > 0) self.drummed(o, v.t.x, v.t.y + 5, time); if (v.t.fix > 0) self.mending(v.t.x, v.t.y, v.t.tier === 'core' ? 60 : 40); } });
+      this.towerViews.forEach(function (v) { if (v.t.hp > 0 && self.sees(v.t.x, v.t.y - 20, 30)) { if (v.t.beat > 0) self.drummed(o, v.t.x, v.t.y + 5, time); if (v.t.fix > 0) self.mending(v.t.x, v.t.y, v.t.tier === 'core' ? 60 : 40); }
+        if (v.t.tier !== 'core') return;
+        if (v.t.hp > v.had) v.mendT = time; v.had = v.t.hp;   // it heals by itself while nobody hits it. A guest sees only that its health goes up
+        if (time - v.mendT < 700 && v.t.hp > 0 && self.sees(v.t.x, v.t.y - 20, 30)) self.mending(v.t.x + some(-14, 14), v.t.y, 60, 0.3);
+      });
       this.chiefViews.forEach(function (v) {
         var L = v.L, f = time < v.point ? 2 : Math.floor(time / 520 + L.team) % 2, bob = L.team === 0 && !self.calm ? Math.round(Math.sin(time / 900) * 1.2) : 0; v.who.setFrame(L.kind + f);
         v.im.y = L.y + 26 + bob; v.who.setPosition(v.x, v.y + bob - (self.finale && self.m.winner === L.team && self.finale.v.fall.broke && !self.calm ? Math.abs(Math.sin(time / 150)) * 6 : 0));

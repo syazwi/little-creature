@@ -368,6 +368,12 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Lima Pendekar: the Rentaka beside the pool, and a Tiang Seri that heals (v3.74)
+The owner: the guard gun "should be very near to the main healing area as their protection insurance", and "the main tower should have been auto heal, if no one is attacking it". The rooms' `VERSION` is 13.
+- **Rentaka** (`command.guard.at` in `moba-data.js`): now 53 px from the middle of the pool, between it and the Tiang Seri, a little below, so that it hides neither. It stood on the far side of the Tiang Seri. Its reach went from 180 to 230, so it still helps those at the Pancur by the Tiang Seri.
+- **The Tiang Seri heals** (`towers.core.mend`, `stepTower` in `src/moba-sim.js`): 6 s after the last hit, 1.5% of its health a second, in steps twice a second so that rooms need no more packets. Green plus signs rise from it, also for guests, who only see that its health goes up (`src/scenes/MobaCommand.js`). Other towers do not heal. It works after last dusk too.
+- **Match length:** with the healing alone 16.1% of 880 matches ran to 13:00 (11.8% in v3.73), because the Tiang Seri then has about 150 more health when an attack begins. So its full health went from 1900 to 1600: 13.5%, average 10:41, heroes win 47.8 to 51.3%, the River 51.9%. A run of 264 had shown 13.3% before that change: too few matches to judge by.
+
 ### Lima Pendekar: they come before it is hit, and towers that heal (v3.73)
 The owner saw that nobody came when the Tiang Seri was attacked, and asked for a tower that heals heroes, and for a gun beside the Tiang Seri that protects them meanwhile: one that nobody can attack and that fires like a machine gun, faster the less health the hero has. The rules changed, so the rooms' `VERSION` is 12.
 - **What was wrong:** the bots' alarm waited for the first hit on the Tiang Seri. Enemies stood beside it for about 10 seconds before that, and in more than half of the attacks nobody was near at the first hit.

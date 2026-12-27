@@ -275,7 +275,9 @@ Each minute they gain 8% health and 6% power. They do four times their damage to
 |---|---|---|---|---|
 | Outer tower | 1700 | 60 | 110 + 8 per minute | 110 |
 | Inner tower | 1850 | 75 | 110 + 8 per minute | 110 |
-| Tiang Seri | 1900 (2200 until v3.71) | 60 | 90 + 8 per minute | 110 |
+| Tiang Seri | 1600 (2200 until v3.71, 1900 until v3.73) | 60 | 90 + 8 per minute | 110 |
+
+**The Tiang Seri heals by itself (v3.74):** once nobody has hit it for 6 s, 1.5% of its health comes back each second, also after last dusk. Outer and inner towers do not.
 
 Before there were items these were 1600, 2100 and 2700 health with 40, 50 and 40 defence, and before Laskar Perkasa 1900, 2500 and 3300 health. Until v3.62 they were 2100, 2700 and 3600: since v3.63 somebody nearly always comes to defend, and with that health most matches ran to 13:00.
 

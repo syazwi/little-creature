@@ -124,7 +124,8 @@ window.LC = window.LC || {};
     towers: {
       outer: { hp: 1700, def: 60, power: 110, grow: 8, range: 110, r: 12, powers: ['manjanik'] },
       inner: { hp: 1850, def: 75, power: 110, grow: 8, range: 110, r: 12, powers: ['sinar'] },
-      core: { hp: 1900, def: 60, power: 90, grow: 8, range: 110, r: 22, powers: ['manjanik', 'sinar'] }   // by turns
+      core: { hp: 1600, def: 60, power: 90, grow: 8, range: 110, r: 22, powers: ['manjanik', 'sinar'],   // by turns
+        mend: { after: 6, part: 0.015 } }   // it heals by itself: this share of its health each second, once nobody has hit it for `after` seconds
     },
     // What a tower does besides its shots. Both show where they will land, for `wait` seconds, so you can step aside.
     // dmg: [base, for each minute of the match]. laskar: the share of it that laskar feel. first: how long after someone comes near
@@ -149,9 +150,9 @@ window.LC = window.LC || {};
         pancur: { name: 'Pancur', cost: 130, text: 'A healing spring. Heroes near it heal.', range: 72, heal: [0.03, 0.04, 0.055], sore: 0.4, rest: 2.5 }
       },
       kindOrder: ['damak', 'lela', 'jaring', 'kentung', 'pancur'], given: [3, 'pancur'],   // given: what stands ready when the match begins, and in which place
-      // Rentaka, the swivel gun beside the Tiang Seri. Nobody can hurt it. It protects its own heroes while they heal, at the fountain or at a Pancur within `range`:
+      // Rentaka, the swivel gun beside the pool at home. Nobody can hurt it. It protects its own heroes while they heal, at the fountain or at a Pancur within `range`:
       // it fires at whoever is within `near` of them. rate: balls a second while they are nearly well, and when they have only `low` of their health left. dmg: [base, for each minute]
-      guard: { id: 'rentaka', name: 'Rentaka', at: [192, 548], range: 180, near: 150, rate: [2, 10], low: 0.2, dmg: [34, 3], speed: 400, last: 2.5 },
+      guard: { id: 'rentaka', name: 'Rentaka', at: [84, 510], range: 230, near: 150, rate: [2, 10], low: 0.2, dmg: [34, 3], speed: 400, last: 2.5 },
       old: 0.8,   // old: the share of its usual health that an old tower has, now that others stand beside it
       tiers: [1, 0.8, 1.2], health: [700, 1000, 1400], def: 30, r: 9, build: 1.5, empty: 30,   // what each level costs as a share of the price, and its health. build: seconds before it works. empty: seconds before a broken one can be built again
       heroes: 0.4, siege: 2, wreck: 25,                              // the share of a built tower's harm that heroes feel; how much harder laskar hit it; manik for the hero who breaks it
