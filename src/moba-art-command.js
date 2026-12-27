@@ -7,8 +7,8 @@ window.LC = window.LC || {};
   var T = LC.MobaArt.tools, GOLD = '#ffd166', DARK = '#3a2a30';
   // each side's own materials: post, its light and dark side, what binds it, metal and its light, the lamp and its deep colour
   var LOOK = [
-    { wood: '#8a5a3a', hi: '#c08a55', dark: '#5b3c30', rope: '#efe0b4', metal: '#c08c34', shine: '#f2d078', deep: '#7a5522', glow: '#79e6da', low: '#2a7f80', stone: '#66707c', pale: '#8a96a2' },
-    { wood: '#93a34c', hi: '#cfdc8e', dark: '#5a6d30', rope: '#5fae48', metal: '#8c4a34', shine: '#cf8354', deep: '#5a2c22', glow: '#ff9276', low: '#a8443a', stone: '#6f6a5c', pale: '#8f8973' }
+    { wood: '#8a5a3a', hi: '#c08a55', dark: '#5b3c30', rope: '#efe0b4', metal: '#c08c34', shine: '#f2d078', deep: '#7a5522', glow: '#79e6da', low: '#2a7f80', stone: '#66707c', pale: '#8a96a2', clay: ['#b8653e', '#e39a66', '#7c3d2a'], water: ['#2f86b8', '#6fd0f0', '#d8fbff'] },
+    { wood: '#93a34c', hi: '#cfdc8e', dark: '#5a6d30', rope: '#5fae48', metal: '#8c4a34', shine: '#cf8354', deep: '#5a2c22', glow: '#ff9276', low: '#a8443a', stone: '#6f6a5c', pale: '#8f8973', clay: ['#8a6a4a', '#c39a68', '#573c2c'], water: ['#2f8f7c', '#74dcb4', '#e2ffe9'] }
   ];
   var W = 38, H = 60, CX = 19, G = 52;   // a built tower's frame: it stands on G
   function top(level) { return G - 19 - level * 3; }   // how high its floor is
@@ -19,7 +19,11 @@ window.LC = window.LC || {};
   }
   function post(team, kind, level, empty) {
     var q = LOOK[team], s = T.sheet(W, H), t = top(level), i;
-    s.layer(function (p) {   // the stone foot, wider with each level
+    if (kind === 'pancur') s.layer(function (p) {   // a round pool with a stone rim
+      p.ell(CX, G, 17, 5.4, '#4b4652'); p.ell(CX, G - 1.5, 17, 5.2, q.stone); for (i = 0; i < 14; i++) p.ell(CX + Math.cos(i * 0.449) * 15.6, G - 1.5 + Math.sin(i * 0.449) * 4.4, 2, 1.4, i % 2 ? q.pale : q.stone);
+      p.ell(CX, G - 1.8, 13.4, 3.5, q.water[0]); p.ell(CX - (empty ? 3 : 1), G - 2.2, 9, 1.9, q.water[1]);
+    });
+    else s.layer(function (p) {   // the stone foot, wider with each level
       var r = 11 + level; p.ell(CX, G, r, 4.6, '#4b4652'); p.rect(CX - r, G - 2, r * 2, 2, q.stone); p.ell(CX, G - 2, r, 4.6, q.stone); p.ell(CX, G - 3, r - 3, 3, q.pale);
       for (i = -8; i <= 8; i += 5) p.line(CX + i, G + 1, CX + i, G + 3, '#4b4652');
     });
@@ -38,6 +42,23 @@ window.LC = window.LC || {};
     if (kind === 'damak' || kind === 'lela') s.layer(function (p) {   // the fork that its gun turns on
       p.rect(CX - 4, t - 3, 9, 3, q.metal); p.rect(CX - 4, t - 3, 9, 1, q.shine); p.rect(CX - 1, t - 8, 3, 6, q.metal); p.rect(CX - 1, t - 8, 1, 6, q.shine);
     });
+    else if (kind === 'pancur') {   // a big clay jar that never runs dry. empty: the water has moved on a little
+      s.layer(function (p) {
+        p.ell(CX + 0.5, t - 7.5, 9.5, 7.5, q.clay[0]); p.ell(CX - 2, t - 9, 5, 4.6, q.clay[1]); p.ell(CX + 5, t - 5, 3.4, 4, q.clay[2]); p.rect(CX - 6, t - 3, 14, 3, q.clay[0]); p.rect(CX - 6, t - 1, 14, 1, q.clay[2]);
+        p.rect(CX - 8, t - 7, 18, 1, q.clay[2]); p.rect(CX - 7, t - 6, 12, 1, q.clay[1]);
+        p.rect(CX - 6, t - 16, 14, 3, level > 1 ? q.metal : q.clay[1]); p.rect(CX - 6, t - 16, 14, 1, level > 1 ? q.shine : '#f0c090'); if (level > 2) p.rect(CX - 8, t - 5, 18, 1, GOLD);
+        p.ell(CX + 0.5, t - 16.5, 6.4, 2, q.water[1]); p.ell(CX - (empty ? 0 : 2), t - 17, 3, 0.8, q.water[2]);
+      });
+      s.layer(function (p) {   // over its rim, along the floor, and down into the pool on both sides
+        var y0 = t - 1, y1 = G - 3, wide = level > 1 ? 4 : 3;
+        [-1, 1].forEach(function (k) {
+          var x = k < 0 ? CX - 15 : CX + 16 - wide; p.rect(k < 0 ? CX - 14 : CX + 7, t - 3, 8, 2, q.water[1]); p.rect(k < 0 ? CX - 8 : CX + 7, t - 14, 2, 12, q.water[1]); p.rect(k < 0 ? CX - 8 : CX + 8, t - 14, 1, 12, q.water[2]);
+          p.rect(x, y0 - 1, wide, y1 - y0 + 1, q.water[1]); for (i = y0 + (empty ? 2 : 0); i < y1 - 2; i += 4) { p.rect(x + (i >> 2) % 2, i, 1, 3, q.water[2]); p.px(x + wide - 1, i + 1, q.water[0]); }
+          p.ell(x + wide / 2, y1 + 1, 3.4, 1.4, q.water[2]);
+        });
+        if (level > 2) { p.ell(CX + 6, t - 18, 2.4, 1.6, '#ff9ab8'); p.px(CX + 6, t - 19, '#fff0f6'); }
+      }, false);
+    }
     else s.layer(function (p) {   // two uprights: for the net, or for the drum and its beam
       var h = kind === 'jaring' ? 17 : 19;
       pole(p, q, team, CX - 12, t - h, t); pole(p, q, team, CX + 11, t - h, t);
@@ -67,6 +88,39 @@ window.LC = window.LC || {};
     });
     else s.layer(function (p) {   // a drum cut from a log, with its long slit
       p.rect(8, 0, 2, 4, q.rope); p.ell(9, 7, 7, 4, '#a5683a'); p.rect(2, 7, 14, 10, '#a5683a'); p.ell(9, 17, 7, 4, '#a5683a'); p.rect(3, 6, 3, 12, '#dc9f62'); p.rect(14, 7, 2, 10, '#74452a'); p.rect(8, 7, 3, 10, DARK); p.rect(2, 5, 14, 1, level > 1 ? GOLD : q.shine); p.rect(2, 18, 14, 1, level > 2 ? GOLD : q.shine);
+    });
+    return s.c;
+  }
+  // Rentaka: a round stone bastion with a bronze ring, and the swivel gun that turns on it. Its frame stands on 58
+  var RW = 46, RH = 66, RG = 58, RT = 31;
+  function bastion(team) {
+    var q = LOOK[team], s = T.sheet(RW, RH), c = RW / 2, i, y;
+    s.layer(function (p) {   // three rings of stone
+      p.ell(c, RG, 20, 6.4, '#4b4652'); p.rect(c - 20, RG - 5, 40, 5, '#4b4652'); p.ell(c, RG - 5, 20, 6.4, q.stone); p.ell(c, RG - 6, 17, 4.8, q.pale);
+      p.rect(c - 15, RT + 4, 30, RG - RT - 10, q.stone); p.ell(c, RG - 6, 15, 4.6, q.stone); p.rect(c - 15, RT + 4, 5, RG - RT - 9, q.pale); p.rect(c + 10, RT + 4, 5, RG - RT - 9, '#4b4652');
+      for (y = RT + 9, i = 0; y < RG - 5; y += 5, i++) { p.line(c - 15, y, c - 6, y + 2, '#3f3b48'); p.line(c - 6, y + 2, c + 6, y + 2, '#3f3b48'); p.line(c + 6, y + 2, c + 14, y, '#3f3b48'); for (var x = -10 + (i % 2) * 5; x < 13; x += 9) p.rect(c + x, y + 2, 1, 5, '#3f3b48'); }
+      for (i = 0; i < 9; i++) p.rect(c - 18 + i * 4.4, RG - 1 + Math.sin(i * 0.39) * 5, 2, 2, i % 2 ? q.pale : '#565163');
+    });
+    s.layer(function (p) {   // the top with its notches, and the bronze ring
+      p.ell(c, RT + 4, 18, 5.6, '#4b4652'); p.ell(c, RT + 2, 18, 5.6, q.stone); p.ell(c, RT + 1.4, 14, 3.8, '#3a3644');
+      [-16, -9, 6, 13].forEach(function (x) { p.rect(c + x, RT - 1 + (Math.abs(x + 1.5) < 10 ? 3 : 1), 5, 6, q.stone); p.rect(c + x, RT - 1 + (Math.abs(x + 1.5) < 10 ? 3 : 1), 5, 1, q.pale); });
+      p.ell(c, RT + 1, 7.4, 2.6, q.metal); p.ell(c - 1, RT + 0.4, 5, 1.4, q.shine); p.rect(c - 2, RT - 7, 5, 8, q.metal); p.rect(c - 2, RT - 7, 2, 8, q.shine);
+    });
+    s.layer(function (p) {   // a shield with a white cross of healing in the team's colour: whom it stands for
+      var x = c, v = RT + 16; p.poly([[x - 7, v - 7], [x + 7, v - 7], [x + 7, v + 1], [x, v + 9], [x - 7, v + 1]], GOLD); p.poly([[x - 5.4, v - 5.4], [x + 5.4, v - 5.4], [x + 5.4, v + 0.6], [x, v + 6.8], [x - 5.4, v + 0.6]], q.low); p.rect(x - 1.5, v - 4, 3, 8, '#ffffff'); p.rect(x - 4, v - 1.5, 8, 3, '#ffffff');
+    });
+    s.layer(function (p) { [[-19, RG - 9], [16, RG - 9]].forEach(function (v) { p.rect(c + v[0], v[1], 4, 6, q.low); p.rect(c + v[0] + 1, v[1] + 1, 2, 4, q.glow); p.px(c + v[0] + 1, v[1] + 2, '#ffffff'); }); });
+    return s.c;
+  }
+  // f: which of its barrels are in front, so that they seem to turn while it fires
+  function rentaka(team, f) {
+    var q = LOOK[team], s = T.sheet(50, 23);
+    s.layer(function (p) { p.line(3, 11, 0, 17, '#5b3c30', 3); p.ell(4, 11, 3, 3, q.shine); });   // the tiller
+    s.layer(function (p) {   // five long barrels in a bundle
+      (f ? [[4, 0], [18, 0], [7.5, 1], [14.5, 1], [11, 2]] : [[6, 0], [16, 0], [4, 1], [18, 1], [11, 2]]).forEach(function (v) { var y = v[0], c = [q.deep, q.metal, q.shine][v[1]]; p.rect(17, y - 1.5, 27, 4, c); p.rect(17, y - 1.5, 27, 1, v[1] ? '#fff0b8' : q.metal); p.rect(43, y - 2, 4, 5, q.metal); p.rect(46, y - 1, 1, 3, DARK); });
+    });
+    s.layer(function (p) {   // the round breech, and three rings that hold it together
+      p.ell(13, 11.5, 9, 9.6, q.metal); p.ell(11, 8.6, 5.6, 4.6, q.shine); p.ell(15, 16, 5, 3.6, q.deep); p.ell(10, 7, 1.8, 1.4, '#ffffff'); p.rect(20, 1, 4, 21, q.metal); p.rect(20, 1, 1, 21, q.shine); p.rect(35, 1, 4, 21, GOLD); p.rect(35, 1, 1, 21, '#fff6d0'); p.rect(38, 1, 1, 21, q.deep);
     });
     return s.c;
   }
@@ -138,6 +192,7 @@ window.LC = window.LC || {};
   // ------------------------------------------------------------------ what flies and falls, and the icons
   function durian(p, x, y, r) { p.ell(x, y, r, r * 0.92, '#7a9a3a'); p.ell(x - r * 0.25, y - r * 0.3, r * 0.6, r * 0.5, '#aecb5a'); for (var i = 0; i < 12; i++) { var a = i * 0.524, u = Math.cos(a), v = Math.sin(a); p.poly([[x + u * (r + 2.6), y + v * (r + 2)], [x + u * r - v * 1.8, y + v * r + u * 1.8], [x + u * r + v * 1.8, y + v * r - u * 1.8]], i % 2 ? '#8fae42' : '#5f7d2e'); } [[-2, -2], [2, 0], [-1, 3], [3, -3]].forEach(function (q) { p.px(x + q[0], y + q[1], '#e6f0ac'); }); p.rect(x - 1, y - r - 4, 2, 4, '#6a4632'); }
   var PROPS = {
+    pellet: [9, 9, function (p) { p.ell(4.5, 4.5, 3.2, 3.2, '#4a3a3e'); p.ell(4, 4, 1.8, 1.6, '#ffb45a'); p.px(3, 3, '#fff6d0'); }],
     ball: [11, 11, function (p) { p.ell(5.5, 5.5, 4, 4, '#4d4a5a'); p.ell(4.5, 4.5, 2, 1.8, '#9d99ad'); p.px(4, 4, '#ffffff'); }],
     shell: [17, 17, function (p) { p.ell(8.5, 8.5, 6.6, 6.6, '#3f3c4a'); p.ell(7, 6.6, 3.6, 3, '#77728a'); p.ell(6, 5.6, 1.5, 1.2, '#e6e2f2'); }],
     durian: [22, 24, function (p) { durian(p, 11, 13, 7); }],
@@ -149,6 +204,7 @@ window.LC = window.LC || {};
     post_lela: function (p) { p.poly([[2, 6], [16, 3], [17, 10], [4, 14]], '#c08c34'); p.poly([[3, 7], [16, 4], [16, 6], [4, 10]], '#f2d078'); p.rect(15, 1, 4, 11, '#c08c34'); p.rect(15, 1, 4, 2, '#f2d078'); p.rect(18, 4, 2, 5, DARK); p.poly([[4, 14], [13, 12], [16, 20], [2, 20]], '#8a5a3a'); p.ell(6, 18, 2.8, 2.8, '#5b3c30'); p.ell(12, 18, 2.8, 2.8, '#5b3c30'); p.ell(6, 18, 1, 1, GOLD); p.ell(12, 18, 1, 1, GOLD); },
     post_jaring: function (p) { for (var i = 0; i < 5; i++) { p.line(3 + i * 4, 3, 3 + i * 4, 18, '#f4ecd0', 1); p.line(2, 3 + i * 4 - (i === 4 ? 1 : 0), 20, 3 + i * 4 - (i === 4 ? 1 : 0), '#d6cba6', 1); } [3, 9, 14, 19].forEach(function (x) { p.ell(x, 19, 1.7, 1.7, '#8d8a94'); }); p.rect(1, 1, 20, 2, '#c08a55'); },
     post_kentung: function (p) { p.rect(1, 1, 20, 3, '#c08a55'); p.rect(10, 3, 2, 3, '#efe0b4'); p.ell(11, 8, 6.5, 3.4, '#a5683a'); p.rect(5, 8, 13, 8, '#a5683a'); p.ell(11, 17, 6.5, 3.4, '#a5683a'); p.rect(6, 8, 3, 9, '#dc9f62'); p.rect(10, 8, 3, 9, DARK); p.line(1, 9, 3, 11, GOLD); p.line(1, 16, 3, 14, GOLD); p.line(20, 11, 21, 9, GOLD); p.line(20, 14, 21, 16, GOLD); },
+    post_pancur: function (p) { p.ell(11, 8, 7, 6, '#b8653e'); p.ell(9, 7, 3.6, 3.4, '#e39a66'); p.rect(6, 1, 11, 2, '#f0c090'); p.ell(11, 1.5, 4.4, 1.2, '#a5f0ff'); p.rect(3, 6, 3, 12, '#6fd0f0'); p.rect(4, 6, 1, 12, '#d8fbff'); p.rect(17, 6, 3, 12, '#6fd0f0'); p.rect(18, 6, 1, 12, '#d8fbff'); p.ell(11, 18.5, 10, 2.8, '#2f86b8'); p.ell(10, 18, 7, 1.4, '#6fd0f0'); p.rect(9.5, 11, 4, 9, '#ffffff'); p.rect(7, 13.5, 9, 4, '#ffffff'); p.rect(10.5, 12, 2, 7, '#4fae5a'); p.rect(8, 14.5, 7, 2, '#4fae5a'); },
     fix: function (p) { p.line(6, 19, 13, 9, '#8a5a3a', 3); p.line(6, 18, 12, 9, '#c08a55'); p.poly([[7, 4], [16, 2], [20, 8], [16, 11], [12, 8], [9, 9]], '#aab6c6'); p.poly([[8, 4], [16, 3], [18, 6], [10, 7]], '#e6edf4'); p.rect(15, 14, 2, 7, '#8fe388'); p.rect(12, 16, 7, 2, '#8fe388'); },
     strike0: function (p) { p.ell(14, 13, 5.6, 5.6, '#4d4a5a'); p.ell(12.6, 11.4, 2.6, 2.2, '#a5a1b5'); p.poly([[9, 9], [1, 1], [6, 11]], '#ff9a3c'); p.poly([[11, 8], [6, 1], [9, 10]], '#ffd166'); p.line(2, 20, 6, 18, '#ffd166'); p.line(20, 20, 17, 19, '#ffd166'); },
     strike1: function (p) { durian(p, 12, 13, 5.4); p.line(3, 2, 6, 7, '#ffffff'); p.line(8, 0, 9, 5, '#ffffff'); p.line(18, 1, 16, 6, '#ffffff'); },
@@ -165,12 +221,13 @@ window.LC = window.LC || {};
   LC.MobaArt.add({ poses: {}, draw: null, portrait: null, props: PROPS, icons: ICONS, height: {}, paint: function (add) {
     [0, 1].forEach(function (team) {
       LC.MobaData.command.kindOrder.forEach(function (kind) {
-        for (var n = 1; n <= 3; n++) { add('post' + team + '_' + kind + n, post(team, kind, n), G); if (kind === 'jaring') add('post' + team + '_jaring' + n + 'e', post(team, kind, n, true), G); else add('gun' + team + '_' + kind + n, gun(team, kind, n)); }
+        for (var n = 1; n <= 3; n++) { add('post' + team + '_' + kind + n, post(team, kind, n), G); if (kind === 'jaring' || kind === 'pancur') add('post' + team + '_' + kind + n + 'e', post(team, kind, n, true), G); else add('gun' + team + '_' + kind + n, gun(team, kind, n)); }
       });
-      add('postruin' + team, ruin(team), 16);
+      add('postruin' + team, ruin(team), 16); add('bastion' + team, bastion(team), RG); add('rentaka' + team + '_0', rentaka(team, 0)); add('rentaka' + team + '_1', rentaka(team, 1));
     });
     add('ship', ship(), 88); add('lookout', lookout(), 118); add('lookrail', rail(), 14);
     ['nakhoda', 'panglima'].forEach(function (k) { for (var f = 0; f < 3; f++) add(k + f, person(k, f), 32); add(k + '_face', face(k)); });
   } });
   LC.MobaArt.postTop = function (level) { return G - top(level); };   // from its foot to its floor
+  LC.MobaArt.bastionTop = RG - RT + 8;                               // from the foot of the Rentaka to the middle of its gun
 })(window.LC);

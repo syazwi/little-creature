@@ -17,12 +17,12 @@ window.LC = window.LC || {};
   D.order.forEach(function (k) { (D.heroes[k].skills || []).forEach(function (sk) { WHAT.push(sk.id); }); if (D.heroes[k].tiger) WHAT.push(D.heroes[k].tiger.leap.id); });
   WHAT.push('manjanik', 'sinar');
   D.bosses.forEach(function (k) { (D.camps[k].blows || []).forEach(function (b) { WHAT.push(b.id); }); });
-  WHAT = WHAT.concat(Q.kindOrder, Q.strike.id, 'malam');
-  var SHOTS_OF = ['attack', 'laskar', 'tower', 'wail', '', '', '', '', 'damak', 'lela', 'jaring'];   // 4 to 7: a hero's skill that flies in a line
+  WHAT = WHAT.concat(Q.kindOrder, Q.strike.id, 'malam', Q.guard.id);
+  var SHOTS_OF = ['attack', 'laskar', 'tower', 'wail', '', '', '', '', 'damak', 'lela', 'jaring', Q.guard.id];   // 4 to 7: a hero's skill that flies in a line
   var BUILT = Q.kindOrder.length * 3, RUBBLE = BUILT + 1;   // how a building place is written: 0 free, 1 to BUILT its kind and level, RUBBLE
   // news everyone must hear, and in order: sent apart, on the other connection
   var NEWS = { ko: 1, tower: 1, wave: 1, dusk: 1, cleared: 1, giant: 1, soon: 1, wake: 1, post: 1, sky: 1 };
-  var LEAD = ['stopped', 'harm', 'fixed', 'built', 'got', 'spent'];
+  var LEAD = ['stopped', 'harm', 'fixed', 'healed', 'built', 'got', 'spent'];
   var STATE = ['kos', 'falls', 'helps', 'streak', 'best', 'razed', 'dealt', 'mended', 'taken', 'held', 'lasts', 'camps', 'level', 'manik', 'max'];
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -476,6 +476,7 @@ window.LC = window.LC || {};
         c.actT += STEP;
         if (c.up === false) { if (c.hp > 0) { c.hp = 0; c.act = 'ko'; c.actT = 0; } return; }
         if (!c.up) return;
+        if (!L.length && c.home !== undefined) { c.hp = 0; c.act = 'stand'; return; }   // the night's spirits walk about: where nobody tells of one, there is none to see
         if (!L.length) { if (c.hp <= 0) { c.hp = c.max; c.x = c.hx; c.y = c.hy; c.act = D.camps[c.kind].grow ? 'sleep' : 'stand'; c.asleep = !!D.camps[c.kind].grow; c.actT = 0; } return; }
         var p = self.between(L, g), q = p.q;
         c.x = p.x; c.y = p.y; c.fx = q.fx; c.hp = L[L.length - 1].q.hp; c.max = q.max || c.max; c.asleep = q.asleep; c.homeward = q.homeward;
@@ -500,7 +501,7 @@ window.LC = window.LC || {};
       var m = this.m, by = S.find(m, q.by), s;
       if (!by) return;
       if (q.code < 4 || q.code > 7) {
-        var kind = SHOTS_OF[q.code], speed = q.code > 7 ? (Q.kinds[kind] || {}).speed : by.type === 'hero' ? D.heroes[by.kind].shot : by.type === 'tower' ? 300 : by.type === 'beast' ? D.camps[by.kind].shot : by.type === 'laskar' ? D.laskar[by.kind].shot : 0;
+        var kind = SHOTS_OF[q.code], speed = by.type === 'guard' ? Q.guard.speed : q.code > 7 ? (Q.kinds[kind] || {}).speed : by.type === 'hero' ? D.heroes[by.kind].shot : by.type === 'tower' ? 300 : by.type === 'beast' ? D.camps[by.kind].shot : by.type === 'laskar' ? D.laskar[by.kind].shot : 0;
         if (!kind) return;
         s = { kind: kind, team: by.team, by: q.by, x: q.x, y: q.y, tx: q.x, ty: q.y, target: q.target, speed: speed || 230 };
         var t = S.find(m, q.target); if (t) { s.tx = t.x; s.ty = t.y; }

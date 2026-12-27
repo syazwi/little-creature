@@ -647,12 +647,29 @@ function siege(level, foes) {
   const go = (s, hit) => { for (let i = 0; i < s * 30; i++) { MobaBots.fill(m, inputs, level); S.step(m, inputs, dt); if (hit && i % 15 === 0) S.hurt(m, core, 10, units[0], 'laskar'); units.forEach((u) => { u.hp = u.max; }); } };
   return { m, core, go, home: () => m.heroes.filter((h) => h.bot && S.dist(h, core) < 200).length };
 }
-test('bots: when their Tiang Seri is hit, the whole team comes home', () => {
+test('bots: they come home as soon as enemies are near their Tiang Seri, and all of them when it is hit', () => {
   const hero = (m, c) => { const h = m.heroes[5]; h.x = c.x + 80; h.y = c.y; h.max = h.hp = 1e5; return [h]; };
   for (const [level, seconds] of [['easy', 13], ['normal', 11], ['hard', 11]]) { const q = siege(level, hero); q.go(seconds, true); assert.equal(q.home(), 5, `${level}: everyone comes`); }
-  const calm = siege('normal', hero); calm.go(3, false); assert.equal(calm.m.alarm[0].on, false, 'nothing was hit yet'); assert.ok(calm.m.heroes.every((h) => !h.recall) && !calm.home(), 'nobody hurries home');
+  for (const [level, seconds] of [['easy', 13], ['normal', 11], ['hard', 11]]) { const calm = siege(level, hero); calm.go(0.2, false); assert.ok(calm.m.alarm[0].on, 'nothing was hit yet, and they know'); assert.equal(calm.m.alarm[0].crew.length, 3, 'three for one hero'); calm.go(seconds, false); assert.ok(calm.home() >= 3, `${level}: they are there before it is hit`); }
+  const gone = siege('normal', hero); gone.go(3, false); gone.m.heroes[5].x = 1400; gone.go(2, false); assert.equal(gone.m.alarm[0].on, false, 'over once the enemy has left');
+  const far = siege('normal', (m, c) => [Object.assign(m.heroes[5], { x: c.x + 380, y: c.y, max: 1e5, hp: 1e5 })]); far.go(0.2, false); assert.equal(far.m.alarm[0].on, false, 'not yet: they are still far from it');
   const few = siege('normal', (m, c) => [laskar(m, 1, c.x + 70, c.y)]); few.go(4, true); assert.ok(few.m.alarm[0].on); assert.equal(few.m.alarm[0].crew.length, 2, 'one laskar is work for two');
-  const shut = siege('normal', hero); shut.m.towers.forEach((t) => { if (!t.team && t.tier !== 'core') t.hp = t.max; }); shut.go(3, true); assert.equal(shut.m.alarm[0].on, false, 'behind its towers it is safe');
+  const shut = siege('normal', hero); shut.m.towers.forEach((t) => { if (!t.team && t.tier !== 'core') t.hp = t.max; }); shut.go(3, true); assert.ok(shut.m.alarm[0].crew.length <= 2 && !shut.m.alarm[0].big, 'behind its towers it is safe: two will do');
+});
+// five bots of the River team in the middle of the map, everything of the Forest team open. out: how many of theirs are knocked out, for 30 s
+function chance(out, seconds, t = 480) {
+  const kinds = [['badang', 0, 1090, 470], ['semaun', 0, 1060, 500], ['bualang', 0, 1040, 450], ['pelita', 0, 1050, 520], ['kancil', 0, 1080, 440], ['kesuma', 1], ['jentayu', 1], ['belalang', 1], ['helang', 1], ['duyung', 1]].filter(([k]) => D.heroes[k]);
+  const m = match(kinds), inputs = []; m.t = t;
+  m.heroes.forEach((h, i) => { h.bot = !h.team; h.job = D.jobOrder[i % 5]; if (h.team && i - 5 < out) { h.hp = 0; h.back = t + 30; } else if (h.team) Object.assign(h, { x: 1300, y: 780 }); });
+  m.towers.forEach((q) => { if (q.team && q.tier !== 'core') q.hp = 0; });
+  const core = m.towers.find((q) => q.team === 1 && q.tier === 'core');
+  for (let i = 0; i < seconds * 30; i++) { MobaBots.fill(m, inputs, 'normal'); S.step(m, inputs, dt); m.heroes.forEach((h, j) => { if (h.team && j - 5 >= out) { h.x = 1300; h.y = 780; } }); }
+  return { m, core, near: () => m.heroes.filter((h) => !h.team && S.dist(h, core) < 200).length };
+}
+test('bots: with three of theirs knocked out and the Tiang Seri open, they end the match', () => {
+  const q = chance(3, 9); assert.ok(q.m.survey.end[0], 'they know it is the moment'); assert.ok(q.near() >= 4, 'they go there together: ' + q.near()); assert.ok(q.core.hp < q.core.max, 'and hit it');
+  assert.equal(chance(1, 2).m.survey.end[0], false, 'not when only one is missing');
+  assert.equal(chance(3, 2, 200).m.survey.end[0], false, 'and not this early');
 });
 // Five of the River team, bots but for `me`, and some of the Forest team, who are held where they stand and never tire
 function trouble(level, at, foes, me = -1) {
@@ -813,10 +830,10 @@ function night(kinds, more) {   // a match at the first nightfall, with the spir
 }
 test('night: the clock', () => {
   const at = (t) => { const q = Night.at(t); return [q.on, Math.round(q.left), Math.round(q.since)]; };
-  assert.deepEqual(at(0), [false, 150, 0]); assert.deepEqual(at(149), [false, 1, 149]); assert.deepEqual(at(150), [true, 60, 0]); assert.deepEqual(at(209), [true, 1, 59]); assert.deepEqual(at(210), [false, 120, 0]); assert.deepEqual(at(330), [true, 60, 0]);
+  assert.deepEqual(at(0), [false, 120, 0]); assert.deepEqual(at(119), [false, 1, 119]); assert.deepEqual(at(120), [true, 60, 0]); assert.deepEqual(at(179), [true, 1, 59]); assert.deepEqual(at(180), [false, 105, 0]); assert.deepEqual(at(285), [true, 60, 0]);
   assert.ok(Night.at(D.times.dusk).on && !Night.at(D.times.dusk - 0.1).on, 'the third night falls with the last dusk');
   const m = match([]), told = []; run(m, 779, [], () => m.events.forEach((e) => { if (e.type === 'sky' && e.t === m.t) told.push([e.is, Math.round(m.t)]); }));
-  assert.deepEqual(told.map((q) => q.join(' ')), ['soon 140', 'night 150', 'day 210', 'soon 320', 'night 330', 'day 390', 'soon 500', 'night 510', 'day 570', 'soon 680', 'night 690', 'day 750']);
+  assert.deepEqual(told.map((q) => q.join(' ')), ['soon 110', 'night 120', 'day 180', 'soon 275', 'night 285', 'day 345', 'soon 440', 'night 450', 'day 510', 'soon 605', 'night 615', 'day 675']);
 });
 test('night: both sides have as many spirits, as strong, on mirrored rounds', () => {
   const a = plain(D.camps.mayang), b = plain(D.camps.hutan); delete a.name; delete b.name; assert.deepEqual(a, b);
@@ -827,7 +844,7 @@ test('night: both sides have as many spirits, as strong, on mirrored rounds', ()
 test('night: none by day, all gone at sunrise, and nobody is paid for that', () => {
   const m = night([['badang', 0, 60, 480]]), h = m.heroes[0]; run(m, 57); assert.ok(m.camps.some((b) => b.home !== undefined && b.hp > 0)); const had = h.manik, xp = h.xp;
   run(m, 3); assert.ok(m.camps.every((b) => b.home === undefined || b.hp <= 0)); assert.ok(h.manik - had < 10 && h.xp - xp < 10); assert.ok(!m.night);
-  run(m, 115); assert.ok(m.camps.every((b) => b.home === undefined || b.hp <= 0)); m.t = 329.99; run(m, 6); assert.equal(m.camps.filter((b) => b.home !== undefined && b.hp > 0).length, 2 * NIGHT.ways.length);
+  run(m, 100); assert.ok(m.camps.every((b) => b.home === undefined || b.hp <= 0)); m.t = NIGHT.first + NIGHT.every - 0.01; run(m, 6); assert.equal(m.camps.filter((b) => b.home !== undefined && b.hp > 0).length, 2 * NIGHT.ways.length);
 });
 test('night: they go for an enemy hero, and never for the team that lives there', () => {
   for (const team of [0, 1]) for (const home of [0, 1]) {
@@ -856,14 +873,15 @@ test('night: never more than three on one hero', () => {
 test('night: beating one pays a little, once a night', () => {
   const m = night([['badang', 1, 1540, 480], ['kesuma', 1, 1540, 500]]), [h, o] = m.heroes, b = spirits(m, 0)[0], had = h.manik, his = o.manik; m.short = [0, 0]; Object.assign(h, { x: b.x + 20, y: b.y });
   S.hurt(m, b, 1e5, h, 'attack'); near(h.manik - had, D.camps.mayang.pay.manik, 0.01); near(o.manik, his, 0.01, 'too far to share'); assert.ok(b.hp <= 0); assert.ok(m.events.some((e) => e.type === 'last' && e.who === h.id)); assert.equal(h.camps, 0, 'not a camp');
-  Object.assign(h, { x: 1540, y: 480 }); run(m, 50); assert.ok(b.hp <= 0, 'it stays away until the next night'); m.t = 329.99; run(m, 6); assert.ok(b.hp > 0);
+  Object.assign(h, { x: 1540, y: 480 }); run(m, 50); assert.ok(b.hp <= 0, 'it stays away until the next night'); m.t = NIGHT.first + NIGHT.every - 0.01; run(m, 6); assert.ok(b.hp > 0);
 });
 test('night: Sang Murai speaks of it, but the last dusk comes first', () => {
   const hear = (list) => { const t = new Murai.Talk(() => 0), m = { heroes: [], towers: [], posts: [], laskar: [], zones: [], t: 0 }; t.tick(5); list.forEach((e) => t.hear(e, m, { team: 0, id: 1 })); return (t.tick(0.1) || {}).group; };
   assert.equal(hear([{ type: 'sky', is: 'soon' }]), 'night_soon'); assert.equal(hear([{ type: 'sky', is: 'night' }]), 'night'); assert.equal(hear([{ type: 'sky', is: 'day' }]), 'day'); assert.equal(hear([{ type: 'sky', is: 'night' }, { type: 'dusk' }]), 'dusk');
 });
-test('last dusk at 8:30', () => {
-  const m = match([]); m.t = 509.98; const t = m.towers[0], was = S.defence(m, t); run(m, 0.1);
+test('last dusk at 7:30: towers lose their defence, and laskar who set out from then on are tougher', () => {
+  const spear = (m) => { m.nextWave = m.t; run(m, 0.1); return m.laskar.find((l) => l.kind === 'spear').max; }, m = match([]); m.t = 449.8; const day = spear(m); m.t = 449.98; const t = m.towers[0], was = S.defence(m, t); run(m, 0.1);
+  m.laskar.length = 0; near(spear(m), day * D.dusk.tough, 1);
   assert.ok(m.dusk); near(S.defence(m, t), was * D.dusk.def, 1e-9); assert.ok(m.events.some((e) => e.type === 'dusk'));
 });
 test('time up: towers, then knockouts, then core health, then a draw', () => {

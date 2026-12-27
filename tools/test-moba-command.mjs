@@ -61,7 +61,7 @@ test('levels: one at a time, and each is better', () => {
   const was = L.bekal; give(m, { do: 'raise', place: 1, level: 2 }); assert.equal(p.level, 2); assert.equal(p.max, Q.health[1]); assert.equal(p.hp, Q.health[1] - 200, 'what was lost stays lost'); near(was - L.bekal, C.price('lela', 2), 0.2);
   give(m, { do: 'raise', place: 1, level: 2 }); assert.equal(p.level, 2, 'the same order twice does it once');
   give(m, { do: 'raise', place: 1, level: 3 }); give(m, { do: 'raise', place: 1, level: 4 }); assert.equal(p.level, 3);
-  for (const k of Q.kindOrder) { const a = Q.kinds[k].harm || Q.kinds[k].beat; assert.ok(a[0] < a[1] && a[1] < a[2]); assert.ok(C.price(k, 1) + C.price(k, 2) + C.price(k, 3) <= 500); }
+  for (const k of Q.kindOrder) { const a = Q.kinds[k].harm || Q.kinds[k].beat || Q.kinds[k].heal; assert.ok(a[0] < a[1] && a[1] < a[2]); assert.ok(C.price(k, 1) + C.price(k, 2) + C.price(k, 3) <= 500); }
 });
 test('selling gives part of it back, and the place is free at once', () => {
   const m = match(), p = C.post(m, 0, 0), L = m.leaders[0]; give(m, { do: 'build', place: 0, kind: 'damak' }); const was = L.bekal; give(m, { do: 'sell', place: 0 }); assert.equal(p.hp, 0); near(L.bekal - was, 100 * D.sellBack, 0.2); assert.equal(C.refuse(m, L, { do: 'build', place: 0, kind: 'lela' }), '');
@@ -72,7 +72,7 @@ test('the four kinds: quick darts, a crowd, a net, a drum', () => {
   const [, one] = shots('damak'); assert.equal(one.filter((l) => l.hp < 9999).length, 1);
   const [, all] = shots('lela'); assert.equal(all.filter((l) => l.hp < 9999).length, 3);
   const [, net] = shots('jaring'); assert.ok(net.some((l) => l.effects.some((e) => e.kind === 'slow')));
-  const m = match(), p = C.post(m, 0, 4), t = tower(m, 0, 'outer', 1), inn = tower(m, 0, 'inner', 1); give(m, { do: 'build', place: 4, kind: 'kentung' }); run(m, 3); near(t.beat, Q.kinds.kentung.beat[0], 1e-9); near(inn.beat, Q.kinds.kentung.beat[0], 1e-9); assert.equal(tower(m, 1, 'outer', 1).beat, 0);
+  const m = match(), p = C.post(m, 0, 4), t = tower(m, 0, 'outer', 1), inn = tower(m, 0, 'inner', 1); give(m, { do: 'sell', place: 3 }); give(m, { do: 'build', place: 4, kind: 'kentung' }); run(m, 3); near(t.beat, Q.kinds.kentung.beat[0], 1e-9); near(inn.beat, Q.kinds.kentung.beat[0], 1e-9); assert.equal(tower(m, 1, 'outer', 1).beat, 0);
   give(m, { do: 'build', place: 3, kind: 'kentung' }); run(m, 3); near(t.beat, Q.kinds.kentung.beat[0], 1e-9, 'two drums do not add up'); assert.equal(p.beat, 0, 'a drum does not help itself');
 });
 test('a built tower goes for the one who came furthest, laskar before heroes, and never for someone hidden', () => {
@@ -113,9 +113,9 @@ test('sending help: with the next wave, once a lane, in front', () => {
   while (!m.laskar.length) S.step(m, [], dt); const n = (team, lane) => m.laskar.filter((l) => l.team === team && l.lane === lane).length; assert.equal(n(0, 0), n(1, 0) + 1); assert.equal(n(0, 1), n(1, 1) + 2); assert.equal(n(0, 2), n(1, 2)); assert.equal(m.laskar.filter((l) => l.kind === 'tank').length, 1); assert.equal(L.send[0], '');
 });
 test('nonsense from outside changes nothing', () => {
-  const bad = [undefined, 5, 'build', {}, { do: 'build' }, { do: 'build', place: -1, kind: 'damak' }, { do: 'build', place: 9, kind: 'damak' }, { do: 'build', place: 1.5, kind: 'damak' }, { do: 'build', place: 1, kind: 'toString' }, { do: 'build', place: 1, kind: '__proto__' }, { do: 'raise', place: 0, level: 2 }, { do: 'sell', place: 3 },
+  const bad = [undefined, 5, 'build', {}, { do: 'build' }, { do: 'build', place: -1, kind: 'damak' }, { do: 'build', place: 9, kind: 'damak' }, { do: 'build', place: 1.5, kind: 'damak' }, { do: 'build', place: 1, kind: 'toString' }, { do: 'build', place: 1, kind: '__proto__' }, { do: 'raise', place: 0, level: 2 }, { do: 'sell', place: 4 }, { do: 'repair', id: C.GUARD }, { do: 'sell', id: C.GUARD }, { do: 'better', id: C.GUARD, kind: 'kukuh', level: 1 },
     { do: 'better', id: 11, kind: 'constructor', level: 1 }, { do: 'better', id: 'x', kind: 'kukuh', level: 1 }, { do: 'repair', id: 999 }, { do: 'strike', x: NaN, y: 3 }, { do: 'strike', x: Infinity, y: 3 }, { do: 'send', lane: 3, kind: 'tank' }, { do: 'send', lane: 0, kind: 'giant' }, { do: 'ping', kind: 'help', x: 1, y: 1 }, { do: 'win' }, []];
-  const m = match(); m.leaders[0].strikeCd = 0; for (const o of bad) { give(m, o); give(m, o, 1); } assert.equal(said(m, 'order').length, 0); assert.ok(m.posts.every((p) => p.hp === 0)); assert.equal(m.zones.length, 0); m.leaders.forEach((l) => assert.ok(l.bekal >= 5000));
+  const m = match(); m.leaders[0].strikeCd = 0; for (const o of bad) { give(m, o); give(m, o, 1); } assert.equal(said(m, 'order').length, 0); assert.ok(m.posts.every((p) => p.place === Q.given[0] ? p.kind === Q.given[1] && p.level === 1 : p.hp === 0)); assert.equal(m.zones.length, 0); m.leaders.forEach((l) => assert.ok(l.bekal >= 5000));
 });
 test('a Commander can ping', () => { const m = match(); give(m, { do: 'ping', kind: D.pingOrder.find((k) => k !== 'help'), x: 500, y: 480 }); assert.equal(m.pings.length, 1); assert.equal(m.pings[0].by, C.LEADER); });
 // whole matches with bots in every place
@@ -125,7 +125,39 @@ test('bot Commanders do all of their work, and whole matches end properly', () =
   const did = {}, kinds = {};
   for (const seed of [31, 32, 33]) { const m = S.create({ seed, heroes: MobaBots.lineup('semaun', 'top', seed), leaders: [{}, {}] }), inputs = [], orders = [null, null]; let last = 0; while (m.phase === 'play') { MobaBots.fill(m, inputs, 'normal'); C.fill(m, orders, 'hard'); S.step(m, inputs, dt, orders); m.events.forEach((e) => { if (e.id > last) { last = e.id; if (e.type === 'order') { did[e.do] = (did[e.do] || 0) + 1; if (e.do === 'build') kinds[e.kind] = 1; } } }); }
     assert.ok(m.reason); assert.ok([...m.leaders, ...m.posts].every((q) => Number.isFinite(q.bekal === undefined ? q.hp : q.bekal))); assert.ok(m.leaders.every((l) => l.bekal > -0.01 && l.stopped > 10)); }
-  ['build', 'raise', 'repair', 'strike', 'send'].forEach((k) => assert.ok(did[k] > 0, `never: ${k}`)); assert.equal(Object.keys(kinds).length, 4);
+  ['build', 'raise', 'repair', 'strike', 'send'].forEach((k) => assert.ok(did[k] > 0, `never: ${k}`)); assert.equal(Object.keys(kinds).length, Q.kindOrder.length);
+});
+// ------------------------------------------------------------------ getting well, and the gun that watches over it
+const hurt = (h, share) => { h.hp = h.max * share; h.hurtT = -99; };
+const still = (m, seconds, each) => { const at = m.heroes.map((h) => [h.x, h.y]); run(m, seconds, () => { m.heroes.forEach((h, i) => { [h.x, h.y] = at[i]; }); if (each) each(m); }); };
+test('each side starts with a Pancur by its Tiang Seri, and a Rentaka', () => {
+  const m = match(); for (const t of [0, 1]) { const p = C.post(m, t, Q.given[0]), g = m.guards[t]; assert.equal(p.kind, 'pancur'); assert.equal(p.hp, p.max); assert.ok(S.dist(p, M.mirror(M.spots.core, t)) < 160); assert.ok(S.dist(g, M.mirror(M.spots.core, t)) < 120); assert.ok(!M.blocked(g.x, g.y, 8)); assert.equal(S.find(m, C.GUARD + t), g); }
+  assert.ok(new Set([...m.heroes, ...m.towers, ...m.posts, ...m.leaders, ...m.guards].map((q) => q.id)).size === m.heroes.length + m.towers.length + m.posts.length + 4); assert.equal(S.create({ seed: 1, heroes: [{ kind: 'badang', team: 0, job: 'mid' }] }).guards.length, 0, 'only with Commanders');
+});
+test('a Pancur heals its own heroes near it: more with each level, less in a fight, and two do not add up', () => {
+  const heals = (level, { team = 0, off = 30, hit = false, twice = false } = {}) => { const m = match([['badang', team]]), p = C.post(m, 0, 4), h = m.heroes[0]; give(m, { do: 'build', place: 4, kind: 'pancur' }); if (twice) give(m, { do: 'build', place: 5, kind: 'pancur' }); run(m, 2); p.level = level; if (twice) { const q = C.post(m, 0, 5); q.x = p.x; q.y = p.y; }
+    Object.assign(h, { x: p.x + off, y: p.y }); hurt(h, 0.3); const was = h.hp; still(m, 4, () => { if (hit) h.hurtT = m.t; }); return (h.hp - was) / h.max / 4; };
+  const K = Q.kinds.pancur, idle = heals(1, { off: K.range + 30 }); [1, 2, 3].forEach((n) => near(heals(n) - idle, K.heal[n - 1], 0.004, 'level ' + n)); near(heals(1, { twice: true }), heals(1), 0.002); near(heals(1, { hit: true }) - heals(1, { hit: true, off: K.range + 30 }), K.heal[0] * K.sore, 0.004); near(heals(1, { team: 1 }), idle, 0.004, 'not the enemy');
+  const m = match([['badang', 0]]), h = m.heroes[0], p = C.post(m, 0, 3); Object.assign(h, { x: p.x, y: p.y + 20 }); hurt(h, 0.5); still(m, 3); assert.ok(m.leaders[0].healed > 0); p.hp = 0; assert.equal(C.healing(m, h), false, 'a broken one heals nobody');
+});
+// someone heals at the fountain, and an enemy stands `far` from them
+const guarded = (share, { far = 100, enemy = true, fountain = true } = {}) => { const m = match([['badang', 0], ...(enemy ? [['semaun', 1]] : [])]), [h, e] = m.heroes, g = m.guards[0], f = M.spots.fountain; Object.assign(h, fountain ? { x: f[0] + 30, y: f[1] + 20 } : { x: 560, y: 480 }); if (e) { Object.assign(e, { x: h.x + far, y: h.y, max: 1e6, hp: 1e6 }); } let shots = 0, last = 0; still(m, 4, () => { h.hp = h.max * share; m.events.forEach((q) => { if (q.id > last) { last = q.id; if (q.type === 'hit' && q.what === Q.guard.id) shots++; } }); }); return { m, h, e, g, shots }; };
+test('the Rentaka fires only at whoever threatens a hero who is healing, and faster the less health that hero has', () => {
+  assert.equal(guarded(1).shots, 0, 'nobody needs healing'); assert.equal(guarded(0.5, { fountain: false }).shots, 0, 'nobody heals here'); assert.equal(guarded(0.5, { far: Q.guard.near + 25 }).shots, 0, 'too far away from them');
+  const [well, half, low] = [0.9, 0.5, 0.15].map((s) => guarded(s).shots / 4); assert.ok(well < half && half < low, `${well} ${half} ${low}`); near(low, Q.guard.rate[1], 1.2, 'like a machine gun'); near(well, C.pace(0.9), 0.8); assert.ok(C.pace(1) === Q.guard.rate[0] && C.pace(0) === Q.guard.rate[1]);
+});
+test('the Rentaka protects those at a Pancur beside it too, goes for the attacker first, and its knockouts are its own', () => {
+  const m = match([['badang', 0], ['semaun', 1], ['kancil', 1]]), [h, a, b] = m.heroes, p = C.post(m, 0, 3); Object.assign(h, { x: p.x + 10, y: p.y + 20 }); [a, b].forEach((e, i) => { Object.assign(e, { x: p.x + 40 + i * 30, y: p.y + 40, max: 1e6, hp: 1e6 }); });
+  let first = 0; still(m, 1.5, () => { h.hp = h.max * 0.4; h.hurtBy[b.id] = m.t; if (!first && m.shots.some((s) => s.kind === Q.guard.id)) first = m.shots.find((s) => s.kind === Q.guard.id).target; }); assert.equal(first, b.id, 'the one who hurts them, not the nearest'); assert.ok(b.hp < 1e6);
+  b.hp = 1; still(m, 1, () => { h.hp = h.max * 0.4; h.hurtBy[b.id] = m.t; }); assert.ok(b.hp <= 0); const ko = said(m, 'ko').find((e) => e.who === b.id); assert.ok(ko && !ko.by && ko.what === Q.guard.id);
+});
+test('nobody can hurt or aim at the Rentaka, or at a Commander', () => {
+  const m = match([['badang', 1], ['belalang', 1]], { bekal: 0 }), g = m.guards[0]; m.heroes.forEach((h, i) => { h.x = g.x + 14 + i * 20; h.y = g.y; h.level = 12; }); assert.equal(S.pickTarget(m, m.heroes[0], 0), null); assert.ok(!S.near(g.x, g.y, 40, 0).includes(g));
+  S.step(m, m.heroes.map((h) => ({ x: 0, y: 0, attack: true, target: g.id, cast: { slot: 0, ax: -1, ay: 0 } })), dt); run(m, 3); assert.equal(m.heroes[0].lock, 0); S.step(m, [{ x: 0, y: 0, attack: true, target: C.LEADER }], dt); assert.equal(m.heroes[0].lock, 0); assert.equal(g.hp, g.max); assert.equal(said(m, 'hit').filter((e) => e.target === g.id).length, 0);
+});
+test('hurt bots heal at a Pancur when that is quicker, and go on when they are well', () => {
+  const m = S.create({ seed: 4, heroes: [['badang', 0], ['semaun', 0], ['bualang', 0], ['pelita', 0], ['kancil', 0]].map(([kind, team], i) => ({ kind, team, job: D.jobOrder[i], bot: true })), leaders: [{ bot: false }, { bot: false }] }), inputs = [], p = C.post(m, 0, 4), h = m.heroes[2]; m.nextWave = 1e9; m.camps.forEach((b) => { b.back = 1e9; }); m.leaders[0].bekal = 900; give(m, { do: 'build', place: 4, kind: 'pancur' }); give(m, { do: 'raise', place: 4, level: 2 }); give(m, { do: 'raise', place: 4, level: 3 });
+  run(m, 2); Object.assign(h, { x: p.x + 90, y: p.y - 20 }); hurt(h, 0.28); let there = 0; for (let i = 0; i < 20 / dt; i++) { MobaBots.fill(m, inputs, 'normal'); S.step(m, inputs, dt); if (S.dist(h, p) < Q.kinds.pancur.range) there += dt; } assert.ok(there > 6, 'it stood by the spring ' + there); assert.ok(h.hp > h.max * 0.85); assert.ok(!h.ai.home);
 });
 
 console.log(`Lima Pendekar, the Commanders: ${checks} checks passed`);

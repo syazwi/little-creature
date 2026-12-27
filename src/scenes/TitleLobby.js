@@ -634,15 +634,20 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees'], seen;   // oldest first
+  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower'], seen;   // oldest first
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   var at = NOTES.indexOf(seen), caughtUp = at >= 0;
   function read(id) { return at >= NOTES.indexOf(id); }   // this note, or a later one, has been read
   LC.NEWS = { id: NOTES[NOTES.length - 1], lines: [
-    { text: '✦ New in Lima Pendekar: jump over the trees ✦  Heroes who leap can now fly right over trees, stands and pillars: Badang, Kancil, Semaun, Belalang, Kesuma and Pelita as the tiger. Aim straight at the trees and jump! The eight heroes are closer in strength now too.' },
-    { text: 'Knocked out? You can look around the whole field now: drag, or tap the small map. And the box that shows who hurt you can be folded away.' },
+    { text: '✦ New in Lima Pendekar: towers that heal ✦  Hurt? Stand by a Pancur, the jar with running water, and your health comes back. One stands by your Tiang Seri from the start, and Commanders can build more.' },
+    { text: 'While you heal at home, the Rentaka watches over you. The less health you have, the faster this gun fires at enemies who come near, and nobody can break it.' },
+    { text: 'Your teammates now hurry home as soon as enemies come near your Tiang Seri, not only after it is hit.' },
+    { text: 'The last dusk comes a minute sooner, at 7:30, and it is fiercer: finish the match while their heroes are down!' },
     { text: 'Playing with friends? Everyone needs this new version.' }
-  ].concat(read('v3.71-badang-leaps') ? [] : [
+  ].concat(read('v3.72-over-the-trees') ? [] : [
+    { text: '✦ New in Lima Pendekar: jump over the trees ✦  Heroes who leap can now fly right over trees, stands and pillars: Badang, Kancil, Semaun, Belalang, Kesuma and Pelita as the tiger. Aim straight at the trees and jump! The eight heroes are closer in strength now too.' },
+    { text: 'Knocked out? You can look around the whole field now: drag, or tap the small map. And the box that shows who hurt you can be folded away.' }
+  ]).concat(read('v3.71-badang-leaps') ? [] : [
     { text: '✦ New in Lima Pendekar: Badang leaps ✦  His ultimate is now a great leap! He comes down on your enemies, the ground cracks open and everyone near flies up into the air. Is he on the other team? Run out of the red circle before he lands. Badang himself is drawn anew too.' }
   ]).concat(read('v3.70-budak-kampung') ? [] : [
     { text: '✦ New in Lima Pendekar: Belalang, the budak kampung ✦  Belalang is drawn anew: messy hair, bare feet, a kain pelikat round the waist and a long bamboo sumpit. Three different shots follow each other: standing, down on one knee, then a green poisoned dart that slows. The pipe now points up and down too.' }

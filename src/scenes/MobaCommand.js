@@ -51,6 +51,12 @@ window.LC = window.LC || {};
         v.gun = self.add.image(p.x, p.y, 'moba', 'gun0_damak1').setDepth(p.y + 3.1).setVisible(false);
         return v;
       });
+      this.guardViews = this.m.guards.map(function (q) {   // the gun that watches over whoever is healing. It looks out over the field while all is well
+        var base = 'bastion' + q.team, foot = q.y + 6, v = { q: q, foot: foot, rest: q.team ? Math.PI : 0, kick: -999, shots: 0, heat: 0 }; v.aim = v.turn = v.rest;
+        v.im = self.add.image(q.x, foot, 'moba', base).setOrigin(0.5, LC.MobaArt.anchor[base]).setDepth(foot); v.gy = foot - LC.MobaArt.bastionTop;
+        v.gun = self.add.image(q.x, v.gy, 'moba', 'rentaka' + q.team + '_0').setOrigin(0.27, 0.5).setDepth(foot + 0.1);
+        return v;
+      });
       this.chiefViews = this.m.leaders.map(function (L) {
         var ship = L.team === 0, v = { L: L, point: 0, flip: L.team === 1 }, foot = L.y + 26;
         v.im = self.add.image(L.x, foot, 'moba', ship ? 'ship' : 'lookout'); v.im.setOrigin(0.5, LC.MobaArt.anchor[ship ? 'ship' : 'lookout']).setDepth(foot);
@@ -64,6 +70,7 @@ window.LC = window.LC || {};
     clearPosts: function () {
       (this.postViews || []).forEach(function (v) { v.spr.destroy(); v.gun.destroy(); v.ground.destroy(); });
       (this.chiefViews || []).forEach(function (v) { v.im.destroy(); v.who.destroy(); if (v.rail) v.rail.destroy(); });
+      (this.guardViews || []).forEach(function (v) { v.im.destroy(); v.gun.destroy(); }); this.guardViews = [];
       (this.falling || []).forEach(function (im) { im.destroy(); });
       this.postViews = []; this.chiefViews = []; this.falling = []; this.chief = this.stand = this.free = null; this.picked = null;
     },
@@ -77,7 +84,7 @@ window.LC = window.LC || {};
           var better = v.was === p.kind && v.level > 0, frame = 'post' + p.team + '_' + p.kind + p.level;
           v.spr.setFrame(frame).setOrigin(0.5, LC.MobaArt.anchor[frame]).setVisible(true);
           v.top = LC.MobaArt.postTop(p.level); v.born = self.time.now - self.bornAt < 2500 ? -9999 : self.time.now; v.better = better;
-          if (p.kind !== 'jaring') { v.gun.setFrame('gun' + p.team + '_' + p.kind + p.level); if (p.kind === 'kentung') v.gun.setOrigin(0.5, 0.06); else v.gun.setOrigin(0.36, 0.5); }
+          if (p.kind === 'pancur') v.gun.setVisible(false); else if (p.kind !== 'jaring') { v.gun.setFrame('gun' + p.team + '_' + p.kind + p.level); if (p.kind === 'kentung') v.gun.setOrigin(0.5, 0.06); else v.gun.setOrigin(0.36, 0.5); }
           v.was = p.kind; v.level = p.level; v.netOut = false;
         } else if (!up && v.was) {
           v.was = ''; v.level = 0; v.gun.setVisible(false);
@@ -86,7 +93,23 @@ window.LC = window.LC || {};
       });
     },
     postOf: function (id) { return C.isPost(id) ? this.postViews[id - C.POST] : null; },
+    guardAt: function (x, y) { var team = this.side, q = this.m.guards.find(function (g) { return g.team === team && Math.abs(g.x - x) < 26 && y > g.y - 48 && y < g.y + 12; }); return q || null; },
+    guardShot: function (s, v) {   // one ball of many: a flash, a wisp of smoke, and the barrels turn on
+      var q = this.guardViews[s.by - C.GUARD], now = this.time.now, a, x, y, foe;
+      if (!q) return false;
+      a = Math.atan2(s.ty - 14 - q.gy, s.tx - q.q.x); foe = s.team !== this.side;
+      q.aim = a; if (now - q.kick > 400) q.turn = a; q.kick = now; q.shots++; q.heat = Math.min(1, q.heat + 0.09); v.lift = v.lift0 = s.y - q.gy + some(-2.5, 2.5);
+      x = q.q.x + Math.cos(a) * 34; y = q.gy + Math.sin(a) * 34;
+      if (this.sees(x, y, 10)) {
+        this.ring(x, y, 2, 9, 0.09, 0xfff2c0, 3, 0.9); this.burst(x, y, 2, [0xffe08a, 0xff9a3c], 70);
+        if (q.shots % 2) this.puff(x, y, Math.cos(a) * 30, -12, 2, 5.5, 0.4, 0.42);
+        this.part(q.q.x - Math.cos(a) * 6, q.gy - 4, -Math.cos(a) * some(20, 50), some(-70, -40), 320, 0.4, 0xffd98a, 2);   // an empty case
+      }
+      this.say('rentaka', s.target === this.myId ? 1 : foe ? 4 : 5, s.x, s.y);
+      return true;
+    },
     postShot: function (s, v) {   // a shot has just left: the gun turns to it and jumps back
+      if (C.isGuard(s.by)) return this.guardShot(s, v);
       var q = this.postOf(s.by);
       if (!q) return false;
       var lift = q.top + 9, a = Math.atan2(s.ty - s.y + lift - 12, s.tx - s.x);
@@ -116,6 +139,11 @@ window.LC = window.LC || {};
         v.spr.setScale(1 + (1 - pop) * 0.12, pop).setPosition(p.x + hit, p.y + 4);
         var floor = p.y + 4 - v.top * pop, ready = v.better || age >= Q.build, kick = part01(1 - (time - v.kick) / 170);
         if (p.kind === 'jaring') { var out = time - v.kick < 1500 && v.kick > 0; if (out !== v.netOut) { v.netOut = out; v.spr.setFrame('post' + p.team + '_jaring' + p.level + (out ? 'e' : '')); } }
+        else if (p.kind === 'pancur') {   // the water runs, and shows how far its good reaches when that matters to you
+          var wet = Math.floor(time / 210) % 2 === 1 && !self.calm; if (wet !== v.netOut) { v.netOut = wet; v.spr.setFrame('post' + p.team + '_pancur' + p.level + (wet ? 'e' : '')); }
+          if (ready && p.team === self.side) self.wellRing(g, p.x, p.y + 2, Q.kinds.pancur.range, me.hp > 0 && S.dist(me, p) < Q.kinds.pancur.range + 90 && me.hp < me.max ? 1 : 0.4, time);
+          if (ready && Math.random() < 0.12) self.part(p.x + (Math.random() < 0.5 ? -14 : 14) + some(-2, 2), p.y, some(-14, 14), some(-34, -16), 160, 0.35, 0xc8f6ff, 1);
+        }
         else if (p.kind === 'kentung') {
           v.thump += dt; if (v.thump > 1.1) { v.thump = 0; if (ready && self.calm === false) self.ring(p.x, floor - 8, 5, 20, 0.5, D.teams[p.team].color, 1.6); if (ready) self.say('gendang', 8, p.x, p.y); }
           v.gun.setVisible(ready).setPosition(p.x + hit, floor - 17).setRotation(self.calm ? 0 : Math.sin(v.thump * 9) * 0.16 * Math.max(0, 1 - v.thump));
@@ -134,11 +162,44 @@ window.LC = window.LC || {};
         var L = v.L, f = time < v.point ? 2 : Math.floor(time / 520 + L.team) % 2, bob = L.team === 0 && !self.calm ? Math.round(Math.sin(time / 900) * 1.2) : 0; v.who.setFrame(L.kind + f);
         v.im.y = L.y + 26 + bob; v.who.setPosition(v.x, v.y + bob - (self.finale && self.m.winner === L.team && self.finale.v.fall.broke && !self.calm ? Math.abs(Math.sin(time / 150)) * 6 : 0));
       });
+      this.drawGuards(g, o, dt, time, me);
+      this.drawHealing(g, dt, time, me);
       this.drawStrikes(g, o, time);
       if (mine) this.drawChoice(g, o, time);
     },
     drummed: function (o, x, y, time) { if (this.calm) return; var k = time / 1100 % 1; o.lineStyle(1.4 * (1 - k) + 0.3, GOLDEN, (1 - k) * 0.7).strokeEllipse(x, y, 26 + k * 16, 10 + k * 7); },
-    mending: function (x, y, tall) { if (Math.random() < 0.16) this.parts.push({ x: x + some(-14, 14), y: y - some(4, tall), vx: 0, vy: -22, g: 0, t: 0, life: 0.7, c: GREEN, s: 2, plus: true }); },
+    mending: function (x, y, tall, often) { if (Math.random() < (often || 0.16)) this.parts.push({ x: x + some(-14, 14), y: y - some(4, tall), vx: 0, vy: -22, g: 0, t: 0, life: 0.7, c: GREEN, s: 2, plus: true }); },
+    // ------------------------------------------------------------------ getting well: where it is done, who is doing it, and the gun that watches over them
+    wellRing: function (g, x, y, r, k, time) {   // rings that widen like water. k: how clearly
+      g.fillStyle(GREEN, 0.06 * k).fillCircle(x, y, r); g.lineStyle(1.8, 0xbdf5c4, 0.75 * k).strokeCircle(x, y, r);
+      if (!this.calm) for (var i = 0; i < 2; i++) { var p = (time / 2600 + i / 2) % 1; g.lineStyle(1.5, 0xc8f6ff, (1 - p) * 0.55 * k).strokeCircle(x, y, 12 + (r - 12) * p); }
+    },
+    drawHealing: function (g, dt, time, me) {
+      var self = this, m = this.m;
+      if (m.guards.length) [0, 1].forEach(function (team) {   // the round pool at home
+        var f = M.mirror(M.spots.fountain, team); if (!self.sees(f.x, f.y, 70)) return;
+        self.wellRing(g, f.x, f.y, D.fountain.r, team === self.side ? 0.8 : 0.35, time); if (team === self.side && Math.random() < 0.07) self.mending(f.x + some(-30, 30), f.y + some(-8, 16), 10, 1);
+      });
+      this.heroViews.forEach(function (v) {
+        var h = v.h, well = C.healing(m, h); if (h === me) { if (well && !v.well) self.say('segar', 0, 0, 0, true); v.well = well; }
+        if (!well || !v.on) return;
+        g.lineStyle(2, GREEN, self.calm ? 0.8 : 0.6 + Math.sin(time / 140) * 0.3).strokeEllipse(v.rx, v.ry + 1, 34, 15); self.mending(v.rx, v.ry, 30, 0.12);
+      });
+    },
+    drawGuards: function (g, o, dt, time, me) {
+      var self = this;
+      this.guardViews.forEach(function (v) {
+        var q = v.q, on = self.sees(q.x, q.y - 20, 60), since = time - v.kick, busy = since < 700, turn, back;
+        v.im.setVisible(on); v.gun.setVisible(on); v.heat = Math.max(0, v.heat - dt * (busy ? 0.25 : 0.6)); if (!on) return;
+        g.fillStyle(0x1a1520, 0.32).fillEllipse(q.x + 3, v.foot + 1, 46, 16);
+        if (!busy) v.aim = v.rest + (self.calm ? 0 : Math.sin(time / 1500 + q.team) * 0.22);   // it keeps watch
+        turn = Math.atan2(Math.sin(v.aim - v.turn), Math.cos(v.aim - v.turn)); v.turn += turn * Math.min(1, dt * (busy ? 24 : 3)); back = 4 * part01(1 - since / 80);
+        v.gun.setFrame('rentaka' + q.team + '_' + v.shots % 2).setFlipY(Math.cos(v.turn) < 0).setRotation(v.turn).setPosition(q.x - Math.cos(v.turn) * back, v.gy - Math.sin(v.turn) * back);
+        if (v.heat > 0.35 && Math.random() < v.heat * 0.3) self.puff(q.x + Math.cos(v.turn) * 34, v.gy + Math.sin(v.turn) * 34, some(-4, 4), -16, 1.5, 5, 0.6, 0.3);
+        if (q.team !== self.side && me.hp > 0 && S.dist(me, q) < Q.guard.range + 26) { g.fillStyle(0xff9276, 0.05).fillCircle(q.x, q.y, Q.guard.range); g.lineStyle(1, 0xffb49c, 0.6).strokeCircle(q.x, q.y, Q.guard.range); }
+        else if (q.team === self.side && busy) g.lineStyle(1.4, GOLDEN, 0.28).strokeCircle(q.x, q.y, Q.guard.range);
+      });
+    },
     // a place where nothing stands yet
     drawPlace: function (g, o, p, time) {
       var wait = p.free - this.m.t, can = wait <= 0 && this.chief.bekal >= Q.kinds.damak.cost, on = this.picked && this.picked.id === p.id, beat = this.calm || !can ? 0 : Math.sin(time / 300) * 1.5, c = on ? 0xffffff : can ? GOLDEN : 0xb9ad97;

@@ -7,7 +7,7 @@ window.LC = window.LC || {};
   // react: seconds before using a skill. miss: aim error in pixels. low: go home below this health.
   // nerve: how good a fight must look. dodge: chance to step out of a marked area. ult: how freely the ultimate is used.
   // last: chance to pick out the laskar a blow would finish. spell: how freely the battle spell is used
-  // hear: seconds before running to a Tiang Seri or a tower that is being hit, and half of that for a friend.
+  // hear: seconds before running to a tower that is being hit, half of that for a friend, and a third for the Tiang Seri.
   // ear: from how far away they come to a friend in trouble
   var LEVELS = {
     easy: { react: 0.45, miss: 36, low: 0.13, nerve: 0.6, dodge: 0.06, wave: 0.15, ult: 0.2, last: 0.2, spell: 0.06, hear: 2.5, ear: 260 },
@@ -37,7 +37,7 @@ window.LC = window.LC || {};
   function survey(m) {
     if (m.survey && m.t - m.survey.t < 1 && m.t >= m.survey.t) return m.survey;
     var old = m.survey, s = m.survey = { t: m.t, front: [[0, 0, 0], [0, 0, 0]], count: [[0, 0, 0], [0, 0, 0]], heroes: [[0, 0, 0], [0, 0, 0]],
-      goal: old ? old.goal : [-1, -1], goalT: old ? old.goalT : [-99, -99], group: old ? old.group : [false, false], prey: old ? old.prey : ['', ''], preyT: old ? old.preyT : [0, 0], rest: old ? old.rest : [0, 0], ghostT: old ? old.ghostT : [-99, -99], free: [false, false], push: [-1, -1] };
+      goal: old ? old.goal : [-1, -1], goalT: old ? old.goalT : [-99, -99], group: old ? old.group : [false, false], prey: old ? old.prey : ['', ''], preyT: old ? old.preyT : [0, 0], rest: old ? old.rest : [0, 0], ghostT: old ? old.ghostT : [-99, -99], free: [false, false], end: [false, false], push: [-1, -1] };
     m.laskar.forEach(function (l) {
       var d = progress(l.team, l.lane, l.x, l.y);
       s.count[l.team][l.lane]++;
@@ -73,10 +73,10 @@ window.LC = window.LC || {};
   function up(m, kind, early) { return m.camps.some(function (b) { return is(b, kind) && !b.off && (b.hp > 0 || b.back - m.t < early); }); }
   function is(b, kind) { return kind === 'boss' ? !!D.camps[b.kind].boss : b.kind === kind; }   // whichever boss has the upper ring now
   function hunt(m, s) {
-    var alive = [0, 0], able = [0, 0], crew = [0, 0], there = [0, 0];
+    var alive = [0, 0], able = [0, 0], fit = [0, 0], crew = [0, 0], there = [0, 0];
     m.heroes.forEach(function (h) {
       if (h.hp <= 0) return;
-      alive[h.team]++;
+      alive[h.team]++; if (h.hp > h.max * 0.3) fit[h.team]++;
       if (h.seen && h.hp > h.max * 0.3 && Math.hypot(h.x - 800, h.y - 632) < 220) there[h.team]++;
       if (h.hp > h.max * 0.5 && !(h.ai && h.ai.home)) { able[h.team]++; if (h.job === 'roam' || h.job === 'mid') crew[h.team]++; }
     });
@@ -88,7 +88,9 @@ window.LC = window.LC || {};
       var free = there[team] >= 3 && there[foe] <= there[team] - 2 || able[team] >= 3 && alive[foe] <= alive[team] - 2, dying = g.hp > 0 && g.hp < g.max * 0.5, go;
       if (was === 'gergasi') go = able[team] >= 2 && able[team] + 2 > alive[foe] && (m.t - s.preyT[team] < 30 || dying || free);
       else go = able[team] >= 3 && able[team] + 1 >= alive[foe] && (m.t >= s.rest[team] || dying || free);
-      s.free[team] = able[team] >= 3 && alive[foe] <= alive[team] - 2;
+      // two or more of them are knocked out. When their Tiang Seri can be hit, that is the moment to end the match, also for those who are hurt
+      s.end[team] = m.t >= D.times.group && !S.guarded(m, heart(m, foe)) && fit[team] >= 2 && alive[foe] <= fit[team] - 2;
+      s.free[team] = s.end[team] || able[team] >= 3 && alive[foe] <= alive[team] - 2;
       s.push[team] = s.free[team] && s.group[team] && !(was === 'gergasi' && dying) ? opening(m, s, team) : -1;
       go = go && giant && s.push[team] < 0 && threat < 0.85 && (!m.dusk || free);   // after last dusk the towers matter more
       if (was === 'gergasi' && !go) s.rest[team] = m.t + 75;
@@ -102,7 +104,13 @@ window.LC = window.LC || {};
   }
   // A fight is won and they are two or more short: the lane with the tower that this team can be hitting soonest, laskar first, or -1
   function opening(m, s, team) {
-    var foe = 1 - team, pick = -1, soon = 13, us = m.heroes.filter(function (h) { return h.team === team && h.hp > h.max * 0.3 && !(h.ai && h.ai.home); });
+    var foe = 1 - team, pick = -1, soon = 13, us = m.heroes.filter(function (h) { return h.team === team && h.hp > h.max * 0.3 && (s.end[team] || !(h.ai && h.ai.home)); });
+    if (s.end[team]) {   // is there time to walk there and bring it down before two of them are back?
+      var back = m.heroes.filter(function (h) { return h.team === foe && h.hp <= 0; }).map(function (h) { return h.back - m.t; }).sort(function (a, b) { return a - b; })[1] || 0, c = heart(m, foe), go = us.map(function (h) { return S.dist(h, c); }).sort(function (a, b) { return a - b; });
+      if (go[1] / 80 < back - 2) for (var k = 0, off = 1e9; k < 3; k++) if (!S.standing(m, foe, 'outer', k) && !S.standing(m, foe, 'inner', k)) { var way = us.reduce(function (n, h) { return n + M.along(k, h.x, h.y).off; }, 0); if (way < off) { off = way; pick = k; } }
+      if (pick >= 0) return pick;
+      s.end[team] = false; if (us.length < 3) return -1;
+    }
     for (var lane = 0; lane < 3; lane++) {
       var t = S.standing(m, foe, 'outer', lane) || S.standing(m, foe, 'inner', lane) || S.standing(m, foe, 'core', -1);
       if (!t || S.guarded(m, t)) continue;
@@ -300,29 +308,45 @@ window.LC = window.LC || {};
     return null;
   }
 
-  // ------------------------------------------------------------------ the Tiang Seri is being hit: nothing is more urgent
+  // ------------------------------------------------------------------ the Tiang Seri is in danger: nothing is more urgent
+  var DOOR = 260, STAND = 90;   // enemies this near to it are at the door (sooner, and the teams would never get past each other: see plan.md, v3.73). Those who defend it stand no further out than this
   function heart(m, team) { return m.towers.find(function (t) { return t.team === team && t.tier === 'core'; }); }
-  // on: since `from`, it is losing health, and whoever does that is still there. x, y: the attacker nearest to it.
-  // crew: who answers. Everyone, or the nearest two when it is only a laskar or two
+  function atDoor(m, u, c, shut) {
+    var d = S.dist(u, c);
+    if (u.type === 'hero' && !u.seen) return false;   // nobody on our side knows
+    if (shut) return u.type === 'hero' && d < DOOR - 30;   // it cannot be hurt yet, but those who heal behind it can
+    if (u.type !== 'hero' && u.kind !== 'giant') return d < D.towers.core.range + 70;
+    return d < DOOR;
+  }
+  // on: since `from`, until the last of them has gone. They need not have hit it yet. hit: when it last lost health. x, y: where to stand against the nearest of them.
+  // crew: who comes. Everyone when it is being hit, or when three heroes or the giant are at the door. Three for one hero, four for two, two for a laskar or two
   function alarm(m, team) {
     var a = (m.alarm || (m.alarm = [0, 1].map(function () { return { n: -1, hp: 0, hit: -99, until: -99, on: false, from: 0, big: false, crew: [], x: 0, y: 0 }; })))[team];
     if (a.n === m.n) return a;
-    var c = heart(m, team), was = a.on, close = S.guarded(m, c) ? [] : S.near(c.x, c.y, D.towers.core.range + 45, 1 - team).filter(function (u) { return u.type !== 'hero' || u.seen; });
-    var strong = close.some(function (u) { return u.type === 'hero' || u.kind === 'giant'; });
+    var c = heart(m, team), was = a.on, shut = S.guarded(m, c), foes = m.heroes.concat(m.laskar).filter(function (u) { return u.team !== team && u.hp > 0 && atDoor(m, u, c, shut); });
+    var men = foes.filter(function (u) { return u.type === 'hero'; }).length, giant = foes.some(function (u) { return u.kind === 'giant'; }), need;
     if (c.hp < a.hp) a.hit = m.t;
     a.hp = c.hp; a.n = m.n;
-    if (close.length && m.t - a.hit < (a.on ? 4 : 1)) a.until = m.t + 1;
+    if (foes.length) a.until = m.t + 1.5;
     a.on = m.t < a.until && c.hp > 0;
     if (!a.on) { a.big = false; a.crew = []; return a; }
     if (!was) a.from = m.t;
-    if (close.length) { close.sort(function (p, q) { return S.dist(p, c) - S.dist(q, c) || p.id - q.id; }); a.x = Math.round(close[0].x); a.y = Math.round(close[0].y); }
-    if (strong || close.length > 2) a.big = true;
-    if (a.big) a.crew = m.heroes.filter(function (h) { return h.team === team; }).map(function (h) { return h.id; });
-    else if (!was) a.crew = m.heroes.filter(function (h) { return h.team === team && h.bot; }).sort(function (p, q) { return (p.hp > 0 ? 0 : 1e4) - (q.hp > 0 ? 0 : 1e4) + S.dist(p, c) - S.dist(q, c) || p.id - q.id; }).slice(0, 2).map(function (h) { return h.id; });
+    if (foes.length) {
+      foes.sort(function (p, q) { return S.dist(p, c) - S.dist(q, c) || p.id - q.id; });
+      var d = S.dist(foes[0], c) || 1, k = m.t - a.hit < 3 ? 1 : Math.min(1, STAND / d);   // not hit yet: wait for them beside it, do not run into them one by one
+      a.x = Math.round(c.x + (foes[0].x - c.x) * k); a.y = Math.round(c.y + (foes[0].y - c.y) * k);
+    }
+    if (!shut && (men > 2 || giant || m.t - a.hit < 1 && (men || foes.length > 2))) a.big = true;
+    if (a.big) { a.crew = m.heroes.filter(function (h) { return h.team === team; }).map(function (h) { return h.id; }); return a; }
+    // whoever is on the way stays, and the quickest others join until there are enough
+    need = shut ? men + 1 : men ? men + 2 : foes.length ? 2 : 0;
+    a.crew = a.crew.filter(function (id) { return m.heroes[id - 1].hp > 0; });
+    if (a.crew.length < need) m.heroes.filter(function (h) { return h.team === team && h.bot && h.hp > 0 && a.crew.indexOf(h.id) < 0; })
+      .map(function (h) { return { id: h.id, t: Math.min(S.dist(h, c) / S.speed(m, h), byHome(m, h, c)) + (h.ai && h.ai.home ? 4 : 0) }; }).sort(function (p, q) { return p.t - q.t || p.id - q.id; }).slice(0, need - a.crew.length).forEach(function (q) { a.crew.push(q.id); });
     return a;
   }
   function answers(m, h, L, a) {
-    if (!a.on || m.t - a.from < L.hear || a.crew.indexOf(h.id) < 0) return false;
+    if (!a.on || m.t - a.from < L.hear / 3 || a.crew.indexOf(h.id) < 0) return false;
     var c = heart(m, 1 - h.team);   // the one thing that is better: theirs is about to fall, and this hero is there
     return !(!S.guarded(m, c) && S.dist(h, c) < 200 && c.hp < c.max * 0.3 && c.hp < a.hp * 0.7);
   }
@@ -414,9 +438,21 @@ window.LC = window.LC || {};
   }
 
   // ------------------------------------------------------------------ one thought
+  // Where to get well: a Pancur of ours, when that is quicker than the fountain and nobody is about it. { x, y } or null for the fountain
+  function haven(m, h, base) {
+    var v = S.speed(m, h), lack = Math.max(0, 0.93 - h.hp / h.max), walk = S.dist(h, base) / v, q = D.command.kinds.pancur, best = null, soon = Math.min(walk, D.times.recall + 0.7) + lack / D.fountain.heal + walk;
+    m.posts.forEach(function (p) {
+      if (p.team !== h.team || p.kind !== 'pancur' || p.hp <= 0 || m.t < p.ready) return;
+      var there = S.dist(p, h), t = Math.max(0, there - q.range * 0.6) / v * 1.4 + lack / q.heal[p.level - 1];
+      if (t < soon && !m.heroes.some(function (o) { return o.team !== h.team && o.hp > 0 && o.seen && S.dist(o, p) < 210; }) && !S.near(p.x, p.y, 130, 1 - h.team).length) { soon = t; best = p; }
+    });
+    return best;
+  }
+  // from where it stands: strike whoever is in reach, and help its friends
+  function parry(m, h, out) { out.cast = support(m, h); if (S.pickTarget(m, h, 0)) out.attack = true; return out; }
   function decide(m, h, ai, L) {
     var out = still(), hp = h.hp / h.max, foe = 1 - h.team, view = survey(m);
-    var sos = alarm(m, h.team), urgent = answers(m, h, L, sos), core = urgent && heart(m, h.team), cry = urgent ? null : plea(m, h, L);
+    var sos = alarm(m, h.team), urgent = answers(m, h, L, sos), core = urgent && heart(m, h.team), cry = urgent || view.end[h.team] ? null : plea(m, h, L);
     var foes = m.heroes.filter(function (u) { return u.team === foe && u.hp > 0 && u.seen && S.dist(u, h) < 185; });
     var friends = m.heroes.filter(function (u) { return u.team === h.team && u.hp > 0 && u !== h && (S.dist(u, h) < 170 || cry && S.dist(u, cry) < 150); });
     var met = !!cry && foes.some(function (f) { return cry.foes.indexOf(f.id) >= 0; });   // whoever does it is in sight
@@ -433,10 +469,17 @@ window.LC = window.LC || {};
     if (zone && zone.id !== ai.zone) { ai.zone = zone.id; ai.dodge = chance(ai) < L.dodge; }
 
     // go home, and stay until healed
-    if (hp < L.low * (urgent ? 0.7 : 1) || !urgent && !cry && hp < (view.push[h.team] >= 0 ? 0.3 : 0.42) && !foes.length && m.t - h.fightT > 2) ai.home = true;
+    if (hp < L.low * (urgent ? 0.7 : 1) || !urgent && !cry && hp < (view.end[h.team] ? 0.22 : view.push[h.team] >= 0 ? 0.3 : 0.42) && !foes.length && m.t - h.fightT > 2) ai.home = true;
     if (hunted && !urgent && !foes.length && hp < 0.5) ai.home = true;
-    if (ai.home && hp > (urgent ? 0.6 : 0.93)) ai.home = false;
-    if (ai.home) return atBase ? out : homeward(base, 260);
+    if (ai.home && hp > (urgent ? 0.5 : view.end[h.team] ? atBase ? 0.7 : 0.3 : 0.93)) ai.home = false;
+    if (ai.home && atBase) return parry(m, h, out);
+    if (ai.home) {
+      var well = !urgent && !foes.length && !ghost && h.recall <= 0 ? haven(m, h, base) : null;
+      if (!well) return homeward(base, 260);
+      if (S.dist(h, well) < D.command.kinds.pancur.range * 0.6) return parry(m, h, out);
+      go = careful(m, h, toward(h, well.x, well.y + 18, 8), false); out.x = go.x; out.y = go.y;
+      return out;
+    }
     function homeward(to, limit) {   // by the way home when that is quicker than walking, and nobody is near
       var quiet = !chased && !tower && !ghost && !S.near(h.x, h.y, 105, foe).length;
       if (h.recall > 0 && !tower && !foes.some(function (f) { return S.dist(f, h) < 115; })) return out;   // do not give up at the first shadow
@@ -463,7 +506,11 @@ window.LC = window.LC || {};
     }
 
     // drop everything and defend the Tiang Seri
-    if (urgent && S.dist(h, core) > 240) return homeward(core, S.speed(m, h) * (D.times.recall + 1.2) + 90);
+    if (urgent && S.dist(h, core) > 240) {
+      var back = homeward(core, S.speed(m, h) * (D.times.recall + 1.2) + 90);
+      if ((back.x || back.y) && D.spells[h.spell].fast && !back.spell && !back.cast && h.spellCd <= 0 && chance(ai) < L.spell) back.spell = true;
+      return back;
+    }
     // run to a tower or a friend that is being hit
     if (cry && !met && S.dist(h, cry) > 120) {
       var run = cry.kind === 'tower' ? homeward(cry, S.speed(m, h) * byHome(m, h, cry)) : out;
@@ -474,16 +521,27 @@ window.LC = window.LC || {};
       return run;
     }
 
+    // They are short of heroes and their Tiang Seri can be hit. Bringing it down ends the match, so it comes before whoever still stands beside it
+    var prize = !urgent && view.end[h.team] ? heart(m, foe) : null, togo = prize ? S.dist(h, prize) : 0;
+    if (prize && togo < 420 && m.heroes.filter(function (u) { return u.team === h.team && u.hp > 0 && S.dist(u, prize) < 330; }).length > 1) {
+      var beside = foes.filter(function (f) { return S.dist(f, h) < 125; });
+      out.cast = support(m, h) || beside.length && choose(m, h, ai, L, 'fight', beside, S.range(h) > 50 ? beside[0] : null) || null;
+      if (togo <= S.range(h) + D.towers.core.r - 9) { out.attack = true; out.target = prize.id; }
+      else { var into = toward(h, prize.x, prize.y, 10); out.x = into.x; out.y = into.y; if (beside.length && S.range(h) > 50) out.attack = true; }
+      return out;
+    }
+
     var range = S.range(h), ranged = range > 50, lane = assign(m, h, ai, view), go = { x: 0, y: 0 }, brave = false;
     ai.lane = lane;
     // someone to fight?
     if (foes.length) {
       var target = null, best = -1e9;
       foes.forEach(function (f) {
-        var score = -(f.hp + f.shield) / S.power(h) * 6 - S.dist(f, h) + (h.lock === f.id ? 25 : 0) - (enemyTower(m, { team: h.team, x: f.x, y: f.y }, 0) && !safe ? 45 : 0) - (urgent ? S.dist(f, core) * 0.6 : 0) + (met && cry.foes.indexOf(f.id) >= 0 ? 60 : 0);
+        var score = -(f.hp + f.shield) / S.power(h) * 6 - S.dist(f, h) + (h.lock === f.id ? 25 : 0) - (enemyTower(m, { team: h.team, x: f.x, y: f.y }, 0) && !safe ? 45 : 0) - (urgent ? S.dist(f, core) * 0.6 : 0) - (LC.MobaCommand.covered(m, f) ? 60 : 0) + (met && cry.foes.indexOf(f.id) >= 0 ? 60 : 0);
         if (score > best) { best = score; target = f; }
       });
       var d = S.dist(target, h), weak = target.hp < S.power(h) * 3.2 && hp > 0.4, cover = enemyTower(m, { team: h.team, x: target.x, y: target.y }, 6);
+      if (LC.MobaCommand.covered(m, target) && !(weak && target.hp < S.power(h) * 1.6)) cover = cover || heart(m, foe);   // their gun protects whoever heals at home
       var reachable = !cover || cover.escort && cover.target !== h.id || weak && L.nerve > 0.8 && target.hp < S.power(h) * 1.6;
       // early on, only commit to a fight that looks clearly good; later, groups fight more freely
       var nerve = L.nerve * (view.group[h.team] ? 1 : target.hp / target.max < 0.5 ? 0.95 : 1.3), crowd = S.near(target.x, target.y, 70, foe).length;
@@ -506,7 +564,7 @@ window.LC = window.LC || {};
       if (ratio < L.nerve * (urgent ? 0.55 : met ? 0.72 : 1) && d < 150) {   // not now: fall back toward cover, still throwing what reaches
         var backTo = shelter(m, h, lane), fall = toward(h, backTo.x, backTo.y);
         out.x = fall.x; out.y = fall.y;
-        if (d < range && ratio > 0.55) { out.attack = true; out.target = target.id; }
+        if (d < range && (ratio > 0.55 || urgent)) { out.attack = true; out.target = target.id; }
         if (d < 120) out.cast = support(m, h) || choose(m, h, ai, L, ratio < 0.55 ? 'flee' : 'fight', foes, target, fall);
         out.spell = !out.cast && ratio < 0.7 && trick(m, h, ai, L, true, foes, target, fall);
         return out;
@@ -536,7 +594,7 @@ window.LC = window.LC || {};
     if (view.group[h.team] && lane === view.goal[h.team] && friends.length < 2 && !m.laskar.some(function (l) { return l.kind === 'giant' && l.team === h.team; }) && want > M.laneLen[lane] * 0.52) want = Math.max(hold + 20, M.laneLen[lane] * 0.46);
     var next = press && lane === view.goal[h.team] && (S.standing(m, foe, 'outer', lane) || S.standing(m, foe, 'inner', lane) || S.standing(m, foe, 'core', -1));
     if (next && !S.guarded(m, next)) {   // three together go in. Until then, meet at the edge of its reach
-      press = friends.length > 1;
+      press = friends.length > (view.end[h.team] ? 0 : 1);
       want = Math.max(want, progress(h.team, lane, next.x, next.y) - (!press ? LC.MobaCommand.range(next) + 30 : ranged ? range * 0.9 : 20));
     } else press = false;
     var spot = post ? { x: post.x, y: post.y } : point(h.team, lane, want), side = (h.seat - 2) * 11, off = post ? S.dist(post, h) : Math.abs(me - want);

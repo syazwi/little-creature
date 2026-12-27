@@ -45,6 +45,8 @@ window.LC = window.LC || {};
     belit: ['The Kraken', 'fell to the Kraken\'s arms'], dakwat: ['The Kraken', 'fell to the Kraken\'s ink'] };
   var SOURCE = { tower: 'Tower', raptor: 'Pemburu Purba', zombie: 'Zombie', siren: 'Sea ghost', mayang: 'Puteri Mayang', hutan: 'Night zombie', gergasi: 'Gergasi', giant: 'Gergasi', harimau: 'Harimau Bayang', ketam: 'Raja Ketam', naga: 'Naga Tasik', kala: 'Kala Jengking', kraken: 'Kraken' }, POWER = { manjanik: 'Tower stone', sinar: 'Tower beam', hentak: 'Gergasi, ground smash', ayunan: 'Gergasi, club swing' };
   ['harimau', 'ketam', 'naga', 'kala', 'kraken'].forEach(function (k) { D.camps[k].blows.forEach(function (b) { POWER[b.id] = SOURCE[k] + ', ' + b.name; }); });
+  D.command.kindOrder.forEach(function (k) { POWER[k] = D.command.kinds[k].name + ' tower'; }); POWER[D.command.strike.id] = 'Commander\'s strike'; POWER[D.command.guard.id] = 'Rentaka, the guard gun';
+  BLAME[D.command.strike.id] = ['A Commander\'s strike', 'fell to a Commander\'s strike']; BLAME[D.command.guard.id] = ['The Rentaka', 'fell to the Rentaka'];
   // the help of a first match: shown when it matters, gone once done
   var HINTS = [
     { id: 'move', touch: 'Slide your left thumb to walk. Follow the gold arrow', keys: 'Walk with {up} {left} {down} {right}. Follow the gold arrow', when: function () { return true; } },
@@ -59,6 +61,10 @@ window.LC = window.LC || {};
     { id: 'jump', touch: 'Your leap can cross trees! Aim it straight at them', keys: 'Your leap can cross trees! Aim it straight at them', last: 7,
       when: function (m, h, s) { return s.skill0 && [0, 1, 2].some(function (n) { var sk = S.skill(h, n); return S.opened(h, n) && h.cds[n] <= 0 && (sk.shape === 'leap' || sk.over) && S.landing(h, h.fx * (sk.shape === 'hop' ? -1 : 1), h.fy * (sk.shape === 'hop' ? -1 : 1), sk.range).over; }); } },
     { id: 'night', touch: 'At night, spirits guard the enemy\'s side. Yours are friendly', keys: 'At night, spirits guard the enemy\'s side. Yours are friendly', last: 7, when: function (m) { return LC.MobaNight.at(m.t).on; } },
+    { id: 'gun', touch: 'Their Rentaka fires while someone heals there. Step away!', keys: 'Their Rentaka fires while someone heals there. Step away!', last: 6,
+      when: function (m, h) { return m.shots.some(function (s) { return s.target === h.id && s.kind === D.command.guard.id; }); } },
+    { id: 'well', touch: 'Hurt? Stand by a Pancur, the jar with running water. It heals you', keys: 'Hurt? Stand by a Pancur, the jar with running water. It heals you', last: 8,
+      when: function (m, h) { return h.hp > 0 && h.hp < h.max * 0.7 && m.posts.some(function (p) { return p.team === h.team && p.kind === 'pancur' && p.hp > 0 && S.dist(p, h) < 420; }); } },
     { id: 'home', touch: 'Hurt? Step back, tap the house and stand still to go home', keys: 'Hurt? Step back, press {recall} and stand still to go home',
       when: function (m, h) { return h.hp > 0 && h.hp < h.max * 0.42; } },
     { id: 'buy', touch: 'You can afford an item. Tap it under the map', keys: 'You can afford an item. Click it under the map, or press {shop}',

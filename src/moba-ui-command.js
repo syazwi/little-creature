@@ -8,11 +8,12 @@ window.LC = window.LC || {};
   var P = { panel: 0x211a2c, row: 0x2d2339, pick: 0x55394b, edge: 0xa47a62, inner: 0x6b4c5a, gold: 0xffd694, green: 0x8fe388, red: 0xe76f51 };
   var TXT = '#fbecc8', QUIET = '#c9b48e', GOLD = '#ffd694', COIN = '#ffd166', RED = '#ff9a82', LANES = ['Top', 'Middle', 'Bottom'], TIER = { outer: 'Outer tower', inner: 'Inner tower', core: 'Tiang Seri' };
   var ORDERS = [{ id: 'fix', key: 'skill1', icon: 'ic_fix', name: 'Repair' }, { id: 'strike', key: 'skill2', icon: 'ic_strike', name: 'Strike' }, { id: 'send', key: 'ult', icon: 'ic_send', name: 'Send help' }];
-  var ROUND = [[-84, -62], [84, -62], [-84, 60], [84, 60]], PILL = 128;   // the four choices round a place, and how wide their names are
+  var ROUND = [[-84, -62], [84, -62], [-84, 60], [84, 60], [0, 128]], PILL = 128;   // the choices round a place, the fifth under them, and how wide their names are
   var WHO = [{ kind: 'nakhoda', name: 'Nakhoda Idris', of: 'Commander of the River, on the left', text: 'The storm captain of Storm Reef. Bedil Kapal: the ship\'s guns fire from the water.', world: 0 },
     { kind: 'panglima', name: 'Panglima Jelutong', of: 'Commander of the Rimba, on the right', text: 'As steady as the great forest tree of that name. Hujan Durian: it rains durians.', world: 1 }];
   function within(b, x, y) { return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; }
   function towers(n) { return n + (n === 1 ? ' tower' : ' towers'); }
+  function pct(n) { return Math.round(n * 1000) / 10 + '%'; }
   function secs(n) { return Math.max(1, Math.ceil(n)) + ' s'; }
 
   // the help of a Commander's first match
@@ -21,6 +22,7 @@ window.LC = window.LC || {};
     { id: 'clook', chief: 1, touch: 'Drag to look around, pinch to see more, or tap the map', keys: 'Drag or use {up}{left}{down}{right} to look around. The wheel shows more', last: 9, when: function (m) { return m.t > 20; } },
     { id: 'cstrike', chief: 1, touch: 'Your strike is ready. Tap Strike, then the thick of the enemy', keys: 'Your strike is ready. Press {skill2}, then click the thick of the enemy', when: function (m, h) { return m.t > 40 && m.leaders[h.team].strikeCd <= 0; } },
     { id: 'craise', chief: 1, touch: 'Tap a tower you built to make it better', keys: 'Click a tower you built to make it better', when: function (m, h) { return m.leaders[h.team].bekal > 130 && m.posts.some(function (p) { return p.team === h.team && p.hp > 0 && p.level === 1; }) && m.t > 60; } },
+    { id: 'cwell', chief: 1, touch: 'Your heroes are hurt. A Pancur near the fight heals them', keys: 'Your heroes are hurt. A Pancur near the fight heals them', last: 8, when: function (m, h) { return m.t > 90 && m.leaders[h.team].bekal >= Q.kinds.pancur.cost && m.heroes.filter(function (q) { return q.team === h.team && q.hp > 0 && q.hp < q.max * 0.6; }).length > 1 && m.posts.filter(function (p) { return p.team === h.team && p.kind === 'pancur' && p.hp > 0; }).length < 2; } },
     { id: 'cfix', chief: 1, touch: 'A tower is hurt. Tap Repair, then the tower', keys: 'A tower is hurt. Press {skill1}, then click the tower', when: function (m, h) { return !m.dusk && m.leaders[h.team].bekal >= Q.repair.cost && m.towers.some(function (t) { return t.team === h.team && t.hp > 0 && t.hp < t.max * 0.7; }); } },
     { id: 'csend', chief: 1, touch: 'Your heroes are winning a lane? Tap Send help', keys: 'Your heroes are winning a lane? Press {ult} to send help', last: 9, when: function (m, h) { return m.t > 150 && m.leaders[h.team].bekal >= 110; } });
 
@@ -36,7 +38,7 @@ window.LC = window.LC || {};
       this.cIcons = []; this.cTexts = [];
       for (var i = 0; i < 6; i++) { this.cIcons.push(this.add.image(0, 0, 'moba', 'ic_send').setDepth(47).setVisible(false)); this.cTexts.push([this.text(0, 0, '', 24, TXT, { ox: 0.5, depth: 47 }).setVisible(false), this.text(0, 0, '', 22, COIN, { ox: 0.5, depth: 47 }).setVisible(false)]); }
       this.cHeads = [this.text(0, 0, '', 24, GOLD, { ox: 0.5, depth: 47 }).setVisible(false), this.text(0, 0, '', 22, QUIET, { ox: 0.5, depth: 47 }).setVisible(false)];
-      this.cNums = [1, 2, 3, 4].map(function (n) { return self.text(0, 0, String(n), 22, GOLD, { ox: 0.5, stroke: 5, depth: 47.5 }).setVisible(false); });
+      this.cNums = [1, 2, 3, 4, 5].map(function (n) { return self.text(0, 0, String(n), 22, GOLD, { ox: 0.5, stroke: 5, depth: 47.5 }).setVisible(false); });
       this.cLanes = LANES.map(function (n) { return self.text(0, 0, n, 22, QUIET, { ox: 0.5, depth: 47 }).setVisible(false); });
       this.cBag = this.add.image(0, 0, 'moba', 'ic_bekal').setDepth(25).setScale(2); this.cBekal = this.text(0, 0, '', 30, COIN); this.cGain = this.text(0, 0, '', 22, QUIET);
       this.cSay = this.text(0, 0, '', 22, RED, { ox: 0.5, stroke: 5, depth: 49 }).setVisible(false);
@@ -108,6 +110,7 @@ window.LC = window.LC || {};
       if (this.cMode === 'fix') { if (e && e.hp > 0) this.order({ do: 'repair', id: e.id }, x, y - 50); else this.setMode(''); return; }
       if (this.cMode) this.cMode = '';
       if (e && e !== W.picked) this.pickThis(e); else if (W.picked) this.unpick();
+      else if (W.guardAt(at.x, at.y)) { this.note('Rentaka: it guards those who heal. Nobody can hurt it', x, y - 60); LC.Audio.sfx('click'); }
     },
     setMode: function (id) {
       if (id) this.unpick();
@@ -136,7 +139,7 @@ window.LC = window.LC || {};
         add('sell', 'ic_sell', 'Sell', { do: 'sell', place: e.place }, '+' + Math.round(e.paid * D.sellBack * (0.5 + 0.5 * e.hp / e.max)));
         if (e.hp < e.max) add('fix', 'ic_fix', 'Repair', { do: 'repair', id: e.id }, m.dusk ? 'Too late' : m.t < e.fixT ? secs(e.fixT - m.t) : undefined);
         var now = K[e.kind], more = e.level < 3;
-        this.cHead = [now.name + (more ? ', level ' + e.level : ', best level'), now.harm ? 'Harm ' + now.harm[e.level - 1] + (more ? ', then ' + now.harm[e.level] : '') : 'Towers shoot ' + Math.round(now.beat[e.level - 1] * 100) + '% faster' + (more ? ', then ' + Math.round(now.beat[e.level] * 100) + '%' : '')];
+        this.cHead = [now.name + (more ? ', level ' + e.level : ', best level'), now.harm ? 'Harm ' + now.harm[e.level - 1] + (more ? ', then ' + now.harm[e.level] : '') : now.heal ? 'Heals ' + pct(now.heal[e.level - 1]) + ' a second' + (more ? ', then ' + pct(now.heal[e.level]) : '') : 'Towers shoot ' + Math.round(now.beat[e.level - 1] * 100) + '% faster' + (more ? ', then ' + Math.round(now.beat[e.level] * 100) + '%' : '')];
       } else {
         var n = e.betterN;
         if (n < Q.betterCost.length) Q.betterOrder.forEach(function (k) { if (e.better && e.better !== k || e.tier === 'core' && Q.better[k].lane) return; add(k, 'ic_better_' + k, Q.better[k].name + (n ? ' 2' : ''), { do: 'better', id: e.id, kind: k, level: n + 1 }); });
@@ -154,11 +157,11 @@ window.LC = window.LC || {};
         opts.forEach(function (o) { o.w = 116; o.h = 66; o.x = b.x + 14 + o.cell[0] * 124; o.y = b.y + 84 + o.cell[1] * 72; o.round = false; }); return;
       }
       this.cBox = null; if (!e) return;
-      var q = W.toScreen(e.x, e.y - (e.type === 'tower' ? 26 : e.hp > 0 ? 18 : 0)), side = 84 + 40 + PILL, two = opts.length > 2;
-      var low = q.y < 250 + s.t, my = Math.round(Math.max((low ? 174 : 192) + s.t, Math.min(this.H - (touch ? 238 : 214) - s.b, q.y))), near = this.box.record, B = this.box, wide = this.W;   // low: what it says stands under it, not over the score
+      var q = W.toScreen(e.x, e.y - (e.type === 'tower' ? 26 : e.hp > 0 ? 18 : 0)), side = 84 + 40 + PILL, two = opts.length > 2, deep = opts.length > 4 ? 68 : 0;   // deep: the fifth stands below the others
+      var low = q.y < 250 + s.t && !(deep && touch), my = Math.round(Math.max((low ? 174 : 192) + s.t, Math.min(this.H - (touch ? 238 : 214) - deep - s.b, q.y))), near = this.box.record, B = this.box, wide = this.W;   // low: what it says stands under it, not over the score
       function room(top) { var e = [6 + s.l, wide - 6 - s.r]; [B.map, B.quick, B.record].forEach(function (z) { if (z.y + z.h < top) return; if (z.x + z.w / 2 < wide / 2) e[0] = Math.max(e[0], z.x + z.w + 8); else e[1] = Math.min(e[1], z.x - 8); }); return e; }
       var l = room(my - 104)[0], r = room(my - 104)[1]; if (r - l < side * 2) { r = wide - 6 - s.r; my = Math.max(my, near.y + near.h + 98); }   // a narrow screen: under your own numbers
-      this.cMid = { x: Math.round(Math.max(l + side, Math.min(r - side, q.x))), y: my, tx: q.x, ty: q.y, low: low, says: room(low ? my + 112 : my - 184) };
+      this.cMid = { x: Math.round(Math.max(l + side, Math.min(r - side, q.x))), y: my, tx: q.x, ty: q.y, low: low, deep: deep, says: room(low ? my + 112 + deep : my - 184) };
       var mid = this.cMid; opts.forEach(function (o, i) { var at = ROUND[i]; o.round = true; o.r = 40; o.x = mid.x + at[0]; o.y = mid.y + (two ? at[1] : 0); o.way = at[0] < 0 ? -1 : 1; });
     },
     optAt: function (x, y) {
@@ -272,7 +275,7 @@ window.LC = window.LC || {};
       } else {
         var c = this.cMid; this.cLanes.forEach(function (t) { t.setVisible(false); });
         g.lineStyle(3, P.gold, 0.45).strokeCircle(c.x, c.y, 102); if (Math.hypot(c.tx - c.x, c.ty - c.y) > 20) g.lineStyle(3, P.gold, 0.85).lineBetween(c.x, c.y, c.tx, c.ty).fillStyle(P.gold, 1).fillCircle(c.x, c.y, 5);
-        this.put(H[0], head[0]); this.put(H[1], head[1]); var w = Math.max(H[0].width, H[1].width) + 28; hy = c.low ? c.y + 112 : c.y - 180; hx = Math.max(c.says[0] + w / 2, Math.min(c.says[1] - w / 2, c.x)); this.frame(g, { x: Math.round(hx - w / 2), y: hy, w: Math.round(w), h: 60 }, P.panel, P.gold);
+        this.put(H[0], head[0]); this.put(H[1], head[1]); var w = Math.max(H[0].width, H[1].width) + 28; hy = c.low ? c.y + 112 + c.deep : c.y - 180; hx = Math.max(c.says[0] + w / 2, Math.min(c.says[1] - w / 2, c.x)); this.frame(g, { x: Math.round(hx - w / 2), y: hy, w: Math.round(w), h: 60 }, P.panel, P.gold);
         H[0].setPosition(Math.round(hx), hy + 18).setVisible(true); H[1].setPosition(Math.round(hx), hy + 43).setVisible(true);
       }
       opts.forEach(function (o, i) {
@@ -307,7 +310,7 @@ window.LC = window.LC || {};
       var W = this.world, L = W.chief;
       m.posts.forEach(function (p) {
         var x = mx + p.x * k, y = my + p.y * ky;
-        if (p.hp > 0) { d.fillStyle(0x181425, 1).fillRect(x - 4, y - 4, 8, 8); d.fillStyle(D.teams[p.team].color, 1).fillRect(x - 2.5, y - 2.5, 5, 5); }
+        if (p.hp > 0) { d.fillStyle(0x181425, 1).fillRect(x - 4, y - 4, 8, 8); d.fillStyle(D.teams[p.team].color, 1).fillRect(x - 2.5, y - 2.5, 5, 5); if (p.kind === 'pancur' && p.team === W.side) d.fillStyle(0x181425, 1).fillRect(x - 6, y - 3, 12, 6).fillRect(x - 3, y - 6, 6, 12).fillStyle(P.green, 1).fillRect(x - 4.5, y - 1.5, 9, 3).fillRect(x - 1.5, y - 4.5, 3, 9); }
         else if (L && p.team === W.side && m.t >= p.free) d.lineStyle(1.5, 0xffd166, 0.9).strokeCircle(x, y, 3.4);
       });
       var a = this.cAlarm; if (a) { var w = time / 500 % 1; d.lineStyle(2.5, 0xff8a72, 1 - w).strokeCircle(mx + a.x * k, my + a.y * ky, 4 + w * 13); }
@@ -364,7 +367,7 @@ window.LC = window.LC || {};
     },
     leadPraise: function () {   // one kind word for the Commander's own work
       var m = this.world.m, L = this.chief(), o = m.leaders[1 - L.team];
-      if (L.stopped > o.stopped * 1.15) return 'Stopped ' + L.stopped + ' laskar'; if (L.fixed > 1500) return 'Repaired ' + Math.round(L.fixed); if (L.harm > o.harm) return 'Hardest towers'; return 'Built ' + towers(L.built);
+      if (L.stopped > o.stopped * 1.15) return 'Stopped ' + L.stopped + ' laskar'; if (L.healed > 2500 && L.healed > L.fixed) return 'Healed ' + Math.round(L.healed); if (L.fixed > 1500) return 'Repaired ' + Math.round(L.fixed); if (L.harm > o.harm) return 'Hardest towers'; return 'Built ' + towers(L.built);
     }
   });
 })(window.LC);

@@ -5,7 +5,7 @@ window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var D = LC.MobaData, M = LC.MobaMap, C = D.command, K = C.kinds, S = null;   // S: what moba-sim.js lends (see wire)
-  var PLACES = C.places.length, POST = 25, LEADER = POST + PLACES * 2;   // ids: heroes 1 to 10, towers 11 to 24, then these
+  var PLACES = C.places.length, POST = 25, LEADER = POST + PLACES * 2, GUARD = LEADER + 2;   // ids: heroes 1 to 10, towers 11 to 24, then these, and the two guns after the Commanders
 
   // ------------------------------------------------------------------ a match with Commanders
   function place(team, n) { return M.mirror(C.places[n], team); }
@@ -14,11 +14,14 @@ window.LC = window.LC || {};
     [0, 1].forEach(function (team) {
       var who = people[team] || {}, at = M.mirror(C.seat, team), kind = team ? 'panglima' : 'nakhoda';
       m.leaders.push({ id: LEADER + team, type: 'leader', team: team, kind: kind, name: String(who.name || C.names[team]).slice(0, 18), bot: who.bot !== false, x: at.x, y: at.y, hp: 1, max: 1,
-        bekal: C.start, strikeCd: C.strike.first, send: ['', '', ''], pingT: 0, stopped: 0, harm: 0, fixed: 0, built: 0, got: C.start, spent: 0 });
+        bekal: C.start, strikeCd: C.strike.first, send: ['', '', ''], pingT: 0, stopped: 0, harm: 0, fixed: 0, healed: 0, built: 0, got: C.start, spent: 0 });
       for (var n = 0; n < PLACES; n++) {
         var p = place(team, n);
         m.posts.push({ id: POST + team * PLACES + n, type: 'post', team: team, place: n, lane: Math.floor(n / 3), x: p.x, y: p.y, kind: '', level: 0, hp: 0, max: 0, cd: 0, target: 0, paid: 0, free: 0, ready: 0, beat: 0, hurtT: -99, fix: 0, fixT: 0 });
       }
+      p = post(m, team, C.given[0]); p.kind = C.given[1]; p.level = 1; p.hp = p.max = health(p.kind, 1); p.paid = price(p.kind, 1);
+      p = M.mirror(C.guard.at, team);
+      m.guards.push({ id: GUARD + team, type: 'guard', team: team, kind: C.guard.id, x: p.x, y: p.y, hp: 1, max: 1, cd: 0, target: 0, weak: 1 });
     });
   }
   function leader(m, team) { return m.leaders[team] || null; }
@@ -155,6 +158,49 @@ window.LC = window.LC || {};
       if (e.hp > 0) beat.forEach(function (p) { if (p !== e && p.team === e.team && Math.hypot(p.x - e.x, p.y - e.y) <= K.kentung.range) e.beat = Math.max(e.beat, K.kentung.beat[p.level - 1]); });
     });
   }
+  // ------------------------------------------------------------------ getting well, and the gun that watches over it
+  function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+  function spring(m, h) {   // the best Pancur of their own that they stand near, or null. Two of them do not add up
+    var best = null;
+    for (var i = 0; i < m.posts.length; i++) { var p = m.posts[i]; if (p.team === h.team && p.kind === 'pancur' && p.hp > 0 && m.t >= p.ready && dist(p, h) <= K.pancur.range && (!best || p.level > best.level)) best = p; }
+    return best;
+  }
+  function bathing(h) { var f = M.mirror(M.spots.fountain, h.team); return Math.hypot(h.x - f.x, h.y - f.y) < D.fountain.r; }   // at the fountain
+  function healing(m, h) { return h.hp > 0 && h.hp < h.max && (bathing(h) || !!spring(m, h)); }
+  function flow(m, every) {   // the springs, a few times a second
+    m.heroes.forEach(function (h) {
+      var p = h.hp > 0 && h.hp < h.max && spring(m, h); if (!p) return;
+      var q = K.pancur, got = Math.min(h.max - h.hp, h.max * q.heal[p.level - 1] * (m.t - h.hurtT < q.rest ? q.sore : 1) * every);
+      h.hp += got; m.leaders[h.team].healed += got;
+    });
+  }
+  // whom the gun would fire at now: { on, weak }. on: the one who hurt them, then the nearest hero, then the nearest laskar. weak: the least health among those in danger
+  function threat(m, g) {
+    var G = C.guard, pick = null, best = 1e9, weak = 1;
+    m.heroes.forEach(function (h) {
+      if (h.team !== g.team || !healing(m, h)) return;
+      var list = S.near(h.x, h.y, G.near, 1 - g.team), share = h.hp / h.max;
+      for (var i = 0; i < list.length; i++) {
+        var u = list[i]; if (u.seen === false || dist(u, g) > G.range) continue;
+        var d = dist(u, h) + (u.type === 'hero' ? 0 : 500) - (m.t - (h.hurtBy[u.id] === undefined ? -99 : h.hurtBy[u.id]) < G.last ? 1000 : 0) + share * 100 - (u.id === g.target ? 30 : 0);
+        if (share < weak) weak = share;
+        if (d < best) { best = d; pick = u; }
+      }
+    });
+    return pick && { on: pick, weak: weak };
+  }
+  function pace(weak) { var G = C.guard; return G.rate[0] + (G.rate[1] - G.rate[0]) * Math.max(0, Math.min(1, (1 - weak) / (1 - G.low))); }   // balls a second: the less health they have, the faster
+  function stepGuard(m, g, dt) {
+    var G = C.guard, q;
+    if ((g.cd -= dt) > 0) return;
+    q = threat(m, g);
+    if (!q) { g.target = 0; g.weak = 1; g.cd = 0.1; return; }
+    g.target = q.on.id; g.weak = q.weak; g.cd = Math.max(0, g.cd + 1 / pace(q.weak));
+    S.shoot(m, g, q.on, G.id, G.speed, G.dmg[0] + G.dmg[1] * m.t / 60);
+  }
+  function covered(m, h) {   // is this hero under the protection of its gun right now? For the bots of the other side
+    var g = m.guards[h.team]; return !!g && dist(g, h) < C.guard.range + 60 && healing(m, h);
+  }
   function heal(m, e, dt) {
     if (!(e.fix > 0) || e.hp <= 0) return;
     var got = Math.min(e.max - e.hp, e.max * C.repair.part / C.repair.last * Math.min(dt, e.fix));
@@ -170,11 +216,14 @@ window.LC = window.LC || {};
       if (orders && orders[L.team]) obey(m, L, orders[L.team]);
     }
     if (m.n % 15 === 0) drums(m);
+    if (m.n % 6 === 0) flow(m, 6 * dt);
+    for (i = 0; i < 2; i++) stepGuard(m, m.guards[m.n & 1 ? 1 - i : i], dt);
     for (i = 0; i < m.towers.length; i++) heal(m, m.towers[i], dt);
     for (i = 0; i < m.posts.length; i++) { var p = m.posts[m.n & 1 ? m.posts.length - 1 - i : i]; if (p.hp > 0) { heal(m, p, dt); stepPost(m, p, dt); } }
   }
 
   LC.MobaCommand = { wire: function (lent) { S = lent; }, setup: setup, step: step, pay: pay, fell: fell, helpers: helpers, waiting: waiting, range: range, boost: boost, whole: whole,
     leader: leader, post: post, mine: mine, place: place, price: price, cost: costOf, health: health, refuse: refuse, clean: clean, obey: obey, row: row,
-    POST: POST, LEADER: LEADER, PLACES: PLACES, isPost: function (id) { return id >= POST && id < LEADER; }, isLeader: function (id) { return id === LEADER || id === LEADER + 1; } };
+    spring: spring, bathing: bathing, healing: healing, threat: threat, pace: pace, covered: covered,
+    POST: POST, LEADER: LEADER, GUARD: GUARD, PLACES: PLACES, isGuard: function (id) { return id === GUARD || id === GUARD + 1; }, isPost: function (id) { return id >= POST && id < LEADER; }, isLeader: function (id) { return id === LEADER || id === LEADER + 1; } };
 })(window.LC);

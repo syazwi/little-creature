@@ -89,6 +89,7 @@ window.LC = window.LC || {};
     for (i = 0; i < m.towers.length; i++) { u = m.towers[i]; byId.set(u.id, u); }
     for (i = 0; i < m.posts.length; i++) { u = m.posts[i]; byId.set(u.id, u); }
     for (i = 0; i < m.leaders.length; i++) { u = m.leaders[i]; byId.set(u.id, u); }
+    for (i = 0; i < m.guards.length; i++) { u = m.guards[i]; byId.set(u.id, u); }
   }
   function put(u) { cells[clamp(Math.floor(u.y / GC), 0, GH - 1) * GW + clamp(Math.floor(u.x / GC), 0, GW - 1)].push(u); }
   // living heroes and laskar of `team` whose middle is within r. Monsters are team 2. With `foes`, everyone but `team` and the spirits of its own half
@@ -112,7 +113,7 @@ window.LC = window.LC || {};
     if (u) return u;
     return m.heroes.find(function (h) { return h.id === id; }) || m.towers.find(function (t) { return t.id === id; }) ||
       m.laskar.find(function (l) { return l.id === id; }) || m.camps.find(function (b) { return b.id === id; }) ||
-      m.posts.find(function (p) { return p.id === id; }) || m.leaders.find(function (L) { return L.id === id; }) || null;
+      m.posts.find(function (p) { return p.id === id; }) || m.leaders.find(function (L) { return L.id === id; }) || m.guards.find(function (g) { return g.id === id; }) || null;
   }
   function standing(m, team, tier, lane) {
     for (var i = 0; i < m.towers.length; i++) {
@@ -135,7 +136,7 @@ window.LC = window.LC || {};
     var o = options || {}, seed = (o.seed || 1) | 0;
     var m = { v: 1, seed: seed, rng: seed, t: 0, n: 0, phase: 'play', winner: -1, reason: '', dusk: false,
       nextWave: D.times.wave, waves: 0, lastId: 99, lastEvent: 0, firstKo: false, cheer: [0, 0], boon: ['', ''], boss: '', met: [], behind: [0, 0], short: [0, 0],
-      heroes: [], laskar: [], towers: [], posts: [], leaders: [], camps: [], shots: [], zones: [], pings: [], events: [] };
+      heroes: [], laskar: [], towers: [], posts: [], leaders: [], guards: [], camps: [], shots: [], zones: [], pings: [], events: [] };
     var count = [0, 0];
     (o.heroes || []).slice(0, 10).forEach(function (p, i) {
       var kind = D.heroes[p.kind] && D.heroes[p.kind].hp ? p.kind : 'badang', team = p.team ? 1 : 0;
@@ -392,7 +393,7 @@ window.LC = window.LC || {};
   }
 
   // ------------------------------------------------------------------ attacking
-  function targetable(m, e, team) { return !!e && e.team !== team && e.home !== team && e.hp > 0 && !(e.type === 'tower' && guarded(m, e)) && !(e.type === 'hero' && !e.seen); }
+  function targetable(m, e, team) { return !!e && e.type !== 'guard' && e.type !== 'leader' && e.team !== team && e.home !== team && e.hp > 0 && !(e.type === 'tower' && guarded(m, e)) && !(e.type === 'hero' && !e.seen); }
   // the order from the plan: locked, weakest hero, a laskar this hit finishes, weakest laskar, monster, tower, core
   function pickTarget(m, h, extra) {
     var range = rangeOf(h) + (extra || 0), locked = find(m, h.lock), hero = null, dying = null, weak = null, beast = null, hit = blowOf(h);
@@ -777,10 +778,10 @@ window.LC = window.LC || {};
     h.lock = target && targetable(m, target, h.team) && dist(h, target) < 300 ? target.id : 0;
 
     // health comes back away from a fight, and quickly at the fountain
-    var f0 = M.mirror(M.spots.fountain, h.team), athome = Math.hypot(h.x - f0.x, h.y - f0.y) < 60;
+    var athome = C.bathing(h);
     if (h.hp < h.max) {
       if (h.gear.mend) h.hp = Math.min(h.max, h.hp + h.gear.mend * dt);   // Mangkuk Jamu, also in a fight
-      if (athome) h.hp = Math.min(h.max, h.hp + h.max * 0.15 * dt);
+      if (athome) h.hp = Math.min(h.max, h.hp + h.max * D.fountain.heal * dt);
       else if (m.t - h.fightT > D.times.fight) h.hp = Math.min(h.max, h.hp + h.max * 0.015 * dt);
     }
     if (m.t >= D.times.income) h.manik += (D.income + D.behind * m.behind[h.team]) * dt;   // a little more for each tower your team is behind
@@ -859,7 +860,7 @@ window.LC = window.LC || {};
     for (lane = 0; lane < 3; lane++) for (j = 0; j < 2; j++) C.helpers(m, j, lane).forEach(function (kind, n) { recruit(m, j, lane, kind, n, W.length + n); });   // whom a Commander sent: in front
     function recruit(m, team, lane, kind, k, ahead) {
       var S = D.laskar[kind], from = 34 + ahead * 13;
-      var p = M.lanePoint(lane, team ? M.laneLen[lane] - from : from), hp = Math.round(S.hp * (1 + D.laskarGrow.hp * minute));
+      var p = M.lanePoint(lane, team ? M.laneLen[lane] - from : from), hp = Math.round(S.hp * (1 + D.laskarGrow.hp * minute) * (m.dusk ? D.dusk.tough : 1));
       m.laskar.push({ id: ++m.lastId, type: 'laskar', team: team, kind: kind, lane: lane, x: p.x, y: p.y + (k % 2 ? 5 : -5), fx: team ? -1 : 1,
         hp: hp, max: hp, power: S.power * (1 + D.laskarGrow.power * minute), act: 'walk', actT: 0, cd: 0, wind: 0, target: 0, side: (k % 3 - 1) * 7,
         effects: [], hurtT: -99 });

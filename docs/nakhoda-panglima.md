@@ -59,7 +59,7 @@ That should come to about 2,200 in ten minutes. Everything at its best would cos
 
 ### Towers you can build
 
-Both sides have the same four, equally strong. They only look different: bronze, rope and boat wood for the River, bamboo, vines and carved wood for the Rimba.
+Both sides have the same five, equally strong. They only look different: bronze, rope and boat wood for the River, bamboo, vines and carved wood for the Rimba.
 
 | Tower | Cost | What it does | Good against |
 |---|---|---|---|
@@ -67,6 +67,7 @@ Both sides have the same four, equally strong. They only look different: bronze,
 | **Lela** | 160 | A small cannon that hits everyone in a circle | A crowd |
 | **Jaring** | 120 | A net that slows. Hardly hurts | Runners, and beside a Lela |
 | **Kentung** | 140 | A drum. Towers near it shoot faster | A lane with several towers |
+| **Pancur** (v3.73) | 130 | A spring. Heroes near it get health back | Hurt heroes, close behind the fight |
 
 Each has three levels. Level 2 costs 80% of the price, level 3 costs 120%.
 
@@ -78,6 +79,8 @@ Each has three levels. Level 2 costs 80% of the price, level 3 costs 120%.
 | Special | | circle of 24 | 30, 38, 45% slower for 1.5 s | shots 12, 18, 25% faster |
 | Health | 700, 1000, 1400 | same | same | same |
 
+- **Pancur:** heroes within 72 px get back 3, 4 or 5.5% of their health each second (levels 1, 2, 3), and 40% of that for 2.5 s after being hurt. Two do not add up. Same health as the others. Each side starts with one at level 1 in the middle lane near home (232, 512), and it can be raised, sold or broken like any other.
+- **Rentaka (v3.73):** a bronze swivel gun beside each Tiang Seri (192, 548), not built by anyone, and nothing can attack it. It protects teammates who are getting well, at the fountain or at a Pancur within 180 px of it: it fires at enemies who come within 150 px of them, first at whoever hurt them. The less health they have, the faster: 2 balls a second when they are nearly well, 10 when a fifth is left. A ball does 34 and 3 more for each minute.
 - The Kentung first had a reach of 90. The places are 164 to 184 px apart, so that reached almost nothing. With 190 it covers the places and old towers beside it. Two drums do not add up.
 - Heroes take only 40% of a built tower's harm. Heroes should lose to heroes.
 - Built towers can be attacked at any time. Soldiers do twice their usual harm to them, not four times.
@@ -99,7 +102,7 @@ An old tower that has fallen stays fallen.
 
 | Order | Cost | Rule |
 |---|---|---|
-| **Repair** | 60 bekal | 25% of its health over 5 s. Each tower once in 45 s. None after last dusk (8:30), so matches still end |
+| **Repair** | 60 bekal | 25% of its health over 5 s. Each tower once in 45 s. None after last dusk (7:30), so matches still end |
 | **Strike** | free, once in 75 s | Three circles in a row along the ground, marked for 1.5 s: 120 harm and 10 more for each minute. Heroes take 60%. Does nothing to towers. River: *Bedil Kapal*, the ship's guns. Rimba: *Hujan Durian* |
 | **Send help** | 60 or 110 bekal | Two spears, or one Laskar Perkasa, join your next wave in the lane you choose. One a lane in each wave |
 
@@ -133,14 +136,14 @@ These are for the River. The Rimba's are mirrored: `x` becomes `1600 - x`.
 | Look around | WASD, arrows, or drag with the right button | Drag |
 | Closer and further | Mouse wheel | Pinch |
 | Go to a place | Click the minimap | Tap the minimap |
-| Build | Click a place, then a tower, or 1 to 4 | Tap a place, then a tower |
+| Build | Click a place, then a tower, or 1 to 5 | Tap a place, then a tower |
 | Improve, sell | Click a tower | Tap a tower |
 | Repair, strike, send | Q, E, R, then click | Tap the button, then the place |
 | Go to the last alarm | Space | Tap the arrow at the edge |
 | Ping, menu, board | As for heroes | As for heroes |
 
 - It opens a little further out than a hero's view. All the way out shows the whole height of the map.
-- Tapping a place opens a ring of four round buttons, each with its picture, name and cost. What you cannot pay for yet is grey, with the bekal still missing.
+- Tapping a place opens a ring of five round buttons, each with its picture, name and cost. What you cannot pay for yet is grey, with the bekal still missing.
 - Before you confirm, the reach is drawn on the ground.
 - A tower that is under attack rings the kentung, blinks on the minimap and puts an arrow at the edge of the screen.
 - Bekal and the time to the next wave stand under the minimap, where heroes have the quick buy.
@@ -167,7 +170,7 @@ It looks twice a second and can do one thing each time.
 1. Work out the danger in each lane: enemy soldiers and seen heroes, how close they are, how many friends are there.
 2. Repair a tower under half its health that nobody has hit for 3 s.
 3. Strike when four soldiers or two heroes stand close together on your half.
-4. Build or improve in the most dangerous lane: Lela against crowds, Damak against strongmen, Jaring where a Lela stands, Kentung beside two or more.
+4. Build or improve in the most dangerous lane: Lela against crowds, Damak against strongmen, Jaring where a Lela stands, Kentung beside two or more, Pancur beside a gun where hurt heroes fight (three at most).
 5. Send help where three or more of your heroes are pushing.
 
 Easy looks about twice a minute and often picks without thinking. Normal looks every second, Hard twice a second, and both save for the better choice. None of them ever knows about a hidden hero.
@@ -178,7 +181,7 @@ How quickly a Commander spends matters more than what they spend it on: an Easy 
 
 More towers means better defence. In v3.63, bots that defended well pushed most matches to the 13:00 limit until the towers were made weaker. Eighteen more towers can bring that back.
 
-What holds it in check: heroes and soldiers can break built towers, repairs stop at 8:30, help can be sent forward, and bekal is short. If that is not enough, the old towers get less health.
+What holds it in check: heroes and soldiers can break built towers, repairs stop at 7:30, help can be sent forward, and bekal is short. If that is not enough, the old towers get less health.
 
 So the numbers come first, before any pictures. The match is played by bots 330 times, old rules against new on the same seeds, and must reach this:
 
@@ -197,7 +200,9 @@ So the numbers come first, before any pictures. The match is played by bots 330 
 
 No number of the rules changed between the two. At phone size, slowed four times, a frame in the busiest fight with all 18 places built to level 3 takes 23.4 ms, against 22.5 ms in v3.63.2 (4% more). For a Commander who looks at the whole map it is 24.6 ms (9% more). That is within the 10% of section 9.
 
-What kept matches from getting longer was the health of the old towers: with all of it 16 to 19% ran to 13:00, with 90% 13%, with 80% 9 to 12%. Weaker built towers and laskar that hit them harder hardly helped.
+With the Pancur, the Rentaka and quicker defence (v3.73) the last dusk had to come at 7:30 instead of 8:30: 880 matches average 10:37, 11.8% reach 13:00 and the River wins 49.8%. Bot Commanders built 5 Pancur among 73 towers in four matches, on top of the one that stands there from the start.
+
+What kept matches from getting longer in v3.64 was the health of the old towers: with all of it 16 to 19% ran to 13:00, with 90% 13%, with 80% 9 to 12%. Weaker built towers and laskar that hit them harder hardly helped.
 
 A Commander must matter, but must not decide the match alone.
 

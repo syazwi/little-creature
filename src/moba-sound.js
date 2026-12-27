@@ -129,6 +129,9 @@ window.LC = window.LC || {};
     naik: function (t) { [0, 2, 4, 7].forEach(function (d, i) { A.bell(A.freq(d + 7), t + i * 0.07, 0.4, 0.13); }); A.noise(t, 0.05, 0.36, 'bandpass', 1500, 800); A.tone(t, 'triangle', near(480), 260, 0.08, 0.3); },
     tukul: function (t) { [0, 0.16, 0.32].forEach(function (d) { A.noise(t + d, 0.03, 0.4, 'bandpass', near(2300), 1400); A.bell(near(1250), t + d, 0.14, 0.09); A.tone(t + d, 'triangle', near(600), 330, 0.05, 0.26); }); },
     hantar: function (t) { [0, 0.16].forEach(function (d, i) { A.tone(t + d, 'sawtooth', i ? 392 : 294, i ? 398 : 300, i ? 0.34 : 0.13, 0.11); A.tone(t + d, 'triangle', i ? 784 : 588, i ? 790 : 594, i ? 0.32 : 0.12, 0.12); }); A.noise(t + 0.3, 0.3, 0.16, 'bandpass', 700, 1200); },   // a horn, and feet
+    rentaka: function (t) { A.noise(t, 0.012, 0.5, 'highpass', 2400, 4200); A.tone(t, 'triangle', near(520), 120, 0.05, 0.46); A.noise(t, 0.06, 0.5, 'bandpass', near(1500), 480); A.tone(t, 'sine', near(170), 70, 0.06, 0.24); },   // the swivel gun: ten of these in a second must not become one roar
+    pantul: function (t) { A.noise(t, 0.03, 0.4, 'bandpass', near(1900), 900); A.tone(t, 'triangle', near(420), 190, 0.04, 0.3); },
+    segar: function (t) { [0, 2, 4, 7].forEach(function (d, i) { A.bell(A.freq(d + 9), t + 0.05 + i * 0.09, 0.5, 0.07); }); for (var i = 0; i < 6; i++) A.tone(t + i * 0.07, 'sine', near(520 + i * 70), near(900 + i * 90), 0.06, 0.12); A.noise(t, 0.5, 0.12, 'bandpass', 900, 2200); },   // cool water
     damak: function (t) { A.noise(t, 0.07, 0.3, 'bandpass', near(1500), 3200); A.tone(t, 'triangle', near(700), 1100, 0.04, 0.12); },
     lela: function (t) { A.tone(t, 'sine', near(150), 50, 0.2, 0.36); A.tone(t, 'triangle', near(420), 90, 0.12, 0.42); A.noise(t, 0.16, 0.5, 'bandpass', near(1200), 320); A.noise(t, 0.02, 0.3, 'highpass', 2600, 4200); },
     jaring: function (t) { A.noise(t, 0.2, 0.36, 'bandpass', near(700), 2500); A.tone(t, 'triangle', near(300), 520, 0.1, 0.14); },
@@ -167,7 +170,7 @@ window.LC = window.LC || {};
     langkah2: 2.72, langkah3: 3, hempas: 3.63, tumbuk2: 3.77, tumbuk3: 8.19, tendang: 4.92, auman: 2.11, bongkar: 3.18, deru: 1.16, geram: 3.71, desis: 1.1, ketik: 1.82,
     cakar: 1.3, terkam: 3.72, sepit: 3.63, pusing: 4.09, semburan: 2.26, libasan: 1.6, sengat: 1.86, kapit: 3.47, bangkit: 1.2, gelegak: 1.35, belit: 4.2, dakwat: 2.6,
     senja: 3, malam: 1.7, jengkerik: 3.6, fajar: 1.45, puteri: 1.6, mayat: 2.5, dingin: 3.4,
-    bina: 2.6, naik: 1.3, tukul: 1.97, hantar: 2.54, damak: 7.5, lela: 3.5, jaring: 6.46, gendang: 1.93, bedil: 2.49, gugur: 2.04, letup: 3.47, buah: 3.63
+    bina: 2.6, naik: 1.3, tukul: 1.97, hantar: 2.54, damak: 7.5, lela: 3.5, jaring: 6.46, gendang: 1.93, bedil: 2.49, gugur: 2.04, letup: 3.47, buah: 3.63, rentaka: 3.85, pantul: 5.3, segar: 1.88
   };
   // the music makes room for these. [how much of it stays, for how long]
   var ROOM = { bedil: [0.6, 0.6], gugur: [0.6, 0.6], letup: [0.7, 0.3], buah: [0.7, 0.3], ouch: [0.75, 0.1], tower: [0.8, 0.12], pijar: [0.7, 0.14], manjanik: [0.75, 0.3], boulder: [0.5, 0.35], sinar: [0.7, 0.8], beam: [0.5, 0.4], tangkis: [0.75, 0.14], pecah: [0.6, 0.3], kentung: [0.45, 0.7],

@@ -156,7 +156,7 @@ window.LC = window.LC || {};
         case 'order':   // the first one is often built while he is still greeting: it can wait a little
           if (e.do !== 'build' || e.team !== ours || this.built) break;
           this.built = true;
-          if (m.t < 150 && m.posts.filter(function (p) { return p.team === ours && p.hp > 0; }).length < 2) this.say('built', { old: 14 });
+          if (m.t < 150 && m.posts.filter(function (p) { return p.team === ours && p.hp > 0; }).length < 3) this.say('built', { old: 14 });
           break;
         case 'post': if (e.team === ours && me.type === 'leader') this.say('post_own'); break;
       }

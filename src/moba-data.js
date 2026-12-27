@@ -6,15 +6,15 @@ window.LC = window.LC || {};
   LC.MobaData = {
     step: 1 / 30,
     w: 1600, h: 960,
-    times: { wave: 15, waveEvery: 30, income: 20, dusk: 510, end: 780, group: 360, fight: 5, assist: 8, recall: 4 },
+    times: { wave: 15, waveEvery: 30, income: 20, dusk: 450, end: 780, group: 360, fight: 5, assist: 8, recall: 4 },
     // Day and night: the first night falls after `first` seconds, lasts `last`, and one comes every `every`, so the third begins with the last dusk.
     // At night the spirits of each half walk their rounds (ways: for the River, turned over for the Rimba), one more every `gap` seconds.
     // see: how near an enemy hero must be. leave: how far they go from their round. edge: they keep to their own half, this far from its end.
     // crowd: no more than so many go for the same hero. up: seconds to rise. calm: the share of their speed on their round
-    night: { first: 150, last: 60, every: 180, warn: 10, gap: 0.5, see: 105, leave: 150, edge: 660, crowd: 3, up: 0.9, calm: 0.42, kinds: ['mayang', 'hutan'], ways: [
+    night: { first: 120, last: 60, every: 165, warn: 10, gap: 0.5, see: 105, leave: 150, edge: 660, crowd: 3, up: 0.9, calm: 0.42, kinds: ['mayang', 'hutan'], ways: [
       [[612, 182], [380, 186], [330, 214]], [[612, 778], [380, 774], [330, 746]], [[616, 440], [462, 452], [596, 372]], [[600, 476], [486, 478], [576, 580]], [[566, 344], [392, 344], [392, 236]],
       [[566, 616], [392, 616], [392, 724]], [[490, 176], [250, 174], [372, 226]], [[490, 784], [250, 786], [372, 734]], [[330, 370], [400, 300], [580, 280]], [[330, 590], [400, 660], [580, 680]]] },
-    dusk: { hit: 5, def: 0.2 },        // last dusk: laskar hit harder, towers and cores keep only this share of their defence
+    dusk: { hit: 6, def: 0, tough: 1.6 },   // last dusk: laskar hit harder and those who set out from then on have so much more health, towers and cores keep only this share of their defence
     // behind: extra manik a second for each tower your team is behind
     // catch: the team with less experience gets more of it, and more manik, from laskar, camps and knockouts: `part` of how far it is behind, up to `max`
     catch: { part: 2.5, max: 0.8 },
@@ -120,6 +120,7 @@ window.LC = window.LC || {};
     laskarGrow: { hp: 0.08, power: 0.06 }, siege: 4, wave: ['spear', 'spear', 'spear', 'pipe'],
     tankWave: ['tank', 'spear', 'spear', 'pipe'], tankEvery: 2,   // a strongman leads every second wave
     laskarPay: { xp: 30, manik: 12, last: 8 },
+    fountain: { r: 60, heal: 0.15 },   // the round pool at home: how near, and the share of health that comes back each second
     towers: {
       outer: { hp: 1700, def: 60, power: 110, grow: 8, range: 110, r: 12, powers: ['manjanik'] },
       inner: { hp: 1850, def: 75, power: 110, grow: 8, range: 110, r: 12, powers: ['sinar'] },
@@ -143,9 +144,15 @@ window.LC = window.LC || {};
         damak: { name: 'Damak', cost: 100, text: 'Quick darts at one enemy.', harm: [26, 38, 54], every: 0.7, range: 95, speed: 420 },
         lela: { name: 'Lela', cost: 160, text: 'A small cannon. It hits a crowd.', harm: [60, 88, 125], every: 2.4, range: 95, speed: 260, splash: 24 },
         jaring: { name: 'Jaring', cost: 120, text: 'A net that slows them down.', harm: [15, 20, 28], every: 3, range: 85, speed: 220, splash: 26, slow: [0.3, 0.38, 0.45], slowFor: 1.5 },
-        kentung: { name: 'Kentung', cost: 140, text: 'A drum. Towers near it shoot faster.', range: 190, beat: [0.12, 0.18, 0.25] }
+        kentung: { name: 'Kentung', cost: 140, text: 'A drum. Towers near it shoot faster.', range: 190, beat: [0.12, 0.18, 0.25] },
+        // heal: the share of their health that comes back each second. sore: what is left of that for `rest` seconds after someone was hurt
+        pancur: { name: 'Pancur', cost: 130, text: 'A healing spring. Heroes near it heal.', range: 72, heal: [0.03, 0.04, 0.055], sore: 0.4, rest: 2.5 }
       },
-      kindOrder: ['damak', 'lela', 'jaring', 'kentung'], old: 0.8,   // old: the share of its usual health that an old tower has, now that others stand beside it
+      kindOrder: ['damak', 'lela', 'jaring', 'kentung', 'pancur'], given: [3, 'pancur'],   // given: what stands ready when the match begins, and in which place
+      // Rentaka, the swivel gun beside the Tiang Seri. Nobody can hurt it. It protects its own heroes while they heal, at the fountain or at a Pancur within `range`:
+      // it fires at whoever is within `near` of them. rate: balls a second while they are nearly well, and when they have only `low` of their health left. dmg: [base, for each minute]
+      guard: { id: 'rentaka', name: 'Rentaka', at: [192, 548], range: 180, near: 150, rate: [2, 10], low: 0.2, dmg: [34, 3], speed: 400, last: 2.5 },
+      old: 0.8,   // old: the share of its usual health that an old tower has, now that others stand beside it
       tiers: [1, 0.8, 1.2], health: [700, 1000, 1400], def: 30, r: 9, build: 1.5, empty: 30,   // what each level costs as a share of the price, and its health. build: seconds before it works. empty: seconds before a broken one can be built again
       heroes: 0.4, siege: 2, wreck: 25,                              // the share of a built tower's harm that heroes feel; how much harder laskar hit it; manik for the hero who breaks it
       // one for each old tower, twice. lane: not for the Tiang Seri

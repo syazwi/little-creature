@@ -30,7 +30,7 @@ window.LC = window.LC || {};
   function sky(m) {   // what the sky does now, and ten seconds of warning
     var q = at(m.t);
     if (q.on !== m.night) { m.night = q.on; m.eve = false; S.emit(m, 'sky', { is: q.on ? 'night' : 'day' }); }
-    else if (!q.on && !m.eve && q.left <= N.warn && m.t + q.left < D.times.end) { m.eve = true; S.emit(m, 'sky', { is: 'soon' }); }
+    else if (!q.on && !m.eve && q.left <= N.warn && m.t + q.left < D.times.end - 1) { m.eve = true; S.emit(m, 'sky', { is: 'soon' }); }
   }
 
   // ------------------------------------------------------------------ one spirit, one step

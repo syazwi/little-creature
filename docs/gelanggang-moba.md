@@ -236,7 +236,7 @@ The court with its stands is 320 wide, so all of it fits across the screen on bo
 | 0:45 | The eight jungle camps appear. Each returns 75 s after being cleared |
 | 1:30 | A boss comes to the upper ring of the gelanggang: sea ghosts, tiger, crab, dragon or scorpion. 120 s after it is beaten another one comes |
 | 4:00 | The Gergasi appears in the lower ring, asleep. It returns after 150 s |
-| 8:30 | **Senja akhir (last dusk):** laskar hit five times as hard (four until v3.71), towers and cores keep a fifth of their defence (until v3.62: 10:00, twice and half) |
+| 7:30 | **Senja akhir (last dusk):** laskar hit six times as hard, those who set out from then on have 60% more health, and towers and cores lose their defence (until v3.72: 8:30, five times, the same health, a fifth kept) |
 | 13:00 | Time is up. The winner has more towers standing, then more knockouts, then more core health. Otherwise a draw |
 
 You win at once when the enemy Tiang Seri falls.
@@ -343,7 +343,7 @@ A camp walks home and heals if dragged more than 120 px away. The Gergasi sleeps
 
 ### Day and night (v3.69)
 
-The match begins by day. The first night falls at 2:30, and each night lasts one minute: 2:30, 5:30, 8:30 and 11:30. Between them are two minutes of day. The third night falls together with the last dusk. A sun or a moon beside the clock shows which it is, with a ring for the time left, and Sang Murai warns everyone ten seconds before nightfall.
+The match begins by day. The first night falls at 2:00, and each night lasts one minute: 2:00, 4:45, 7:30 and 10:15 (2:30 and then every three minutes until v3.72). Between them is 1:45 of day. The third night falls together with the last dusk. A sun or a moon beside the clock shows which it is, with a ring for the time left, and Sang Murai warns everyone ten seconds before nightfall.
 
 At night ten spirits come out on each side, and at sunrise they are gone:
 
@@ -497,7 +497,7 @@ Every empty place is filled by a bot, so a match is always 5v5. Offline you play
 
 The player picks a job before the match and the bots take the rest. After the first two outer towers fall, or at 6:00, bots stop holding lanes and group up in threes to fives. Teammate bots follow pings.
 
-**Their Tiang Seri is hit (v3.59):** all bots of that team drop everything, go home the quicker way (walking or the way home) and fight there until the attackers are gone. This comes before pings. One or two laskar call only the nearest two. Easy bots notice after 2.5 s, Normal after 1.2 s and Hard after 0.6 s.
+**Their Tiang Seri is in danger (v3.59, and before it is hit since v3.73):** as soon as enemies are near it, bots drop everything and go home the quicker way (walking or the way home). Three come for one hero, four for two, and everyone for three, for the giant, or when it is hit. One or two laskar call only the quickest two. They stay until the attackers have gone. This comes before pings. Easy bots notice after 0.8 s, Normal after 0.4 s and Hard after 0.2 s.
 
 **A tower is hit, or a friend (v3.63):** the quickest bots come, and only as many as it takes. This comes before pings, camps and lanes, but a bot that answers a ping is left alone.
 

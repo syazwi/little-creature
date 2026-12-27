@@ -7,12 +7,12 @@ window.LC = window.LC || {};
   'use strict';
   var D = LC.MobaData, M = LC.MobaMap, S = LC.Moba, B = LC.MobaBots, STEP = D.step, ZOOM = 2.5;
   // what flies: by the skill's name, or by who is attacking
-  var FLY = { lela: 'ball', jaring: 'net', batu: 'rock', sumpit: 'bigdart', percik: 'percik', tiupan: 'gust', wail: 'wail', laskar: 'dart' }, THROW = { belalang: 'damak', lampai: 'spell', pelita: 'spark', bualang: 'wind' };
+  var FLY = { lela: 'ball', rentaka: 'pellet', jaring: 'net', batu: 'rock', sumpit: 'bigdart', percik: 'percik', tiupan: 'gust', wail: 'wail', laskar: 'dart' }, THROW = { belalang: 'damak', lampai: 'spell', pelita: 'spark', bualang: 'wind' };
   // what a blow sounds like where it lands: by the hero's weapon, by skill, and by everything else that hits
   var BLOW = { badang: 'punch', kesuma: 'punch', semaun: 'slash', kancil: 'kick', belalang: 'stab', lampai: 'zap', pelita: 'zap', bualang: 'puff', rimau: 'slash' }, CLOSE = { badang: 1, kesuma: 1, semaun: 1, kancil: 1, rimau: 1 };
   function kindOf(h) { return h.type === 'hero' ? LC.MobaMoves.look(h, h.actT) : h.kind; }
   var LAND = { malam: 'dingin', batu: 'crash', bumi: 'punch', sumpit: 'stab', undur: 'stab', hujan: 'stab', lada: 'sizzle', bulatan: 'sizzle', kawah: 'sizzle', langkah: 'slash', libas: 'slash', percik: 'zap', sergap: 'slash', lompat: 'kick', bayang: 'puff', buaya: 'bite',
-    tumbuk: 'punch', sapu: 'kick', kunci: 'punch', tiupan: 'puff', pusaran: 'puff', ribut: 'puff', tower: 'pijar', damak: 'stab', lela: 'letup', jaring: 'ayun', bedil: 'thump', claw: 'bite', wail: 'zap',
+    tumbuk: 'punch', sapu: 'kick', kunci: 'punch', tiupan: 'puff', pusaran: 'puff', ribut: 'puff', tower: 'pijar', damak: 'stab', lela: 'letup', jaring: 'ayun', rentaka: 'pantul', bedil: 'thump', claw: 'bite', wail: 'zap',
     cakar: 'slash', terkam: 'punch', sepit: 'punch', pusing: 'kick', semburan: 'puff', libasan: 'kick', sengat: 'stab', kapit: 'kick' };
   var LOUD = [1, 1, 0.85, 0.7, 0.6, 0.5, 0.45, 0.4, 0.4];   // by rank: you first, then the others
   function ease(a, b, k) { return a + (b - a) * k; }
@@ -273,12 +273,12 @@ window.LC = window.LC || {};
           v.x = s.x; v.y = s.y; v.kind = k; v.spin = k === 'rock' || k === 'net';
           self.postShot(s, v);
           v.spr.setFrame(k).setOrigin(0.5).setScale(s.kind === 'laskar' ? 0.6 : s.kind === 'damak' ? 0.8 : 1).setRotation(0).setVisible(true)
-            .setAlpha(s.team === self.side && s.by !== self.myId && s.kind !== 'attack' && s.kind !== 'tower' && !LC.MobaCommand.isPost(s.by) ? 0.55 : 1);
+            .setAlpha(s.team === self.side && s.by !== self.myId && s.kind !== 'attack' && s.kind !== 'tower' && !LC.MobaCommand.isPost(s.by) && !LC.MobaCommand.isGuard(s.by) ? 0.55 : 1);
           self.shotViews.set(s.id, v);
         }
         v.px = v.x; v.py = v.y; v.x = s.x; v.y = s.y; v.seen = m.n;
         var tx = s.line ? s.tx : s.tx - s.x, ty = s.line ? s.ty : s.ty - s.y, left = s.line ? 99 : Math.hypot(tx, ty);
-        if (v.kind.slice(0, 4) === 'bolt') v.lift = Math.max(12, Math.min(v.lift, 12 + left * 0.5));
+        if (v.kind.slice(0, 4) === 'bolt' || v.kind === 'pellet') v.lift = Math.max(12, Math.min(v.lift, 12 + left * 0.5));
         if (v.high && !s.line) v.lift = 14 + (v.high - 14) * Math.min(1, left / 60);   // from his mouth down to where it hits
         if (!v.spin) v.spr.setRotation(Math.atan2(ty, tx));
       });
@@ -670,7 +670,7 @@ window.LC = window.LC || {};
           if (mine) { this.grey(false); this.watch = this.me; this.roam = null; this.look.x = who.x; this.look.y = who.y; if (!this.calm) this.cameras.main.flash(180, 255, 240, 200); }
           this.ring(who.x, who.y, 6, 34, 0.5, D.teams[who.team].color, 3);
           break;
-        case 'dusk': ui.announce('Last dusk! Laskar hit five times as hard', null, 2); this.say('arenaGong', 0, 0, 0, true); break;
+        case 'dusk': ui.announce('Last dusk! Laskar are tougher and hit harder', null, 2); this.say('arenaGong', 0, 0, 0, true); break;
       }
     }
     playHit(e, me) {

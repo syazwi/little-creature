@@ -125,6 +125,14 @@ test('a guest sees the strongman, the stones and the beams where the host has th
   } });
   assert.deepEqual([...kinds].sort(), ['manjanik', 'sinar', 'tank']); assert.ok(blows > 20, `${blows} blows`);
 });
+test('a guest sees the Rentaka fire, its hits, and who is getting well at a Pancur', () => {
+  const shots = [new Set(), new Set()], hits = [new Set(), new Set()], what = D.command.guard.id; let same = 0, all = 0, wells = 0;
+  play({ who: [10], delay: 0.05, loss: 0.01, seconds: 45, seed: 23, watch: (g, m) => {
+    if (m.t > 8 && m.t < 30) { const h = m.heroes.find((q) => !q.team), e = m.heroes.find((q) => q.team), p = C.post(m, 0, D.command.given[0]), G = m.guards[0]; h.x = m.t < 18 ? 60 : p.x; h.y = m.t < 18 ? 500 : p.y + 24; h.hp = h.max * 0.4; e.x = G.x + 50; e.y = G.y - 20; e.hp = e.max; }   // someone heals at the fountain, then at the Pancur, with an enemy close by
+    [m, g.mirror.m].forEach((q, k) => { q.shots.forEach((s) => { if (s.kind === what) { assert.ok(C.isGuard(s.by)); assert.equal(s.speed, D.command.guard.speed); shots[k].add(s.id); } }); q.events.forEach((e) => { if (e.type === 'hit' && e.what === what) hits[k].add(e.id); }); });
+    m.heroes.forEach((h, i) => { const a = !!C.spring(m, h) && C.healing(m, h), o = g.mirror.m.heroes[i], b = !!C.spring(g.mirror.m, o) && C.healing(g.mirror.m, o); if (h.team && !h.seen) return; if (a || b) { all++; if (a === b) same++; if (a) wells++; } }); } });
+  assert.ok(shots[0].size > 30, shots[0].size + ' balls'); assert.ok(Math.abs(shots[0].size - shots[1].size) < shots[0].size * 0.2, `${shots[0].size} and ${shots[1].size} balls`); assert.ok(Math.abs(hits[0].size - hits[1].size) < 4 + hits[0].size * 0.2, `${hits[0].size} and ${hits[1].size} hits`); assert.ok(wells > 200 && same > all * 0.9, `${same} of ${all}`);
+});
 test('a guest sees both blows of the Gergasi, and his club at the same moment', () => {
   const acts = new Set(), zones = new Set(); play({ who: [1], delay: 0.04, seconds: 780, seed: 33, until: () => acts.size > 3 && zones.size > 1, watch: (g, m) => {
     const o = m.camps.find((c) => c.kind === 'gergasi'), q = g.mirror.m.camps.find((c) => c.kind === 'gergasi'); if (q && q.hp > 0 && (q.act === 'attack' || q.act === 'cast')) acts.add('wild ' + q.act);
@@ -218,7 +226,7 @@ test(`a whole match with ${count} guests, ${delay * 2000} ms there and back, ${l
   for (const g of guests) {
     const c = g.mirror.m; assert.equal(c.phase, 'done', `guest ${g.i} saw no end`); assert.equal(c.winner, m.winner); assert.equal(c.reason, m.reason);
     assert.deepEqual(c.heroes.map((h) => [h.kos, h.falls, h.helps, h.level, h.items.join(), h.tiers.join()]), m.heroes.map((h) => [h.kos, h.falls, h.helps, h.level, h.items.join(), h.tiers.join()])); assert.ok(m.heroes.some((h) => h.items.length > 3 && h.tiers.includes(2)), 'more than three items, and better ones'); assert.deepEqual(plain(S.honours(c)), plain(S.honours(m))); assert.deepEqual(plain(S.mvp(c)), plain(S.mvp(m)), 'the same best players on every screen');
-    m.leaders.forEach((L, i) => ['stopped', 'harm', 'fixed', 'built'].forEach((k) => assert.equal(c.leaders[i][k], Math.round(L[k]), k)));
+    m.leaders.forEach((L, i) => ['stopped', 'harm', 'fixed', 'healed', 'built'].forEach((k) => assert.equal(c.leaders[i][k], Math.round(L[k]), k)));
     // bytes: the packets, the news, and about 95 bytes round each packet, plus one small answer for every two inputs
     const wrapped = g.feed.sent * 95 + g.packets / 2 * 95; up += (g.feed.bytes + g.news$ + wrapped) * 8 / m.t / 1000;
     rows.push([g.i < 0 ? 'C' + g.lead : g.i, (g.feed.bytes / g.feed.sent).toFixed(0), ((g.feed.bytes + g.news$ + wrapped) * 8 / m.t / 1000).toFixed(0), part(g.own, 0.5).toFixed(1), part(g.own, 0.95).toFixed(1), part(g.far, 0.5).toFixed(2), part(g.far, 0.95).toFixed(1), part(g.seen, 0.5), g.jumps, g.i < 0 ? m.leaders[g.lead].built + ' built' : m.heroes[g.i].kos + '/' + m.heroes[g.i].falls]);
