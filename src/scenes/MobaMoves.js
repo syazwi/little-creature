@@ -29,7 +29,7 @@ window.LC = window.LC || {};
     // Which blow of the row this is. A new one begins when the time of the action starts again
     count: function (v) {
       var h = v.h, now = this.m.t;
-      if (h.act === 'attack' && (v.was !== 'attack' || h.actT < v.wasT - 0.02)) { v.turn = v.blowT !== undefined && now - v.blowT < 2.6 ? (v.turn || 0) + 1 : 0; v.blowT = now; v.struck = false; if (h.count && D.heroes[h.kind].passive.every === MV.blows(h.kind)) v.turn = h.count % MV.blows(h.kind); }
+      if (h.act === 'attack' && (v.was !== 'attack' || h.actT < v.wasT - 0.02)) { v.turn = v.blowT !== undefined && now - v.blowT < 2.6 ? (v.turn || 0) + 1 : 0; v.blowT = now; v.struck = false; v.big = !!v.nextBig && this.time.now - v.nextBig < 500; v.nextBig = 0; if (h.count && D.heroes[h.kind].passive.every === MV.blows(h.kind)) v.turn = h.count % MV.blows(h.kind); }
       if (h.act !== v.was && h.act === 'cast') v.landed = false;
       v.was = h.act; v.wasT = h.actT;
     },
@@ -42,14 +42,25 @@ window.LC = window.LC || {};
       if (this.finale && h.hp > 0) return MV.frame(kindOf(h), 'stand', this.time.now / 1000, { id: h.id });   // the match is over
       if (h.hold && h.root > 0) return h.kind + '_ult2';   // Kunci: he does not let go
       if (h.hp > 0 && this.time.now - v.flinchAt < 160 && (k === 'stand' || k === 'walk')) return MV.frame(kindOf(h), 'hurt', 0);   // just hit. A blow or a skill of their own goes on
-      return MV.frame(kindOf(h), k, k === 'stand' ? this.m.t : this.since(h.actT), { land: k === 'attack' ? this.landing(h) : 0, turn: v.turn, steep: MV.steep(kindOf(h), h.fy), slot: v.slot, part: v.part, far: v.far, id: h.id });
+      return MV.frame(kindOf(h), k, k === 'stand' ? this.m.t : this.since(h.actT), { land: k === 'attack' ? this.landing(h) : 0, turn: v.turn, big: v.big, steep: MV.steep(kindOf(h), h.fy), slot: v.slot, part: v.part, far: v.far, id: h.id });
     },
 
     bite: function (v, ms) {   // a blow that lands holds its strike for a moment
-      var kind = kindOf(v.h), key = kind + '_attack' + (MV.steep(kind, v.h.fy) || MV.letter(kind, v.turn)) + '1';
+      var kind = kindOf(v.h), hi = MV.steep(kind, v.h.fy), key = kind + (v.big && !hi ? '_big1' : '_attack' + (hi || MV.letter(kind, v.turn)) + '1');
       if (v.h.hp <= 0) return;
       if (v.key !== key) { v.key = key; v.spr.setFrame(key); }
       v.hold = this.time.now + ms;
+    },
+
+    again: function (v, n) {   // the second and the third of quick hits: another fist or another cut, and its ribbon
+      var h = v.h, kind = kindOf(h), hi = MV.steep(kind, h.fy), list = STROKES[kind], face = Math.atan2(h.fy, h.fx), B, key;
+      if (h.hp <= 0 || h.act !== 'attack' && h.act !== 'stand') return;
+      key = kind + '_attack' + (hi || MV.letter(kind, (v.turn || 0) + n)) + '1';
+      v.key = key; v.spr.setFrame(key); v.hold = this.time.now + 62;
+      if (v.body && !this.calm) { v.body.vkx += h.fx * 60; v.body.vky += h.fy * 36; v.body.vsx += 1.6; }
+      if (!list) return;
+      B = list[((v.turn || 0) + n) % list.length];
+      this.stroke(Math.cos(face) * 2, Math.sin(face) * 2 - (kind === 'kancil' ? 12 : 15), face, B[0], B[1] * 0.92, COLOR[kind], 0.22, h.team === this.side && h.id !== this.myId ? 0.6 : 0.9, v, n % 2 ? -B[2] : B[2]);
     },
 
     // ------------------------------------------------------------------ the body
@@ -66,10 +77,10 @@ window.LC = window.LC || {};
           var hi = MV.steep(kind, h.fy), side = v.flip ? -1 : 1;
           this.stroke(side * (hi === 'hi' ? 16 : hi ? 23 : 30), hi === 'hi' ? -44 : hi ? -8 : h.fy * 14 - this.mouthOf(h, 'attack'), face, B[0], B[1], this.venom(h) ? 0x9be85a : COLOR[kind], 0.26, dim, v, 1);
           if (this.venom(h)) this.puffsAt(v.rx, v.ry + 2, 4, 26, 6, 0.4, 0.45);
-        } else this.stroke(Math.cos(face) * far, Math.sin(face) * far - (kind === 'kancil' ? 12 : 15), face, B[0], B[1], COLOR[kind], B[0] === 'heavy' ? 0.38 : B[0] === 'release' ? 0.26 : 0.34, dim, v, B[2]);
+        } else this.stroke(Math.cos(face) * far, Math.sin(face) * far - (kind === 'kancil' ? 12 : 15), face, v.big && B[0] !== 'release' ? 'heavy' : B[0], B[1] * (v.big ? 1.45 : 1), COLOR[kind], (B[0] === 'heavy' ? 0.38 : B[0] === 'release' ? 0.26 : 0.34) + (v.big ? 0.1 : 0), dim, v, B[2]);
       }
       if (at < land) return -3 * Math.sin(Math.PI / 2 * at / land);   // draw back, then in
-      return B[3] * part01(1 - (at - land) / 0.2);
+      return B[3] * (v.big ? 1.7 : 1) * part01(1 - (at - land) / 0.2);
     },
     // Where the body wants to be now: turned by r, as wide as sx, as tall as sy
     stance: function (v, w) {

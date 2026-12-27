@@ -6,13 +6,13 @@ window.LC = window.LC || {};
   var D = LC.MobaData, M = LC.MobaMap, S = LC.Moba, EVERY = 6;   // steps between thoughts: 0.2 s
   // react: seconds before using a skill. miss: aim error in pixels. low: go home below this health.
   // nerve: how good a fight must look. dodge: chance to step out of a marked area. ult: how freely the ultimate is used.
-  // last: chance to pick out the laskar a blow would finish. spell: how freely the battle spell is used
+  // tap: how many times a second they tap to attack. last: chance to pick out the laskar a blow would finish. spell: how freely the battle spell is used
   // hear: seconds before running to a tower that is being hit, half of that for a friend, and a third for the Tiang Seri.
   // ear: from how far away they come to a friend in trouble
   var LEVELS = {
-    easy: { react: 0.45, miss: 36, low: 0.13, nerve: 0.6, dodge: 0.06, wave: 0.15, ult: 0.2, last: 0.2, spell: 0.06, hear: 2.5, ear: 260 },
-    normal: { react: 0.30, miss: 13, low: 0.3, nerve: 0.88, dodge: 0.55, wave: 0.6, ult: 1, last: 1, spell: 0.4, hear: 1.2, ear: 420 },
-    hard: { react: 0.18, miss: 5, low: 0.33, nerve: 0.95, dodge: 0.85, wave: 0.8, ult: 1, last: 1, spell: 0.7, hear: 0.6, ear: 460 }
+    easy: { react: 0.45, miss: 36, low: 0.13, nerve: 0.6, dodge: 0.06, wave: 0.15, ult: 0.2, last: 0.2, spell: 0.06, hear: 2.5, ear: 260, tap: 0 },
+    normal: { react: 0.30, miss: 13, low: 0.3, nerve: 0.88, dodge: 0.55, wave: 0.6, ult: 1, last: 1, spell: 0.4, hear: 1.2, ear: 420, tap: 3 },
+    hard: { react: 0.18, miss: 5, low: 0.33, nerve: 0.95, dodge: 0.85, wave: 0.8, ult: 1, last: 1, spell: 0.7, hear: 0.6, ear: 460, tap: 5 }
   };
 
   function chance(ai) {
@@ -23,7 +23,7 @@ window.LC = window.LC || {};
   function still() { return { x: 0, y: 0, attack: false, target: 0, cast: null, recall: false, spell: false, buy: '' }; }
   function notes(m, i) {
     return { rng: (m.seed * 31 + (i + 1) * 7919) | 0, home: false, lane: 1, laneT: -99, input: still(), want: -1, wantT: 0, castT: 0,
-      zone: 0, dodge: false, x: 0, y: 0, stuck: 0, nudge: 0, nx: 0, ny: 0 };
+      zone: 0, dodge: false, x: 0, y: 0, stuck: 0, nudge: 0, nx: 0, ny: 0, finger: 0 };
   }
   function toward(h, x, y, near) {
     if (Math.hypot(x - h.x, y - h.y) < (near || 6)) return { x: 0, y: 0 };
@@ -607,8 +607,8 @@ window.LC = window.LC || {};
       out.attack = true;
       // take the laskar this blow would finish before anything else: that is where the money is
       if ((!view.group[h.team] || !foes.length) && (L.last >= 1 || chance(ai) < L.last)) {
-        var hit = S.power(h) * 0.98, last = null;
-        S.near(h.x, h.y, range, foe).forEach(function (u) { if (u.type === 'laskar' && u.hp <= hit && (!last || u.hp > last.hp)) last = u; });
+        var hit = S.blow(h) * 0.98, last = null;
+        S.near(h.x, h.y, range, foe).forEach(function (u) { if (u.type === 'laskar' && u.hp <= hit && (!last || u.hp > last.hp || u.hp === last.hp && S.dist(u, h) < S.dist(last, h))) last = u; });
         if (last) out.target = last.id;
       }
       if (!out.cast && foes.length && hp > 0.5 && close.type !== 'tower') out.cast = choose(m, h, ai, L, 'fight', foes.filter(function (f) { return S.dist(f, h) < 125; }), S.dist(foes[0], h) < 125 && range > 50 ? foes[0] : null);
@@ -654,7 +654,7 @@ window.LC = window.LC || {};
     var best = null, d = 1e9;
     m.towers.forEach(function (t) {
       if (t.team !== h.team || t.hp <= 0) return;
-      var q = S.dist(t, h) + (h.team ? h.x - t.x : t.x - h.x > 0 ? 60 : 0) * 0.2;
+      var q = S.dist(t, h) + (h.team ? h.x - t.x : t.x - h.x) * 0.2;   // rather one behind you than one on the enemy's side
       if (q < d) { d = q; best = t; }
     });
     var side = h.team ? 34 : -34;
@@ -662,6 +662,12 @@ window.LC = window.LC || {};
   }
 
   function think(m, i, level) {
+    var out = plan(m, i, level), ai = m.heroes[i].ai, tap = (LEVELS[level] || LEVELS.normal).tap;
+    ai.finger = out.attack && tap ? ai.finger + tap * D.step : 0;   // the finger that taps
+    out.taps = ai.finger > 0.999 ? 1 : 0; ai.finger -= out.taps;
+    return out;
+  }
+  function plan(m, i, level) {
     var h = m.heroes[i], ai = h.ai || (h.ai = notes(m, i)), L = LEVELS[level] || LEVELS.normal, last = ai.input;
     var item = S.nextItem(h), buy = item && S.canBuy(h, item) ? item : '';
     if (h.hp <= 0) { ai.home = false; ai.want = -1; ai.stuck = 0; ai.input = still(); ai.input.buy = buy; return ai.input; }

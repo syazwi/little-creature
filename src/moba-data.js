@@ -99,6 +99,10 @@ window.LC = window.LC || {};
     // Pings. last: how long teammates see one. every: the least time between two from one player. answer: how long bots follow it.
     // crew: how many bots come before the teams group up
     pings: { attack: { name: 'Attack', say: 'Attack here!' }, defend: { name: 'Defend', say: 'Defend here!' }, help: { name: 'Help', say: 'Help me!' }, giant: { name: 'Gergasi', say: 'To the Gergasi!' } },
+    // Tapping instead of holding. Every tap adds to the heat, and the heat fades by itself. From it comes the tempo: 0 for single taps, 1 for five a second. Faster gives nothing more
+    // keep: how long a tap is remembered. rate: attack speed at full tempo, added to what items give. gain: how much more damage a second that is, all in all.
+    // need: so many blows at full tempo charge the finishing blow, and that one does big times as much. two, three: the tempo from which one blow is shown as so many quick hits
+    tap: { keep: 0.5, add: 0.34, fade: 0.6, most: 1.2, from: 0.2, rate: 0.4, gain: 0.03, need: 3.6, big: 2, two: 0.3, three: 0.7, drain: 10, skill: 0.5 },
     pingOrder: ['attack', 'defend', 'help', 'giant'], ping: { last: 8, every: 1.5, answer: 16, crew: 3 },
     leash: 120, warn: 10, cheer: { last: 45 },
     // Jumping over trees, stands and pillars, for every leap, and for a hop or a kick marked `over`. reach: the furthest anyone flies to the open
@@ -227,7 +231,7 @@ window.LC = window.LC || {};
       semaun: {
         name: 'Awang Semaun', short: 'Semaun', role: 'Fighter', title: 'the swift warrior', level: 'Easy', job: 'top', phase: 2,
         build: ['gelang', 'keris', 'rantai', 'perisai', 'lembing'], spell: 'penawar',
-        hp: [750, 89], power: [58, 7], def: [24, 3], rate: 0.95, range: 22, speed: 82,
+        hp: [775, 92], power: [58, 7], def: [24, 3], rate: 0.95, range: 22, speed: 82,
         passive: { name: 'Semangat', text: 'Each hit on a hero makes the next one come faster.', zeal: 0.05, most: 0.25, last: 4 },
         skills: [
           { id: 'langkah', name: 'Langkah Semaun', text: 'Press 3 times: cut, cut, then leap and knock them up.', cd: 10, again: 3.5, gap: 0.42, parts: [
@@ -282,7 +286,7 @@ window.LC = window.LC || {};
       bualang: {
         name: 'Sang Bualang', short: 'Bualang', role: 'Mage', title: 'the wind that rides a kite', level: 'Medium', job: 'mid', phase: 2,
         build: ['kitab', 'gelang', 'keris', 'terompah', 'lembing'], spell: 'langkah',
-        hp: [640, 72], power: [57, 8], def: [15, 2], rate: 0.80, range: 88, speed: 80, shot: 270,
+        hp: [655, 73], power: [58, 8], def: [15, 2], rate: 0.80, range: 88, speed: 80, shot: 270,
         passive: { name: 'Angin Belakang', text: 'Friends near you walk faster.', aura: 80, breeze: 0.06 },
         skills: [
           { id: 'tiupan', name: 'Tiupan', text: 'A gust that pushes everyone back.', cd: 7, shape: 'bolt', range: 110, width: 13, speed: 320, pierce: true,

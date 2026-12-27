@@ -4,7 +4,7 @@
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
-  var D = LC.MobaData, M = LC.MobaMap, C = LC.MobaCommand, Night = LC.MobaNight, HR = 8;
+  var D = LC.MobaData, M = LC.MobaMap, C = LC.MobaCommand, Night = LC.MobaNight, HR = 8, TAP = D.tap;
   var GC = 64, GW = Math.ceil(D.w / GC), GH = Math.ceil(D.h / GC);
 
   // ------------------------------------------------------------------ small helpers
@@ -143,7 +143,7 @@ window.LC = window.LC || {};
       m.heroes.push({ id: i + 1, type: 'hero', team: team, kind: kind, name: String(p.name || D.heroes[kind].short).slice(0, 12),
         job: D.jobs[p.job] ? p.job : 'mid', bot: !!p.bot, seat: count[team]++, x: 0, y: 0, vx: 0, vy: 0, fx: team ? -1 : 1, fy: 0,
         hp: D.heroes[kind].hp[0], max: D.heroes[kind].hp[0], shield: 0, shieldLeft: 0, level: 1, xp: 0, manik: D.start,
-        act: 'stand', actT: 0, aimX: 0, aimY: 0, cds: [0, 0, 0], step: 0, stepOn: 0, stepT: 0, stepCd: 0, atkCd: 0, wind: 0, windOn: 0, count: 0, root: 0, dash: null, lock: 0,
+        act: 'stand', actT: 0, aimX: 0, aimY: 0, cds: [0, 0, 0], step: 0, stepOn: 0, stepT: 0, stepCd: 0, atkCd: 0, wind: 0, windOn: 0, count: 0, tapT: 0, tapped: false, heat: 0, charge: 0, big: false, woven: false, root: 0, dash: null, lock: 0,
         effects: [], recall: 0, back: 0, kos: 0, falls: 0, helps: 0, items: [], tiers: [], streak: 0, best: 0, slump: 0, razed: 0, dealt: 0,
         fightT: -99, hurtT: -99, hitHeroT: -99, hitHero: 0, hurtBy: {}, recap: {}, loud: -99, bush: 0, seen: true, aid: {}, mended: 0,
         spell: D.spellOrder.indexOf(p.spell) >= 0 ? p.spell : D.heroes[kind].spell, spellCd: 0, gear: gearOf([], []), guardT: 0, pingT: 0, taken: 0, held: 0, lasts: 0, camps: 0 });
@@ -232,7 +232,7 @@ window.LC = window.LC || {};
 
   // ------------------------------------------------------------------ harm, and what follows from it
   // The one place where health goes down. what: attack, a skill's id, laskar, tower or burn
-  function hurt(m, e, amount, from, what) {
+  function hurt(m, e, amount, from, what, hits, big) {   // hits: shown as so many quick ones. big: a finishing blow
     if (!(amount > 0) || e.hp <= 0 || m.phase === 'done') return 0;
     var hero = e.type === 'hero', byHero = from && from.type === 'hero';
     if (hero && effect(e, 'aloft') || from && e.home === from.team) return 0;   // the spirits of the night are friends of their own half
@@ -280,7 +280,11 @@ window.LC = window.LC || {};
       if (m.t - r.t > D.times.assist) r.amount = 0;
       r.amount += full; r.t = m.t;
     }
-    if (hero || byHero) emit(m, 'hit', { target: e.id, from: from ? from.id : 0, x: Math.round(e.x), y: Math.round(e.y), amount: Math.round(full), what: what });
+    if (hero || byHero) {
+      var seen = emit(m, 'hit', { target: e.id, from: from ? from.id : 0, x: Math.round(e.x), y: Math.round(e.y), amount: Math.round(full), what: what });
+      if (hits > 1) seen.hits = hits;
+      if (big) seen.big = true;
+    }
     var bite = hero && byHero && what === 'attack' && e.hp > 0 && boonOf(m, from.team).venom;
     if (bite) afflict(m, e, 'burn', bite[1], e.max * bite[0], { by: from.id });
     var grip = hero && byHero && what === 'attack' && e.hp > 0 && boonOf(m, from.team).grip;
@@ -356,7 +360,7 @@ window.LC = window.LC || {};
       first: !!by && !m.firstKo, streak: by ? by.streak : 0, ended: e.streak >= K.streak, court: M.inCourt(e.x, e.y), recap: recap });
     if (by) m.firstKo = true;
     e.falls++; e.slump++; e.streak = 0;
-    e.hp = 0; e.shield = e.shieldLeft = 0; e.effects = []; e.wind = e.root = e.recall = 0; e.dash = null; e.lock = 0;
+    e.hp = 0; e.shield = e.shieldLeft = 0; e.effects = []; e.wind = e.root = e.recall = e.heat = e.charge = e.tapT = 0; e.big = false; e.dash = null; e.lock = 0;
     e.act = 'ko'; e.actT = 0; e.vx = e.vy = 0; e.hurtBy = {}; e.aid = {}; endSteps(e);
     e.back = m.t + K.back + K.backLevel * e.level + K.late * Math.max(0, m.t - D.times.group) / 60;
   }
@@ -376,7 +380,7 @@ window.LC = window.LC || {};
 
   // ------------------------------------------------------------------ what a player may ask for
   function num(v) { return Number.isFinite(v) ? clamp(v, -1, 1) : 0; }
-  var IDLE = { x: 0, y: 0, attack: false, target: 0, cast: null, recall: false, spell: false, buy: '', sell: '', ping: null };
+  var IDLE = { x: 0, y: 0, attack: false, taps: 0, target: 0, cast: null, recall: false, spell: false, buy: '', sell: '', ping: null };
   function clean(raw) {
     if (!raw || typeof raw !== 'object') return IDLE;
     var x = num(raw.x), y = num(raw.y), d = Math.hypot(x, y), c = raw.cast, cast = null, p = raw.ping, ping = null;
@@ -387,7 +391,7 @@ window.LC = window.LC || {};
       cast = { slot: c.slot, ax: ax, ay: ay, press: Number.isInteger(c.press) ? c.press : 0 };
     }
     if (p && typeof p === 'object' && D.pingOrder.indexOf(p.kind) >= 0 && Number.isFinite(p.x) && Number.isFinite(p.y)) ping = { kind: p.kind, x: clamp(p.x, 0, D.w), y: clamp(p.y, 0, D.h) };
-    return { x: d < 0.12 ? 0 : x, y: d < 0.12 ? 0 : y, attack: raw.attack === true, cast: cast, recall: raw.recall === true, spell: raw.spell === true, ping: ping,
+    return { x: d < 0.12 ? 0 : x, y: d < 0.12 ? 0 : y, attack: raw.attack === true, taps: Number.isInteger(raw.taps) ? clamp(raw.taps, 0, 3) : 0, cast: cast, recall: raw.recall === true, spell: raw.spell === true, ping: ping,
       buy: typeof raw.buy === 'string' ? raw.buy : '', sell: typeof raw.sell === 'string' ? raw.sell : '', tier: Number.isInteger(raw.tier) ? raw.tier : 0,
       target: Number.isInteger(raw.target) && raw.target > 0 ? raw.target : 0 };
   }
@@ -396,17 +400,18 @@ window.LC = window.LC || {};
   function targetable(m, e, team) { return !!e && e.type !== 'guard' && e.type !== 'leader' && e.team !== team && e.home !== team && e.hp > 0 && !(e.type === 'tower' && guarded(m, e)) && !(e.type === 'hero' && !e.seen); }
   // the order from the plan: locked, weakest hero, a laskar this hit finishes, weakest laskar, monster, tower, core
   function pickTarget(m, h, extra) {
-    var range = rangeOf(h) + (extra || 0), locked = find(m, h.lock), hero = null, dying = null, weak = null, beast = null, hit = blowOf(h);
+    var range = rangeOf(h) + (extra || 0), locked = find(m, h.lock), hero = null, dying = null, weak = null, beast = null, hit = blowOf(h) * lightness(h);
     if (targetable(m, locked, h.team) && dist(h, locked) <= reach(range, locked)) return locked;
     var list = near(h.x, h.y, range + 12, h.team, true);
+    function first(u, best, by) { return !best || by < 0 || by === 0 && dist(h, u) < dist(h, best); }   // equal: the nearer one. near() goes from left to right, so without this the two sides would choose differently
     for (var i = 0; i < list.length; i++) {
       var u = list[i];
       if (dist(h, u) > (u.type === 'beast' ? reach(range, u) : range)) continue;
-      if (u.type === 'hero') { if (u.seen && (!hero || u.hp < hero.hp)) hero = u; }
-      else if (u.type === 'beast') { if (!(extra && u.asleep) && (!beast || u.hp < beast.hp)) beast = u; }   // nobody walks up to the sleeping Gergasi by accident
+      if (u.type === 'hero') { if (u.seen && first(u, hero, hero && u.hp - hero.hp)) hero = u; }
+      else if (u.type === 'beast') { if (!(extra && u.asleep) && first(u, beast, beast && u.hp - beast.hp)) beast = u; }   // nobody walks up to the sleeping Gergasi by accident
       else {
-        if (u.hp <= hit && (!dying || u.hp > dying.hp)) dying = u;
-        if (!weak || u.hp < weak.hp) weak = u;
+        if (u.hp <= hit && first(u, dying, dying && dying.hp - u.hp)) dying = u;
+        if (first(u, weak, weak && u.hp - weak.hp)) weak = u;
       }
     }
     if (hero || dying || weak || beast) return hero || dying || weak || beast;
@@ -420,21 +425,35 @@ window.LC = window.LC || {};
     if (extra) for (var k in extra) s[k] = extra[k];
     m.shots.push(s);
   }
+  // Tapping: the faster the taps, the higher the tempo (0 to 1), and the quicker the blows. Each is a little lighter then, so that
+  // the tempo is worth the same to everyone, whatever they bought. After some blows in a row comes a finishing blow
+  function tempoOf(h) { return clamp((h.heat - TAP.from) / (1 - TAP.from), 0, 1); }
+  // (the blow between two moves of a skill comes as quickly for everyone, so it keeps its full weight)
+  function lightness(h) { var T = h.woven ? 0 : tempoOf(h), q = quickness(h); return T ? (1 + TAP.gain * T) * q / (q + TAP.rate * T) : 1; }
+  function quickHits(h) { var T = tempoOf(h); return T >= TAP.three ? 3 : T >= TAP.two ? 2 : 1; }
+  function tapping(h, taps, dt) {
+    h.heat = h.heat > 0.01 ? h.heat * Math.exp(-dt / TAP.fade) : 0;
+    h.tapT = Math.max(0, h.tapT - dt);
+    if (taps) { h.tapT = TAP.keep; h.heat = Math.min(TAP.most, h.heat + TAP.add * taps); }
+    if (h.charge && !tempoOf(h)) h.charge = Math.max(0, h.charge - TAP.drain * dt);
+  }
   function strike(m, h, target) {   // the wind-up is over: the blow lands, or the dart leaves
-    var H = spec(h), T = tigerOf(h), extra = null, p = H.passive, power = blowOf(h);
+    var H = spec(h), T = tigerOf(h), extra = null, p = H.passive, power = blowOf(h) * lightness(h), big = h.big, hits = big ? 1 : quickHits(h);
+    h.woven = false;
+    if (big) { power *= TAP.big; h.big = false; h.charge = 0; } else h.charge = Math.min(TAP.need, h.charge + tempoOf(h));
     if (p.more && m.t - h.loud > 4) h.count = 0;
     h.count++; h.loud = m.t;
     if (p.every && h.count % p.every === 0) { if (p.more) power *= 1 + p.more; else extra = { slow: p.slow, slowFor: p.last }; }
+    if (hits > 1 || big) { extra = extra || {}; extra.hits = hits; extra.big = big; }
     if (H.shot && !T) shoot(m, h, target, 'attack', H.shot, power, extra);
-    else if (dist(h, target) <= reach(rangeOf(h), target) + 14 && hurt(m, target, power, h, 'attack') && p.zeal && target.type === 'hero') {
+    else if (dist(h, target) <= reach(rangeOf(h), target) + 14 && hurt(m, target, power, h, 'attack', hits, big) && p.zeal && target.type === 'hero') {
       var zeal = effect(h, 'zeal');
       afflict(m, h, 'zeal', p.last, Math.min(p.most, (zeal ? zeal.amount : 0) + p.zeal));
     }
   }
-  function rateOf(h) {   // attacks a second
-    var zeal = effect(h, 'zeal'), fury = effect(h, 'fury'), T = tigerOf(h);
-    return (T ? T.rate : spec(h).rate) * (1 + (zeal ? zeal.amount : 0) + (fury ? fury.amount : 0) + h.gear.rate);
-  }
+  function quickness(h) { var zeal = effect(h, 'zeal'), fury = effect(h, 'fury'); return 1 + (zeal ? zeal.amount : 0) + (fury ? fury.amount : 0) + h.gear.rate; }
+  function calmRate(h) { var T = tigerOf(h); return (T ? T.rate : spec(h).rate) * quickness(h); }   // without tapping
+  function rateOf(h) { return calmRate(h) * (1 + TAP.rate * tempoOf(h) / quickness(h)); }   // attacks a second
 
   // ------------------------------------------------------------------ skills
   function harm(m, h, sk, target) {   // what a landed skill does to one enemy
@@ -526,8 +545,9 @@ window.LC = window.LC || {};
       if (!part) h.stepCd = cooldown(h, slot);
       if (part < whole.parts.length - 1) { h.step = part + 1; h.stepOn = slot; h.stepT = whole.again; h.cds[slot] = whole.gap; } else endSteps(h);
     } else h.cds[slot] = cooldown(h, slot);
-    h.wind = 0; h.recall = 0;
-    if (whole.parts) h.atkCd = part < 2 ? 0.13 : sk.time + 0.17;   // a blow may follow each at once, so that they run into each other. After the last he needs a moment
+    h.wind = 0; h.big = false; h.recall = 0;
+    if (tempoOf(h)) h.heat = Math.min(TAP.most, h.heat + TAP.skill);   // a skill in between does not cool you down
+    if (whole.parts) { h.atkCd = part < 2 ? 0.13 : sk.time + 0.17; h.woven = part < 2; }   // a blow may follow each at once, so that they run into each other. After the last he needs a moment
     h.act = slot === 2 ? 'ult' : 'cast'; h.actT = 0; h.aimX = ux; h.aimY = uy; h.airy = part === 2;
     if (sk.shape !== 'decoy') h.loud = m.t;
     if (!/self|slam|heal|ward/.test(sk.shape)) { h.fx = ux; h.fy = uy; }
@@ -594,7 +614,7 @@ window.LC = window.LC || {};
   }
   function endSteps(h) {   // the last of the three moves, or too late for the next: what is left of the cooldown begins to show
     if (h.stepCd > 0) h.cds[h.stepOn] = Math.max(h.stepCd, 0.5);
-    h.step = 0; h.stepT = 0; h.stepCd = 0;
+    h.step = 0; h.stepT = 0; h.stepCd = 0; h.woven = false;
   }
   function dashed(m, h, D0) {   // a dash is over: what its skill does at the end
     var sk = keptSkill(h, D0.slot, D0.part), more = D0.part ? { part: D0.part } : null;
@@ -683,7 +703,7 @@ window.LC = window.LC || {};
       if (t && t.hp > 0) {
         var from = find(m, s.by);
         (s.splash ? near(t.x, t.y, s.splash, 1 - s.team).slice() : [t]).forEach(function (u) {   // a ball or a net from a built tower catches those around as well
-          hurt(m, u, s.amount, from, s.kind);
+          hurt(m, u, s.amount, from, s.kind, s.hits, s.big);
           if (s.slow) afflict(m, u, 'slow', s.slowFor, s.slow);
         });
       }
@@ -760,7 +780,8 @@ window.LC = window.LC || {};
     }
     var stun = effect(h, 'stun'), wasX = h.x, wasY = h.y;
     h.actT += dt;
-    h.atkCd = Math.max(0, h.atkCd - dt);
+    tapping(h, input.taps, dt);
+    h.atkCd = Math.max(0, h.atkCd - dt * rateOf(h) / calmRate(h));   // faster taps, and the next blow is nearer at once
     var cool = dt * (1 + (boonOf(m, h.team).quick || 0));
     for (i = 0; i < 3; i++) h.cds[i] = Math.max(0, h.cds[i] - cool);
     if (h.stepCd > 0) { h.stepCd = Math.max(0.01, h.stepCd - cool); if ((h.stepT -= dt) <= 0) endSteps(h); }
@@ -808,21 +829,25 @@ window.LC = window.LC || {};
       useSpell(m, h, input);
       moving = moving && !h.dash;
     }
-    // Attack: hold it and you stand still only for the wind-up, so moving and attacking together works.
-    // Moving without holding it breaks off the blow. The cooldown is spent either way.
+    // Attack: hold it and you stand still only for the wind-up, so moving and attacking together works. A tap is one blow,
+    // and a tap that comes a little early is remembered.
+    // Moving without either breaks off the blow. The cooldown is spent either way.
     if (h.wind > 0) {
       target = find(m, h.windOn);
-      if (moving && !input.attack || !targetable(m, target, h.team)) { h.wind = 0; h.act = 'stand'; h.actT = 0; }
+      if (moving && !input.attack && !h.tapped || !targetable(m, target, h.team)) { h.wind = 0; h.big = false; h.act = 'stand'; h.actT = 0; }
       else {
         moving = false;
         if ((h.wind -= dt) <= 0) { h.wind = 0; strike(m, h, target); }
       }
-    } else if (input.attack && !stun && !h.root && !h.dash) {
+    } else if ((input.attack || h.tapT > 0) && !stun && !h.root && !h.dash) {
       target = pickTarget(m, h, 0);
       if (target && h.atkCd <= 0) {
-        var d = dist(h, target) || 1, rate = rateOf(h);
+        var d = dist(h, target) || 1;
         h.fx = (target.x - h.x) / d; h.fy = (target.y - h.y) / d;
-        h.wind = Math.min(0.26, 0.3 / rate); h.windOn = target.id; h.atkCd = 1 / rate;
+        h.wind = Math.min(0.26, 0.3 / rateOf(h)); h.windOn = target.id; h.atkCd = 1 / calmRate(h);
+        h.tapped = h.tapT > 0; h.tapT = 0;
+        h.big = h.charge >= TAP.need && tempoOf(h) > 0;
+        if (h.big) emit(m, 'finisher', { who: h.id, x: Math.round(h.x), y: Math.round(h.y) });
         h.act = 'attack'; h.actT = 0; h.recall = 0;
         moving = false;
       } else if (!target && !moving) {   // nobody in reach: step up to the nearest one
@@ -1115,7 +1140,7 @@ window.LC = window.LC || {};
       u = list[i];
       if (u.type === 'hero' && u.seen && m.t - u.hitHeroT < 1.2) {
         var victim = find(m, u.hitHero);
-        if (victim && victim.team === t.team && dist(victim, t) <= range + 10) angry = u;
+        if (victim && victim.team === t.team && dist(victim, t) <= range + 10 && (!angry || dist(u, t) < dist(angry, t))) angry = u;
       }
     }
     if (angry) pick = angry;
@@ -1185,7 +1210,7 @@ window.LC = window.LC || {};
       var s;
       if (u.type === 'hero') s = 1000 + (h.lock === u.id ? 5000 : 0) + (1 - u.hp / u.max) * 300 - dist(h, u) * 0.5;
       else if (u.type === 'beast') s = 9 - dist(h, u) * 0.05;
-      else if (spot || sk.shape === 'cone') s = 10 + list.filter(function (o) { return dist(o, u) < (sk.r || 30); }).length;
+      else if (spot || sk.shape === 'cone') s = 10 + list.filter(function (o) { return dist(o, u) < (sk.r || 30); }).length - dist(h, u) * 0.001;
       else s = 20 - dist(h, u) * 0.1;
       if (s > score) { score = s; best = u; }
     });
@@ -1231,7 +1256,7 @@ window.LC = window.LC || {};
   // best of the team that lost. [what, points for all of it, how much there must be at least before the share is full]
   var WORK = [['kos', 26, 4], ['helps', 26, 4], ['dealt', 22, 3000], ['taken', 24, 3000], ['mended', 9, 2500], ['razed', 8, 3], ['held', 8, 12], ['camps', 6, 6], ['lasts', 4, 40]];
   // some heroes collect more of this than others in every match, so that much is expected of them (tools/sim-moba.mjs: mvp)
-  var USUAL = { badang: 16, pelita: 16, bualang: 17, belalang: 18, kancil: 15, lampai: 21, kesuma: 12, semaun: 11 };
+  var USUAL = { badang: 16, pelita: 17, bualang: 17, belalang: 19, kancil: 16, lampai: 21, kesuma: 11, semaun: 11 };
   function mvp(m) {
     return [0, 1].map(function (team) {
       var list = m.heroes.filter(function (h) { return h.team === team; }), best = null;
@@ -1252,6 +1277,6 @@ window.LC = window.LC || {};
   Night.wire({ emit: emit, near: near, find: find, effect: effect, dist: dist, hurt: hurt, gain: gain, walk: walk });
   LC.Moba = { create: create, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill,
     guarded: guarded, standing: standing, targetable: targetable, power: powerOf, defence: defenceOf, damage: damage, speed: speedOf,
-    skill: skillOf, kept: keptSkill, castOf: castOf, tiger: tigerOf, range: rangeOf, boon: boonOf, become: become, opened: opened, effect: effect, form: form, inZone: inZone, sight: sight, rate: rateOf, mend: mend, heavy: heavy, landing: landing, dist: dist, clean: clean, hurt: hurt, gain: gain, random: random,
+    skill: skillOf, kept: keptSkill, castOf: castOf, tiger: tigerOf, range: rangeOf, boon: boonOf, become: become, opened: opened, effect: effect, form: form, inZone: inZone, sight: sight, rate: rateOf, tempo: tempoOf, reach: reach, blow: function (h) { return blowOf(h) * lightness(h); }, mend: mend, heavy: heavy, landing: landing, dist: dist, clean: clean, hurt: hurt, gain: gain, random: random,
     xpPart: function (h) { return h.level >= 10 ? 1 : (h.xp - D.xp[h.level - 1]) / (D.xp[h.level] - D.xp[h.level - 1]); } };
 })(window.LC);

@@ -43,6 +43,11 @@ test('map: the halves match', () => {
   for (const [x, y, w, h] of M.walls) for (const t of [[1600 - x - w, y, w, h], [x, 960 - y - h, w, h]]) assert.ok(M.walls.some((o) => o.every((v, i) => v === t[i])), `${t} has no twin`);
   M.towerSpots(0).forEach((t, i) => { const o = M.towerSpots(1)[i]; assert.equal(t.x + o.x, 1600); assert.equal(t.y, o.y); });
 });
+test('map: the way to walk is the same on both sides, so neither team has shorter ways home', () => {
+  let n = 0;
+  for (let i = 0; i < 400; i++) { const x = 20 + i * 397.3 % 1560, y = 20 + i * 211.7 % 920, tx = 30 + i * 733.1 % 1540, ty = 20 + i * 577.9 % 920; if (M.blocked(x, y, 8) || M.blocked(tx, ty, 8)) continue; const a = M.steer(x, y, tx, ty), b = M.steer(1600 - x, y, 1600 - tx, ty); n++; near(a.x, -b.x, 1e-6, `from ${x}, ${y} to ${tx}, ${ty}`); near(a.y, b.y, 1e-6); }
+  assert.ok(n > 200);
+});
 test('map: everything can be reached', () => {
   const step = 8, cols = 1600 / step, seen = new Set();
   const walk = (x, y) => { const q = [[x / step | 0, y / step | 0]]; seen.add(q[0].join()); while (q.length) { const [c, r] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${c + a},${r + b}`; if (c + a < 0 || c + a > cols || seen.has(k) || M.blocked((c + a) * step, (r + b) * step, 8)) continue; seen.add(k); q.push([c + a, r + b]); } } };
@@ -777,10 +782,106 @@ test('Sang Murai: what the Commanders do', () => {
   assert.equal(m.posts[3].lane, 1); assert.deepEqual([wave(4, 600), wave(3, 600), wave(4, 1000), wave(4, 600, true), wave(4, 600, false, hero)], ['held_1', undefined, undefined, undefined, undefined]);
 });
 
+// ------------------------------------------------------------------ tapping to attack
+// one hero against somebody who cannot fall, for so many seconds. rate: taps a second, 0 = holds. items: with 3 levels each
+function taps(kind, rate, { seconds = 12, items = [], team = 0 } = {}) {
+  const m = match([[kind, team, 700, 480], ['badang', 1 - team, 720, 480]]), [h, e] = m.heroes; level(m, h, 6); h.items = items.slice(); h.tiers = items.map(() => 3); h.gear = S.gear(h.items, h.tiers);
+  const hits = [], news = []; let finger = 0, sum = 0;
+  while (m.t < seconds) {
+    e.x = h.x + Math.min(20, S.range(h) - 3); e.y = h.y; e.hp = e.max = 1e6; e.effects = []; h.hp = h.max;
+    let n = 0; if (rate && (finger += rate * dt) > 0.999) { finger--; n = 1; }
+    S.step(m, [{ attack: !rate, taps: n }], dt);
+    for (const q of m.events) if (q.t === m.t) { if (q.type === 'hit' && q.from === h.id && q.what === 'attack') { hits.push(q); sum += q.amount; } else if (q.type === 'finisher') news.push(q); }
+  }
+  return { m, h, hits, news, sum };
+}
+const beside = (kind = 'badang') => { const m = match([[kind, 0, 800, 480], ['lampai', 1, 822, 480]]); m.heroes[1].hp = m.heroes[1].max = 1e6; return m; };
+test('one tap is one blow, whether you walk or stand, and a tap a little early is remembered', () => {
+  for (const walk of [0, 0.4]) {
+    const m = beside(), hit = (s, input) => seen(m, s, [input]).filter((e) => e.type === 'hit' && e.what === 'attack').length;
+    once(m, 0, { taps: 1, x: -walk }); assert.ok(m.heroes[0].wind > 0, 'it answers at once'); assert.equal(hit(0.3, { x: -walk }), 1, 'and lands, on the move too'); assert.equal(hit(2, {}), 0, 'one tap, no more');
+    once(m, 0, { taps: 1 }); hit(0.4, {}); const wait = 0.4; hit(m.heroes[0].atkCd - wait, {}); once(m, 0, { taps: 1 }); assert.equal(m.heroes[0].wind, 0, 'not ready yet'); assert.equal(hit(wait + 0.4, {}), 1, 'remembered'); assert.equal(hit(2, {}), 0);
+    once(m, 0, { taps: 1 }); hit(0.3, {}); m.heroes[0].atkCd = 3; once(m, 0, { taps: 1 }); assert.equal(hit(3.5, {}), 0, 'but not for ever');
+  }
+  const far = match([['badang', 0, 800, 480], ['lampai', 1, 1100, 480]]); once(far, 0, { taps: 1 }); run(far, 2); assert.equal(far.heroes[0].count, 0, 'nobody there, nothing happens');
+});
+test('holding is what it was: single hits, the same speed, and no finishing blow', () => {
+  for (const kind of D.order) {
+    const q = taps(kind, 0), H = D.heroes[kind]; assert.equal(q.news.length, 0); assert.ok(q.hits.every((e) => !e.hits && !e.big), kind); assert.equal(q.h.heat + q.h.charge + S.tempo(q.h), 0);
+    if (kind !== 'semaun') near(q.hits.length, 12 * H.rate, 1.6, `${kind} hits so many times`);
+  }
+});
+test('the faster the taps, the more it does: 15 to 26% at five a second for every hero, and no more above that', () => {
+  for (const kind of D.order) {
+    const s = { seconds: 40 }, hold = taps(kind, 0, s).sum, more = (r) => taps(kind, r, s).sum / hold - 1, [slow, some, full, wild] = [1, 3, 5, 15].map(more);
+    assert.ok(slow < 0.03, `${kind}: slow taps ${slow}`); assert.ok(some > 0.06 && some < full, `${kind}: 3 a second ${some}`); assert.ok(full > 0.15 && full < 0.26, `${kind}: 5 a second ${full}`); assert.ok(wild < full + 0.06, `${kind}: 15 a second ${wild} against ${full}`);
+  }
+  // it is worth as much to somebody who bought attack speed
+  const fast = D.itemOrder.filter((id) => S.gear([id], [3]).rate > 0); assert.ok(fast.length);
+  for (const kind of ['kesuma', 'belalang']) { const s = { seconds: 40, items: fast }, more = taps(kind, 5, s).sum / taps(kind, 0, s).sum - 1; assert.ok(more > 0.15 && more < 0.27, `${kind} with ${fast}: ${more}`); }
+  // a machine that sends three with every step gets no more than a quick finger
+  const m = beside('kesuma'); run(m, 3, [{ taps: 3 }]); assert.ok(m.heroes[0].heat <= D.tap.most); assert.equal(S.tempo(m.heroes[0]), 1);
+});
+test('quick taps turn a blow into two and then three quick hits, which share its damage', () => {
+  const q = taps('kesuma', 5, { seconds: 4 }), kinds = q.hits.filter((e) => !e.big).map((e) => e.hits || 1);
+  assert.ok(kinds.includes(2) && kinds.includes(3), kinds.join()); assert.deepEqual(kinds, kinds.slice().sort(), 'it climbs');
+  const three = q.hits.filter((e) => e.hits === 3), one = taps('kesuma', 0).hits[1].amount; for (const e of three) assert.ok(e.amount < one && e.amount > one * 0.6, `${e.amount} of ${one}`);
+  assert.equal(q.h.count, q.hits.length, 'three quick hits are one blow for "every third"');
+  const shots = match([['belalang', 0, 700, 480], ['badang', 1, 760, 480]]), list = []; shots.heroes[1].hp = shots.heroes[1].max = 1e6; let f = 0;
+  run(shots, 3, [null], () => { f += 5 * dt; if (f > 0.999) { f--; S.step(shots, [{ taps: 1 }], dt); } shots.shots.forEach((s) => { if (!list.includes(s)) list.push(s); }); });
+  assert.ok(list.some((s) => s.hits === 3), 'three darts');
+});
+test('the finishing blow: after 4 to 5 s of quick tapping, twice as hard, then from the beginning', () => {
+  for (const kind of D.order) {
+    const q = taps(kind, 5, { seconds: 20 }), big = q.hits.filter((e) => e.big); assert.ok(big.length >= 3 && q.news.length - big.length <= 1, `${kind}: ${big.length} of ${q.news.length}`);
+    near(q.news[0].t, 4.3, 1.2, `${kind}: the first`); near(q.news[2].t - q.news[1].t, 4, 1.2, `${kind}: the next`); assert.equal(q.news[0].who, q.h.id);
+    const calm = q.hits.filter((e) => e.hits === 3).map((e) => e.amount).sort((a, b) => a - b), mid = calm[calm.length >> 1]; assert.ok(big[0].amount / mid > 1.6 && big[0].amount / mid < 2.6, `${kind}: ${big[0].amount} against ${mid}`);
+  }
+  assert.ok(!taps('kesuma', 1.5, { seconds: 30 }).news.length || taps('kesuma', 1.5, { seconds: 30 }).news.length < taps('kesuma', 5, { seconds: 30 }).news.length, 'slow fingers earn fewer');
+});
+test('whoever stops loses the charge in a second or two, a knockout takes all of it, and a skill keeps you warm', () => {
+  const m = beside('kesuma'), h = m.heroes[0]; let f = 0; const tap = (s) => { for (let i = 0; i < s * 30; i++) { f += 5 * dt; const n = f > 0.999 ? 1 : 0; f -= n; S.step(m, [{ taps: n }], dt); m.heroes[0].hp = m.heroes[0].max; } };
+  tap(3); assert.ok(h.charge > 1.5 && S.tempo(h) > 0.8, `${h.charge}, ${S.tempo(h)}`); run(m, 1.6); assert.equal(h.charge, 0); assert.equal(S.tempo(h), 0);
+  tap(3); const heat = h.heat; once(m, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); assert.ok(h.heat > heat, 'a skill in between');
+  tap(2); S.hurt(m, h, 1e6, m.heroes[1], 'attack'); assert.equal(h.hp, 0); assert.equal(h.heat + h.charge + h.tapT, 0); assert.equal(h.big, false);
+});
+test('a blow between two moves of a skill keeps its full weight, but only one for each move', () => {
+  const m = beside('semaun'), h = m.heroes[0], hit = () => { const e = seen(m, 0.4, []).filter((q) => q.type === 'hit' && q.what === 'attack' && q.from === h.id); assert.equal(e.length, 1); return e[0].amount; };
+  once(m, 0, { taps: 1 }); hit(); run(m, 2); once(m, 0, { taps: 1 }); const full = hit(); run(m, 2);   // (Nek Lampai has no stone skin, but Semaun hits faster and faster)
+  h.heat = 1.2; h.atkCd = 0; once(m, 0, { taps: 1 }); const light = hit(); assert.ok(light < full * 0.9, `${light} against ${full}`); run(m, 3);
+  once(m, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); assert.equal(h.woven, true); h.heat = 1.2; run(m, 0.2); once(m, 0, { taps: 1 }); near(hit(), full, 1.5, 'between the moves'); assert.equal(h.woven, false);
+});
+test('bots tap as well: an easy one does not, a hard one is quicker', () => {
+  const count = (lv) => { const m = S.create({ seed: 4, heroes: five() }), inputs = []; let n = 0; for (let i = 0; i < 100 * 30; i++) { MobaBots.fill(m, inputs, lv); inputs.forEach((q) => { assert.ok(q.taps === 0 || q.taps === 1 && q.attack); n += q.taps; }); S.step(m, inputs, dt); } return n; };
+  const [easy, normal, hard] = ['easy', 'normal', 'hard'].map(count); assert.equal(easy, 0); assert.ok(normal > 100 && hard > normal, `${normal}, ${hard}`);
+});
+
+test('two laskar with as much health: the nearer one, from both sides', () => {
+  for (const team of [0, 1]) { const m = match([['kesuma', team, 800, 480], ['badang', 1 - team, 100, 700]]), dir = team ? -1 : 1, far = laskar(m, 1 - team, 800 + dir * 20, 480), close = laskar(m, 1 - team, 800 + dir * 12, 480), behind = laskar(m, 1 - team, 800 - dir * 17, 480); assert.ok(far.hp === close.hp && close.hp === behind.hp); assert.equal(S.pickTarget(m, m.heroes[0], 0), close); }
+});
+test('neither side has an advantage: a fight at an open Tiang Seri and its mirror image go the same way', () => {
+  // each has rules of its own, because they keep the table of who is near in between
+  const world = () => { const w = {}; for (const file of ['moba-data.js', 'moba-map.js', 'moba-command.js', 'moba-night.js', 'moba-sim.js', 'moba-bots.js']) runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC: w } }); return w; };
+  const worlds = [world(), world()]; let blows = 0;
+  for (const seed of [1, 2, 3, 4]) {
+    const both = worlds.map(({ Moba: R, MobaBots: B, MobaData: N }, side) => {
+      const m = R.create({ seed, heroes: B.lineup(N.order[seed], 'mid', seed).map((h) => ({ ...h, bot: true, team: h.team ? 1 - side : side })) }); m.t = 540; m.nextWave = 1e9;
+      m.heroes.forEach((h, i) => { while (h.level < 9) R.gain(m, h, N.xp[h.level] - h.xp, 0); const k = i % 5, x = h.team === side ? 1119.7 - k * 14 : 1399.7 - k * 9; h.x = side ? 1600 - x : x; h.y = 468.3 + k * 6; h.hp = h.max; });
+      m.towers.forEach((t) => { if (t.tier === 'outer' || t.team !== side && t.tier === 'inner') t.hp = 0; }); return { m, R, B, inputs: [] };
+    }), [a, b] = both;
+    for (let i = 0; i < 25 * 30 && a.m.phase === 'play'; i++) {
+      for (const w of both) { w.B.fill(w.m, w.inputs, 'normal'); w.R.step(w.m, w.inputs, dt); }
+      a.m.heroes.forEach((h, k) => { const o = b.m.heroes[k]; near(h.x, 1600 - o.x, 0.01, `${h.kind} at ${a.m.t.toFixed(2)}`); near(h.y, o.y, 0.01); near(h.hp, o.hp, 0.01, `${h.kind}'s health at ${a.m.t.toFixed(2)}`); });
+      blows += a.m.events.filter((e) => e.t === a.m.t && e.type === 'hit').length;
+    }
+  }
+  assert.ok(blows > 100, `${blows} hits`);
+});
+
 // ------------------------------------------------------------------ rubbish from outside
 test('bad input changes nothing and throws nothing', () => {
   const rubbish = [null, undefined, 5, 'go', [], {}, { x: NaN, y: Infinity }, { x: '1', y: {} }, { x: NaN, cast: { slot: NaN, ax: NaN } }, { cast: { slot: 9 } }, { cast: { slot: '0' } }, { cast: 'x' },
-    { cast: { slot: -1 } }, { attack: 'yes' }, { target: 1e99 }, { target: -4 }, { target: 'a' }, { recall: 1 }, { buy: 'crown' }, { buy: 'toString' }, { buy: 7 }, { buy: 'loket' }, { sell: 'keris' }, { sell: {} }, { spell: 1 }, { ping: 'help' }, { ping: { kind: 'attack' } }, { ping: { kind: 'insult', x: 5, y: 5 } }, { ping: { kind: 'help', x: NaN, y: 1 } }];
+    { cast: { slot: -1 } }, { attack: 'yes' }, { taps: 'many' }, { taps: -3 }, { taps: 0.5 }, { taps: NaN }, { target: 1e99 }, { target: -4 }, { target: 'a' }, { recall: 1 }, { buy: 'crown' }, { buy: 'toString' }, { buy: 7 }, { buy: 'loket' }, { sell: 'keris' }, { sell: {} }, { spell: 1 }, { ping: 'help' }, { ping: { kind: 'attack' } }, { ping: { kind: 'insult', x: 5, y: 5 } }, { ping: { kind: 'help', x: NaN, y: 1 } }];
   const clean = run(match([['badang', 0, 800, 480], ['lampai', 1, 860, 480]]), 1), want = JSON.stringify(clean);
   for (const r of rubbish) assert.ok(JSON.stringify(run(match([['badang', 0, 800, 480], ['lampai', 1, 860, 480]]), 1, [r, r])) === want, `changed by ${JSON.stringify(r)}`);
   const m = match([['badang', 0, 800, 480], ['lampai', 1]]); run(m, 1, [{ x: 1e9, y: 0 }]); near(m.heroes[0].x - 800, 76, 3, 'nobody runs faster');

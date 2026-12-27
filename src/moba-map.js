@@ -102,7 +102,11 @@ window.LC = window.LC || {};
     return g;
   }
   // the way to walk from (x, y) to (tx, ty): a unit vector, or zero when there. Cuts corners it can see past.
-  function steer(x, y, tx, ty) {
+  function steer(x, y, tx, ty) {   // to a goal on the right half it is the mirror image of the same way on the left half, so that no side has shorter ways
+    if (tx > W / 2 || tx === W / 2 && x > W / 2) { var way = steerLeft(W - x, y, W - tx, ty); way.x = -way.x; return way; }
+    return steerLeft(x, y, tx, ty);
+  }
+  function steerLeft(x, y, tx, ty) {
     var dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy);
     if (d < 2) return { x: 0, y: 0 };
     if (clear(x, y, tx, ty, R)) return { x: dx / d, y: dy / d };

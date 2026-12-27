@@ -255,6 +255,14 @@ Skills have no mana, only cooldowns. After 5 s without fighting, a hero regains 
 
 Holding Attack picks a target within range in this order: your locked target, the enemy hero with the least health, a laskar this hit would finish, the weakest laskar, a monster, a tower, the core. With nothing in range, the hero steps toward the nearest enemy within range + 40. Moving cancels the wind-up but not the cooldown.
 
+**Tapping (v3.75).** A tap is one attack: it is not broken off by walking, and a tap up to 0.5 s early is remembered. Faster taps raise the *tempo* from 0 (single taps) to 1 (five a second or more):
+
+- attacks come up to 40% faster and are lighter in return, so that full tempo is worth **about 20% more damage a second** with everything counted, for every hero and whatever they bought;
+- each blow is shown as two and then three quick hits, which share its damage. It still counts as one blow for passives;
+- after about 3.6 blows at full tempo (4 to 5 s) comes a **finishing blow** with double damage, and the count starts again;
+- the tempo fades within a second or so, and the charge with it. A skill in between keeps you warm. A knockout takes it all;
+- holding is what it was before. Bots tap too: Easy never, Normal three times a second, Hard five.
+
 ### Laskar
 
 A wave has 3 spears and 1 blowpipe in each lane, so 12 for each team. Never have more than 72 alive: hold back the next wave instead.
@@ -366,7 +374,7 @@ It gets darker for everyone alike, and it hides nobody: heroes, towers and every
 ### Knocked out, going home
 
 - You return after 4 + 1.6 x level seconds, and after 6:00 4 seconds more for each minute since then (v3.63), so that a fight won late is worth a tower. You can shop, watch teammates and look around the whole field while waiting (v3.72: drag, WASD or the small map). Enemies in bushes stay hidden.
-- **Balik (recall):** stand still for 4 s to return to the fountain. Being hit or moving cancels it.
+- **Balik (recall):** stand still for 4 s to return to the fountain. Being hit or moving cancels it. A rising hum with bells goes on meanwhile, breaks off when you do, and a warm chord greets you at home (v3.75).
 - **Bushes (Phase 2A):** a hero in a bush cannot be seen or targeted by enemies unless they are in the same bush, within 40 px, or the hero attacked in the last 1 s.
 
 ### Battle spell (Phase 2B)
@@ -407,11 +415,11 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 | Badang | Tank | 900 +110 | 48 +5 | 30 +4 | 0.80 | 22 | 76 | Easy | 1 |
 | Belalang | Marksman | 570 +68 | 58 +6 | 14 +2 | 1.00 | 105 | 78 | Easy | 1 |
 | Nek Lampai | Mage | 590 +65 | 56 +8 | 14 +2 | 0.75 | 90 | 76 | Medium | 1 |
-| Awang Semaun | Fighter | 750 +89 | 58 +7 | 24 +3 | 0.95 | 22 | 82 | Easy | 2A |
+| Awang Semaun | Fighter | 775 +92 | 58 +7 | 24 +3 | 0.95 | 22 | 82 | Easy | 2A |
 | Pelita | Support | 620 +68 | 44 +5 | 18 +2 | 0.80 | 85 | 79 | Medium | 2A |
 | Sang Kancil | Trickster | 690 +79 | 60 +8 | 16 +2 | 1.05 | 20 | 90 | Hard | 2A |
 | Kesuma | Fighter | 750 +90 | 58 +7 | 22 +3 | 1.00 | 20 | 85 | Medium | 2A |
-| Sang Bualang | Mage | 640 +72 | 57 +8 | 15 +2 | 0.80 | 88 | 80 | Medium | 2A |
+| Sang Bualang | Mage | 655 +73 | 58 +8 | 15 +2 | 0.80 | 88 | 80 | Medium | 2A |
 
 **Badang**, the strongman of the river
 - Passive, *Kulit Batu:* after 6 s without being hit, the next hit does half damage.
@@ -641,6 +649,9 @@ Positions are in game pixels. The game is always 640 high or more, and `w` is th
 | Ultimate | `w/2`, `h-34` | r 28 | R |
 | Battle spell (Phase 2B) | `w/2+68`, `h-34` | r 26 | C |
 | Balik (recall) | `w/2+130`, `h-34` | r 24 | B |
+| Attack (v3.75) | `w/2-204`, `h-34` | r 28 | Space |
+
+The ring round the attack button, on both layouts, fills and turns gold as the finishing blow comes near, and the button says ×2 and ×3 (v3.75).
 
 The key name sits in a small badge on the top edge of each button. When an enemy hero stands behind the row, fade the row to 40%.
 
@@ -656,12 +667,12 @@ The key name sits in a small badge on the top edge of each button. When an enemy
 | Action | Touch | Keyboard and mouse |
 |---|---|---|
 | Move | Left thumb | WASD or arrows |
-| Attack | Hold Attack | Hold the left mouse button or Space |
+| Attack | Tap Attack or tap right on an enemy, faster for more; or hold Attack | Click the left mouse button or press Space, faster for more; or hold it |
 | Skill 1, Skill 2, ultimate | Tap to aim automatically, drag to aim | Q, E, R (or 1, 2, 3) toward the mouse |
 | Cancel aiming | Drag to Cancel or back to the button | Right click or Esc, before letting go of the key |
 | Battle spell | Tap | C |
 | Balik | Tap | B |
-| Lock a target | Tap an enemy, tap again to clear | Right click an enemy, right click the ground to clear |
+| Lock a target | Tap an enemy hero (which also attacks), tap open ground to clear | Right click an enemy, right click again or the ground to clear |
 | Scoreboard / shop | Buttons | Hold Tab / P |
 | Menu | Button or Android back | Esc |
 | Full screen | Automatic, as in the rest of the game | F |
@@ -712,7 +723,7 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 
 **Result:** Victory or Defeat, the score, one highlight for the player ("Most towers", "Best healer", "Longest streak"), a table, then **Play again** and **Leave**. Play again keeps the hero and settings and starts within 3 seconds.
 
-**First match help.** It stands at the bottom centre, or at the right side on narrow touch screens, and never over the health above your hero. Six short hints, each shown when it matters, each gone once you do it, with "Skip hints": move, attack a laskar, use Skill 1, stay behind your laskar near a tower, step off ground a tower has marked, return home to heal. The words match the layout in use: "Hold Attack" or "Hold the left mouse button". The map also marks your lane with a gold arrow for the first 30 seconds.
+**First match help.** It stands at the bottom centre, or at the right side on narrow touch screens, and never over the health above your hero. Seven short hints, each shown when it matters, each gone once you do it, with "Skip hints": move, attack a laskar, use Skill 1, tap faster (v3.75), stay behind your laskar near a tower, step off ground a tower has marked, return home to heal. The words match the layout in use: "Tap or hold Attack" or "Click or hold the left mouse button". The map also marks your lane with a gold arrow for the first 30 seconds.
 
 **Menu:** Resume, Sound, Music, Controls (Automatic / Touch / Keyboard and mouse), Aim (Tap only / Drag / Both, for touch), Left-handed layout, Full screen, Screen shake, Damage numbers, Commentator (On / Words only / Off, since v3.60), Leave match. Offline, the menu pauses the game. Online it does not.
 
@@ -768,6 +779,7 @@ tools/make-digits.mjs  writes src/moba-font.js
 ```js
 { x, y,                         // -1..1
   attack: bool, target: id,     // target 0 = automatic
+  taps: 0..3,                   // new taps since the last step
   cast: { slot, ax, ay },       // slot 0..2, aim -1..1 as a share of the range; null when unused
   spell: bool, recall: bool, buy: itemId, sell: itemId,
   ping: { kind, x, y } }        // attack defend help giant, in world pixels

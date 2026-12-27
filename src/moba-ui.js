@@ -6,9 +6,10 @@ window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var D = LC.MobaData, M = LC.MobaMap, S = LC.Moba;
+  var TAP = D.tap;
   var C = { panel: 0x211a2c, row: 0x2d2339, pick: 0x55394b, edge: 0xa47a62, inner: 0x6b4c5a, gold: 0xffd694, red: 0xe76f51, green: 0x8fe388 };
   var TXT = '#fbecc8', QUIET = '#c9b48e', GOLD = '#ffd694', SMALL = 22;
-  var KIND = { gold: ['#ffd166', 24], deal: ['#fff6dd', 26], hurt: ['#ff8a72', 28], heal: ['#8fe388', 26], ult: ['#ffd694', 24], ally: ['#9bf0e6', 24], foe: ['#ffb09c', 24] };
+  var KIND = { gold: ['#ffd166', 24], deal: ['#fff6dd', 26], hurt: ['#ff8a72', 28], heal: ['#8fe388', 26], big: ['#ffe27a', 40], ult: ['#ffd694', 24], ally: ['#9bf0e6', 24], foe: ['#ffb09c', 24] };
   var JOBS = [['top', 'Top'], ['mid', 'Middle'], ['bottom', 'Bottom'], ['roam', 'Roam']];
   var CURSOR = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="25" height="25"><path d="M12.5 1v8M12.5 16v8M1 12.5h8M16 12.5h8" stroke="#181425" stroke-width="5"/><path d="M12.5 2v6M12.5 17v6M2 12.5h6M17 12.5h6" stroke="#ffd166" stroke-width="2"/></svg>') + '") 12 12, crosshair';
 
@@ -28,7 +29,7 @@ window.LC = window.LC || {};
 
   // Every fight button: where it is on each layout. A layout without the button has no entry.
   var BUTTONS = [
-    { id: 'attack', touch: function (w, h) { return [w - 104, h - 104, 62]; } },
+    { id: 'attack', key: 'attack', touch: function (w, h) { return [w - 104, h - 104, 62]; }, keys: function (w, h) { return [w / 2 - 204, h - 34, 28]; } },
     { id: 's0', slot: 0, key: 'skill1', touch: function (w, h) { return [w - 262, h - 93, 44]; }, keys: function (w, h) { return [w / 2 - 130, h - 34, 26]; } },
     { id: 's1', slot: 1, key: 'skill2', touch: function (w, h) { return [w - 221, h - 210, 44]; }, keys: function (w, h) { return [w / 2 - 66, h - 34, 26]; } },
     { id: 's2', slot: 2, key: 'ult', touch: function (w, h) { return [w - 101, h - 266, 48]; }, keys: function (w, h) { return [w / 2, h - 34, 28]; } },
@@ -50,8 +51,10 @@ window.LC = window.LC || {};
   // the help of a first match: shown when it matters, gone once done
   var HINTS = [
     { id: 'move', touch: 'Slide your left thumb to walk. Follow the gold arrow', keys: 'Walk with {up} {left} {down} {right}. Follow the gold arrow', when: function () { return true; } },
-    { id: 'attack', touch: 'Hold the big button to attack the enemy laskar', keys: 'Hold the left mouse button to attack the enemy laskar', when: function (m, h) { return S.near(h.x, h.y, 150, 1 - h.team).length > 0; } },
+    { id: 'attack', touch: 'Tap or hold the big button to attack the enemy laskar', keys: 'Click or hold the left mouse button to attack the laskar', when: function (m, h) { return S.near(h.x, h.y, 150, 1 - h.team).length > 0; } },
     { id: 'skill0', touch: 'Tap a skill to use it, or drag from it to aim', keys: 'Press {skill1} to use a skill. It goes toward the mouse', when: function (m, h, s) { return s.attack && h.cds[0] <= 0 && S.near(h.x, h.y, 110, 1 - h.team).length > 0; } },
+    { id: 'tap', touch: 'Tap the big button fast! The gold ring fills for a big finishing blow', keys: 'Click fast, or tap {attack}! The gold ring fills for a finishing blow', last: 9,
+      when: function (m, h, s) { return s.attack && m.t > 20 && S.near(h.x, h.y, S.range(h) + 10, 1 - h.team).length > 0; } },
     { id: 'tower', touch: 'Towers shoot laskar first. Let yours walk in before you', keys: 'Towers shoot laskar first. Let yours walk in before you', last: 7,
       when: function (m, h) { return m.towers.some(function (t) { return t.team !== h.team && t.hp > 0 && S.dist(t, h) < 165; }); } },
     { id: 'guard', touch: 'Stay by your tower! Alone it falls much faster', keys: 'Stay by your tower! Alone it falls much faster', last: 6,
@@ -86,6 +89,7 @@ window.LC = window.LC || {};
       this.down = new Set(); this.zones = []; this.focus = -1; this.hover = -1; this.lock = 0;
       this.stick = this.attackBy = this.aimBy = this.tipBy = null; this.cast = null; this.wantRecall = false; this.aimKey = -1;
       this.mouse = { x: this.scale.width / 2, y: this.scale.height / 2, seen: false };
+      this.waves = []; this.taps = this.heat = this.pop = this.fill = 0; this.poke = null;   // see tapped()
       this.says = []; this.saying = null; this.hint = null; this.panel = null; this.dead = null; this.slip = 0; this.shakeBtn = {}; this.boardPin = this.boardHeld = this.boardOn = false;
       // drawing layers, from the ground up
       this.edge = LC.MobaArt.quick(this.add.graphics()).setDepth(1);
@@ -182,15 +186,16 @@ window.LC = window.LC || {};
         b.on = !!at;
         if (!at) return;
         var right = touch || b.d.top;
+        b.scale = at[2] >= 60 ? 4 : at[2] >= 40 ? 3 : b.d.top ? 1.5 : 2;
         b.x = Math.round(at[0] + (flip ? s.l : right ? -s.r : 0)); b.y = Math.round(at[1] - (b.d.top ? -s.t : s.b)); b.r = at[2]; b.hit = at[3] || at[2];
-        b.icon.setPosition(b.x, b.y).setScale(b.r >= 60 ? 4 : b.r >= 40 ? 3 : b.d.top ? 1.5 : 2);
+        b.icon.setPosition(b.x, b.y).setScale(b.scale);
         b.label.setPosition(b.x, b.y); b.badge.setPosition(b.x, b.y - b.r - 1);
       });
       this.box = { map: { x: 16 + s.l, y: 16 + s.t, w: 224, h: 134 }, score: { x: Math.round(w / 2 - 150), y: 8 + s.t, w: 300, h: 48 }, say: { x: Math.round(w / 2 - 210), y: 116 + s.t, w: 420, h: 48 } };   // under Sang Murai's bubble
       this.box.record = w < 1150 ? { x: w - 166 - s.r, y: 96 + s.t, w: 150, h: 56 } : { x: w - 350 - s.r, y: 16 + s.t, w: 150, h: 56 };
       this.box.quick = { x: 16 + s.l, y: 158 + s.t, w: 224, h: 76 };
       var L = left ? 418 + s.l : 268 + s.l, R = left ? w - 268 - s.r : w - 418 - s.r;   // between the stick and the fight buttons
-      this.box.cheer = { x: Math.round(touch ? Math.max(L, Math.min(R - 124, w / 2 - 62)) : w / 2 - 310), y: h - 50 - s.b, w: 124, h: 32 };
+      this.box.cheer = { x: Math.round(touch ? Math.max(L, Math.min(R - 124, w / 2 - 62)) : w / 2 - 376), y: h - 50 - s.b, w: 124, h: 32 };
       // the first match help never covers the health over your hero: it stands at the bottom, above the Cheer mark or the row of buttons, and at the right side where the bottom is too narrow
       var hw = Math.min(520, touch ? R - L : 520), low = h - (touch ? 58 : this.world.chief ? 114 : 84) - s.b;
       this.box.hint = hw < 440 ? { x: Math.round(w / 2) + 92 - s.r, y: this.box.say.y + 52, w: Math.round(w / 2) - 108, h: 62 } : { x: Math.round(touch ? Math.max(L, Math.min(R - hw, w / 2 - hw / 2)) : w / 2 - hw / 2), y: low - 62, w: hw, h: 62, low: low };
@@ -250,7 +255,7 @@ window.LC = window.LC || {};
 
     // ------------------------------------------------------------------ inputs
     letGo() {   // nothing stays held: another window, the menu, being knocked out
-      this.boardHeld = false; this.down.clear(); this.stick = this.attackBy = this.aimBy = this.panBy = null; this.aimKey = -1; this.cast = null; this.wantRecall = false; this.wantSpell = 0; this.closePing();
+      this.boardHeld = false; this.down.clear(); this.taps = this.heat = 0; this.poke = null; this.stick = this.attackBy = this.aimBy = this.panBy = null; this.aimKey = -1; this.cast = null; this.wantRecall = false; this.wantSpell = 0; this.closePing();
       this.world.aiming = null;
     }
     buttonAt(x, y) {
@@ -282,7 +287,7 @@ window.LC = window.LC || {};
         if (b.id === 'menu') { LC.Audio.sfx('click'); this.openMenu(); }
         else if (b.id === 'board') { LC.Audio.sfx('click'); this.boardPin = !this.boardPin; }
         else if (h.hp <= 0) return;
-        else if (b.id === 'attack') this.attackBy = { id: p.id };
+        else if (b.id === 'attack') { this.attackBy = { id: p.id }; this.tapped(); }
         else if (b.id === 'recall') this.tryRecall(b);
         else if (b.id === 'spell') this.trySpell(b);
         else if (b.slot !== undefined) {
@@ -296,19 +301,53 @@ window.LC = window.LC || {};
       if (h.hp <= 0) { if (this.dead && !this.panBy) this.panBy = { id: p.id, x: p.x, y: p.y }; return; }   // take hold of the field and look around
       if (touch) {
         if (!this.stick && (this.left ? p.x > this.W * 0.6 : p.x < this.W * 0.4) && p.y > 240) { this.stick = { id: p.id, bx: p.x, by: p.y, x: p.x, y: p.y }; return; }
-        this.tapLock(p.x, p.y, 58);
+        this.tapFoe(p.x, p.y);
       } else if (p.button === 2 || p.rightButtonDown && p.rightButtonDown() && !p.leftButtonDown()) {
-        if (this.aimKey >= 0) { this.aimKey = -1; this.world.aiming = null; } else this.tapLock(p.x, p.y, 58, true);
-      } else if (p.button === 0) this.attackBy = { id: p.id };
+        if (this.aimKey >= 0) { this.aimKey = -1; this.world.aiming = null; } else this.tapLock(p.x, p.y, 58);
+      } else if (p.button === 0) { this.attackBy = { id: p.id }; this.tapped(); }
     }
-    tapLock(x, y, r, clear) {   // tap an enemy hero or a monster to keep attacking them, tap again to stop
+    // one tap to attack: it answers at once, whatever your hero is doing
+    tapped() {
+      this.taps = Math.min(3, (this.taps || 0) + 1);
+      this.heat = Math.min(TAP.most, (this.heat || 0) + TAP.add); this.pop = 1;
+      if (this.waves.length > 4) this.waves.shift();
+      this.waves.push(0);
+      LC.MobaSound.play('ketuk', 0.55 + 0.45 * this.tempo(), 0, false, Math.round(this.tempo() * 5));
+    }
+    tempo() { return Math.max(0, Math.min(1, ((this.heat || 0) - TAP.from) / (1 - TAP.from))); }   // as in moba-sim.js, but from your own finger: a guest does not wait for the host
+    // a finger right on an enemy: every tap is a blow at that one. A hero or a monster stays your target until you tap the open field
+    tapFoe(x, y) {
+      var now = this.time.now, m = this.world.m, h = this.hero(), big = this.foeAt(x, y, 58), id = big, again = this.poke && now - this.poke.at < 700;
+      if (!id) id = this.smallAt(x, y, 44);
+      if (!id && again) id = this.poke.id;   // it moved on under your finger
+      var foe = id ? S.find(m, id) : null;
+      if (!foe || foe.hp <= 0) { this.poke = null; if (this.lock) { this.lock = 0; LC.Audio.sfx('click'); } return; }
+      if (big && this.lock !== big) { this.lock = big; LC.Audio.sfx('click'); } else if (!big && !again) this.lock = 0;
+      this.poke = { id: id, at: now };
+      if (S.dist(foe, h) <= S.range(h) + 60) this.tapped();
+    }
+    smallAt(x, y, r) {   // a laskar, a tower or a Commander's tower
+      var best = 0, d = r, self = this, m = this.world.m;
+      m.laskar.concat(m.towers, m.posts).forEach(function (u) {
+        if (u.team === self.world.side || u.hp <= 0) return;
+        var tall = u.type === 'tower' ? 24 : u.type === 'post' ? 16 : 8, q = self.world.toScreen(u.x, u.y - tall), n = Math.hypot(q.x - x, q.y - y) - (tall > 8 ? 22 : 0);
+        if (n < d) { d = n; best = u.id; }
+      });
+      return best;
+    }
+    foeAt(x, y, r) {   // an enemy hero or a monster
       var best = 0, d = r, self = this, m = this.world.m;
       m.heroes.concat(m.camps).forEach(function (u) {
         if (u.team === self.world.side || u.home === self.world.side || u.hp <= 0 || u.seen === false) return;   // the spirits of your own side cannot be hurt
         var big = u.type === 'beast' && !!D.camps[u.kind].blows, q = self.world.toScreen(u.x, u.y - (big ? 28 : 16)), n = Math.hypot(q.x - x, q.y - y) - (big ? 50 : 0) + (u.type === 'beast' ? 12 : 0);   // a hero first, when both are close
         if (n < d) { d = n; best = u.id; }
       });
-      if (best) { this.lock = this.lock === best ? 0 : best; LC.Audio.sfx('click'); } else if (clear) this.lock = 0;
+      return best;
+    }
+    tapLock(x, y, r) {   // the right mouse button: keep attacking this one. Again, or on the ground, to stop
+      var best = this.foeAt(x, y, r);
+      this.lock = best && this.lock !== best ? best : 0;
+      if (best) LC.Audio.sfx('click');
     }
     drag(p) {
       this.mouse.x = p.x; this.mouse.y = p.y; if (!p.wasTouch) this.mouse.seen = true;
@@ -355,7 +394,7 @@ window.LC = window.LC || {};
       return false;
     }
     next(h, slot) { return h.step > 0 && h.stepOn === slot; }   // the next of three moves waits for its press
-    castAt(slot, a) { this.pressN = (this.pressN || 0) % 1e6 + 1; this.cast = { slot: slot, ax: a.ax, ay: a.ay, press: this.pressN, until: this.time.now + (this.next(this.hero(), slot) ? 550 : 300) }; }
+    castAt(slot, a) { if (this.tempo()) this.heat = Math.min(TAP.most, this.heat + TAP.skill); this.pressN = (this.pressN || 0) % 1e6 + 1; this.cast = { slot: slot, ax: a.ax, ay: a.ay, press: this.pressN, until: this.time.now + (this.next(this.hero(), slot) ? 550 : 300) }; }
     tryRecall(b) {
       var h = this.hero();
       if (h.recall > 0) return;
@@ -382,6 +421,7 @@ window.LC = window.LC || {};
       this.down.add(c);
       var slot = this.pressable(c);
       if (slot !== undefined) { if (this.canCast(slot)) this.aimKey = slot; }
+      else if (act === 'attack') { if (this.hero().hp > 0) this.tapped(); }
       else if (act === 'recall') this.tryRecall();
       else if (act === 'spell') this.trySpell();
     }
@@ -395,23 +435,27 @@ window.LC = window.LC || {};
     }
     // asked for once before each step of the match
     takeInput() {
-      var out = { x: 0, y: 0, attack: false, target: 0, cast: null, recall: false, spell: false, buy: '', tier: 0, sell: '', ping: null }, h = this.hero(), self = this, asked = this.asked;
+      var out = { x: 0, y: 0, attack: false, taps: 0, target: 0, cast: null, recall: false, spell: false, buy: '', tier: 0, sell: '', ping: null }, h = this.hero(), self = this, asked = this.asked;
       this.asked = {}; out.buy = asked.buy || ''; out.tier = asked.tier || 0; out.sell = asked.sell || ''; out.ping = asked.ping || null;   // these work while waiting to come back, too
-      if (this.panel || !h || h.hp <= 0) { this.cast = null; this.wantRecall = false; this.wantSpell = 0; return out; }
+      if (this.panel || !h || h.hp <= 0) { this.cast = null; this.wantRecall = false; this.wantSpell = this.taps = 0; return out; }
       function on(act) { return self.held(act) ? 1 : 0; }
       out.x = on('right') - on('left'); out.y = on('down') - on('up');
       if (this.stick) { var s = this.stick, dx = s.x - s.bx, dy = s.y - s.by, d = Math.hypot(dx, dy); if (d >= 10) { var q = Math.min(1, d / 48) / d; out.x = dx * q; out.y = dy * q; } else out.x = out.y = 0; }
-      out.attack = !!this.attackBy || !!on('attack');
+      out.attack = !!this.attackBy || !!on('attack'); out.taps = this.taps || 0; this.taps = 0;
       var foe = this.lock ? S.find(this.world.m, this.lock) : null;
       if (foe && (foe.hp <= 0 || S.dist(foe, h) > 320)) { this.lock = 0; foe = null; }
-      out.target = foe ? foe.id : 0;
+      out.target = foe ? foe.id : this.poke && this.time.now - this.poke.at < 700 ? this.poke.id : 0;
+      var aim = this.poke && this.time.now - this.poke.at < 700 && !out.x && !out.y && !out.attack ? S.find(this.world.m, this.poke.id) : null;
+      if (aim && S.targetable(this.world.m, aim, h.team) && S.dist(aim, h) > S.reach(S.range(h), aim) - 1) {   // a finger on an enemy just out of reach: step up to that one first, do not hit somebody else
+        var way = M.steer(h.x, h.y, aim.x, aim.y); out.x = way.x; out.y = way.y; this.taps = out.taps; out.taps = 0;
+      }
       if (this.cast) {   // kept for a moment, so a press just before it is ready still counts
         if (h.cds[this.cast.slot] > 1 || this.time.now > this.cast.until) this.cast = null;
         else { out.cast = { slot: this.cast.slot, ax: this.cast.ax, ay: this.cast.ay, press: this.cast.press }; if (h.cds[this.cast.slot] <= 0 && !h.root && !S.effect(h, 'stun')) this.cast = null; }
       }
       if (this.wantSpell) { if (h.spellCd > 1 || this.time.now > this.wantSpell) this.wantSpell = 0; else { out.spell = true; if (h.spellCd <= 0 && !h.root && !h.dash && !S.effect(h, 'stun')) this.wantSpell = 0; } }
       out.recall = this.wantRecall; this.wantRecall = false;
-      if (out.recall) { out.x = out.y = 0; out.attack = false; }
+      if (out.recall) { out.x = out.y = out.taps = 0; out.attack = false; }
       if (out.x || out.y) { this.walked = (this.walked || 0) + 1; if (this.walked > 25) this.did('move'); }
       return out;
     }
@@ -571,7 +615,7 @@ window.LC = window.LC || {};
     drawButtons(m, dt, time) {
       var L = this.round, P = this.pies, h = this.hero(), self = this, show = this.playing() && h.hp > 0, stun = !!S.effect(h, 'stun'), fadeRow = 1;
       if (this.device === 'keys') {   // an enemy behind the row? let them be seen
-        m.heroes.forEach(function (u) { if (u.team !== self.world.side && u.hp > 0) { var q = self.world.toScreen(u.x, u.y - 12); if (q.y > self.H - 96 && Math.abs(q.x - self.W / 2) < 200) fadeRow = 0.4; } });
+        m.heroes.forEach(function (u) { if (u.team !== self.world.side && u.hp > 0) { var q = self.world.toScreen(u.x, u.y - 12); if (q.y > self.H - 96 && Math.abs(q.x - self.W / 2 + 34) < 234) fadeRow = 0.4; } });
       }
       L.begin(); P.begin();
       this.btns.forEach(function (b) {
@@ -582,7 +626,6 @@ window.LC = window.LC || {};
         var shake = time - (self.shakeBtn[b.id] || -999), x = b.x + (shake < 220 ? Math.round(Math.sin(shake / 14) * 5) : 0), y = b.y, f = b.d.top ? 1 : fadeRow;
         var held = b.id === 'attack' && self.attackBy || b.id === 'board' && self.boardOn || self.aimBy && self.aimBy.slot === b.slot && b.slot !== undefined || self.aimKey === b.slot && b.slot !== undefined;
         var ring = b.id === 'cancel' ? C.red : C.edge, fill = b.id === 'cancel' ? 0x5a2430 : held ? C.pick : C.panel, ringW = 3;
-        if (b.id === 'attack') { b.icon.setFrame('ic_hit_' + (S.tiger(h) ? 'rimau' : h.kind)); ring = 0xe0a06a; }
         if (b.id === 'recall' && h.recall > 0) { ring = C.gold; }
         if (b.slot !== undefined) {
           var sk = S.skill(h, b.slot), open = S.opened(h, b.slot), cd = h.cds[b.slot], chain = open && D.heroes[h.kind].skills[b.slot].parts, more = self.next(h, b.slot);
@@ -608,9 +651,10 @@ window.LC = window.LC || {};
           b.was = wait;
           L.disc(x, y, b.r, fill, 0.9 * f); L.ring(x, y, b.r - 1, wait > 0 ? C.edge : 0x79c8e6, f, ringW);
           if (wait > 0) { P.pie(x, y, b.r - 3, Math.min(1, wait / S.cooldown(h, 3)), 0x181425, 0.78 * f); if (!stun) self.put(b.label, Math.ceil(wait), 26, '#ffffff').setVisible(true); }
-        } else { L.disc(x, y, b.r, fill, 0.9 * f); L.ring(x, y, b.r - 1, ring, f, ringW); b.icon.setPosition(x, y).setAlpha(f * (stun && !b.d.top && b.id !== 'cancel' ? 0.45 : 1)); }
+        } else if (b.id === 'attack') self.drawAttack(b, h, x, y, f, fill, stun, dt, time);
+        else { L.disc(x, y, b.r, fill, 0.9 * f); L.ring(x, y, b.r - 1, ring, f, ringW); b.icon.setPosition(x, y).setAlpha(f * (stun && !b.d.top && b.id !== 'cancel' ? 0.45 : 1)); }
         if (b.glow > 0) { b.glow = Math.max(0, b.glow - dt * 3); L.ring(x, y, b.r + 5 + (1 - b.glow) * 9, 0xffe9a8, b.glow * f, 4); }
-        b.label.setPosition(x, y).setAlpha(f); b.badge.setAlpha(f);
+        b.label.setPosition(x, b.id === 'attack' ? y + Math.round(b.r * 0.62) : y).setAlpha(f); b.badge.setAlpha(f);
       });
       if (stun && show) { this.btns.forEach(function (b) { if ((b.slot !== undefined || b.id === 'spell') && b.on) P.tex(self.chainTex(), b.x, b.y, 0xffffff, 1); }); }
       if (this.device === 'touch' && show) {
@@ -620,6 +664,22 @@ window.LC = window.LC || {};
       }
       if (this.world.chief) this.chiefButtons(L, P, dt, time);
       L.end(); P.end();
+    }
+    // the button that is tapped: it jumps at every tap, a wave runs off it, and round it fills the ring of the finishing blow. The faster the taps, the more gold
+    drawAttack(b, h, x, y, f, fill, stun, dt, time) {
+      var L = this.round, T = this.tempo(), full = Math.min(1, h.charge / TAP.need), big = b.r > 40, wide = big ? 10 : 6, self = this, r, hits, gold = T >= 0.95 ? 0xffe27a : T > 0.45 ? 0xffc94a : 0xe0a06a;
+      this.heat = (this.heat || 0) * Math.exp(-dt / TAP.fade); this.pop = Math.max(0, (this.pop || 0) - dt * 8);
+      this.waves = this.waves.map(function (t) { return t + dt * 3.4; }).filter(function (t) { return t < 1; });
+      this.waves.forEach(function (t) { L.ring(x, y, b.r + 4 + t * (big ? 26 : 14), gold, (1 - t) * 0.75 * f, big ? 4 : 3); });
+      this.fill = (this.fill || 0) + (full - (this.fill || 0)) * (1 - Math.exp(-dt * 16));
+      r = b.r + Math.round((big ? 5 : 3) * this.pop);
+      if (this.fill > 0.02 || T > 0) {
+        L.disc(x, y, r + wide, 0x181425, 0.62 * f); L.pie(x, y, r + wide - 1, this.fill, full >= 1 ? (Math.floor(time / 90) % 2 ? 0xfff6cf : 0xffd166) : gold, f);
+      }
+      L.disc(x, y, r, this.pop > 0.4 ? 0x7a4c3c : fill, (this.fill > 0.02 || T > 0 ? 1 : 0.9) * f); L.ring(x, y, r - 1, full >= 1 ? 0xffe27a : gold, f, T > 0.45 ? 5 : 3);
+      b.icon.setFrame('ic_hit_' + (S.tiger(h) ? 'rimau' : h.kind)).setPosition(x, y).setScale(b.scale * (1 + 0.14 * this.pop)).setAlpha(f * (stun ? 0.45 : 1));
+      hits = T >= TAP.three ? 3 : T >= TAP.two ? 2 : 0;
+      if (hits && !stun) self.put(b.label, '\u00d7' + hits, big ? 32 : 22, hits > 2 ? '#ffe27a' : '#ffd694').setVisible(true);
     }
     chainTex() {   // the chain mark, as its own small texture because the circle layer draws whole textures
       if (!this.textures.exists('moba_chain')) { var f = this.textures.getFrame('moba', 'chain'), c = this.textures.createCanvas('moba_chain', f.cutWidth * 2, f.cutHeight * 2), x = c.getContext(); x.imageSmoothingEnabled = false; x.drawImage(f.source.image, f.cutX, f.cutY, f.cutWidth, f.cutHeight, 0, 0, f.cutWidth * 2, f.cutHeight * 2); c.refresh(); }
@@ -634,7 +694,7 @@ window.LC = window.LC || {};
       n = this.numbers.reduce(function (a, b) { return a.life <= b.life ? a : b; });
       if (typeof amount !== 'number') this.numbers.forEach(function (q) { if (q !== n && q.life > 0 && typeof q.sum !== 'number' && Math.abs(q.x - x) < 80 && Math.abs(q.y - y) < 11) y = q.y - 11; });   // two names called out together
       n.key = key; n.at = now; n.sum = amount; n.life = n.full = typeof amount === 'number' ? 0.75 : 1.1; n.x = x + (typeof amount === 'number' ? (Math.random() - 0.5) * 12 : 0); n.y = y; n.kind = kind;
-      this.put(n.t, typeof amount === 'number' ? (kind === 'gold' || kind === 'heal' ? '+' : '') + Math.round(amount) : amount, K[1], K[0]).setVisible(true).setAlpha(1);
+      this.put(n.t, typeof amount === 'number' ? (kind === 'gold' || kind === 'heal' ? '+' : '') + Math.round(amount) + (kind === 'big' ? '!' : '') : amount, K[1], K[0]).setVisible(true).setAlpha(1);
     }
     drawNumbers(dt) {
       var W = this.world;
@@ -642,7 +702,7 @@ window.LC = window.LC || {};
         if (n.life <= 0) return;
         if ((n.life -= dt) <= 0) { n.t.setVisible(false); return; }
         var p = 1 - n.life / n.full, q = W.toScreen(n.x, n.y - p * 16);
-        n.t.setPosition(Math.round(q.x), Math.round(q.y)).setAlpha(p > 0.65 ? (1 - p) / 0.35 : 1).setScale(p < 0.12 ? 1.25 - p * 2 : 1);
+        n.t.setPosition(Math.round(q.x), Math.round(q.y)).setAlpha(p > 0.65 ? (1 - p) / 0.35 : 1).setScale(n.kind === 'big' ? p < 0.2 ? 1.7 - p * 3.5 : 1 : p < 0.12 ? 1.25 - p * 2 : 1);
       });
     }
 

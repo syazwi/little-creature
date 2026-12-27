@@ -5,24 +5,33 @@ window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var ST = [[-5, 0], [4, 0]], WIDE = [[-8, 0], [7, 0]], LOW = [[-11, 0], [9, 0]];
-  // attackb, attackc: the blows that follow the first. castc, castd: the second and third move of a skill of three
+  // attackb, attackc: the blows that follow the first. castc, castd: the second and third move of a skill of three.
+  // big: the finishing blow of someone who taps fast. Everyone has their own (Belalang's is with his other poses)
   var MORE = {
-    lampai: { attackb: [{ l: -2, b: 1, f: ST, n: [-5, 8], r: [7, 3], w: [-0.7, 0.6] }, { l: 4, f: [[-6, 0], [6, 0]], n: [13, -8], r: [-7, 6], w: [0.7, -0.7] }, { l: 1, f: ST, n: [10, -4], r: [-6, 8], w: [0.2, -1] }] },
+    badang: { big: [{ b: 8, l: -3, t: -3, f: [[-11, 0], [8, 0]], n: [-14, 9], r: [9, 4] }, { y: 5, l: 5, t: 8, f: [[-9, 2], [8, 6]], n: [15, -15], r: [-8, 7], pow: 1, roar: 1 }, { l: 2, b: 1, t: 4, f: [[-9, 0], [7, 0]], n: [12, -4], r: [-6, 9] }] },   // from deep down, up under the chin
+    rimau: { big: [{ b: 6, t: -2, f: [[-19, 0], [-12, 0], [6, 0], [11, 0]], h: [-4, 3], j: 2, tail: [-30, 2] }, { y: 5, b: 0, t: 5, f: [[-26, 3], [-21, 1], [24, 8], [29, 3]], h: [7, 1], j: 5, tail: [-35, -14], claw: 2 }, { b: 3, f: [[-19, 0], [-13, 0], [12, 0], [18, 0]], h: [4, 3], j: 3, tail: [-33, -6] }] },
+    lampai: { big: [{ y: 2, l: -3, b: -1, f: [[-4, 0], [4, 0]], n: [4, -14], r: [-6, -13], w: [-0.2, -1] }, { l: 6, b: 3, f: [[-9, 0], [8, 0]], n: [14, -4], r: [11, 3], w: [0.95, -0.3], dust: 1 }, { l: 3, b: 1, f: [[-7, 0], [6, 0]], n: [12, 3], r: [-6, 6], w: [0.7, -0.7] }],   // the staff comes down from over her head
+      attackb: [{ l: -2, b: 1, f: ST, n: [-5, 8], r: [7, 3], w: [-0.7, 0.6] }, { l: 4, f: [[-6, 0], [6, 0]], n: [13, -8], r: [-7, 6], w: [0.7, -0.7] }, { l: 1, f: ST, n: [10, -4], r: [-6, 8], w: [0.2, -1] }] },
     semaun: {   // down, up again, and a long thrust
+      big: [{ y: 7, l: -3, f: [[-5, 4], [7, 6]], n: [-3, -13], r: [-7, -9], w: [-0.75, -0.66], glow: 1 }, { l: 8, b: 5, f: [[-15, 0], [11, 0]], n: [15, 4], r: [11, 6], w: [0.9, 0.42], arc: [-2.5, 0.5, 26], pow: 4 }, { l: 5, b: 4, f: [[-12, 0], [9, 0]], n: [12, 8], r: [8, 8], w: [0.8, 0.6] }],   // both hands, out of a leap
       attackb: [{ l: 2, b: 3, f: [[-8, 0], [6, 0]], n: [-4, 9], r: [9, 2], w: [-0.75, 0.65] }, { l: 5, f: [[-10, 0], [8, 1]], n: [13, -7], r: [-8, 5], w: [0.62, -0.78], arc: [1.25, -0.95, 22] }, { l: 2, f: [[-8, 0], [6, 0]], n: [9, -9], r: [-7, 7], w: [0.1, -1] }],
       attackc: [{ l: -4, b: 3, f: [[-9, 0], [4, 0]], n: [-8, 1], r: [10, 0], w: [1, -0.05] }, { l: 8, b: 4, f: [[-16, 0], [11, 0]], n: [15, 0], r: [-10, 2], w: [1, 0], pow: 4 }, { l: 5, b: 3, f: [[-12, 0], [9, 0]], n: [11, 3], r: [-8, 6], w: [0.95, -0.3] }],
       castc: [{ l: 2, b: 4, f: [[9, 0], [-8, 0]], n: [-8, 6], r: [8, 3], w: [-0.9, 0.4] }, { l: 7, b: 3, f: [[-14, 1], [9, 0]], n: [13, -6], r: [-10, 4], w: [0.75, -0.66], arc: [1.6, -0.9, 23], dash: 1 }],
       castd: [{ y: 5, b: 1, f: [[-6, 3], [6, 6]], n: [2, -14], r: [-3, -12], w: [-0.55, -0.84], glow: 1 }, { l: 6, b: 6, f: [[-14, 0], [9, 0]], n: [13, 5], r: [9, 5], w: [0.86, 0.5], arc: [-2.3, 0.6, 24], pow: 4 }]
     },
     kesuma: {   // a straight, a cross, and a high side kick
+      big: [{ l: 4, b: 7, f: [[-7, 0], [6, 0]], n: [-5, 3], r: [-8, 1] }, { y: 3, l: -8, b: 1, f: [[-6, 0], [22, 20]], n: [-2, -5], r: [-13, 2], arc: [1.5, -0.7, 27], pow: 3 }, { l: -1, b: 5, f: LOW, n: [11, -2], r: [5, 4] }],   // round, and the heel comes through high
       attackb: [{ l: -1, b: 5, f: LOW, n: [8, 2], r: [-7, 1] }, { l: 6, b: 5, f: [[-13, 0], [10, 0]], n: [-2, 4], r: [17, -1], pow: 2 }, { l: 2, b: 5, f: LOW, n: [10, 1], r: [8, 3] }],
       attackc: [{ l: -2, b: 4, f: [[-6, 0], [3, 8]], n: [8, -3], r: [-5, 3] }, { l: -6, b: 2, f: [[-5, 0], [20, 17]], n: [4, -3], r: [-11, -1], pow: 3 }, { l: 0, b: 4, f: [[-8, 0], [10, 5]], n: [10, -2], r: [3, 3] }],
       castc: [{ l: -1, b: 5, f: [[-8, 0], [-2, 6]], n: [9, -2], r: [-6, 2] }, { l: -5, b: 3, f: [[-6, 0], [18, 12]], n: [3, -4], r: [-11, 0], arc: [1.3, -0.35, 24], pow: 3, dash: 1 }],
       castd: [{ y: 6, l: -1, b: 3, f: [[-5, 4], [5, 5]], n: [8, -6], r: [-8, -4] }, { y: 9, l: -6, b: 1, f: [[-8, 6], [20, 7]], n: [3, -5], r: [-12, -5], pow: 3, dash: 1 }]
     },
-    kancil: { attackb: [{ f: [[-9, 0], [-6, 0], [0, 6], [4, 8]], t: 4, h: [-4, -5] }, { f: [[-11, 0], [-8, 0], [13, 11], [17, 8]], t: 3, h: [0, -3], pow: 3 }, { f: [[-10, 0], [-7, 0], [6, 3], [10, 2]], t: 1, h: [1, -1] }] },
-    pelita: { attackb: [{ y: 5, l: -3, lamp: [8, 12] }, { y: 7, l: 5, t: 4, lamp: [18, -7], spark: 1 }, { y: 6, l: 2, lamp: [17, -1] }] },
-    bualang: { attackb: [{ y: 2, l: -2, f: ST, n: [7, 4], r: [-12, -3], kite: [-17, -9] }, { y: 2, l: 4, f: [[-6, 0], [6, 0]], n: [14, 3], r: [-9, -3], kite: [-19, -10], puff: 1 }, { y: 1, l: 2, f: ST, n: [10, 4], r: [-8, 2], kite: [-18, -10] }] }
+    kancil: { big: [{ b: 5, t: -2, f: [[-7, 0], [-4, 0], [3, 0], [6, 0]], h: [-3, 4] }, { y: 8, f: [[-16, 5], [-13, 6], [12, 10], [16, 8]], t: 4, h: [5, 1], pow: 3, dash: 1 }, { y: 2, f: [[-11, 1], [-8, 1], [7, 2], [11, 1]], h: [3, 1] }],   // head first
+      attackb: [{ f: [[-9, 0], [-6, 0], [0, 6], [4, 8]], t: 4, h: [-4, -5] }, { f: [[-11, 0], [-8, 0], [13, 11], [17, 8]], t: 3, h: [0, -3], pow: 3 }, { f: [[-10, 0], [-7, 0], [6, 3], [10, 2]], t: 1, h: [1, -1] }] },
+    pelita: { big: [{ y: 5, l: -4, lamp: [-2, -12], m: 'happy' }, { y: 10, l: 6, t: 5, lamp: [20, -5], spark: 2, halo: 1, m: 'happy' }, { y: 7, l: 3, lamp: [17, 3], m: 'happy' }],
+      attackb: [{ y: 5, l: -3, lamp: [8, 12] }, { y: 7, l: 5, t: 4, lamp: [18, -7], spark: 1 }, { y: 6, l: 2, lamp: [17, -1] }] },
+    bualang: { big: [{ y: 3, l: -6, f: ST, n: [-8, -8], r: [-12, -6], kite: [-13, -15] }, { y: 5, l: 8, f: [[-10, 1], [6, 2]], n: [16, -2], r: [15, 4], kite: [-23, -5], puff: 2 }, { y: 2, l: 3, f: [[-6, 0], [5, 0]], n: [11, 3], r: [-7, 2], kite: [-19, -9] }],
+      attackb: [{ y: 2, l: -2, f: ST, n: [7, 4], r: [-12, -3], kite: [-17, -9] }, { y: 2, l: 4, f: [[-6, 0], [6, 0]], n: [14, 3], r: [-9, -3], kite: [-19, -10], puff: 1 }, { y: 1, l: 2, f: ST, n: [10, 4], r: [-8, 2], kite: [-18, -10] }] }
   };
   var BLOWS = { badang: 3, belalang: 3, semaun: 3, kesuma: 3 }, LETTER = ['', 'b', 'c'];
 
@@ -86,12 +95,12 @@ window.LC = window.LC || {};
   function letter(kind, turn) { return LETTER[(turn || 0) % (BLOWS[kind] || 2)]; }
   function turns(n, of) { n = Math.floor(n) || 0; return (n % of + of) % of; }   // also right for a clock that starts below zero
   function at(line, t) { for (var i = 0; i < line.length - 1; i++) if (t < line[i][1]) return line[i][0]; return line[i][0]; }
-  // o: { land: when the blow lands, turn: which blow in a row, slot, part: of the skill, far: how far they have walked (px), id }
+  // o: { land: when the blow lands, turn: which blow in a row, big: it is the finishing blow, slot, part: of the skill, far: how far they have walked (px), id }
   function frame(kind, act, t, o) {
     o = o || {};
     if (act === 'walk') { var n = turns((o.far === undefined ? t * 85 : o.far) / STEP[kind] * 8, 8); return kind + '_walk' + (n >> 1) + (n % 2 ? 'm' : ''); }
     if (act === 'attack') {
-      var L = o.land || 0.26, a = 'attack' + (o.steep || letter(kind, o.turn));
+      var L = o.land || 0.26, a = o.big && !o.steep ? 'big' : 'attack' + (o.steep || letter(kind, o.turn));
       return kind + '_' + a + (t < L * 0.2 ? '_in' : t < L * 0.58 ? '0' : t < L - 0.05 ? '0m' : t < L + 0.075 ? '1' : t < L + 0.105 ? '1m' : t < L + 0.145 ? '2' : '_out');
     }
     if (act === 'cast') act = o.part ? o.part === 1 ? 'castc' : 'castd' : o.slot === 1 && TWO[kind] ? 'castb' : 'cast' + (o.steep || '');
@@ -112,6 +121,7 @@ window.LC = window.LC || {};
   function preview(kind, t) {
     var three = LC.MobaData.heroes[kind].skills[0].parts, list = [['stand', 1.1], ['walk', 1.1]], i, n = 0, k;
     for (i = 0; i < (BLOWS[kind] || 2); i++) { list.push(['attack', three ? 0.32 : 0.45, { turn: i }]); if (three) list.push(['cast', i === 2 ? 0.5 : 0.27, { part: i }]); }
+    list.push(['attack', 0.5, { big: 1 }]);
     if (!three) list.push(['cast', 0.4, { slot: 0 }]);
     if (TWO[kind]) list.push(['cast', 0.4, { slot: 1 }]);
     list.push(['ult', LC.MobaData.heroes[kind].tiger ? RISE : 0.75]);

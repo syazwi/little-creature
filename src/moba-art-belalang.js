@@ -34,6 +34,8 @@ window.LC = window.LC || {};
       attack: [aim({ l: -3, b: 1, f: [[-7, 0], [5, 0]], c: 2, m: 'aim' }, -0.08), aim({ l: 1, b: 1, f: [[-8, 0], [6, 0]], m: 'blow', hs: 3, puff: 1 }, -0.03), hold({ l: 0, f: [[-6, 0], [4, 0]], o: [4, 5], w: [0.88, 0.42], hs: 1, m: 'grin' }, 4, 11)],
       attackb: [aim({ l: -2, b: 5, f: [[-10, 0], [6, 0]], c: 2, m: 'aim' }, -0.12), aim({ l: 1, b: 5, f: [[-11, 0], [7, 0]], m: 'blow', hs: 3, puff: 1 }, -0.06), hold({ l: 0, b: 3, f: [[-8, 0], [5, 0]], o: [4, 4], w: [0.9, 0.35], hs: 1, m: 'grin' }, 4, 11)],
       attackc: [hold({ y: 3, l: -3, f: [[-5, 1], [5, 5]], o: [8, -9], w: [-0.62, -0.78], r: [-6, 3], hs: -1, m: 'grin', glow: 1 }, 5, null), aim({ y: 6, l: 1, f: [[-10, 4], [5, 6]], m: 'blow', hs: 4, puff: 2, glow: 1 }, 0.02), hold({ b: 4, l: 1, f: [[-10, 0], [8, 0]], o: [2, 5], w: [0.94, 0.3], hs: -1, m: 'grin' }, 5, 12)],
+      // the finishing blow of fast taps: he leans far back, and nearly falls over with the shot
+      big: [aim({ l: -6, b: 4, f: [[-12, 0], [6, 0]], c: 3, m: 'aim', hs: -2, glow: 1 }, -0.2), aim({ y: 2, l: -1, b: 2, f: [[-15, 0], [9, 2]], m: 'blow', hs: 5, puff: 3, glow: 1 }, -0.02), hold({ l: -2, b: 2, f: [[-9, 0], [7, 0]], o: [4, 5], w: [0.9, -0.4], hs: 2, m: 'grin' }, 4, 11)],
       // Sumpit Tembus: a deep breath, feet wide, and everything he has
       cast: [aim({ l: -5, b: 3, f: [[-11, 0], [6, 0]], c: 3, m: 'aim', hs: -1, glow: 1 }, -0.12), aim({ l: 1, b: 3, f: [[-14, 0], [8, 0]], m: 'blow', hs: 5, puff: 3, glow: 1 }, 0)],
       // the same two when the enemy is far above him on the screen (hi) or below (lo): leaning back, or down from a hop

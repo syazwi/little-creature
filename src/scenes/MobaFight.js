@@ -86,8 +86,8 @@ window.LC = window.LC || {};
       if (v.drawn && T) {
         var dx = x - v.wx, dy = y - v.wy, d = Math.hypot(dx, dy);
         if (d > 0.4) { v.tx = dx / d; v.ty = dy / d; }
-        var thin = v.spr.scaleX < 1;   // a laskar's
-        if (v.tx !== undefined) { v.flown = Math.min(60, (v.flown || 0) + d); this.streak(o, x, y, v.tx, v.ty, Math.min(v.flown, T[0] * (thin ? 0.7 : 1.7)), thin ? 1.4 : T[1] * 2, T[2], v.spr.alpha, thin); }
+        var thin = v.spr.scaleX < 0.85, big = v.spr.scaleX > 1.5 ? 1.8 : 1;   // a laskar's, and a finishing blow
+        if (v.tx !== undefined) { v.flown = Math.min(60, (v.flown || 0) + d); this.streak(o, x, y, v.tx, v.ty, Math.min(v.flown, T[0] * (thin ? 0.7 : 1.7) * big), thin ? 1.4 : T[1] * 2 * big, T[2], v.spr.alpha, thin); }
       }
       v.drawn = true; v.wx = x; v.wy = y;
     },

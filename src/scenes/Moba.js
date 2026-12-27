@@ -1,7 +1,7 @@
 /* Lima Pendekar: the match on screen. Steps the simulation (moba-sim.js) 30 times a second, draws it smoothly at any
  * frame rate, and turns its events into effects and sound, each once. The buttons, bars and menus are in moba-ui.js,
  * a second scene on top of this one. Monsters, bushes and the newer heroes' effects are in MobaWild.js, blows and the
- * towers' powers in MobaFight.js, falling towers and the end of a match in MobaFall.js, the Commanders and what they build in MobaCommand.js, the wind in MobaWind.js, water and fireflies in MobaLand.js, and day and night in MobaNight.js. Nothing here changes the match except through the inputs. */
+ * towers' powers in MobaFight.js, fast taps and the finishing blow in MobaTap.js, falling towers and the end of a match in MobaFall.js, the Commanders and what they build in MobaCommand.js, the wind in MobaWind.js, water and fireflies in MobaLand.js, and day and night in MobaNight.js. Nothing here changes the match except through the inputs. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
@@ -46,6 +46,7 @@ window.LC = window.LC || {};
       this.buildNight();
       this.pingIms = []; this.signs = []; this.beastViews = []; this.copies = []; this.decals = new Map(); this.echoes = []; this.echoPool = [];
       this.heroViews = []; this.towerViews = []; this.laskarViews = new Map(); this.laskarPool = [];
+      this.darts = []; this.homeward = null; this.homeT = 0;   // see MobaTap.js
       this.impacts = []; this.combatFocus = null; this.focusOffset = { x: 0, y: 0 }; this.hitShakeAt = -Infinity;
       this.pieces = []; this.puffs = []; this.quakes = []; this.landings = []; this.finale = null; this.zoom = ZOOM; this.bornAt = 0;
       var cam = this.cameras.main;
@@ -58,6 +59,7 @@ window.LC = window.LC || {};
         self.returnTo.forEach(function (key) { self.scene.setVisible(true, key); });
         LC.Audio.setBattle(false); LC.MobaMusic.close();
         self.scene.stop('MobaUI');
+        self.stopHome(); self.darts = [];
         self.shotViews.clear(); self.laskarViews.clear(); self.decals.clear();
         self.bushes = []; self.beastViews = []; self.copies = []; self.echoes = []; self.echoPool = [];
         self.heroViews = []; self.towerViews = []; self.laskarPool = []; self.shotPool = []; self.fans = []; self.fires = []; self.parts = []; self.rings = []; self.splats = []; self.motifs = []; self.strokes = []; self.beams = []; self.flags = []; self.tufts = []; self.crownPool = []; self.pieces = []; self.puffs = []; self.quakes = []; self.finale = null;
@@ -157,7 +159,7 @@ window.LC = window.LC || {};
       this.playEvents();
     }
     clearViews() {
-      this.clearFalls(); this.clearPosts();
+      this.clearFalls(); this.clearPosts(); this.clearDarts();
       this.heroViews.forEach(function (v) { v.spr.destroy(); v.mark.destroy(); });
       this.towerViews.forEach(function (v) { v.spr.destroy(); v.glow.destroy(); if (v.arm) { v.arm.destroy(); v.stone.destroy(); } });
       this.beastViews.forEach(function (v) { v.spr.destroy(); if (v.halo) v.halo.destroy(); this.dropClub(v); }, this); this.pingIms.forEach(function (im) { im.setVisible(false); });
@@ -222,6 +224,7 @@ window.LC = window.LC || {};
       this.render(this.paused || !m ? 1 : Math.min(1, this.acc / STEP), dt, time);
       this.wind(time);
       this.updateCrowd(time);
+      this.wayHome();
       this.flushSounds(time);
       LC.MobaMusic.tick(this.songStage(), this.paused && !this.online || this.mode === 'done' ? 'hush' : this.mode === 'play' && m && !this.chief && this.own().hp <= 0 ? 'far' : '');
       if (this.ui.sys.isActive()) this.ui.tick(time, delta);
@@ -266,15 +269,15 @@ window.LC = window.LC || {};
         var v = self.shotViews.get(s.id);
         if (!v) {
           v = self.shotPool.pop() || { spr: self.add.image(0, 0, 'moba', 'dart') };
-          var by = S.find(m, s.by), k = s.kind === 'attack' ? THROW[by.kind] || 'dart' : s.kind === 'tower' ? 'bolt' + s.team : FLY[s.kind] || 'dart';
-          if (k === 'damak' && self.venom(by)) k = 'racun';
+          var by = S.find(m, s.by), k = s.kind === 'attack' ? self.throwOf(by, s) : s.kind === 'tower' ? 'bolt' + s.team : FLY[s.kind] || 'dart';
           if (s.kind === 'attack') self.say(k === 'damak' || k === 'racun' ? 'dart' : 'spell', s.by === self.myId ? 1 : 4, s.x, s.y); else if (s.kind === 'wail') self.say('wailing', 4, s.x, s.y);
           v.lift = by && by.type === 'tower' ? self.lampOf(by) : k === 'rock' ? 16 : 14; v.high = by && by.kind === 'belalang' ? self.mouthOf(by, s.kind) : 0; if (v.high) { v.lift = v.high; v.x0 = s.x; v.y0 = s.y; } v.lift0 = v.lift; v.drawn = false; v.tx = undefined; v.flown = 0;
           v.x = s.x; v.y = s.y; v.kind = k; v.spin = k === 'rock' || k === 'net';
           self.postShot(s, v);
-          v.spr.setFrame(k).setOrigin(0.5).setScale(s.kind === 'laskar' ? 0.6 : s.kind === 'damak' ? 0.8 : 1).setRotation(0).setVisible(true)
+          v.spr.setFrame(k).setOrigin(0.5).setScale(s.big ? 1.9 : s.kind === 'laskar' ? 0.6 : s.kind === 'damak' ? 0.8 : 1).setRotation(0).setVisible(true)
             .setAlpha(s.team === self.side && s.by !== self.myId && s.kind !== 'attack' && s.kind !== 'tower' && !LC.MobaCommand.isPost(s.by) && !LC.MobaCommand.isGuard(s.by) ? 0.55 : 1);
           self.shotViews.set(s.id, v);
+          if (s.hits > 1) self.volley(s);
         }
         v.px = v.x; v.py = v.y; v.x = s.x; v.y = s.y; v.seen = m.n;
         var tx = s.line ? s.tx : s.tx - s.x, ty = s.line ? s.ty : s.ty - s.y, left = s.line ? 99 : Math.hypot(tx, ty);
@@ -294,6 +297,8 @@ window.LC = window.LC || {};
         v.spr.setFrame(v.key + state); v.glow.setVisible(state < 2);
       });
     }
+
+    throwOf(by, s) { var k = s.big && by.kind === 'belalang' ? 'bigdart' : THROW[by.kind] || 'dart'; return k === 'damak' && this.venom(by) ? 'racun' : k; }
 
     // ------------------------------------------------------------------ camera
     moveCamera(dt, time) {
@@ -425,6 +430,7 @@ window.LC = window.LC || {};
           .setAlpha(h.hp <= 0 ? h.actT > 2.4 ? Math.max(0, 1 - (h.actT - 2.4) * 2) : 1 : h.team === self.side && !h.seen ? 0.55 : 1);   // see-through while the enemy cannot see you
         self.move(g, o, v, y, v.lift, lean, dt);
         self.marks(g, o, v, time, dt);
+        if (mine && !self.finale) self.ringAtFeet(o, v, time, dt);
         if (h.hp > 0) v.sat = false;
         else if (h.actT > 0.22) { if (!v.sat) { v.sat = true; if (h.actT < 0.6) self.puffsAt(v.rx, y + 1, 5, 26, 7, 0.5, 0.5); } if (spr.alpha > 0) self.dizzy(o, v, time); }
         if (v.mark.visible) v.mark.setPosition(v.rx + Math.sin(time / 130) * 3, y - LC.MobaMoves.tall(h) - 8).setDepth(1600);
@@ -444,6 +450,7 @@ window.LC = window.LC || {};
         v.spr.setVisible(!inside);
         if (!inside && self.sees(v.rx, v.ry, 40)) self.trail(o, v); else v.drawn = false;
       });
+      this.drawDarts(o, dt);
       this.laneArrow(me, time);
       this.drawLandings(g, dt);
       this.drawFight(g, o, dt);
@@ -579,17 +586,17 @@ window.LC = window.LC || {};
     // ------------------------------------------------------------------ sound: at most six new ones in 100 ms, the most important first
     // rank 0 is you, then hits on you, then teammates, then laskar. Far-off sounds are silent unless `far`.
     // near things come from their own side, and are softer towards the edge of the screen
-    say(name, rank, x, y, far) {
+    say(name, rank, x, y, far, step) {   // step: how far up the scale, for the few that climb
       if (!far && !this.sees(x, y, 20)) return;
       var v = this.view, side = x && v ? Math.max(-1, Math.min(1, (x - v.x - v.w / 2) / (v.w / 2))) : 0;
-      this.lines.push({ name: name, rank: rank, vol: far ? 1 : LOUD[rank] * (1 - 0.3 * Math.abs(side)), pan: side * 0.55, mine: rank === 0 && !far || name === 'ouch' });
+      this.lines.push({ name: name, rank: rank, vol: far ? 1 : LOUD[rank] * (1 - 0.3 * Math.abs(side)), pan: side * 0.55, mine: rank === 0 && !far || name === 'ouch', step: step || 0 });
     }
     flushSounds(time) {
       var L = this.lines, last = this.lastSounds, said = {};
       if (!L.length) return;
       while (last.length && time - last[0] > 100) last.shift();
       L.sort(function (a, b) { return a.rank - b.rank; });
-      for (var i = 0; i < L.length && last.length < 6; i++) { if (said[L[i].name]) continue; said[L[i].name] = 1; LC.MobaSound.play(L[i].name, L[i].vol, L[i].pan, L[i].mine); last.push(time); }
+      for (var i = 0; i < L.length && last.length < 6; i++) { if (said[L[i].name]) continue; said[L[i].name] = 1; LC.MobaSound.play(L[i].name, L[i].vol, L[i].pan, L[i].mine, L[i].step); last.push(time); }
       L.length = 0;
     }
     // the song for this moment. A match never goes back to an earlier one
@@ -664,8 +671,8 @@ window.LC = window.LC || {};
         case 'stun': if (mine) this.say('stun', 0, 0, 0, true); else this.say('stun', 3, e.x, e.y); break;
         case 'skin': this.ring(e.x, e.y - 12, 8, 20, 0.3, 0xc9c5cf, 3); break;
         case 'shot': if (e.who === me.id) { this.say('warn', 1, 0, 0, true); this.say('tower', 1, 0, 0, true); } else this.say('tower', 5, e.x, e.y); break;
-        case 'recall': if (mine) this.say('recall', 0, 0, 0, true); break;
-        case 'home': if (mine) { this.look.x = who.x; this.look.y = who.y; this.ring(who.x, who.y, 6, 34, 0.5, 0xffd694, 3); ui.did('home'); } break;
+        case 'finisher': this.finisher(e, who, mine); break;
+        case 'home': if (mine) { this.homeT = D.times.recall; this.stopHome(); this.say('tiba', 0, 0, 0, true); this.look.x = who.x; this.look.y = who.y; this.ring(who.x, who.y, 6, 34, 0.5, 0xffd694, 3); ui.did('home'); } break;
         case 'back':
           if (mine) { this.grey(false); this.watch = this.me; this.roam = null; this.look.x = who.x; this.look.y = who.y; if (!this.calm) this.cameras.main.flash(180, 255, 240, 200); }
           this.ring(who.x, who.y, 6, 34, 0.5, D.teams[who.team].color, 3);
@@ -674,9 +681,11 @@ window.LC = window.LC || {};
       }
     }
     playHit(e, me) {
+      if (e.hits > 1) { this.flurry(e, me); return; }
       var m = this.m, target = S.find(m, e.target), byMe = e.from === me.id, onMe = e.target === me.id, burn = e.what === 'burn';
       if (this.chief && !byMe && target && LC.MobaCommand.isPost(e.from) && S.find(m, e.from).team === this.side && this.sees(e.x, e.y, 0)) this.ui.number('to' + e.target, e.x, e.y - 26, e.amount, 'deal');   // what your towers do
-      if (byMe || onMe) this.ui.number((onMe ? 'me' : 'to') + e.target, e.x, e.y - 26, e.amount, onMe ? 'hurt' : 'deal');
+      if (byMe || onMe) this.ui.number((onMe ? 'me' : 'to') + e.target + (e.big ? 'big' : e.part || ''), e.x + (e.of ? (e.part - (e.of - 1) / 2) * 17 : 0), e.y - (e.big ? 36 : 26) - (e.part || 0) * 5, e.amount, onMe ? 'hurt' : e.big ? 'big' : 'deal');
+      if (byMe && e.what === 'attack') this.beat(e);
       if (!target || burn) return;
       var v = target.type === 'hero' ? this.heroViews[target.id - 1] : target.type === 'laskar' ? this.laskarViews.get(target.id) : target.type === 'post' ? this.postOf(target.id) : target.type === 'beast' ? this.beastViews.find(function (q) { return q.b === target; }) : null;
       if (v && this.sees(e.x, e.y, 20)) this.flash(v, byMe || onMe ? 0 : 1);
@@ -685,7 +694,7 @@ window.LC = window.LC || {};
       var from = e.from ? S.find(m, e.from) : null, hv = target.type === 'hero' ? v : null;
       // how hard it looks and feels. The small spears of the laskar come all the time: they only spark
       var local = byMe || onMe, now = this.time.now, byHero = !!from && from.type === 'hero', small = !!from && from.type === 'laskar' && from.kind !== 'tank' && from.kind !== 'giant';
-      var melee = byHero && !!CLOSE[kindOf(from)], heavy = !!from && (byHero ? kindOf(from) === 'badang' || e.what === 'bumi' : from.type === 'tower' || from.kind === 'tank' || from.kind === 'giant' || from.type === 'beast' && D.camps[from.kind].court !== undefined), impact = LC.HitFeel.impact(melee, heavy);
+      var melee = byHero && !!CLOSE[kindOf(from)], heavy = !!from && (byHero ? kindOf(from) === 'badang' || e.what === 'bumi' || e.big : from.type === 'tower' || from.kind === 'tank' || from.kind === 'giant' || from.type === 'beast' && D.camps[from.kind].court !== undefined), impact = LC.HitFeel.impact(melee, heavy);
       var dx = from ? e.x - from.x : 0, dy = from ? e.y - from.y : 0, shown = this.sees(e.x, e.y, 20) && (!hv || target.seen || target.team === this.side);
       if (shown && (hv || byMe) && e.what !== 'bumi') {   // his landing breaks the ground instead: a star on each of them would hide them all
         this.impactBurst(e.x - dx / (Math.hypot(dx, dy) || 1) * 5, e.y - 14, Math.atan2(dy, dx), heavy, local && !small);   // on the side the blow comes from
@@ -700,7 +709,8 @@ window.LC = window.LC || {};
       if (local && !small && (byMe || from)) this.focusOn(byMe ? target : from, byMe);
       if (local && !small && now - this.hitShakeAt >= 220) { this.shake(impact.pixels * (hv ? 1.15 : 0.55), impact.ms); this.hitShakeAt = now; }
       if (hv && hv.on) this.jolt(hv, from, Math.min(1, e.amount / target.max * 6));
-      if (e.what === 'attack' && from && from.type === 'hero' && from.act === 'attack' && melee) this.bite(this.heroViews[from.id - 1], byMe ? 75 : 40);
+      if (e.what === 'attack' && from && from.type === 'hero' && from.act === 'attack' && melee) { if (e.part) this.again(this.heroViews[from.id - 1], e.part); else this.bite(this.heroViews[from.id - 1], e.big ? 130 : e.of ? 60 : byMe ? 75 : 40); }
+      if (e.big && from && shown) this.bigLands(e, from, target, v, local);
       var shield = hv && hv.shWas > target.shield + 0.5, rank = byMe || onMe ? 0 : target.type === 'hero' ? 3 : target.team === this.side ? 5 : 6;
       this.say(target.type === 'tower' || target.type === 'post' ? 'tebuk' : e.what === 'attack' ? from && BLOW[kindOf(from)] || 'hit' : LAND[e.what] || 'hit', rank, e.x, e.y);
       if (shield) { this.say(target.shield < 1 ? 'pecah' : 'tangkis', byMe || onMe ? 0 : 3, e.x, e.y); hv.shWas = target.shield; }   // the shield took it

@@ -149,10 +149,33 @@ window.LC = window.LC || {};
     sp_lari: function (t) { A.noise(t, 0.3, 0.16, 'bandpass', 600, 2600); A.tone(t, 'sine', 260, 620, 0.24, 0.08); },
     ready: function (t) { A.bell(1175, t, 0.3, 0.05); },
     no: function (t) { A.tone(t, 'triangle', 180, 150, 0.06, 0.12); },
-    recall: function (t) { for (var i = 0; i < 4; i++) A.bell(A.freq(i * 2 + 3), t + i * 0.12, 0.6, 0.06); },
+    // tapping: your finger, the hits that climb up the scale, the breath before the finishing blow, and the blow
+    ketuk: function (t, step) { var f = 640 * Math.pow(2, (step || 0) / 5); A.noise(t, 0.014, 0.3, 'bandpass', 2600, 1700); A.tone(t, 'triangle', f, f * 0.72, 0.035, 0.3); },
+    rentak: function (t, step) { var f = A.freq(5 + (step || 0)); A.tone(t, 'triangle', f, f * 0.985, 0.1, 0.3); A.bell(f * 2, t, 0.16, 0.1); },
+    himpun: function (t) { A.noise(t, 0.24, 0.4, 'bandpass', 500, 3400); A.tone(t, 'triangle', 240, 900, 0.22, 0.24); A.bell(A.freq(14), t + 0.1, 0.24, 0.07); },
+    pemutus: function (t) { A.tone(t, 'sine', 128, 32, 0.5, 0.27); A.tone(t, 'triangle', near(440), 62, 0.24, 0.52); A.noise(t, 0.03, 0.5, 'highpass', 2400, 4400); A.noise(t, 0.3, 0.55, 'bandpass', near(1200), 240); A.gong(110, t, 0.9, 0.09); A.bell(near(1320), t, 0.36, 0.1); },
+    // going home: broken off, and there
+    putus: function (t) { [7, 4, 1].forEach(function (d, i) { A.bell(A.freq(d), t + i * 0.055, 0.24, 0.1); }); A.noise(t, 0.16, 0.2, 'bandpass', 1500, 500); },
+    tiba: function (t) { A.noise(t, 0.3, 0.3, 'bandpass', 900, 3800); A.gong(A.freq(-5), t, 1.5, 0.2); [5, 7, 9, 10, 12, 15].forEach(function (d, i) { A.bell(A.freq(d), t + i * 0.05, 1.1, 0.12); }); },
     begin: function (t) { A.gong(116, t, 1.6, 0.2); [0, 2, 4].forEach(function (d, i) { A.bell(A.freq(d + 5), t + 0.2 + i * 0.1, 0.8, 0.09); }); },
     win: function (t) { [0, 2, 4, 5, 7].forEach(function (d, i) { A.bell(A.freq(d + 3), t + i * 0.13, 1.2, 0.13); }); A.gong(147, t + 0.6, 2.4, 0.2); },
     lose: function (t) { [4, 2, 1, -1].forEach(function (d, i) { A.bell(A.freq(d), t + i * 0.22, 1.2, 0.12); }); A.gong(87, t + 0.8, 2.2, 0.16); }
+  };
+  // the ones that go on for a while, see hold(). from: how much of it has already gone by
+  var LONG = {
+    pulang: function (t, from) {   // a hum that rises with you, wind that gathers, and bells that come faster and higher
+      var c = A.ctx, left = LC.MobaData.times.recall - from, i, d;
+      if (left < 0.1) return;
+      function part(q) { return Math.max(0, Math.min(1, q / LC.MobaData.times.recall)); }
+      [[0, 1, 0.1], [3, 1.004, 0.06], [5, 1, 0.045]].forEach(function (q) {
+        var o = c.createOscillator(), g = c.createGain(), f = A.freq(q[0]) * q[1];
+        o.type = 'triangle'; o.frequency.setValueAtTime(f * (1 + part(from)), t); o.frequency.linearRampToValueAtTime(f * 2, t + left);
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(q[2] * (0.5 + part(from)), t + 0.12); g.gain.linearRampToValueAtTime(q[2] * 1.9, t + left); g.gain.linearRampToValueAtTime(0.0001, t + left + 0.12);
+        o.connect(g); g.connect(A.sfxBus); o.start(t); o.stop(t + left + 0.2);
+      });
+      for (i = Math.ceil(from / 0.5); i < 8; i++) A.noise(t + i * 0.5 - from, 0.6, 0.05 + i * 0.022, 'bandpass', 420 + i * 170, 900 + i * 330);
+      for (i = 0, d = 0; d < LC.MobaData.times.recall - 0.05; i++) { if (d >= from) A.bell(A.freq(3 + i * 0.75 | 0), t + d - from, 0.5, 0.07 + 0.012 * i); d += 0.5 * Math.pow(0.91, i); if (i > 24) break; }
+    }
   };
   // How much each one is turned up, so that all of them sit above the music and none hurts (measured, see docs/gelanggang-moba-progress.md)
   var TRIM = {
@@ -165,15 +188,16 @@ window.LC = window.LC || {};
     stamp: 6.38, poof: 9, splash: 2.23, wailing: 3.8, roar: 4.43, gempa: 2.33, kecipak: 5.01, tread: 2.4, belantan: 5, hentam: 2.8, 
     manjanik: 1.97, boulder: 4.94, sinar: 1.82, beam: 3.71, thump: 4.17, stun: 3.35, tower: 2.69, warn: 3.02, 
     crack: 6.77, rumble: 2.29, shatter: 2.02, collapse: 1.41, fall: 2.04, ko: 1.99, down: 5.25, buy: 1.24, 
-    sell: 2.51, ping: 1.28, sp_langkah: 9, sp_penawar: 1.95, sp_lari: 9, ready: 3.85, no: 9, recall: 1.55, 
+    sell: 2.51, ping: 1.28, sp_langkah: 9, sp_penawar: 1.95, sp_lari: 9, ready: 3.85, no: 9, 
     begin: 1.6, win: 1.36, lose: 1.52, cheer: 4.56, levelup: 6.44, arenaGong: 1.61,
     langkah2: 2.72, langkah3: 3, hempas: 3.63, tumbuk2: 3.77, tumbuk3: 8.19, tendang: 4.92, auman: 2.11, bongkar: 3.18, deru: 1.16, geram: 3.71, desis: 1.1, ketik: 1.82,
     cakar: 1.3, terkam: 3.72, sepit: 3.63, pusing: 4.09, semburan: 2.26, libasan: 1.6, sengat: 1.86, kapit: 3.47, bangkit: 1.2, gelegak: 1.35, belit: 4.2, dakwat: 2.6,
     senja: 3, malam: 1.7, jengkerik: 3.6, fajar: 1.45, puteri: 1.6, mayat: 2.5, dingin: 3.4,
-    bina: 2.6, naik: 1.3, tukul: 1.97, hantar: 2.54, damak: 7.5, lela: 3.5, jaring: 6.46, gendang: 1.93, bedil: 2.49, gugur: 2.04, letup: 3.47, buah: 3.63, rentaka: 3.85, pantul: 5.3, segar: 1.88
+    bina: 2.6, naik: 1.3, tukul: 1.97, hantar: 2.54, damak: 7.5, lela: 3.5, jaring: 6.46, gendang: 1.93, bedil: 2.49, gugur: 2.04, letup: 3.47, buah: 3.63, rentaka: 3.85, pantul: 5.3, segar: 1.88,
+    ketuk: 2.4, rentak: 2, himpun: 2.4, pemutus: 2.6, putus: 2, tiba: 0.8, pulang: 0.5
   };
   // the music makes room for these. [how much of it stays, for how long]
-  var ROOM = { bedil: [0.6, 0.6], gugur: [0.6, 0.6], letup: [0.7, 0.3], buah: [0.7, 0.3], ouch: [0.75, 0.1], tower: [0.8, 0.12], pijar: [0.7, 0.14], manjanik: [0.75, 0.3], boulder: [0.5, 0.35], sinar: [0.7, 0.8], beam: [0.5, 0.4], tangkis: [0.75, 0.14], pecah: [0.6, 0.3], kentung: [0.45, 0.7],
+  var ROOM = { pemutus: [0.6, 0.3], tiba: [0.6, 0.8], bedil: [0.6, 0.6], gugur: [0.6, 0.6], letup: [0.7, 0.3], buah: [0.7, 0.3], ouch: [0.75, 0.1], tower: [0.8, 0.12], pijar: [0.7, 0.14], manjanik: [0.75, 0.3], boulder: [0.5, 0.35], sinar: [0.7, 0.8], beam: [0.5, 0.4], tangkis: [0.75, 0.14], pecah: [0.6, 0.3], kentung: [0.45, 0.7],
     agung: [0.4, 0.7], agungFoe: [0.4, 0.7], roar: [0.4, 0.8], auman: [0.45, 0.7], bongkar: [0.5, 0.7], deru: [0.45, 0.9], bangkit: [0.45, 1], belit: [0.75, 0.25], terkam: [0.7, 0.3], sepit: [0.7, 0.3], hempas: [0.75, 0.25], gempa: [0.35, 1.4], hentam: [0.6, 0.35], ko: [0.5, 0.5], down: [0.35, 0.9], fall: [0.4, 0.9], crack: [0.6, 0.3], rumble: [0.3, 1.4], collapse: [0.25, 1.6], begin: [0.5, 1], arenaGong: [0.5, 0.9], malam: [0.5, 1], fajar: [0.6, 0.8], levelup: [0.7, 0.4] };
   var desk = null;
   function out() {   // everything meets here: a soft limit keeps a team fight from becoming one loud crash
@@ -203,16 +227,24 @@ window.LC = window.LC || {};
     });
     return { notes: out, last: t, loud: q[2] };
   }
-  // vol: 0 to 1, pan: -1 (left) to 1 (right), mine: it is about you, so the music steps back a little
-  LC.MobaSound = { names: Object.keys(S), trim: TRIM, play: function (name, vol, pan, mine) {
+  // vol: 0 to 1, pan: -1 (left) to 1 (right), mine: it is about you, so the music steps back a little. step: for those that climb
+  LC.MobaSound = { names: Object.keys(S), trim: TRIM, play: function (name, vol, pan, mine, step) {
     if (!A || !A.ctx || A.ctx.state !== 'running' || !A.vol.sfx) return false;
     var c = A.ctx, bus = A.sfxBus, g = c.createGain(), room = ROOM[name];
     g.gain.value = (TRIM[name] || 1) * (vol === undefined ? 1 : vol);
     if (pan && c.createStereoPanner) { var p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); p.connect(out()); } else g.connect(out());
     A.sfxBus = g;   // the helpers of audio.js send what they make here
-    try { if (S[name]) S[name](c.currentTime + 0.01); else A.sfx(name); } finally { A.sfxBus = bus; }
+    try { if (S[name]) S[name](c.currentTime + 0.01, step); else A.sfx(name); } finally { A.sfxBus = bus; }
     if (LC.MobaMusic) { if (room) LC.MobaMusic.duck(room[0], room[1]); else if (mine) LC.MobaMusic.duck(0.8, 0.09); }
     return true;
+  },
+  // one that goes on until it ends or is stopped. null when there is no sound just now
+  hold: function (name, vol, from) {
+    if (!A || !A.ctx || A.ctx.state !== 'running' || !A.vol.sfx) return null;
+    var c = A.ctx, bus = A.sfxBus, g = c.createGain();
+    g.gain.value = (TRIM[name] || 1) * (vol === undefined ? 1 : vol); g.connect(out()); A.sfxBus = g;
+    try { LONG[name](c.currentTime + 0.01, from || 0); } finally { A.sfxBus = bus; }
+    return { stop: function () { g.gain.setTargetAtTime(0, c.currentTime, 0.04); setTimeout(function () { g.disconnect(); }, 400); } };
   },
   // says it in bird. Returns how many seconds that takes, also when there is no sound
   talk: function (text, mood, first) {

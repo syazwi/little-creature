@@ -44,9 +44,9 @@ window.LC = window.LC || {};
   };
 
   // ------------------------------------------------------------------ a guest's input, about ten bytes, 20 times a second
-  // cast, spell and recall carry a number of their own, so each happens once however the packets arrive
+  // cast, spell and recall carry a number of their own, so each happens once however the packets arrive. The taps are counted from 0 to 15 and round again: the host sees how many are new, also after a lost packet
   function packInput(q) {
-    at = 0; u8(2); n16(q.n); i8(q.x * 100); i8(q.y * 100); u8((q.attack ? 1 : 0) | (q.cast ? 2 : 0) | (q.spell ? 4 : 0) | (q.recall ? 8 : 0)); u16(q.target); u8(q.watch);
+    at = 0; u8(2); n16(q.n); i8(q.x * 100); i8(q.y * 100); u8((q.attack ? 1 : 0) | (q.cast ? 2 : 0) | (q.spell ? 4 : 0) | (q.recall ? 8 : 0) | (q.taps & 15) << 4); u16(q.target); u8(q.watch);
     if (q.cast) { u8(q.cast.id); u8(q.cast.slot); i8(q.cast.ax * 120); i8(q.cast.ay * 120); }
     if (q.spell) u8(q.spell);
     if (q.recall) u8(q.recall);
@@ -57,7 +57,7 @@ window.LC = window.LC || {};
       var r = new Reader(buffer);
       if (r.u8() !== 2) return null;
       var q = { n: r.u16(), x: r.i8() / 100, y: r.i8() / 100 }, f = r.u8();
-      q.attack = !!(f & 1); q.target = r.u16(); q.watch = r.u8(); q.cast = null; q.spell = q.recall = 0;
+      q.attack = !!(f & 1); q.taps = f >> 4; q.target = r.u16(); q.watch = r.u8(); q.cast = null; q.spell = q.recall = 0;
       if (f & 2) q.cast = { id: r.u8(), slot: r.u8(), ax: r.i8() / 120, ay: r.i8() / 120 };
       if (f & 4) q.spell = r.u8();
       if (f & 8) q.recall = r.u8();
@@ -151,7 +151,7 @@ window.LC = window.LC || {};
       }
       if (L) { u16(Math.floor(L.bekal)); u16(L.strikeCd * 400); u8(L.send.reduce(function (n, q, k) { return n | Q.sendOrder.indexOf(q) + 1 << 2 * k; }, 0)); u8((L.pingT - m.t) * 20); u8(m.behind[g.side]); }
       else for (i = 0; i < 3; i++) u16(h.cds[i] * 400);
-      if (h) { u16(h.spellCd * 400); u16(S.speed(m, h) * 64); u8((S.effect(h, 'stun') ? 1 : 0) | (h.root > 0 ? 2 : 0) | (h.dash ? 4 : 0) | (h.wind > 0 ? 8 : 0)); u16(Math.floor(h.manik)); u16(h.xp); u8(h.stepCd > 0 ? h.step | h.stepOn << 2 : 0); u8(h.stepCd > 0 ? h.stepT * 50 : 0); }
+      if (h) { u16(h.spellCd * 400); u16(S.speed(m, h) * 64); u8((S.effect(h, 'stun') ? 1 : 0) | (h.root > 0 ? 2 : 0) | (h.dash ? 4 : 0) | (h.wind > 0 ? 8 : 0)); u16(Math.floor(h.manik)); u16(h.xp); u8(h.stepCd > 0 ? h.step | h.stepOn << 2 : 0); u8(h.stepCd > 0 ? h.stepT * 50 : 0); u8(h.heat * 200); u8(h.charge * 50); }
       if (parts & UNITS) {
         list = m.laskar.filter(function (l) { return all || Math.hypot(l.x - w.x, l.y - w.y) < NEAR || l.kind === 'giant'; });
         u8(list.length);
@@ -181,9 +181,9 @@ window.LC = window.LC || {};
       if (parts & STATS) { u8(m.leaders.length); m.leaders.forEach(function (q) { u16(q.stopped); u8((q.bot ? 128 : 0) | Math.min(127, q.built)); }); }
       if (parts & SHOTS) {
         u8(g.shots.length);
-        g.shots.forEach(function (q) { var s = q.s; u8(m.n - q.n); u8(s.line ? 4 + s.slot : SHOTS_OF.indexOf(s.kind)); n16(s.by); u16(q.x * 32); u16(q.y * 32); if (s.line) u16((Math.atan2(s.ty, s.tx) / Math.PI + 1) * 32000); else n16(s.target); });
+        g.shots.forEach(function (q) { var s = q.s; u8(m.n - q.n); u8((s.line ? 4 + s.slot : SHOTS_OF.indexOf(s.kind)) | howOf(s) << 6); n16(s.by); u16(q.x * 32); u16(q.y * 32); if (s.line) u16((Math.atan2(s.ty, s.tx) / Math.PI + 1) * 32000); else n16(s.target); });
       }
-      if (parts & HITS) { u8(g.hits.length); g.hits.forEach(function (q) { var e = q.e; u8(m.n - q.n); n16(e.target); n16(e.from); u16(e.amount); u8(WHAT.indexOf(e.what)); }); }
+      if (parts & HITS) { u8(g.hits.length); g.hits.forEach(function (q) { var e = q.e; u8(m.n - q.n); n16(e.target); n16(e.from); u16(e.amount); u8(WHAT.indexOf(e.what)); if (e.what === 'attack') u8(howOf(e)); }); }
       if (parts & EVENTS) {
         var json = text.encode(JSON.stringify(g.events.map(function (q) { return [Math.min(250, m.n - q[0]), q[1]]; })));
         if (at + json.length + 2 > room.byteLength) json = text.encode('[]');
@@ -207,6 +207,8 @@ window.LC = window.LC || {};
       return { n: m.n, winner: m.winner, reason: m.reason, towers: m.towers.map(function (t) { return Math.ceil(t.hp); }), heroes: m.heroes.map(function (h) { return STATE.map(function (k) { return short(h[k]); }).concat([h.items.slice(), h.tiers.slice()]); }), leaders: m.leaders.map(function (L) { return LEAD.map(function (k) { return Math.round(L[k]); }); }) };
     }
   };
+  function howOf(e) { return e.big ? 3 : e.hits > 1 ? e.hits - 1 : 0; }   // a blow of someone who taps: two or three quick hits, or the finishing blow
+  function how(e, k) { if (k === 3) e.big = true; else if (k) e.hits = k + 1; return e; }
   function plain(z) { var o = {}; ['id', 'kind', 'team', 'by', 'slot', 'shape', 'x', 'y', 'ax', 'ay', 'r', 'len', 'wait', 'full', 'left', 'bound', 'trap', 'copy', 'vx', 'vy', 'hp', 'level'].forEach(function (k) { if (z[k] !== undefined && z[k] !== false) o[k] = short(z[k]); }); return o; }
 
   function upOf(r, camps) { for (var out = [], n = 0, bits; n < camps; n++) { if (n % 8 === 0) bits = r.u8(); out.push(!!(bits & 1 << n % 8)); } return out; }
@@ -224,7 +226,7 @@ window.LC = window.LC || {};
         if (f & 128) h.hold = r.u8();
       }
       if (s.chief) { s.me = { bekal: r.u16(), strikeCd: r.u16() / 400 }; k = r.u8(); s.me.send = [0, 2, 4].map(function (b) { return Q.sendOrder[(k >> b & 3) - 1] || ''; }); s.me.ping = r.u8() / 20; s.me.behind = r.u8(); }
-      else s.me = { cds: [r.u16() / 400, r.u16() / 400, r.u16() / 400], spellCd: r.u16() / 400, speed: r.u16() / 64, stuck: r.u8(), manik: r.u16(), xp: r.u16(), step: r.u8(), stepT: r.u8() / 50 };
+      else s.me = { cds: [r.u16() / 400, r.u16() / 400, r.u16() / 400], spellCd: r.u16() / 400, speed: r.u16() / 64, stuck: r.u8(), manik: r.u16(), xp: r.u16(), step: r.u8(), stepT: r.u8() / 50, heat: r.u8() / 200, charge: r.u8() / 50 };
       if (s.parts & UNITS) {
         s.laskar = []; s.beasts = [];
         for (n = r.u8(); n > 0; n--) { q = { id: r.u16() }; k = r.u8(); q.team = k & 1; q.kind = LASKAR[k >> 1 & 3] || 'spear'; q.act = ['stand', 'walk', 'attack', 'cast'][k >> 3 & 3]; q.fx = k & 32 ? 1 : -1; q.x = r.u16() / 32; q.y = r.u16() / 32; q.hp = r.u8(); s.laskar.push(q); }
@@ -243,8 +245,8 @@ window.LC = window.LC || {};
         s.leaders = []; for (n = r.u8(); n > 0; n--) { q = { stopped: r.u16() }; k = r.u8(); q.bot = !!(k & 128); q.built = k & 127; s.leaders.push(q); }
       }
       s.shots = []; s.hits = []; s.events = [];
-      if (s.parts & SHOTS) for (n = r.u8(); n > 0; n--) { q = { n: s.n - r.u8(), code: r.u8(), by: r.u16(), x: r.u16() / 32, y: r.u16() / 32 }; k = r.u16(); if (q.code >= 4 && q.code < 8) q.face = (k / 32000 - 1) * Math.PI; else q.target = k; s.shots.push(q); }
-      if (s.parts & HITS) for (n = r.u8(); n > 0; n--) s.hits.push({ n: s.n - r.u8(), target: r.u16(), from: r.u16(), amount: r.u16(), what: WHAT[r.u8()] || 'attack' });
+      if (s.parts & SHOTS) for (n = r.u8(); n > 0; n--) { q = { n: s.n - r.u8(), code: r.u8(), how: 0, by: r.u16(), x: r.u16() / 32, y: r.u16() / 32 }; q.how = q.code >> 6; q.code &= 63; k = r.u16(); if (q.code >= 4 && q.code < 8) q.face = (k / 32000 - 1) * Math.PI; else q.target = k; s.shots.push(q); }
+      if (s.parts & HITS) for (n = r.u8(); n > 0; n--) { q = { n: s.n - r.u8(), target: r.u16(), from: r.u16(), amount: r.u16(), what: WHAT[r.u8()] || 'attack' }; if (q.what === 'attack') how(q, r.u8()); s.hits.push(q); }
       if (s.parts & EVENTS) {
         n = r.u16();
         if (r.at + n > buffer.byteLength) return null;
@@ -265,7 +267,7 @@ window.LC = window.LC || {};
     this.snaps = []; this.due = []; this.f = 0; this.lead = [1e9, 1e9]; this.leadT = 0; this.late = 1.4; this.seq = -1; this.got = 0; this.heard = 0;
     this.n = 0; this.moves = []; this.off = { x: 0, y: 0 }; this.pred = null; this.units = new Map(); this.unitsN = -1; this.beasts = m.camps.map(function () { return []; });
     this.part = { units: -1, dots: -1, towers: -1, stats: -1, alive: -1, posts: -1 }; this.downN = -1; this.over = null; this.shotId = 60000;
-    this.castId = this.spellId = this.recallId = 0; this.castHeld = null; this.sendIn = 0; this.stuck = 0; this.speed = this.me ? S.speed(m, this.me) : 0; this.serverMe = null;
+    this.castId = this.spellId = this.recallId = 0; this.castHeld = null; this.tapN = 0; this.sendIn = 0; this.stuck = 0; this.speed = this.me ? S.speed(m, this.me) : 0; this.serverMe = null;
     m.heroes.forEach(function (h) { h.mask = 0; });
     if (back) {
       m.events.length = 0; m.cheer = back.cheer; if (D.bosses.indexOf(back.boss) >= 0) S.become(m, back.boss); if (Array.isArray(back.boon)) m.boon = back.boon.map(function (k) { return D.bosses.indexOf(k) >= 0 ? k : ''; }); m.dusk = back.dusk; m.n = back.n; this.f = back.n; m.t = back.n * STEP; m.waves = 1;
@@ -341,7 +343,7 @@ window.LC = window.LC || {};
       if (s.chief !== !!L) return;
       if (L) { L.bekal = v.bekal; L.strikeCd = v.strikeCd; L.send = v.send; L.pingT = this.m.t + v.ping; this.m.behind[L.team] = v.behind; return; }
       if (q.hidden) return;
-      h.cds = v.cds; h.spellCd = v.spellCd; h.manik = v.manik; h.xp = v.xp; h.level = q.level; h.step = Math.min(2, v.step & 3); h.stepOn = Math.min(2, v.step >> 2); h.stepT = v.stepT; this.speed = v.speed; this.stuck = v.stuck; this.serverMe = q;
+      h.cds = v.cds; h.spellCd = v.spellCd; h.manik = v.manik; h.xp = v.xp; h.level = q.level; h.step = Math.min(2, v.step & 3); h.stepOn = Math.min(2, v.step >> 2); h.stepT = v.stepT; h.heat = v.heat; h.charge = v.charge; this.speed = v.speed; this.stuck = v.stuck; this.serverMe = q;
       if (s.n < this.downN) q.hp = 0;   // the news that you fell came first
       this.snapN = s.n;
       // from there, walk again every step the host has not seen yet
@@ -401,8 +403,8 @@ window.LC = window.LC || {};
       }
       if (input.spell) { if (!this.spellN || this.n - this.spellN > 12 || this.n < this.spellN) this.spellId = this.spellId % 250 + 1; this.spellN = this.n; spell = this.spellId; }
       if (input.recall) { this.recallId = this.recallId % 250 + 1; recall = this.recallId; }
-      this.sendIn = (this.sendIn + 1) % 3;
-      if (this.sendIn || cast || spell || recall) out = { packet: packInput({ n: this.n, x: input.x, y: input.y, attack: input.attack, target: input.target, watch: this.watch === undefined ? this.you : this.watch, cast: cast, spell: spell, recall: recall }), ask: null };
+      this.sendIn = (this.sendIn + 1) % 3; this.tapN += input.taps;
+      if (this.sendIn || cast || spell || recall || input.taps) out = { packet: packInput({ n: this.n, x: input.x, y: input.y, attack: input.attack, taps: this.tapN, target: input.target, watch: this.watch === undefined ? this.you : this.watch, cast: cast, spell: spell, recall: recall }), ask: null };
       if (input.buy || input.sell || input.ping) { out = out || { packet: null }; out.ask = { buy: input.buy, tier: input.tier, sell: input.sell, ping: input.ping }; }
       if (h.hp <= 0) this.castHeld = null;
       return out;
@@ -505,6 +507,7 @@ window.LC = window.LC || {};
         if (!kind) return;
         s = { kind: kind, team: by.team, by: q.by, x: q.x, y: q.y, tx: q.x, ty: q.y, target: q.target, speed: speed || 230 };
         var t = S.find(m, q.target); if (t) { s.tx = t.x; s.ty = t.y; }
+        how(s, q.how);
       } else {
         var sk = by.type === 'hero' && S.kept(by, q.code - 4);
         if (!sk || sk.shape !== 'bolt') return;
@@ -567,6 +570,7 @@ window.LC = window.LC || {};
         case 'cast': if (!who || who.type !== 'hero' || !(e.slot >= 0 && e.slot <= 2)) return; break;
         case 'wave': m.waves = 1; break;
         case 'spell': if (!D.spells[e.spell]) return; break;
+        case 'finisher': if (!who || who.type !== 'hero') return; break;
         case 'buy': case 'sell': if (!D.items[e.item]) return; break;
         case 'order': if (!who || who.type !== 'leader' || e.team !== who.team || e.do === 'build' && !Q.kinds[e.kind] || e.do === 'send' && !Q.send[e.kind]) return; break;
         case 'post': if (!m.leaders[e.team] || !Q.kinds[e.kind] || !(e.lane >= 0 && e.lane <= 2)) return; break;
@@ -585,7 +589,7 @@ window.LC = window.LC || {};
   };
 
   // ------------------------------------------------------------------ the host's note of one guest: their last input, and what they still want
-  function Hand() { this.n = -1; this.x = this.y = 0; this.attack = false; this.target = 0; this.cast = this.spell = this.recall = null; this.castId = this.spellId = this.recallId = -1; this.asks = []; }
+  function Hand() { this.n = -1; this.x = this.y = 0; this.attack = false; this.taps = this.tapsSeen = 0; this.target = 0; this.cast = this.spell = this.recall = null; this.castId = this.spellId = this.recallId = -1; this.asks = []; }
   Hand.prototype = {
     take: function (q, t, feed) {
       if (!q) return false;
@@ -595,14 +599,16 @@ window.LC = window.LC || {};
       if (q.recall && q.recall !== this.recallId) { this.recallId = q.recall; this.recall = true; }
       if (this.n >= 0 && !newer(q.n, this.n)) return true;   // an old packet: its presses count, its walking does not
       this.n = q.n; this.x = q.x; this.y = q.y; this.attack = q.attack; this.target = q.target;
+      var fresh = q.taps - this.tapsSeen & 15; this.tapsSeen = q.taps;
+      if (fresh < 9) this.taps = Math.min(3, this.taps + fresh);
       if (feed) { feed.ack = q.n; feed.age = 0; feed.roam = q.watch === ROAM; if (q.watch < 10 && feed.team && feed.team(q.watch)) feed.watch = q.watch; }
       return true;
     },
     ask: function (a) { if (a && typeof a === 'object' && this.asks.length < 8) this.asks.push({ buy: a.buy, tier: a.tier, sell: a.sell, ping: a.ping, order: a.order }); },
     order: function () { var a = this.asks.shift(); return a && a.order || null; },   // a Commander's next one. The rules make it safe
     input: function (h, t) {   // what to give the match this step
-      var a = this.asks.shift() || {}, out = { x: this.x, y: this.y, attack: this.attack, target: this.target, cast: null, spell: false, recall: !!this.recall, buy: a.buy, tier: a.tier, sell: a.sell, ping: a.ping }, busy = h.hp <= 0 || h.root > 0 || S.effect(h, 'stun');
-      this.recall = null;
+      var a = this.asks.shift() || {}, out = { x: this.x, y: this.y, attack: this.attack, taps: this.taps, target: this.target, cast: null, spell: false, recall: !!this.recall, buy: a.buy, tier: a.tier, sell: a.sell, ping: a.ping }, busy = h.hp <= 0 || h.root > 0 || S.effect(h, 'stun');
+      this.recall = null; this.taps = 0;
       if (this.cast) {
         out.cast = this.cast;
         if (t > this.cast.until || h.hp <= 0 || !busy && h.cds[this.cast.slot] <= STEP) this.cast = null;
@@ -610,7 +616,7 @@ window.LC = window.LC || {};
       if (this.spell) { out.spell = true; if (t > this.spell.until || h.hp <= 0 || !busy && !h.dash && h.spellCd <= STEP) this.spell = null; }
       return out;
     },
-    rest: function () { this.x = this.y = 0; this.attack = false; this.cast = this.spell = this.recall = null; this.asks.length = 0; }
+    rest: function () { this.x = this.y = this.taps = 0; this.attack = false; this.cast = this.spell = this.recall = null; this.asks.length = 0; }
   };
 
   LC.MobaWire = { Feed: Feed, Mirror: Mirror, Hand: Hand, packInput: packInput, readInput: readInput, readSnapshot: readSnapshot, NEAR: NEAR, ROAM: ROAM };

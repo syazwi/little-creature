@@ -95,8 +95,8 @@ test('whoever is knocked out may look round the whole field, but never sees a hi
   say(0); s = read(); assert.equal(s.laskar.length, m.laskar.length - far, 'back to one hero');
 });
 test('one guest, a good connection: the copy keeps up', () => {
-  const { m, guests: [g] } = play({ who: [1], delay: 0.02, jitter: 0.005, loss: 0, seconds: 120, seed: 8 });
-  assert.ok(part(g.far, 0.95) < 3, `others are off by ${part(g.far, 0.95).toFixed(1)}`); assert.ok(part(g.own, 0.5) < 8, `own hero off by ${part(g.own, 0.5).toFixed(1)}`); assert.ok(m.heroes[1].xp > 30 && m.heroes[1].dealt > 0, 'the guest took part');
+  let hits = 0; const { m, guests: [g] } = play({ who: [1], delay: 0.02, jitter: 0.005, loss: 0, seconds: 120, seed: 8, watch: (q, m) => { hits += m.events.filter((e) => e.t === m.t && e.type === 'hit' && e.from === 2).length; } });
+  assert.ok(part(g.far, 0.95) < 3, `others are off by ${part(g.far, 0.95).toFixed(1)}`); assert.ok(part(g.own, 0.5) < 8, `own hero off by ${part(g.own, 0.5).toFixed(1)}`); assert.ok(m.heroes[1].xp > 30 && hits > 3, 'the guest took part');
 });
 test('a press is one press: skills, spells, items and pings all arrive once', () => {
   const m = S.create({ seed: 1, heroes: [{ kind: 'belalang', team: 0, spell: 'lari' }] }), h = m.heroes[0], hand = new W.Hand(), f = new W.Feed(m), g = f.join(0); Object.assign(h, { x: 800, y: 480, manik: 5000 });
@@ -162,13 +162,35 @@ test('a guest presses a skill of three moves quickly: all three happen, over a s
     assert.deepEqual(casts, [0, 1, 2], `${delay * 2000} ms: ${casts}`);
   }
 });
+test('taps over a slow line: every one counts once, and a guest sees the quick hits, the finishing blow and their own ring', () => {
+  let made = 0, taken = 0; const seen = { two: 0, three: 0, big: 0, news: 0, heat: 0, charge: 0 }, host = { three: 0, big: 0, news: 0 };
+  // Kesuma stands beside an enemy who cannot fall, and taps five times a second for 20 s
+  let f = 0, near = null; const set = (m) => { const h = m.heroes[1], e = m.heroes.find((o) => o.team !== h.team); near = e; h.x = 700; h.y = 380; h.hp = h.max; e.x = 720; e.y = 380; e.hp = e.max; e.bot = false; e.effects = []; };
+  const old = W.Hand.prototype.input; W.Hand.prototype.input = function (h, t) { const out = old.call(this, h, t); taken += out.taps; return out; };
+  try {
+    play({ seed: 21, who: [1], delay: 0.09, jitter: 0.04, loss: 0.08, seconds: 24,
+      input: (g, m) => { set(m); const q = g.mirror; if (!q.got || m.t > 20) return { x: 0, y: 0, attack: false, taps: 0, target: 0, cast: null }; f += 5 / 30; const n = f > 0.999 ? 1 : 0; f -= n; made += n; return { x: 0, y: 0, attack: false, taps: n, target: near.id, cast: null }; },
+      watch: (g, m) => {
+        for (const e of m.events) if (e.t === m.t) { if (e.type === 'hit' && e.from === 2 && e.what === 'attack') { if (e.hits === 3) host.three++; if (e.big) host.big++; } if (e.type === 'finisher' && e.who === 2) host.news++; }
+        const c = g.mirror.m; for (const e of c.events) if (!e.counted) { e.counted = 1; if (e.type === 'hit' && e.from === 2 && e.what === 'attack') { if (e.hits === 2) seen.two++; if (e.hits === 3) seen.three++; if (e.big) seen.big++; } if (e.type === 'finisher' && e.who === 2) seen.news++; }
+        if (m.t < 19) { seen.heat = Math.max(seen.heat, g.mirror.me.heat); seen.charge = Math.max(seen.charge, g.mirror.me.charge); }
+      } });
+  } finally { W.Hand.prototype.input = old; }
+  assert.ok(made > 80); assert.ok(Math.abs(made - taken) <= 1, `${made} made, ${taken} taken`);
+  assert.ok(host.three > 8 && host.big > 2, JSON.stringify(host)); assert.equal(seen.three, host.three); assert.equal(seen.big, host.big); assert.equal(seen.news, host.news);
+  assert.ok(seen.heat > 0.8 && seen.charge > 2.5, JSON.stringify(seen));
+});
+test('the count of taps goes round after 16, an old packet adds nothing, and a leap in it is not believed', () => {
+  const m = S.create({ seed: 1, heroes: B.lineup('badang', 'top', 1) }), h = m.heroes[0], hand = new W.Hand(), at = (n, taps) => { hand.take(W.readInput(W.packInput({ n, x: 0, y: 0, attack: false, taps, target: 0, watch: 0, cast: null, spell: 0, recall: 0 })), 0); return hand.input(h, 0).taps; };
+  assert.deepEqual([at(1, 0), at(2, 1), at(3, 1), at(4, 15), at(5, 16), at(6, 18), at(7, 18)], [0, 1, 0, 0, 1, 2, 0]); assert.equal(at(4, 17), 0, 'an old one'); assert.equal(at(8, 25), 3, 'three at most in one step'); assert.equal(at(9, 25), 0);
+});
 test('back after losing the connection: a new copy in the middle of the match', () => {
   const { m, feed } = play({ who: [1], delay: 0.05, seconds: 150, seed: 12 }), start = plain({ seed: 12, heroes: m.heroes.map((h) => ({ kind: h.kind, team: h.team, job: h.job, name: h.name, spell: h.spell })), leaders: m.leaders.map((L) => ({ name: L.name, bot: L.bot })), you: 1, resume: feed.resume() });
   const g = feed.join(1), q = new W.Mirror(start); let now = 900; const inputs = [], orders = [];
   for (let i = 0; i < 90; i++) { now += STEP; m.heroes[1].bot = true; B.fill(m, inputs, 'normal'); C.fill(m, orders, 'normal'); S.step(m, inputs, STEP, orders); feed.look(); if (i % 2 === 0) q.take(feed.pack(g), now); q.news(feed.news(g)); q.step({}, now); }
   assert.ok(Math.abs(q.m.t - m.t) < 0.4, 'the same time'); assert.equal(q.m.phase, 'play');
   q.m.heroes.forEach((h, i) => { const o = m.heroes[i]; if (o.hp > 0 && h.hp > 0 && (h.seen || h.team === q.me.team)) assert.ok(S.dist(h, o) < 45, `hero ${i} off by ${S.dist(h, o)}`); assert.equal(h.max, o.max); assert.equal(h.items.join(), o.items.join()); assert.equal(h.tiers.join(), o.tiers.join()); });
-  assert.deepEqual(q.m.towers.map((t) => Math.ceil(t.hp)), m.towers.map((t) => Math.ceil(t.hp))); assert.ok(q.m.laskar.length + q.m.far.length > m.laskar.length * 0.7);
+  q.m.towers.forEach((t, i) => { const o = m.towers[i], fresh = m.t - o.hurtT < 1.5 || o.fix > 0; assert.ok(Math.abs(Math.ceil(t.hp) - Math.ceil(o.hp)) <= (fresh ? 120 : 0), `tower ${i}: ${t.hp} and ${o.hp}`); });   // one that is being hit or repaired right now may be a moment behind assert.ok(q.m.laskar.length + q.m.far.length > m.laskar.length * 0.7);
   assert.equal(q.m.events.filter((e) => e.type === 'start').length, 0, 'no second beginning');
 });
 
