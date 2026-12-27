@@ -413,7 +413,7 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 - Passive, *Kulit Batu:* after 6 s without being hit, the next hit does half damage.
 - Skill 1, *Lontar Batu* (9 s): throw a boulder 110 px. The first enemy hit takes 70 + 10/lv + 60% and is stunned for 0.8 s.
 - Skill 2, *Bahu Besi* (14 s): a shield of 120 + 25/lv for 3 s, and he cannot be slowed.
-- Ultimate, *Angkat Bumi* (45 s): after 0.5 s, slam the ground 60 px around him: 150 + 25/lv + 80%, tossed for 0.9 s.
+- Ultimate, *Angkat Bumi* (45 s): leap up to 105 px in 0.42 s. Nothing can touch or stop him in the air. Everyone within 50 px of where he lands takes 150 + 25/lv + 80% and is tossed for 0.9 s. A circle shows the place from the moment he jumps.
 
 **Belalang**, the kampung sharpshooter
 - Passive, *Damak Berbisa:* every third attack slows by 25% for 1 s.

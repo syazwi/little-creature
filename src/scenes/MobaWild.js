@@ -138,7 +138,7 @@ window.LC = window.LC || {};
         q.t += dt;
         if (q.t > 4.5) continue;
         this.quakes[n++] = q;
-        if (this.sees(q.x, q.y, 110)) this.drawCracks(g, q);
+        if (this.sees(q.x, q.y, 110)) { this.drawCracks(g, q); if (q.slabs) this.drawSlabs(g, q); }
         if (q.small) { q.open += dt; continue; }
         if (k < 1) { g.lineStyle(3 + 9 * (1 - k), 0xfff0c8, 0.4 * (1 - k)).strokeCircle(q.x, q.y, 20 + k * 860); g.lineStyle(2, 0x6b4a30, 0.35 * (1 - k)).strokeCircle(q.x, q.y, 10 + k * 846); }
         if (!q.felt && q.t * 900 >= far) { q.felt = q.t; this.shake(4.5 + 5 * near, 850 + 450 * near); }

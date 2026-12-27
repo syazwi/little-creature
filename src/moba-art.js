@@ -25,6 +25,12 @@ window.LC = window.LC || {};
     p.line(x0, y0, mx, my, c, t); p.line(mx, my, x1, y1, c, t);
   }
 
+  function joint(a, b, L, side) {   // the knee or the elbow: both halves are L long, and it bends to the front, back, down or up
+    var dx = b[0] - a[0], dy = b[1] - a[1], d = Math.max(0.1, Math.hypot(dx, dy)), h = Math.sqrt(Math.max(0, L * L - d * d / 4)), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    var p = [mx - dy / d * h, my + dx / d * h], q = [mx + dy / d * h, my - dx / d * h], i = side === 'down' || side === 'up' ? 1 : 0, more = side === 'front' || side === 'down';
+    return (p[i] > q[i]) === more ? p : q;
+  }
+
   // ------------------------------------------------------------------ heroes
   // A pose: y lifts everyone off the ground, b bends the body down, l leans it, f: the far and near foot [x, lift],
   // r and n: the far and near hand, measured from between the shoulders. w: how the weapon is held. e: eyes shut
@@ -35,15 +41,6 @@ window.LC = window.LC || {};
   var STAND = [[-5, 0], [4, 0]], WIDE = [[-8, 0], [7, 0]];
   var UP = [0.12, -1], OUTWARD = [0.98, -0.1];   // which way the ladle points
   var POSES = {
-    badang: {
-      stand: [{ f: STAND, n: [9, 9], r: [-9, 9] }, { b: 1, f: STAND, n: [10, 9], r: [-10, 9] }],
-      walk: walk([[[3, 9], [-3, 8]], [[8, 9], [-8, 9]], [[-4, 8], [10, 5]], [[8, 9], [-8, 9]]]),
-      attack: [{ l: -3, f: WIDE, n: [-10, 1], r: [9, 2] }, { l: 5, b: 1, f: [[-9, 0], [8, 0]], n: [16, 0], r: [-9, 6], pow: 1 }, { l: 2, f: WIDE, n: [11, 5], r: [-7, 8] }],
-      cast: [{ l: -2, f: WIDE, n: [6, -16], r: [-6, -16], rock: [0, -24] }, { l: 5, b: 1, f: WIDE, n: [15, -4], r: [12, -1] }],
-      ult: [{ b: 4, f: WIDE, n: [9, -8], r: [-9, -8] }, { y: 8, f: [[-5, 2], [5, 3]], n: [7, -16], r: [-7, -16], pow: 1 }, { b: 6, l: 4, f: [[-10, 0], [9, 0]], n: [12, 11], r: [6, 12], pow: 1 }],
-      hurt: [{ l: -4, f: [[-6, 0], [6, 2]], n: [6, -4], r: [-11, -3], e: 1 }],
-      ko: [{ b: 7, l: 2, f: [[-9, 0], [6, 0]], n: [9, 9], r: [-6, 10], e: 1 }, { b: 3, l: -2, f: [[9, 4], [16, 0]], n: [9, 8], r: [-10, 11], nod: [3, 3], sit: 1, e: 1 }]
-    },
     lampai: {
       stand: [{ f: [[-3, 0], [3, 0]], n: [9, 6], r: [-6, 8], w: UP }, { b: 1, f: [[-3, 0], [3, 0]], n: [9, 6], r: [-7, 8], w: UP }],
       walk: walk([[[8, 6], [-7, 7]], [[9, 5], [-6, 8]], [[10, 5], [-4, 8]], [[9, 5], [-6, 8]]], UP),
@@ -55,22 +52,13 @@ window.LC = window.LC || {};
     }
   };
   var LOOKS = {
-    badang: { skin: '#b9764a', dark: '#925636', light: '#d1905e', arm: 5, shoulder: 7, head: [0, -11] },
     lampai: { skin: '#d3ab86', dark: '#a87f60', light: '#e6c5a2', arm: 3, shoulder: 4, head: [1, -9] }
   };
   // the heads, drawn round (x, y), the middle of the face
   function head(kind, p, x, y, shut) {
     var L = LOOKS[kind], E = '#2a1a22';
     function eye(ex) { if (shut) p.rect(ex - 1, y + 1, 3, 1, E); else { p.rect(ex, y - 1, 2, 3, E); p.px(ex, y - 1, '#fff6e0'); } }
-    if (kind === 'badang') {
-      p.ell(x, y + 0.5, 7, 6.5, L.skin); p.rect(x - 6, y + 2, 11, 4, L.skin); p.rect(x - 7, y + 1, 2, 3, L.dark);
-      p.rect(x - 5, y + 5, 9, 1, L.dark);
-      p.poly([[x - 8, y - 2], [x + 8, y - 4], [x + 7, y - 8], [x + 1, y - 9], [x - 2, y - 15], [x - 7, y - 10]], '#c33a32');   // the tanjak and its peak
-      p.poly([[x - 8, y - 2], [x - 7, y - 10], [x - 3, y - 13], [x - 4, y - 3]], '#8e2430');
-      p.line(x - 7, y - 3, x + 7, y - 5, '#e9c46a', 2); p.px(x + 2, y - 7, '#ffe08a'); p.px(x + 3, y - 8, '#ffe08a');
-      eye(x + 1); eye(x + 5); p.rect(x, y - 3, 3, 1, E); p.rect(x + 5, y - 3, 2, 1, E);
-      p.rect(x + 1, y + 3, 7, 2, E); p.px(x, y + 4, E); p.px(x + 8, y + 5, E); p.rect(x + 3, y + 3, 1, 1, L.dark);      // the moustache
-    } else {
+    if (kind === 'lampai') {
       p.ell(x - 2, y - 1, 9, 8, '#e9e6ee'); p.ell(x - 6, y + 6, 5, 7, '#d5d0de'); p.ell(x - 3, y - 9, 4, 3.5, '#f7f4fa');      // white hair and a bun
       p.line(x - 9, y + 2, x - 10, y + 11, '#b9b2c8', 2); p.line(x - 5, y + 4, x - 6, y + 12, '#f7f4fa'); p.line(x - 5, y - 10, x - 1, y - 11, '#c9544a', 2);
       p.ell(x + 1.5, y + 1, 5.5, 5.5, L.skin); p.line(x - 4, y - 4, x + 6, y - 3, '#f7f4fa', 2);
@@ -80,31 +68,21 @@ window.LC = window.LC || {};
   }
   function drawHero(kind, q) {
     var s = sheet(HW, HH), L = LOOKS[kind], lift = q.y || 0, b = q.b || 0, l = q.l || 0, ground = FLOOR - 1 - lift;
-    var hip = ground - 6 + Math.min(b, 4), sy = hip - (kind === 'badang' ? 11 : 9) + Math.max(0, b - 4), x = CX + Math.round(l / 2), sx = CX + l;   // the shoulders
+    var hip = ground - 6 + Math.min(b, 4), sy = hip - 9 + Math.max(0, b - 4), x = CX + Math.round(l / 2), sx = CX + l;   // the shoulders
     var n = [sx + q.n[0], sy + q.n[1]], r = [sx + q.r[0], sy + q.r[1]], nod = q.nod || [b > 5 ? 2 : 0, b > 5 ? 2 : 0], hx = sx + L.head[0] + nod[0], hy = sy + L.head[1] + nod[1] + 1;
-    function hand(p, at, big) { p.rect(at[0] - (big ? 3 : 1), at[1] - (big ? 3 : 1), big ? 6 : 3, big ? 6 : 3, L.skin); if (big) p.rect(at[0] - 3, at[1] + 1, 6, 2, L.dark); }
+    function hand(p, at) { p.rect(at[0] - 1, at[1] - 1, 3, 3, L.skin); }
     function ladle(p, at, dx, dy) {
       p.line(at[0] - dx * 5, at[1] - dy * 5, at[0] + dx * 11, at[1] + dy * 11, '#8a5a34', 2);
       p.ell(at[0] + dx * 13 + 1, at[1] + dy * 13, 4.5, 4, '#7d8794'); p.ell(at[0] + dx * 13 + 1, at[1] + dy * 13 - 1, 3, 2, '#7bd06a');
     }
     // 1: whatever is behind: the far arm, the far leg, a weapon on the back
     s.layer(function (p) {
-      if (kind === 'badang') { bend(p, sx - 5, sy + 1, r[0], r[1], 2, L.arm, L.dark); hand(p, r, true); }
       if (kind === 'lampai') { p.poly([[sx - 3, sy], [sx - 1, sy + 4], [r[0] + 3, r[1] + 5], [r[0] - 4, r[1] + 3]], '#5b6f60'); hand(p, r); }
     });
     // 2: legs and body
     s.layer(function (p) {
       var f = q.f, far = [CX + f[0][0], ground - f[0][1]], near = [CX + f[1][0], ground - f[1][1]];
-      if (kind === 'badang') {
-        p.line(x - 4, hip, far[0], far[1] - 1, L.dark, 4); p.rect(far[0] - 2, far[1] - 1, 6, 2, L.dark);
-        p.line(x + 3, hip, near[0], near[1] - 1, L.skin, 4); p.rect(near[0] - 2, near[1] - 1, 6, 2, L.skin);
-        p.poly([[x - 8, hip - 3], [x + 8, hip - 3], [x + 9, hip + 3], [x + 3, hip + 5], [x - 9, hip + 3]], '#3d7a4c');        // the green kain
-        for (var i = -7; i < 8; i += 4) p.line(x + i, hip - 1, x + i + 1, hip + 3, '#e2c25a');
-        p.poly([[sx - 9, sy], [sx + 9, sy], [x + 7, hip - 2], [x - 7, hip - 2]], L.skin);
-        p.line(sx, sy + 2, sx, hip - 4, L.dark); p.rect(sx - 4, sy + 4, 3, 1, L.dark); p.rect(sx + 2, sy + 4, 3, 1, L.dark); p.rect(sx - 4, sy + 1, 4, 2, L.light);
-        p.poly([[sx - 10, sy - 1], [sx - 4, sy - 1], [x - 4, hip - 2], [x - 8, hip - 2]], '#3b2c3f'); p.poly([[sx + 6, sy - 1], [sx + 10, sy - 1], [x + 8, hip - 2], [x + 6, hip - 2]], '#3b2c3f');
-        p.rect(x - 8, hip - 4, 16, 2, '#d9a441');
-      } else {
+      if (kind === 'lampai') {
         var sway = (f[1][0] - f[0][0]) / 4, lap = q.sit ? 6 : 0;
         p.rect(far[0] - 1, ground - 1, 4, 2, '#5a4038'); p.rect(near[0] - 1, ground - 1, 4, 2, '#6f5046');
         p.poly([[x - 5, hip - 4], [x + 5 + lap, hip - 4 + lap / 3], [x + 8 + sway + lap, ground - 1], [x - 9 + sway, ground - 1]], '#59483f'); p.line(x - 2, hip, x - 4 + sway, ground - 2, '#43352f'); p.line(x + 3, hip, x + 4 + sway, ground - 2, '#74604f');
@@ -116,10 +94,7 @@ window.LC = window.LC || {};
     s.layer(function (p) { head(kind, p, hx, hy, q.e); });
     // 4: the near arm, and what it holds
     s.layer(function (p) {
-      if (kind === 'badang') {
-        if (q.rock) { p.ell(sx + q.rock[0], sy + q.rock[1], 9, 7, '#8d8a94'); p.ell(sx - 2, sy + q.rock[1] - 2, 5, 3, '#b4b0b8'); p.rect(sx + 2, sy + q.rock[1] + 3, 5, 2, '#686474'); }
-        bend(p, sx + 5, sy + 2, n[0], n[1], -3, L.arm, L.skin); hand(p, n, true); p.rect(sx + 4, sy, 5, 3, L.light);
-      } else {
+      if (kind === 'lampai') {
         if (Array.isArray(q.w)) ladle(p, n, q.w[0], q.w[1]);
         var dx = n[0] - sx, dy = n[1] - sy, d = Math.hypot(dx, dy) || 1;                                                      // the wide sleeve
         p.poly([[sx, sy], [sx + 3, sy + 4], [n[0] - dy / d * 6, n[1] + Math.abs(dx) / d * 7 + 1], [n[0] + dy / d * 2, n[1] - 2]], '#8fa58f');
@@ -281,7 +256,12 @@ window.LC = window.LC || {};
   var ICONS = {
     batu: function (p) { p.ell(12, 12, 7, 6.5, '#8d8a94'); p.ell(10, 9, 4, 2.5, '#c9c5cf'); p.rect(13, 15, 4, 2, '#686474'); p.line(1, 7, 4, 8, '#ffe08a'); p.line(1, 12, 3, 12, '#ffe08a'); p.line(1, 17, 4, 16, '#ffe08a'); },
     besi: function (p) { p.poly([[4, 4], [11, 2], [18, 4], [18, 12], [11, 20], [4, 12]], '#7d8fb4'); p.poly([[11, 3], [18, 5], [17, 12], [11, 19]], '#aebcd8'); p.ell(11, 9, 4, 4, '#5f7198'); p.ell(11, 9, 2.6, 2.6, '#ffd166'); [[6, 5], [15, 5], [7, 13], [14, 13]].forEach(function (q) { p.rect(q[0], q[1], 2, 2, '#ffd166'); }); },
-    bumi: function (p) { p.rect(1, 16, 20, 4, '#8a5f3f'); p.poly([[2, 16], [5, 8], [8, 16]], '#b98757'); p.poly([[14, 16], [17, 8], [20, 16]], '#b98757'); p.rect(8, 1, 6, 7, '#b9764a'); p.rect(6, 7, 10, 7, '#d1905e'); [8, 11, 14].forEach(function (x) { p.rect(x, 10, 1, 4, '#925636'); }); p.rect(8, 3, 6, 2, '#e9c46a'); p.line(10, 15, 8, 19, '#3a2a2c'); p.line(12, 15, 15, 19, '#3a2a2c'); p.line(3, 3, 5, 6, '#ffe08a'); p.line(19, 3, 17, 6, '#ffe08a'); },
+    bumi: function (p) {   // he comes down with both fists, and the ground breaks open
+      p.rect(0, 17, 22, 4, '#8a5f3f'); p.poly([[1, 18], [3, 11], [7, 13], [8, 19]], '#c79a68'); p.poly([[14, 19], [15, 13], [19, 11], [21, 18]], '#c79a68'); p.line(3, 11, 7, 13, '#f0d3a0'); p.line(15, 13, 19, 11, '#f0d3a0');
+      p.poly([[8, 21], [9, 17], [11, 19], [13, 17], [14, 21]], '#2b1c18'); p.line(5, 20, 8, 18, '#2b1c18'); p.line(14, 18, 18, 20, '#2b1c18');
+      p.poly([[9, 3], [12, 0], [15, 3]], '#c8342f'); p.rect(9, 3, 6, 1, '#e9c46a'); p.rect(9, 4, 5, 3, '#c98455'); p.rect(6, 7, 10, 4, '#d1905e'); p.rect(8, 11, 7, 2, '#3f9a4c'); p.rect(5, 8, 3, 6, '#e0a274'); p.rect(14, 8, 3, 6, '#b9764a'); p.rect(5, 13, 3, 3, '#e0a274'); p.rect(14, 13, 3, 3, '#b9764a');
+      p.line(2, 2, 2, 7, '#ffe08a'); p.line(5, 0, 5, 4, '#ffe08a'); p.line(19, 2, 19, 7, '#ffe08a');
+    },
     lada: function (p) { p.poly([[2, 5], [7, 4], [10, 9], [16, 13], [20, 19], [12, 18], [5, 13]], '#c4372a'); p.line(5, 7, 9, 12, '#f07a52', 2); p.line(9, 12, 14, 15, '#f07a52'); p.rect(1, 2, 3, 4, '#5fa04a'); p.rect(4, 3, 3, 2, '#5fa04a'); [[12, 4], [16, 7], [18, 3], [13, 8], [19, 11], [3, 17], [7, 19]].forEach(function (q) { p.rect(q[0], q[1], 2, 2, '#ffb347'); }); },
     bulatan: function (p) { p.ell(11, 12, 10, 7, '#3f8a3c'); p.ell(11, 12, 7, 4.5, '#8fe06a'); p.ell(11, 12, 4, 2.5, '#2f6a34'); p.poly([[9, 11], [11, 3], [13, 11]], '#d9ffc4'); p.poly([[4, 10], [5, 5], [7, 10]], '#b6f08e'); p.poly([[15, 10], [17, 5], [18, 10]], '#b6f08e'); },
     kawah: function (p) { p.ell(11, 13, 9, 7, '#3b3a48'); p.rect(2, 8, 18, 3, '#6a6880'); p.ell(11, 8, 8, 2.5, '#8fe06a'); p.ell(7, 4, 2, 2, '#8fe06a'); p.ell(13, 3, 2.5, 2.5, '#b6f08e'); p.ell(8, 14, 2, 3, '#6a6880'); p.rect(5, 20, 3, 1, '#f2802f'); p.rect(13, 20, 4, 1, '#f2802f'); },
@@ -325,7 +305,7 @@ window.LC = window.LC || {};
   }
 
   // ------------------------------------------------------------------ the atlas
-  var MORE = [], HEIGHT = { badang: 36, lampai: 33 };   // more heroes, props and icons: see moba-art-more.js, -belalang.js and -tiger.js
+  var MORE = [], HEIGHT = { lampai: 33 };   // more heroes, props and icons: see moba-art-more.js, -belalang.js, -badang.js and -tiger.js
   function more(m) { MORE.push(m); Object.assign(HEIGHT, m.height); }
   var ANCHOR = {};   // frame name: where its foot is, as a share of its size
   function ensure(scene) {
@@ -349,7 +329,7 @@ window.LC = window.LC || {};
     });
     Object.keys(POSES).forEach(function (kind) {
       LC.MobaMoves.frames(kind, POSES[kind]).forEach(function (q) { add(q[0], drawHero(kind, q[1]), FLOOR); });
-      var f = sheet(24, 24); f.layer(function (p) { head(kind, p, kind === 'lampai' ? 12 : 11, kind === 'badang' ? 15 : 13, false); }); add(kind + '_face', f.c);
+      var f = sheet(24, 24); f.layer(function (p) { head(kind, p, 12, 13, false); }); add(kind + '_face', f.c);
     });
     [0, 1].forEach(function (team) {
       ['spear', 'pipe'].forEach(function (kind) { for (var i = 0; i < 4; i++) { add('laskar' + team + '_' + kind + '_walk' + i, drawLaskar(team, kind, 'walk', i), 25); if (i < 2) add('laskar' + team + '_' + kind + '_attack' + i, drawLaskar(team, kind, 'attack', i), 25); } });
@@ -512,6 +492,6 @@ window.LC = window.LC || {};
   LC.MobaArt = {
     brush: { canvas: canvas, tile: tile, polyline: polyline, light: light, rounded: rounded, ellipse: ellipse, crowns: crowns, crown: CROWN, sway: SWAY, onRoad: onRoad },   // for moba-art-land.js
     quick: quick, ensure: function (scene) { ensure(scene); ground(scene); }, atlas: ensure, anchor: ANCHOR, torches: TORCHES, banners: BANNERS, backs: BACKS.length, crown: CROWN, sway: SWAY, tufts: TUFTS,
-    tools: { sheet: sheet, bend: bend, w: HW, h: HH, cx: CX, floor: FLOOR }, add: more, height: HEIGHT,
+    tools: { sheet: sheet, bend: bend, joint: joint, w: HW, h: HH, cx: CX, floor: FLOOR }, add: more, height: HEIGHT,
     release: function (scene) { ['moba_ground', 'moba_map'].forEach(function (k) { if (scene.textures.exists(k)) scene.textures.remove(k); }); } };
 })(window.LC);

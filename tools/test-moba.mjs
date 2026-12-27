@@ -295,10 +295,12 @@ test('skills: nothing while stunned or knocked out', () => {
   let e = seen(m, 0.3, act); assert.ok(!e.some((o) => o.type === 'cast')); assert.equal(b.x, x); assert.equal(b.cds[0], 0);
   S.hurt(m, b, 1e5, a, 'attack'); e = seen(m, 2, act); assert.ok(!e.some((o) => o.type === 'cast' || o.type === 'recall')); assert.equal(b.x, x);
 });
-test('skills: a stun breaks Angkat Bumi, and Bahu Besi cannot be slowed', () => {
-  const m = match([['badang', 0, 800, 480], ['badang', 1, 840, 480]]), [a, b] = m.heroes; level(m, a, 4);
-  once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } }); assert.ok(a.root > 0);
-  once(m, 1, { cast: { slot: 0, ax: -1, ay: 0 } }); run(m, 0.8); assert.equal(b.hp, b.max, 'the slam never landed');
+test('skills: Angkat Bumi leaps on everyone and nothing stops it, and Bahu Besi cannot be slowed', () => {
+  const m = match([['badang', 0, 800, 480], ['badang', 1, 860, 480], ['lampai', 1, 915, 480], ['belalang', 1, 1010, 480]]), [a, b, c, far] = m.heroes, sk = D.heroes.badang.skills[2]; level(m, a, 4);
+  once(m, 0, { cast: { slot: 2, ax: 90 / sk.range, ay: 0 } }); assert.ok(S.effect(a, 'aloft')); assert.equal(b.hp, b.max, 'not before he lands');
+  once(m, 1, { cast: { slot: 0, ax: -1, ay: 0 } }); const hp = a.hp; run(m, sk.time); near(a.x, 890, 1); assert.ok(a.hp >= hp, 'the boulder flew under him'); assert.ok(!S.effect(a, 'aloft'));
+  for (const u of [b, c]) { assert.ok(u.hp < u.max); assert.ok(S.effect(u, 'stun'), 'up in the air'); } assert.equal(far.hp, far.max);
+  run(m, sk.stun); assert.ok(!S.effect(b, 'stun')); assert.ok(a.cds[2] > 40);
   const n = match([['lampai', 0, 800, 480], ['badang', 1, 840, 480]]); level(n, n.heroes[1], 2);
   once(n, 1, { cast: { slot: 1, ax: 0, ay: 0 } }); near(n.heroes[1].shield, 145, 0.01); once(n, 0, { cast: { slot: 0, ax: 1, ay: 0 } });
   assert.ok(!S.effect(n.heroes[1], 'slow')); assert.ok(S.effect(n.heroes[1], 'burn'), 'pepper still burns');

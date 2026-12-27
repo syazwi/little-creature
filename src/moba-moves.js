@@ -7,10 +7,6 @@ window.LC = window.LC || {};
   var ST = [[-5, 0], [4, 0]], WIDE = [[-8, 0], [7, 0]], LOW = [[-11, 0], [9, 0]];
   // attackb, attackc: the blows that follow the first. castc, castd: the second and third move of a skill of three
   var MORE = {
-    badang: {   // right, left, and both fists together
-      attackb: [{ l: -1, f: WIDE, n: [9, 4], r: [-13, 0] }, { l: 5, b: 1, f: [[-9, 0], [8, 0]], n: [-3, 5], r: [17, -1], pow: 2 }, { l: 2, f: WIDE, n: [9, 6], r: [9, 4] }],
-      attackc: [{ l: -3, b: -1, f: WIDE, n: [3, -15], r: [-5, -15] }, { l: 6, b: 4, f: [[-10, 0], [9, 0]], n: [15, 8], r: [10, 9], pow: 1 }, { l: 3, b: 2, f: WIDE, n: [11, 8], r: [-6, 8] }]
-    },
     lampai: { attackb: [{ l: -2, b: 1, f: ST, n: [-5, 8], r: [7, 3], w: [-0.7, 0.6] }, { l: 4, f: [[-6, 0], [6, 0]], n: [13, -8], r: [-7, 6], w: [0.7, -0.7] }, { l: 1, f: ST, n: [10, -4], r: [-6, 8], w: [0.2, -1] }] },
     semaun: {   // down, up again, and a long thrust
       attackb: [{ l: 2, b: 3, f: [[-8, 0], [6, 0]], n: [-4, 9], r: [9, 2], w: [-0.75, 0.65] }, { l: 5, f: [[-10, 0], [8, 1]], n: [13, -7], r: [-8, 5], w: [0.62, -0.78], arc: [1.25, -0.95, 22] }, { l: 2, f: [[-8, 0], [6, 0]], n: [9, -9], r: [-7, 7], w: [0.1, -1] }],
@@ -31,7 +27,7 @@ window.LC = window.LC || {};
   var BLOWS = { badang: 3, belalang: 3, semaun: 3, kesuma: 3 }, LETTER = ['', 'b', 'c'];
 
   // ------------------------------------------------------------------ the pictures in between
-  var SHOW = { arc: 1, pow: 1, dash: 1, puff: 1, glow: 1, spark: 1, dust: 1, smoke: 1, halo: 1, rock: 1, flat: 1 };   // belongs to one moment, not to the way there
+  var SHOW = { arc: 1, pow: 1, dash: 1, puff: 1, glow: 1, spark: 1, dust: 1, smoke: 1, halo: 1, rock: 1, flat: 1, besi: 1 };   // belongs to one moment, not to the way there
   function mixed(a, b, k) {
     if (typeof a === 'number' && typeof b === 'number') return Math.round(a + (b - a) * k);
     if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return a.map(function (v, i) { return mixed(v, b[i], k); });
@@ -74,7 +70,6 @@ window.LC = window.LC || {};
   function knot(kind, q) {
     var y = q.y || 0, b = q.b || 0, l = q.l || 0, h = q.h || [0, 0], hip, sy, nod = q.nod || [0, 0];
     if (kind === 'kancil') return [7 + h[0], -20 - y + b + h[1]];
-    if (kind === 'badang') return [Math.round(l / 2) - 7, -9 - y + Math.min(b, 4)];
     hip = -9 - y + Math.min(b, 5); sy = hip - 9 + Math.max(0, b - 5);
     return kind === 'semaun' || kind === 'bualang' ? [Math.round(l / 2) - 5, hip - 1] : kind === 'kesuma' ? [l - 8 + nod[0], sy - 10 + nod[1]] : null;
   }
@@ -85,7 +80,7 @@ window.LC = window.LC || {};
     cast: CAST, castb: CAST, castc: CAST, casthi: CAST, castlo: CAST, ult: SLOW,
     castd: [['_in', 0.03], ['0', 0.22], ['0m', 0.27], ['1', 0.46], ['_out', 9]],
     kesuma_castd: [['_in', 0.02], ['0', 0.05], ['0m', 0.07], ['1', 0.3], ['_out', 9]],
-    badang_ult: [['_in', 0.06], ['0', 0.24], ['0m', 0.28], ['1', 0.45], ['1m', 0.49], ['2', 0.6], ['_out', 9]],
+    badang_ult: [['_in', 0.03], ['0', 0.07], ['0m', 0.12], ['1', 0.35], ['1m', 0.4], ['2', 0.64], ['_out', 9]],   // he lands at 0.42
     ko: [['0', 0.15], ['0m', 0.23], ['1', 9]]
   };
   function letter(kind, turn) { return LETTER[(turn || 0) % (BLOWS[kind] || 2)]; }
@@ -106,7 +101,7 @@ window.LC = window.LC || {};
   }
   function steep(kind, fy) { return kind === 'belalang' && Math.abs(fy) > 0.62 ? fy < 0 ? 'hi' : 'lo' : ''; }   // the blowpipe points where the dart goes
   var STEP = { badang: 40, belalang: 36, lampai: 36, semaun: 38, pelita: 44, kancil: 46, kesuma: 36, bualang: 44, rimau: 62 };   // rimau: Pelita as the tiger. px on the ground for one round of the walk
-  var TWO = { belalang: 1, semaun: 1, pelita: 1, kancil: 1, kesuma: 1, bualang: 1, rimau: 1 };   // the first three have one picture for both skills
+  var TWO = { badang: 1, belalang: 1, semaun: 1, pelita: 1, kancil: 1, kesuma: 1, bualang: 1, rimau: 1 };   // the first three have one picture for both skills
 
   // whose pictures a hero has now. at: how long the action has run. Pelita first rises in light, and out of the light comes the tiger
   var RISE = 0.24;

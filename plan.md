@@ -368,6 +368,15 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Lima Pendekar: Badang leaps (v3.71)
+The owner saw Badang walking as if backward, and asked for an ultimate in which he jumps on everybody and the ground cracks. The rules changed, so the rooms' `VERSION` is 10.
+- **Where it is:** his pictures are in `src/moba-art-badang.js` (the old ones are gone from `src/moba-art.js`), and the leap on screen is in `src/scenes/MobaSmash.js`.
+- **Which way he faces:** he is drawn a little from the side, always toward the right. The near arm and leg are light and in front of the body, the far ones dark and behind it, knees bend forward and toes point ahead. Draw new poses the same way, or he walks backward again. Nothing loose swings behind him.
+- **Angkat Bumi:** the same leap as any other in `src/moba-sim.js` (`shape: 'leap'`): in the air nothing touches or stops him, and where he lands everyone within `r` is hurt and stunned. The stun is the time they are up in the air. The place is fixed when he jumps, and everyone sees the circle: gold for his team, red for the other, so there is 0.42 s to step out.
+- **On screen:** `leapBegins` cracks the ground where he takes off, `leapUp` is his height, `leapLands` breaks the ground (cracks and slabs that stand up and sink back), `toss` and `tossing` throw the others up. The Gergasi and the big bosses stay on the ground. They never turn head down. No star on each one he hits: that hid everybody. With reduced motion they rise only a little and do not tumble.
+- **Bots** use it like the other ultimates, for two or more or to finish someone, and never to run away.
+- **Best player:** he finishes more fights now, so more is expected of him (`USUAL.badang` in `src/moba-sim.js`).
+
 ### Lima Pendekar: Belalang, the budak kampung (v3.70)
 The owner asked for Belalang to be drawn again as a village boy, with a livelier way of fighting. The moves and the looks are our own. Looks only: the numbers, the rules and the rooms' `VERSION` (9) did not change.
 - **Where it is:** all his pictures are in `src/moba-art-belalang.js`. His old ones are gone from `src/moba-art.js`. The pictures in between still come from `src/moba-moves.js`.

@@ -1198,7 +1198,7 @@ window.LC = window.LC || {};
   // best of the team that lost. [what, points for all of it, how much there must be at least before the share is full]
   var WORK = [['kos', 26, 4], ['helps', 26, 4], ['dealt', 22, 3000], ['taken', 24, 3000], ['mended', 9, 2500], ['razed', 8, 3], ['held', 8, 12], ['camps', 6, 6], ['lasts', 4, 40]];
   // some heroes collect more of this than others in every match, so that much is expected of them (tools/sim-moba.mjs: mvp)
-  var USUAL = { badang: 15, pelita: 19, bualang: 15, belalang: 19, kancil: 15, lampai: 23, kesuma: 10, semaun: 11 };
+  var USUAL = { badang: 18, pelita: 19, bualang: 15, belalang: 19, kancil: 15, lampai: 23, kesuma: 10, semaun: 11 };
   function mvp(m) {
     return [0, 1].map(function (team) {
       var list = m.heroes.filter(function (h) { return h.team === team; }), best = null;

@@ -181,7 +181,7 @@ window.LC = window.LC || {};
           { id: 'batu', name: 'Lontar Batu', text: 'Throw a boulder that stuns the first enemy.', cd: 9, shape: 'bolt', range: 110, width: 9, speed: 270,
             dmg: [70, 10, 0.6], stun: 0.8 },
           { id: 'besi', name: 'Bahu Besi', text: 'A shield. You cannot be slowed.', cd: 14, shape: 'self', shield: [120, 25], last: 3, steady: true },
-          { id: 'bumi', name: 'Angkat Bumi', text: 'Slam the ground and toss everyone near.', cd: 45, shape: 'slam', r: 60, wait: 0.5,
+          { id: 'bumi', name: 'Angkat Bumi', text: 'Leap on them. The ground cracks and everyone flies up.', cd: 45, shape: 'leap', range: 105, r: 50, time: 0.42,
             dmg: [150, 25, 0.8], stun: 0.9 }
         ]
       },

@@ -47,7 +47,7 @@ window.LC = window.LC || {};
       this.pingIms = []; this.signs = []; this.beastViews = []; this.copies = []; this.decals = new Map(); this.echoes = []; this.echoPool = [];
       this.heroViews = []; this.towerViews = []; this.laskarViews = new Map(); this.laskarPool = [];
       this.impacts = []; this.combatFocus = null; this.focusOffset = { x: 0, y: 0 }; this.hitShakeAt = -Infinity;
-      this.pieces = []; this.puffs = []; this.quakes = []; this.finale = null; this.zoom = ZOOM; this.bornAt = 0;
+      this.pieces = []; this.puffs = []; this.quakes = []; this.landings = []; this.finale = null; this.zoom = ZOOM; this.bornAt = 0;
       var cam = this.cameras.main;
       cam.setBackgroundColor('#14261f').setZoom(ZOOM).setRoundPixels(false);
       cam.fadeIn(260);
@@ -244,7 +244,7 @@ window.LC = window.LC || {};
         var v = self.laskarViews.get(l.id);
         if (!v) {
           v = self.laskarPool.pop() || { spr: self.add.image(0, 0, 'moba', 'laskar0_spear_walk0') };
-          v.l = l; v.x = l.x; v.y = l.y; v.reelT = 0; v.spr.setRotation(0); v.hurt = -99; v.hp = l.hp; v.key = ''; v.hurtT = 0;
+          v.l = l; v.x = l.x; v.y = l.y; v.reelT = v.tossT = 0; v.spr.setRotation(0); v.hurt = -99; v.hp = l.hp; v.key = ''; v.hurtT = 0;
           v.giant = l.kind === 'giant'; v.tank = l.kind === 'tank'; v.fist = 0;
           v.spr.setTexture(v.giant ? 'dune_giant_0' : 'moba', v.giant ? undefined : 'laskar0_spear_walk0').setVisible(true).clearTint().setScale(v.giant ? 0.6 : 1).setAlpha(1);
           if (v.giant) v.spr.setOrigin(0.5, 0.97);
@@ -411,8 +411,10 @@ window.LC = window.LC || {};
         v.mx = (v.x - v.px) / D.step; v.my = (v.y - v.py) / D.step;
         if (time >= v.hold) { var key = self.frameOf(h, v); if (key !== v.key) { v.key = key; spr.setFrame(key); } }
         var air = h.dash && h.dash.over ? Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - h.dash.left / 0.3))) * 24 : 0;   // a leap goes up and over
+        var great = h.act === 'ult' && h.kind === 'badang';
+        if (great) air = self.leapUp(h);
         if (self.finale) air = self.joy(h);
-        v.lift = ease(v.lift, air, Math.min(1, dt * 28));
+        v.lift = ease(v.lift, air, Math.min(1, dt * (great ? 60 : 28)));
         var lean = h.hp > 0 && !self.finale ? self.blow(o, v) : 0;
         spr.setDepth(y + (mine ? 0.6 : 0.2)).setAlpha(h.hp <= 0 ? h.actT > 2.4 ? Math.max(0, 1 - (h.actT - 2.4) * 2) : 1 : h.team === self.side && !h.seen ? 0.55 : 1);   // see-through while the enemy cannot see you
         self.move(g, o, v, y, v.lift, lean, dt);
@@ -437,11 +439,13 @@ window.LC = window.LC || {};
         if (!inside && self.sees(v.rx, v.ry, 40)) self.trail(o, v); else v.drawn = false;
       });
       this.laneArrow(me, time);
+      this.drawLandings(g, dt);
       this.drawFight(g, o, dt);
       this.drawParts(o, dt);
     }
     fade(v, dt) {   // the white flash of a hit
       if (v.reelT > 0) this.reel(v, dt);
+      if (v.tossT > 0) this.tossing(v, dt);
       if (v.hurtT > 0 && (v.hurtT -= dt) <= 0) v.spr.clearTint();
     }
     laneArrow(me, time) {   // for the first half minute, an arrow at your feet shows the way to your lane
@@ -668,13 +672,14 @@ window.LC = window.LC || {};
       if (!target || burn) return;
       var v = target.type === 'hero' ? this.heroViews[target.id - 1] : target.type === 'laskar' ? this.laskarViews.get(target.id) : target.type === 'post' ? this.postOf(target.id) : target.type === 'beast' ? this.beastViews.find(function (q) { return q.b === target; }) : null;
       if (v && this.sees(e.x, e.y, 20)) this.flash(v, byMe || onMe ? 0 : 1);
+      if (e.what === 'bumi' && v && v.spr && target.hp > 0) this.toss(v, target);
       if (target.type === 'post' && v) v.jolt = 1.4;
       var from = e.from ? S.find(m, e.from) : null, hv = target.type === 'hero' ? v : null;
       // how hard it looks and feels. The small spears of the laskar come all the time: they only spark
       var local = byMe || onMe, now = this.time.now, byHero = !!from && from.type === 'hero', small = !!from && from.type === 'laskar' && from.kind !== 'tank' && from.kind !== 'giant';
       var melee = byHero && !!CLOSE[kindOf(from)], heavy = !!from && (byHero ? kindOf(from) === 'badang' || e.what === 'bumi' : from.type === 'tower' || from.kind === 'tank' || from.kind === 'giant' || from.type === 'beast' && D.camps[from.kind].court !== undefined), impact = LC.HitFeel.impact(melee, heavy);
       var dx = from ? e.x - from.x : 0, dy = from ? e.y - from.y : 0, shown = this.sees(e.x, e.y, 20) && (!hv || target.seen || target.team === this.side);
-      if (shown && (hv || byMe)) {
+      if (shown && (hv || byMe) && e.what !== 'bumi') {   // his landing breaks the ground instead: a star on each of them would hide them all
         this.impactBurst(e.x - dx / (Math.hypot(dx, dy) || 1) * 5, e.y - 14, Math.atan2(dy, dx), heavy, local && !small);   // on the side the blow comes from
         if (local && !small) LC.HitFeel.sparks(this, e.x, e.y - 14, impact.sparks, dx, dy); else this.burst(e.x, e.y - 14, 3, [0xffffff, 0xffd166], 55);
       }
@@ -702,7 +707,7 @@ window.LC = window.LC || {};
     }
     playCast(e, who, view, mine) {
       var sk = S.castOf(who, e), on = this.sees(e.x, e.y, 60), i;
-      this.say(sk.id + (e.part ? e.part + 1 : ''), mine ? 0 : who.team !== this.side ? 2 : 3, e.x, e.y);
+      this.say(sk.id === 'bumi' ? 'terbang' : sk.id + (e.part ? e.part + 1 : ''), mine ? 0 : who.team !== this.side ? 2 : 3, e.x, e.y);
       if (e.slot === 2) this.say(who.team === this.side ? 'agung' : 'agungFoe', mine ? 0 : who.team !== this.side ? 1 : 2, e.x, e.y);
       if (mine) this.ui.did('skill' + e.slot);
       if (view) { view.slot = e.slot; view.part = e.part || 0; }
@@ -727,7 +732,7 @@ window.LC = window.LC || {};
       if (e.kind === 'langkah' || e.kind === 'tumbuk') { if (this.sees(e.x, e.y, 60)) this.moveLands(e, near, near ? 1 : 3); return; }
       if (this.sees(e.x, e.y, 60)) this.landArt(e);
       if (this.burstMore(e, me, near)) return;
-      if (e.kind === 'bumi') { this.say('bumi', near ? 1 : 3, e.x, e.y); this.ring(e.x, e.y, 10, e.r, 0.4, 0xffe0a0, 5); this.ring(e.x, e.y, 4, e.r * 0.7, 0.3, 0xb98757, 4); this.burst(e.x, e.y, 26, [0xb98757, 0x8a5f3f, 0xe6c583], 120); if (near) this.shake(4, 220); }
+      if (e.kind === 'bumi') this.leapLands(e, near);
       else if (e.kind === 'kawah') { this.ring(e.x, e.y, 10, e.r, 0.45, 0x8fe06a, 5); this.burst(e.x, e.y - 6, 30, [0x8fe06a, 0xd9ffc4, 0x3f8a3c], 110); this.say('crash', near ? 1 : 3, e.x, e.y); }
       else if (e.kind === 'batu') { this.say('crash', 2, e.x, e.y); this.burst(e.x, e.y - 14, 12, [0x8d8a94, 0xb9b5bf, 0x686474], 80); }
       else if (e.kind === 'undur') { this.burst(e.x, e.y - 4, 14, [0x5fa04a, 0xe8d3a0], 80); this.say('hit', 2, e.x, e.y); }

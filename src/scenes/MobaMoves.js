@@ -18,7 +18,7 @@ window.LC = window.LC || {};
     COLOR = { badang: 0xff9a3c, semaun: GOLD, kesuma: 0xff7a5c, kancil: 0xffd23f, belalang: 0xeafff2, lampai: 0x9ae06c, pelita: 0xffa53d, bualang: 0x9ccfff, rimau: 0xffc94a };
   // cloth: where it is tied (see knots in moba-moves.js), its two colours, how long, how wide
   var CLOTH = {
-    kesuma: { c: 0xd2443a, d: 0x7a1e1a, long: 16, wide: 3.2, two: true }, badang: { c: 0xd9a441, d: 0x8a5f24, long: 13, wide: 4.4 },
+    kesuma: { c: 0xd2443a, d: 0x7a1e1a, long: 16, wide: 3.2, two: true },
     bualang: { c: 0x7fa8ea, d: 0x3c66b0, long: 22, wide: 4 }, kancil: { c: 0xc33a32, d: 0x7e2020, long: 11, wide: 3.4 }
   }, LINKS = 5;
 
@@ -91,7 +91,12 @@ window.LC = window.LC || {};
         if (at < 0.09) { w.r = -0.1 * way; w.sx = 0.94; w.sy = 1.07; } else if (at < 0.2) { w.r = 0.1 * way; w.sx = 1.08; w.sy = 0.95; }
         return w;
       }
-      if (h.act === 'ult') { k = h.kind === 'badang' ? 0.26 : 0.15; if (at < k) { w.sx = 1.08; w.sy = 0.88; } else if (at < k + 0.2) { w.sx = 0.92; w.sy = 1.12; } return w; }
+      if (h.act === 'ult' && h.kind === 'badang') {   // drawn together, stretched on the way, and flat for a moment when he lands
+        k = D.heroes.badang.skills[2].time;
+        if (at < 0.06) { w.sx = 1.12; w.sy = 0.84; } else if (at < k) { w.r = (at < k * 0.55 ? -0.1 : 0.2) * way; w.sx = 0.93; w.sy = 1.12; } else if (at < k + 0.12) { w.sx = 1.2; w.sy = 0.8; }
+        return w;
+      }
+      if (h.act === 'ult') { k = 0.15; if (at < k) { w.sx = 1.08; w.sy = 0.88; } else if (at < k + 0.2) { w.sx = 0.92; w.sy = 1.12; } return w; }
       if (speed > 0.15) {   // running: leaning in, up and down with every step
         k = Math.sin((v.far || 0) / MV.step[kind] * Math.PI * 4);
         w.r = 0.13 * speed * side * part01(Math.abs(v.mx) / 50); w.sy = 1 + 0.035 * k * speed; w.sx = 1 - 0.025 * k * speed; w.up = Math.max(0, k) * 1.6 * speed;
@@ -119,7 +124,7 @@ window.LC = window.LC || {};
       }
       q = b.turn > 0 ? Math.max(0.5, Math.abs(1 - 2 * (1 - b.turn / TURN))) : 1;
       spr.setPosition(v.rx + h.fx * lean + b.kx, y + 2 - lift - (b.up || 0) + h.fy * lean * 0.6 + b.ky).setScale(b.sx * q, b.sy).setRotation(b.r).setFlipX(b.way < 0);
-      v.over = (v.over || 0) + ((RISES.test(v.key) && h.hp > 0 ? 14 : 0) - (v.over || 0)) * Math.min(1, dt * 16);   // the health bar goes up with him
+      v.over = (v.over || 0) + ((h.hp <= 0 ? 0 : RISES.test(v.key) ? 14 : lift > 4 ? lift + 7 : 0) - (v.over || 0)) * Math.min(1, dt * (lift > 4 ? 40 : 16));   // the health bar goes up with him
       this.cloth(g, v, dt);
     },
     // a hit pushes the body away from where it came from. hard: 0 to 1

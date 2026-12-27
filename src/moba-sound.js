@@ -16,6 +16,7 @@ window.LC = window.LC || {};
     crash: function (t) { A.noise(t, 0.04, 0.4, 'highpass', 2000, 3200); A.noise(t, 0.18, 0.55, 'bandpass', near(1300), 300); A.tone(t, 'triangle', near(260), 60, 0.2, 0.4); [0.08, 0.14].forEach(function (d) { A.noise(t + d, 0.04, 0.2, 'bandpass', near(1700), 800); }); },
     besi: function (t) { A.bell(near(660), t, 0.6, 0.24); A.bell(990, t + 0.03, 0.45, 0.16); A.bell(1485, t + 0.05, 0.3, 0.09); A.noise(t, 0.05, 0.24, 'highpass', 2800, 5200); A.tone(t, 'triangle', 220, 330, 0.18, 0.2); },
     bumi: function (t) { A.tone(t, 'sine', 95, 34, 0.5, 0.42); A.tone(t, 'triangle', 330, 70, 0.26, 0.42); A.noise(t, 0.34, 0.6, 'bandpass', 1100, 260); A.noise(t, 0.03, 0.4, 'highpass', 2200, 3000); for (var i = 0; i < 5; i++) A.noise(t + 0.12 + i * 0.07, 0.05, 0.24 - i * 0.03, 'bandpass', near(1500), 700); },
+    terbang: function (t) { A.noise(t, 0.34, 0.44, 'bandpass', 380, 2600); A.tone(t, 'triangle', near(140), 540, 0.3, 0.32); A.tone(t, 'sine', 70, 150, 0.22, 0.3); A.noise(t, 0.05, 0.4, 'lowpass', 900, 300); },   // Badang takes off
     sumpit: function (t) { A.noise(t, 0.18, 0.4, 'bandpass', 3000, 900); A.tone(t, 'triangle', 980, 340, 0.13, 0.2); A.tone(t, 'sine', 240, 130, 0.08, 0.2); },
     undur: function (t) { A.noise(t, 0.16, 0.45, 'bandpass', 700, 2700); A.tone(t, 'triangle', 300, 660, 0.11, 0.24); A.noise(t + 0.1, 0.12, 0.2, 'highpass', 2600, 4400); },
     hujan: function (t) { for (var i = 0; i < 7; i++) { A.noise(t + i * 0.09, 0.06, 0.4, 'bandpass', near(2500), 1100); A.tone(t + i * 0.09, 'triangle', near(880), 380, 0.05, 0.16); } },
@@ -152,7 +153,7 @@ window.LC = window.LC || {};
   // How much each one is turned up, so that all of them sit above the music and none hurts (measured, see docs/gelanggang-moba-progress.md)
   var TRIM = {
     punch: 4.57, dart: 5.5, spell: 2.37, hit: 8.81, ouch: 6.99, last: 2.09, batu: 8.04, crash: 7.66, besi: 1.2, 
-    bumi: 3.13, sumpit: 5.56, undur: 3.09, hujan: 6.92, lada: 2.6, bulatan: 5.56, kawah: 6.03, slash: 3.63, 
+    bumi: 3.13, terbang: 3.2, sumpit: 5.56, undur: 3.09, hujan: 6.92, lada: 2.6, bulatan: 5.56, kawah: 6.03, slash: 3.63, 
     langkah: 4.12, libas: 1.8, janji: 2.29, percik: 5.62, suluh: 2.51, cahaya: 2, sergap: 6.2, padam: 2.3, lompat: 6.92, bayang: 8.9, 
     buaya: 7.41, tumbuk: 5.44, sapu: 7.95, kunci: 2.63, tiupan: 2.51, pusaran: 4.46, ribut: 3.2, kick: 7.16, 
     stab: 6.38, zap: 3.79, puff: 9, bite: 5.89, sizzle: 3.3, kena: 5.31, tebuk: 6.38, ayun: 5.56, clash: 2.66, 

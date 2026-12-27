@@ -189,7 +189,7 @@ window.LC = window.LC || {};
       switch (id) {
         case 'batu': this.motif('batu', x + ux * 10, y - 4 + uy * 10, 17, dim, 0xb9b5bf); break;
         case 'besi': this.motif('pantul', x, y - 14, 25, dim, 0xdfe9ff); break;
-        case 'bumi': this.motif('langkah', x, y, 26, dim); break;
+        case 'bumi': this.leapBegins(e, who, quiet); break;
         case 'sumpit': this.stroke(x + ux * 14, y - 14 + uy * 14, Math.atan2(uy, ux), 'thrust', 34, 0x8fe388, 0.3, dim); break;
         case 'undur': this.motif('bulatan', x, y, 24, dim); this.puffsAt(x, y + 2, 5, 34, 7, 0.45, 0.45); this.streaks(x, y - 12, -ux, -uy, quiet ? 6 : 12, [0xffffff, 0xc8ff8a], 260, 24); break;
         case 'hujan': this.motif('angin', x, y - 16, 18, dim, 0xe8d3a0); this.puffsAt(x, y + 2, 5, 30, 7, 0.45, 0.45); this.streaks(x + ux * 12, y - 44, ux * 0.45, -0.9, quiet ? 6 : 14, [0xfff0c0, 0xffffff, 0xc8ff8a], 380, 12); break;   // up they go

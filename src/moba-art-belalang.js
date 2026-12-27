@@ -5,7 +5,7 @@
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
-  var T = LC.MobaArt.tools, CX = T.cx, FLOOR = T.floor, LONG = 23;   // LONG: the blowpipe, from the mouth to its end
+  var T = LC.MobaArt.tools, CX = T.cx, FLOOR = T.floor, joint = T.joint, LONG = 23;   // LONG: the blowpipe, from the mouth to its end
   var SKIN = '#c4834f', DARK = '#96593a', LIGHT = '#e2aa76', HAIR = '#2e2433', SHINE = '#6a5578', WHITE = '#fdf8ec', SHADE = '#cbc4d2', E = '#2a1a22';
   var G = ['#46994e', '#286b40', '#b4e486'], SHORTS = '#4d6896', SHORTS2 = '#354a6e';   // G: the kain: green, dark, and the light threads
 
@@ -51,11 +51,6 @@ window.LC = window.LC || {};
   };
 
   // ------------------------------------------------------------------ drawing
-  function joint(a, b, L, side) {   // the knee or the elbow: both halves are L long, and it bends to the front, back, down or up
-    var dx = b[0] - a[0], dy = b[1] - a[1], d = Math.max(0.1, Math.hypot(dx, dy)), h = Math.sqrt(Math.max(0, L * L - d * d / 4)), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-    var p = [mx - dy / d * h, my + dx / d * h], q = [mx + dy / d * h, my - dx / d * h], i = side === 'down' || side === 'up' ? 1 : 0, more = side === 'front' || side === 'down';
-    return (p[i] > q[i]) === more ? p : q;
-  }
   function pipe(p, o, w) {   // bamboo: joints, a pale mouthpiece, and a strip of the kain with a leaf near the end
     function at(k) { return [Math.round(o[0] + w[0] * k), Math.round(o[1] + w[1] * k)]; }
     function dot(k, c) { var a = at(k); p.rect(a[0], a[1], 2, 2, c); }

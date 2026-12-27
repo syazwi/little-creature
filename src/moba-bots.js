@@ -193,7 +193,7 @@ window.LC = window.LC || {};
         if (mode === 'fight' && target && d <= sk.range && (target.hp < target.max * 0.7 || foes.length < 2)) return { slot: slot, ax: tx, ay: ty };
         continue;
       }
-      if (sk.shape === 'dash' || sk.shape === 'leap') {
+      if (sk.shape === 'dash' || sk.shape === 'leap' && slot !== 2) {   // Badang's great leap is thought about below, like any ultimate
         if (mode === 'flee') { if (way && (way.x || way.y)) return { slot: slot, ax: way.x, ay: way.y }; continue; }
         if (mode !== 'wave') {
           var full = S.form(sk).len + 12;
@@ -224,7 +224,7 @@ window.LC = window.LC || {};
         if (close && mode !== 'wave') return { slot: slot, ax: (close.x - h.x) / 100, ay: (close.y - h.y) / 100 };
         continue;
       }
-      if (mode === 'flee' && slot === 2 && hp > 0.15) continue;
+      if (mode === 'flee' && slot === 2 && (hp > 0.15 || sk.shape === 'leap')) continue;
       var a = S.aim(m, h, slot, { x: (chance(ai) - 0.5) * 2 * L.miss, y: (chance(ai) - 0.5) * 2 * L.miss });
       if (mode === 'camp') { if (a.any && !a.hero && d < (S.form(sk).len || 100)) return { slot: slot, ax: a.ax, ay: a.ay }; continue; }
       if (mode === 'wave') {
