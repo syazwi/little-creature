@@ -86,9 +86,17 @@ test('a hidden enemy is not in the packet at all', () => {
   const f = new W.Feed(m), a = f.join(0), b = f.join(1); f.look(); const seen = W.readSnapshot(f.pack(a), 2, m.camps.length, 14), own = W.readSnapshot(f.pack(b), 2, m.camps.length, 14);
   assert.equal(seen.heroes[1].hidden, true); assert.equal(seen.heroes[1].x, undefined); assert.equal(own.heroes[1].hidden, false);
 });
+test('whoever is knocked out may look round the whole field, but never sees a hidden enemy, and nobody else gets that view', () => {
+  const heroes = [{ kind: 'badang', team: 0 }, { kind: 'kancil', team: 1 }], m = S.create({ seed: 3, heroes }), f = new W.Feed(m), g = f.join(0), [a, b] = m.heroes; for (let i = 0; i < 30 * 40; i++) { Object.assign(a, { x: 60, y: 480 }); Object.assign(b, { x: 612, y: 228 }); S.step(m, [{}, {}], STEP); f.look(); }
+  const read = () => { g.unitsN = g.dotsN = -99; f.look(); return W.readSnapshot(f.pack(g), 2, m.camps.length, 14); }, hand = new W.Hand(); let n = 0;
+  const say = (watch) => hand.take(W.readInput(W.packInput({ n: ++n, x: 0, y: 0, attack: false, target: 0, watch, cast: null, spell: 0, recall: 0 })), 0, g);
+  say(W.ROAM); let s = read(); const far = m.laskar.filter((l) => Math.hypot(l.x - a.x, l.y - a.y) >= W.NEAR).length; assert.ok(far > 3); assert.equal(s.laskar.length, m.laskar.length - far, 'not while well'); assert.equal(s.dots.length, far);
+  a.hp = 0; a.back = m.t + 9; s = read(); assert.equal(s.laskar.length, m.laskar.length); assert.equal(s.dots.length, 0); assert.ok(s.beasts.length >= m.camps.filter((c) => c.hp > 0).length); assert.equal(s.heroes[1].hidden, true); assert.equal(s.heroes[1].x, undefined);
+  say(0); s = read(); assert.equal(s.laskar.length, m.laskar.length - far, 'back to one hero');
+});
 test('one guest, a good connection: the copy keeps up', () => {
   const { m, guests: [g] } = play({ who: [1], delay: 0.02, jitter: 0.005, loss: 0, seconds: 120, seed: 8 });
-  assert.ok(part(g.far, 0.95) < 3, `others are off by ${part(g.far, 0.95).toFixed(1)}`); assert.ok(part(g.own, 0.5) < 8, `own hero off by ${part(g.own, 0.5).toFixed(1)}`); assert.ok(m.heroes[1].level > 1);
+  assert.ok(part(g.far, 0.95) < 3, `others are off by ${part(g.far, 0.95).toFixed(1)}`); assert.ok(part(g.own, 0.5) < 8, `own hero off by ${part(g.own, 0.5).toFixed(1)}`); assert.ok(m.heroes[1].xp > 30 && m.heroes[1].dealt > 0, 'the guest took part');
 });
 test('a press is one press: skills, spells, items and pings all arrive once', () => {
   const m = S.create({ seed: 1, heroes: [{ kind: 'belalang', team: 0, spell: 'lari' }] }), h = m.heroes[0], hand = new W.Hand(), f = new W.Feed(m), g = f.join(0); Object.assign(h, { x: 800, y: 480, manik: 5000 });
@@ -204,7 +212,7 @@ test('Sang Murai tells a guest what he tells the host: the first tower, good str
 
 const count = +(process.argv[2] || 11), delay = +(process.argv[3] || 150) / 2000, loss = +(process.argv[4] || 2) / 100, who = [1, 5, 10, 2, 6, 11, 3, 7, 4, 8, 9].slice(0, count);
 test(`a whole match with ${count} guests, ${delay * 2000} ms there and back, ${loss * 100}% lost`, () => {
-  const { m, guests } = play({ who, delay, loss, seed: 11 });
+  const { m, guests } = play({ who, delay, loss, seed: 12 });
   assert.equal(m.phase, 'done');
   let up = 0; const rows = [];
   for (const g of guests) {

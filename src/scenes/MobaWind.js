@@ -36,6 +36,24 @@ window.LC = window.LC || {};
       this.windNext = this.leafNext = 0; this.crownPool = []; this.tuftPool = [];
       this.tufts = grass.map(function (q) { return { im: null, key: 'tuft' + q[2] + 'w', x: q[0], y: q[1], bend: 0, brushed: -999, way: 1 }; });   // only those in view have a picture
     },
+    // someone leaps over the trees: the crowns he passes lose some leaves. Over the stands, the people cheer
+    overTrees: function (e, mine) {
+      var self = this, green = [0x8ab75f, 0x5c8a4c, 0x3f6b3c, 0xb5cf7a], n = 5, i, leaves = false, stands = false;
+      function over(list, x, y) { return list.some(function (w) { return M.inRect([w[0] - 6, w[1] - 10, w[2] + 12, w[3] + 14], x, y); }); }
+      for (i = 1; i < n; i++) (function (k) {
+        var x = e.x + (e.tx - e.x) * k, y = e.y + (e.ty - e.y) * k;
+        if (over(M.stands, x, y)) stands = true;
+        if (!over(M.trees, x, y)) return;
+        leaves = true;
+        self.time.delayedCall(k * 240, function () {
+          if (!self.m) return;
+          for (var j = LC.Display.effectCount(11); j > 0; j--) { var a = Math.random() * 6.28, q = 24 + Math.random() * 44; self.part(x + Math.cos(a) * 9, y - 12 + Math.sin(a) * 6, Math.cos(a) * q + (e.tx - e.x) * 0.25, Math.sin(a) * q * 0.7 - 26, 70, 0.6 + Math.random() * 0.5, green[j % 4], j % 3 ? 3 : 2); }
+        });
+      })(i / n);
+      this.puffsAt(e.x, e.y + 2, 4, 28, 6, 0.4, 0.45);
+      if (leaves) this.say('daun', mine ? 1 : 4, (e.x + e.tx) / 2, (e.y + e.ty) / 2);
+      if (stands) this.cheerUntil = Math.max(this.cheerUntil || 0, this.time.now + 1100);
+    },
     wind: function (time) {
       if (time < this.windNext || !this.view) return;
       var P = LC.Display.preset(), still = this.calm || !P.flicker, v = this.view, secs = time / 1000, W = LC.Wind, m = this.m, self = this;

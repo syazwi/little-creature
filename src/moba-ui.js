@@ -20,7 +20,7 @@ window.LC = window.LC || {};
       try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* unreadable: start again */ }
       s = s && s.v === 1 ? s : {};
       return { v: 1, hero: D.heroes[s.hero] && D.heroes[s.hero].hp ? s.hero : 'badang', job: D.jobs[s.job] ? s.job : 'top', controls: ['auto', 'touch', 'keys'].includes(s.controls) ? s.controls : 'auto',
-        spell: D.spells[s.spell] ? s.spell : '', bots: ['easy', 'normal', 'hard'].includes(s.bots) ? s.bots : 'normal', aim: ['both', 'tap', 'drag'].includes(s.aim) ? s.aim : 'both', left: s.left === true, numbers: s.numbers !== false, talk: ['on', 'words', 'off'].includes(s.talk) ? s.talk : 'on',
+        spell: D.spells[s.spell] ? s.spell : '', bots: ['easy', 'normal', 'hard'].includes(s.bots) ? s.bots : 'normal', aim: ['both', 'tap', 'drag'].includes(s.aim) ? s.aim : 'both', left: s.left === true, deadFold: s.deadFold === true, numbers: s.numbers !== false, talk: ['on', 'words', 'off'].includes(s.talk) ? s.talk : 'on',
         keys: s.keys && typeof s.keys === 'object' ? s.keys : {}, sound: s.sound !== false, shake: s.shake !== false, role: s.role === 'lead' ? 'lead' : 'hero', lead: s.lead === 'panglima' ? 'panglima' : 'nakhoda', hints: s.hints && typeof s.hints === 'object' ? s.hints : {}, played: s.played | 0, won: s.won | 0 };
     },
     save: function (s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* this session only */ } }
@@ -56,6 +56,8 @@ window.LC = window.LC || {};
       when: function (m, h) { return m.towers.some(function (t) { return t.team === h.team && t.tier !== 'core' && t.hp > 0 && t.hp < t.max * 0.85 && S.dist(t, h) < 260 && S.near(t.x, t.y, 160, 1 - h.team).some(function (u) { return u.type === 'hero' && u.seen; }); }); } },
     { id: 'power', touch: 'Towers throw stones and burn lines. Step off the marked ground', keys: 'Towers throw stones and burn lines. Step off the marked ground', last: 6,
       when: function (m, h) { return m.zones.some(function (z) { return z.team !== h.team && z.wait > 0 && (z.kind === 'manjanik' || z.kind === 'sinar') && Math.hypot(z.x - h.x, z.y - h.y) < 130; }); } },
+    { id: 'jump', touch: 'Your leap can cross trees! Aim it straight at them', keys: 'Your leap can cross trees! Aim it straight at them', last: 7,
+      when: function (m, h, s) { return s.skill0 && [0, 1, 2].some(function (n) { var sk = S.skill(h, n); return S.opened(h, n) && h.cds[n] <= 0 && (sk.shape === 'leap' || sk.over) && S.landing(h, h.fx * (sk.shape === 'hop' ? -1 : 1), h.fy * (sk.shape === 'hop' ? -1 : 1), sk.range).over; }); } },
     { id: 'night', touch: 'At night, spirits guard the enemy\'s side. Yours are friendly', keys: 'At night, spirits guard the enemy\'s side. Yours are friendly', last: 7, when: function (m) { return LC.MobaNight.at(m.t).on; } },
     { id: 'home', touch: 'Hurt? Step back, tap the house and stand still to go home', keys: 'Hurt? Step back, press {recall} and stand still to go home',
       when: function (m, h) { return h.hp > 0 && h.hp < h.max * 0.42; } },
@@ -236,12 +238,13 @@ window.LC = window.LC || {};
       var p = this.mouse, over = this.panel || this.world.mode !== 'play' || this.buttonAt(p.x, p.y) || this.hintHit(p.x, p.y) || this.choiceAt(p.x, p.y);
       if (this.world.chief && this.playing() && !over) over = this.cMode !== 'strike' && this.onHud(p.x, p.y);
       var want = this.device === 'keys' && !over ? this.world.chief && this.cMode !== 'strike' ? '' : CURSOR : this.panel && this.hover >= 0 || over && !this.panel ? 'pointer' : '';
+      if (this.dead && this.device === 'keys' && this.playing()) want = over || this.zoneAt(p.x, p.y) >= 0 ? 'pointer' : this.panBy ? 'grabbing' : 'grab';
       if (want !== this.cursorIs) { this.cursorIs = want; this.game.canvas.style.cursor = want; }
     }
 
     // ------------------------------------------------------------------ inputs
     letGo() {   // nothing stays held: another window, the menu, being knocked out
-      this.boardHeld = false; this.down.clear(); this.stick = this.attackBy = this.aimBy = null; this.aimKey = -1; this.cast = null; this.wantRecall = false; this.wantSpell = 0; this.closePing();
+      this.boardHeld = false; this.down.clear(); this.stick = this.attackBy = this.aimBy = this.panBy = null; this.aimKey = -1; this.cast = null; this.wantRecall = false; this.wantSpell = 0; this.closePing();
       this.world.aiming = null;
     }
     buttonAt(x, y) {
@@ -263,7 +266,7 @@ window.LC = window.LC || {};
       if (this.panel || this.dead) {
         var i = this.zoneAt(p.x, p.y);
         if (i >= 0 && !(p.button > 0)) { var z = this.zones[i]; if (z.tip && p.wasTouch) { this.tipBy = p.id; this.showTip(z); } if (z.fn) { LC.Audio.sfx('click'); z.fn(); } }
-        if (this.panel) return;
+        if (this.panel || i >= 0) return;
       }
       if (!this.playing()) return;
       if (this.hintHit(p.x, p.y)) { this.skipHints(); return; }
@@ -284,7 +287,7 @@ window.LC = window.LC || {};
         return;
       }
       if (this.world.chief) { this.chiefPress(p); return; }
-      if (h.hp <= 0) return;
+      if (h.hp <= 0) { if (this.dead && !this.panBy) this.panBy = { id: p.id, x: p.x, y: p.y }; return; }   // take hold of the field and look around
       if (touch) {
         if (!this.stick && (this.left ? p.x > this.W * 0.6 : p.x < this.W * 0.4) && p.y > 240) { this.stick = { id: p.id, bx: p.x, by: p.y, x: p.x, y: p.y }; return; }
         this.tapLock(p.x, p.y, 58);
@@ -309,6 +312,8 @@ window.LC = window.LC || {};
         if (d > R) { s.bx = p.x - dx / d * R; s.by = p.y - dy / d * R; }
       }
       this.dragChoice(p); if (this.world.chief && this.playing()) this.chiefDrag(p);
+      var hold = this.panBy;
+      if (hold && hold.id === p.id && this.dead && this.playing()) { this.world.roamBy((hold.x - p.x) / this.world.zoom, (hold.y - p.y) / this.world.zoom); hold.x = p.x; hold.y = p.y; }
       if (this.aimBy && this.aimBy.id === p.id) { this.aimBy.x = p.x; this.aimBy.y = p.y; if (this.store.aim !== 'tap' && Math.hypot(p.x - this.aimBy.x0, p.y - this.aimBy.y0) > 26) this.aimBy.drag = true; }
       if (this.panel || this.dead) { var i = this.zoneAt(p.x, p.y); if (!p.wasTouch && i !== this.hover) { this.hover = i; this.drawFocus(); if (i >= 0 && this.zones[i].tip) this.showTip(this.zones[i]); else this.hideTip(); } }
       if (!p.wasTouch && !p.isDown) this.cursor();
@@ -316,6 +321,7 @@ window.LC = window.LC || {};
     release(p) {
       if (this.stick && this.stick.id === p.id) this.stick = null;
       if (this.attackBy && this.attackBy.id === p.id) this.attackBy = null;
+      if (this.panBy && this.panBy.id === p.id) this.panBy = null;
       if (this.tipBy === p.id) { this.tipBy = null; this.hideTip(); }
       this.releaseChoice(p); if (this.world.chief) this.chiefRelease(p);
       var a = this.aimBy;
@@ -366,7 +372,7 @@ window.LC = window.LC || {};
       if (this.world.chief) { this.chiefKey(c, act); return; }
       if (this.shopKey(c, act)) return;
       if (c === 'Escape') { if (this.pinging) this.closePing(); else if (this.aimKey >= 0) { this.aimKey = -1; this.world.aiming = null; } else this.openMenu(); return; }
-      if (this.dead) { if (/^(Digit|Numpad)[1-9]$/.test(c)) this.watchMate(+c.slice(-1)); this.down.add(c); return; }
+      if (this.dead) { if (/^(Digit|Numpad)[1-9]$/.test(c)) this.watchMate(+c.slice(-1)); else if (c === 'KeyH') { LC.Audio.sfx('click'); this.foldDead(); } this.down.add(c); return; }
       this.down.add(c);
       var slot = this.pressable(c);
       if (slot !== undefined) { if (this.canCast(slot)) this.aimKey = slot; }
@@ -421,7 +427,7 @@ window.LC = window.LC || {};
       this.updateSay(dt);
       this.updateMurai(dt, time);
       this.updateHint(dt, m);
-      this.updateDead(m);
+      this.updateDead(m, dt);
       this.updateBoard(m, time);
       this.updateChoices(m, time, dt);
       if (this.device === 'keys') this.cursor();
@@ -900,23 +906,27 @@ window.LC = window.LC || {};
     }
 
     // ------------------------------------------------------------------ knocked out
-    knockedOut(e) { this.letGo(); this.lock = 0; this.hideHint(); this.dead = { recap: e.recap, by: e.by, watch: this.world.me }; this.drawDead(); this.appear(); }
+    knockedOut(e) { this.letGo(); this.lock = 0; this.hideHint(); this.world.roam = null; this.dead = { recap: e.recap, by: e.by, roam: false }; this.drawDead(); this.appear(); }
     drawDead() {
-      var self = this, m = this.world.m, d = this.dead, w = this.W, h = this.H, b = { x: Math.round(w / 2 - 210), y: this.box.say.y + 58, w: 420, h: 88 + Math.max(1, d.recap.length) * 32 }, focus = this.focus;
+      var self = this, m = this.world.m, d = this.dead, w = this.W, h = this.H, fold = !!this.store.deadFold, bw = fold ? 236 : 420, b = { x: Math.round(w / 2 - bw / 2), y: this.box.say.y + 58, w: bw, h: fold ? 52 : 88 + Math.max(1, d.recap.length) * 32 }, focus = this.focus, ax = b.x + b.w - 32, ay = b.y + 27, keys = this.device === 'keys';
       this.clearScreen(); this.focus = focus;
       var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g); this.screen.setDepth(44);
-      this.frame(g, b); d.t = this.label(w / 2, b.y + 28, '', 30, GOLD, { ox: 0.5 }); this.label(w / 2, b.y + 60, d.recap.length ? 'What hurt you' : 'Back at the fountain soon', 22, QUIET, { ox: 0.5 });
-      d.recap.forEach(function (r, i) {
+      this.frame(g, b); d.t = this.label(fold ? b.x + 20 : w / 2, b.y + (fold ? 26 : 28), '', fold ? 26 : 30, GOLD, { ox: fold ? 0 : 0.5 });
+      // fold it away to see the field, or open it again
+      g.lineStyle(4, 0xffe6b0, 1).beginPath(); g.moveTo(ax - 9, ay + (fold ? -5 : 5)); g.lineTo(ax, ay + (fold ? 5 : -5)); g.lineTo(ax + 9, ay + (fold ? -5 : 5)); g.strokePath();
+      if (keys) this.label(ax - 26, ay, 'H', 22, QUIET, { ox: 0.5 });
+      if (fold) this.zone(b.x, b.y, b.w, b.h, function () { self.foldDead(); }); else { this.zone(b.x + b.w - 72, b.y + 4, 68, 48, function () { self.foldDead(); }); this.label(w / 2, b.y + 60, d.recap.length ? 'What hurt you' : 'Back at the fountain soon', 22, QUIET, { ox: 0.5 }); }
+      if (!fold) d.recap.forEach(function (r, i) {
         var by = S.find(m, +r.from), y = b.y + 92 + i * 32, hero = by && by.type === 'hero', H = hero && D.heroes[by.kind], sk = hero && H.skills.concat(H.tiger ? H.tiger.leap : []).find(function (q) { return q.id === r.what; });
         if (hero) self.pic(b.x + 30, y - 1, by.kind + '_face', 1.1);
         self.label(b.x + 54, y, hero ? by.name + ': ' + (sk ? sk.name : r.what === 'burn' ? 'Pepper' : r.what === 'duri' ? 'Baju Landak' : 'Attacks') : POWER[r.what] || SOURCE[r.from] || 'Laskar', 22, TXT); self.label(b.x + b.w - 20, y, r.amount, 22, '#ff8a72', { ox: 1 });
       });
       // watch a teammate
       var mates = m.heroes.filter(function (q) { return q.team === self.world.side && q.id !== self.hero().id; }), x0 = w / 2 - mates.length * 42, y0 = h - 168 - this.safe.b;
-      g.fillStyle(C.panel, 0.88).fillRoundedRect(w / 2 - 112, y0 - 38, 224, 32, 10);
-      this.label(w / 2, y0 - 22, 'Watch a teammate', 22, TXT, { ox: 0.5 });
+      var say = this.label(w / 2, y0 - 22, 'Drag to look around, or watch a teammate', 22, TXT, { ox: 0.5 });
+      g.fillStyle(C.panel, 0.88).fillRoundedRect(w / 2 - say.width / 2 - 14, y0 - 38, say.width + 28, 32, 10);
       mates.forEach(function (q, i) {
-        var x = x0 + i * 84 + 6, on = self.world.watch === q.id - 1;
+        var x = x0 + i * 84 + 6, on = !self.world.roam && self.world.watch === q.id - 1;
         g.fillStyle(on ? C.pick : C.panel, 0.95).fillRoundedRect(x, y0, 72, 72, 12); g.lineStyle(on ? 3 : 2, on ? C.gold : C.edge, 1).strokeRoundedRect(x + 1, y0 + 1, 70, 70, 12);
         self.pic(x + 36, y0 + 36, q.kind + '_face', 2); if (self.device === 'keys') self.label(x + 12, y0 + 12, i + 1, 22, GOLD, { ox: 0.5, stroke: 4 }); self.zone(x, y0, 72, 72, function () { self.watchMate(i + 1); });
       });
@@ -924,15 +934,18 @@ window.LC = window.LC || {};
     watchMate(n) {
       var self = this, q = this.world.m.heroes.filter(function (u) { return u.team === self.world.side && u.id !== self.hero().id; })[n - 1];
       if (!q) return;
-      this.world.watch = this.world.watch === q.id - 1 ? this.world.me : q.id - 1;
+      this.world.watch = this.world.watch === q.id - 1 && !this.world.roam ? this.world.me : q.id - 1; this.world.roam = null;   // from a look around, back to them
       this.drawDead();
     }
-    updateDead(m) {
+    foldDead() { this.store.deadFold = !this.store.deadFold; LC.MobaStore.save(this.store); this.drawDead(); }
+    updateDead(m, dt) {
       if (!this.dead) return;
-      var h = this.hero();
-      if (h.hp > 0 || m.phase !== 'play') { this.dead = null; if (!this.panel) this.closePanel(); return; }
+      var h = this.hero(), W = this.world, x, y;
+      if (h.hp > 0 || m.phase !== 'play') { this.dead = this.panBy = W.roam = null; if (!this.panel) this.closePanel(); return; }
       if (this.panel) return;
-      if (this.deadW !== this.W + this.device) { this.deadW = this.W + this.device; this.drawDead(); }
+      if (this.playing()) { x = this.held('right') - this.held('left'); y = this.held('down') - this.held('up'); if (x || y) W.roamBy(x * dt * 760 / W.zoom, y * dt * 760 / W.zoom); }
+      if (W.greyFx) W.grey(true, !!W.roam || W.watch !== W.me);
+      if (this.deadW !== this.W + this.device || this.dead.roam !== !!W.roam) { this.deadW = this.W + this.device; this.dead.roam = !!W.roam; this.drawDead(); }
       this.put(this.dead.t, 'Back in ' + Math.ceil(h.back - m.t));
     }
 

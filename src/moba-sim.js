@@ -485,13 +485,33 @@ window.LC = window.LC || {};
     });
     return best;
   }
-  function landing(h, ux, uy, far) {   // the open ground nearest to where a leap points
+  // The open ground nearest to where a leap points. Whoever leaps into the trees clears them, if there is ground behind within reach.
+  // over: there is something in the way that he flies over
+  function landing(h, ux, uy, far) {
+    var d, first = 0, J = D.jump, to;
+    function open(q) { return !M.blocked(h.x + ux * q, h.y + uy * q, HR); }
+    for (d = 4; d <= far && !first; d += 4) if (!open(d)) first = d;
+    if (first && !open(far) && far - first > J.edge) for (d = far + 2; d <= J.reach; d += 4) if (open(d)) return { x: h.x + ux * d, y: h.y + uy * d, over: true };
+    to = nearest(h, ux, uy, far);
+    to.over = first > 0 && Math.hypot(to.x - h.x, to.y - h.y) > first;
+    return to;
+  }
+  function nearest(h, ux, uy, far) {
     for (var k = 0; k <= 8; k++) for (var s = 1; s >= -1; s -= 2) {
       var d = clamp(far + s * k * 5, 0, far + 30), x = h.x + ux * d, y = h.y + uy * d;
       if (!M.blocked(x, y, HR)) return { x: x, y: y };
     }
     for (d = far - 45; d > 0; d -= 5) if (!M.blocked(h.x + ux * d, h.y + uy * d, HR)) return { x: h.x + ux * d, y: h.y + uy * d };
     return { x: h.x, y: h.y };
+  }
+  // a hop or a flying kick that meets trees goes over them, and nothing hits him meanwhile. False: the way is open, or it is not that kind of move
+  function vault(m, h, sk, slot, part, ux, uy) {
+    if (!sk.over) return false;
+    var to = landing(h, ux, uy, sk.range), t = D.jump.time;
+    if (!to.over) return false;
+    h.dash = { x: (to.x - h.x) / t, y: (to.y - h.y) / t, left: t, slot: slot, part: part, ux: ux, uy: uy, hit: [], over: true, tx: to.x, ty: to.y };
+    afflict(m, h, 'aloft', t + 0.02);
+    return true;
   }
   function cast(m, h, slot, ax, ay) {
     var sk = skillOf(h, slot), keep = slot === 0 && tigerOf(h) ? LEAP : slot, d = Math.hypot(ax, ay), held = sk.shape === 'grab' ? grabbed(m, h, sk) : null;
@@ -527,7 +547,10 @@ window.LC = window.LC || {};
       if (sk.steady) { h.effects = h.effects.filter(function (f) { return f.kind !== 'slow'; }); afflict(m, h, 'steady', sk.last); }
     } else if (sk.shape === 'hop') {   // away from the way you aim; the trap stays where you stood
       zone(m, h, sk, slot, h.x, h.y).trap = true;
-      h.dash = { x: -ux * sk.range / 0.18, y: -uy * sk.range / 0.18, left: 0.18 };
+      if (!vault(m, h, sk, undefined, undefined, -ux, -uy)) h.dash = { x: -ux * sk.range / 0.18, y: -uy * sk.range / 0.18, left: 0.18 };
+      else { e.tx = Math.round(h.dash.tx); e.ty = Math.round(h.dash.ty); }
+    } else if (sk.shape === 'step' && !facing(m, h, ux, uy, sk) && vault(m, h, sk, slot, part, ux, uy)) {
+      e.tx = Math.round(h.dash.tx); e.ty = Math.round(h.dash.ty);
     } else if (sk.shape === 'dash' || sk.shape === 'step') {
       h.dash = { x: ux * sk.range / sk.time, y: uy * sk.range / sk.time, left: sk.time, slot: slot, part: part, ux: ux, uy: uy, hit: [] };
     } else if (sk.shape === 'leap') {
@@ -563,6 +586,10 @@ window.LC = window.LC || {};
     }
     var p = spec(h).passive;
     if (p.haste) afflict(m, h, 'haste', p.last, p.haste);
+  }
+  // someone to kick stands on this side of the trees
+  function facing(m, h, ux, uy, sk) {
+    return near(h.x, h.y, sk.range + sk.reach, h.team, true).some(function (u) { return u.type === 'hero' && u.seen && inCone(h, ux, uy, { range: sk.range + sk.reach, half: sk.half }, u) && M.clear(h.x, h.y, u.x, u.y, 2); });
   }
   function endSteps(h) {   // the last of the three moves, or too late for the next: what is left of the cooldown begins to show
     if (h.stepCd > 0) h.cds[h.stepOn] = Math.max(h.stepCd, 0.5);
@@ -765,8 +792,12 @@ window.LC = window.LC || {};
       var run = h.dash, part = Math.min(dt, run.left), dsk = run.slot === undefined ? null : keptSkill(h, run.slot, run.part);
       if (run.over) { h.x += run.x * part; h.y += run.y * part; } else M.move(h, run.x * part, run.y * part, HR);
       if (dsk && dsk.shape === 'dash') near(h.x, h.y, dsk.width + 8, h.team, true).slice().forEach(function (u) { if (!run.hit.includes(u.id)) { run.hit.push(u.id); harm(m, h, dsk, u); } });
-      if (dsk && dsk.shape === 'step' && near(h.x, h.y, 16, h.team, true).some(function (u) { return u.type === 'hero'; })) run.left = 0;   // close enough
-      if ((run.left -= dt) <= 1e-9) { h.dash = null; if (dsk) dashed(m, h, run); }
+      if (dsk && dsk.shape === 'step' && !run.over && near(h.x, h.y, 16, h.team, true).some(function (u) { return u.type === 'hero'; })) run.left = 0;   // close enough
+      if ((run.left -= dt) <= 1e-9) {
+        h.dash = null;
+        if (run.over) { h.x = run.tx; h.y = run.ty; }
+        if (dsk) dashed(m, h, run);
+      }
     }
     if (input.cast && !stun && !h.root && opened(h, input.cast.slot) && h.cds[input.cast.slot] <= 0) {
       cast(m, h, input.cast.slot, input.cast.ax, input.cast.ay);
@@ -1156,7 +1187,7 @@ window.LC = window.LC || {};
       else s = 20 - dist(h, u) * 0.1;
       if (s > score) { score = s; best = u; }
     });
-    if (!best) return { ax: h.fx * 0.7, ay: h.fy * 0.7, hero: false, any: false };
+    if (!best) { var part = sk.shape === 'leap' ? 1 : 0.7; return { ax: h.fx * part, ay: h.fy * part, hero: false, any: false }; }   // nobody there: a leap goes as far as it can, so that he clears the trees before him
     var d = dist(h, best), t = sk.shape === 'bolt' ? d / sk.speed : (sk.wait || 0) * 0.8 + (sk.shape === 'leap' ? sk.time : 0);
     var x = best.x + (best.vx || 0) * t + (miss ? miss.x : 0) - h.x, y = best.y + (best.vy || 0) * t + (miss ? miss.y : 0) - h.y, n = Math.hypot(x, y) || 1;
     if (!spot) return { ax: x / n, ay: y / n, hero: best.type === 'hero', any: true, on: best.id };
@@ -1198,7 +1229,7 @@ window.LC = window.LC || {};
   // best of the team that lost. [what, points for all of it, how much there must be at least before the share is full]
   var WORK = [['kos', 26, 4], ['helps', 26, 4], ['dealt', 22, 3000], ['taken', 24, 3000], ['mended', 9, 2500], ['razed', 8, 3], ['held', 8, 12], ['camps', 6, 6], ['lasts', 4, 40]];
   // some heroes collect more of this than others in every match, so that much is expected of them (tools/sim-moba.mjs: mvp)
-  var USUAL = { badang: 18, pelita: 19, bualang: 15, belalang: 19, kancil: 15, lampai: 23, kesuma: 10, semaun: 11 };
+  var USUAL = { badang: 16, pelita: 16, bualang: 17, belalang: 18, kancil: 15, lampai: 21, kesuma: 12, semaun: 11 };
   function mvp(m) {
     return [0, 1].map(function (team) {
       var list = m.heroes.filter(function (h) { return h.team === team; }), best = null;

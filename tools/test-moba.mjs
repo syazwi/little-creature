@@ -302,7 +302,7 @@ test('skills: Angkat Bumi leaps on everyone and nothing stops it, and Bahu Besi 
   for (const u of [b, c]) { assert.ok(u.hp < u.max); assert.ok(S.effect(u, 'stun'), 'up in the air'); } assert.equal(far.hp, far.max);
   run(m, sk.stun); assert.ok(!S.effect(b, 'stun')); assert.ok(a.cds[2] > 40);
   const n = match([['lampai', 0, 800, 480], ['badang', 1, 840, 480]]); level(n, n.heroes[1], 2);
-  once(n, 1, { cast: { slot: 1, ax: 0, ay: 0 } }); near(n.heroes[1].shield, 145, 0.01); once(n, 0, { cast: { slot: 0, ax: 1, ay: 0 } });
+  once(n, 1, { cast: { slot: 1, ax: 0, ay: 0 } }); near(n.heroes[1].shield, D.heroes.badang.skills[1].shield[0] + D.heroes.badang.skills[1].shield[1], 0.01); once(n, 0, { cast: { slot: 0, ax: 1, ay: 0 } });
   assert.ok(!S.effect(n.heroes[1], 'slow')); assert.ok(S.effect(n.heroes[1], 'burn'), 'pepper still burns');
 });
 test('skills: Undur hops away and leaves a trap; Hujan Damak does its full damage', () => {
@@ -326,9 +326,9 @@ test('Semaun: the dash cuts everyone passed, hits come faster, and Janji Pendeka
   near(a.x, 840, 3); assert.ok(b.hp < b.max && l.hp < l.max, 'both were cut'); run(m, 4); assert.ok(a.cds[0] > 4 && a.step === 0);
   Object.assign(a, { x: b.x - 20, y: b.y }); l.hp = 0;
   const slow = S.rate(a); run(m, 5, [{ attack: true }], () => { b.hp = b.max; }); near(S.rate(a) / slow, 1.25, 0.01, '25% at most');
-  a.hp = 200; a.fightT = m.t; once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } }); near(S.rate(a) / slow, 1.65, 0.01);
+  a.hp = 200; a.fightT = m.t; once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } }); near(S.rate(a) / slow, 1.25 + D.heroes.semaun.skills[2].fury, 0.01);
   const e = seen(m, 3, [{ attack: true }]), dealt = e.filter((x) => x.type === 'hit' && x.from === 1).reduce((n, x) => n + x.amount, 0);
-  near(a.hp - 200, dealt / 4, 3);
+  near(a.hp - 200, dealt * D.heroes.semaun.skills[2].drain, 3);
 });
 test('a skill of three moves: three presses, a stun on the last, and one cooldown that counts from the first', () => {
   for (const kind of ['semaun', 'kesuma']) {
@@ -346,14 +346,14 @@ test('blows and skills run into each other: a fighter may strike at once after a
   assert.equal(list.slice(0, 6).join(), 'hit,cast,hit,cast,hit,cast', 'blow, move, blow, move, blow, move'); assert.equal(D.order.filter((k) => D.heroes[k].skills.some((s) => s.parts)).length, 2);
 });
 test('Pelita: Percik shows a hidden enemy, Suluh heals who needs it most, the ultimate shields and frees friends', () => {
-  const m = match([['pelita', 0, 520, 300], ['badang', 0, 540, 300], ['lampai', 0, 520, 320], ['kancil', 1, 606, 300]]), [p, b, l, k] = m.heroes; level(m, p, 4);
+  const m = match([['pelita', 0, 520, 300], ['badang', 0, 540, 300], ['lampai', 0, 520, 320], ['kancil', 1, 606, 300]]), [p, b, l, k] = m.heroes, [, { heal }, { shield }] = D.heroes.pelita.skills, ward = shield[0] + 3 * shield[1]; level(m, p, 4);
   S.sight(m); assert.equal(k.bush > 0, true); assert.equal(k.seen, false, 'hidden in the bush');
   once(m, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); run(m, 0.5); assert.ok(k.hp < k.max); assert.equal(k.seen, true); run(m, 3); assert.equal(k.seen, false);
   k.x = 1500; b.hp = 500; l.hp = 300; b.fightT = l.fightT = m.t + 99;
-  once(m, 0, { cast: { slot: 1, ax: 0, ay: 0 } }); near(l.hp, 300 + 70 + 42 + 0.5 * S.power(p), 3); assert.equal(b.hp < 520, true);
+  once(m, 0, { cast: { slot: 1, ax: 0, ay: 0 } }); near(l.hp, 300 + heal[0] + 3 * heal[1] + heal[2] * S.power(p), 3); assert.equal(b.hp < 520, true);
   S.hurt(m, b, 1, k, 'attack'); b.effects = [{ kind: 'slow', left: 5, amount: 0.4 }, { kind: 'stun', left: 5, amount: 0 }];
-  once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } }); assert.ok(!S.effect(b, 'slow') && !S.effect(b, 'stun')); near(b.shield, 198, 0.1); near(p.shield, 198, 0.1); assert.equal(k.shield, 0);
-  const was = l.hp; run(m, 2); near(l.hp - was, l.max * 0.02, 2, 'Hangat heals 1% a second');
+  once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } }); assert.ok(!S.effect(b, 'slow') && !S.effect(b, 'stun')); near(b.shield, ward, 0.1); near(p.shield, ward, 0.1); assert.equal(k.shield, 0);
+  const was = l.hp; run(m, 2); near(l.hp - was, l.max * 2 * D.heroes.pelita.passive.mend, 2, 'Hangat heals a little every second');
 });
 test('Harimau Cahaya: Pelita is a tiger for 8 seconds, with claws, quick feet and a leap, and then Pelita again', () => {
   const Q = D.heroes.pelita, sk = Q.skills[2], cat = () => { const m = match([['pelita', 0, 800, 480], ['badang', 1, 900, 480]]); level(m, m.heroes[0], 4); m.heroes[1].hurtT = 0; return [m, ...m.heroes]; }, rise = (m) => once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } });
@@ -395,6 +395,21 @@ test('Kancil: over walls and out of reach, unseen behind a copy, and the crocodi
   run(m, 1); assert.equal(k.seen, true); assert.ok(m.zones[0].y > 540, 'the copy ran'); run(m, 2.2); assert.equal(m.zones.length, 0);
   once(m, 0, { cast: { slot: 2, ax: 1, ay: 0 } }); assert.equal(m.zones[0].shape, 'line'); run(m, 0.5); assert.ok(S.effect(b, 'stun')); assert.ok(S.effect(k, 'haste').amount > 0.3, 'he runs along the backs');
 });
+test('jumps: a leap, a hop and a flying kick clear the trees, and nothing hits them meanwhile. A dash does not', () => {
+  // the thick trees: 232 to 344 across, 248 to 320 down. 8 px is the hero himself
+  const J = D.jump, wall = (kind, n, slot, x, y, ax, ay, part) => { const m = match([[kind, 0, x, y], ['badang', 1, 1400, 480]]), a = m.heroes[0]; level(m, a, n); m.camps.length = 0; if (part) { a.step = part; a.stepOn = slot; a.stepT = 3; a.stepCd = 9; } once(m, 0, { cast: { slot, ax, ay } }); return { m, a }; };
+  for (const [kind, n, slot, sign, part] of [['kancil', 1, 0, 1], ['semaun', 1, 0, 1, 2], ['badang', 4, 2, 1], ['belalang', 2, 1, -1], ['kesuma', 1, 0, 1, 2]]) {
+    const { m, a } = wall(kind, n, slot, 290, 238, 0, sign, part), hp = a.hp; assert.ok(S.effect(a, 'aloft'), kind); S.hurt(m, a, 500, m.heroes[1], 'attack'); assert.equal(a.hp, hp, kind + ' is out of reach'); run(m, 0.5);
+    assert.ok(a.y > 327 && a.y < 346 && !M.blocked(a.x, a.y, 8), `${kind} ${a.y}`); near(a.x, 290, 1); assert.ok(!S.effect(a, 'aloft') && !a.dash);
+  }
+  const p = wall('pelita', 4, 2, 290, 238, 0, 0); run(p.m, 0.1); once(p.m, 0, { cast: { slot: 0, ax: 0, ay: 1 } }); run(p.m, 0.5); assert.ok(p.a.y > 327, 'the tiger too');
+  assert.ok(wall('semaun', 1, 0, 290, 238, 0, 1).a.dash.over === undefined, 'a cut is no jump');
+  // only just into the trees: he lands in front of them. The edge of the field cannot be crossed
+  const near0 = S.landing({ x: 290, y: 200 }, 0, 1, 48); assert.ok(!near0.over && near0.y < 241); assert.ok(!S.landing({ x: 300, y: 80 }, 0, -1, 65).over);
+  for (let i = 0, r = { rng: 9 }; i < 600; i++) { const x = 20 + S.random(r) * 1560, y = 70 + S.random(r) * 820, a = S.random(r) * 6.3, far = 40 + S.random(r) * 70; if (M.blocked(x, y, 8)) continue; const to = S.landing({ x, y }, Math.cos(a), Math.sin(a), far); assert.ok(!M.blocked(to.x, to.y, 8)); assert.ok(Math.hypot(to.x - x, to.y - y) <= Math.max(J.reach, far + 30) + 1); }
+  // the kick stops at someone who stands before the trees
+  const k = match([['kesuma', 0, 290, 200], ['badang', 1, 290, 226]]), [a, b] = k.heroes; level(k, a, 1); a.step = 2; a.stepOn = 0; a.stepT = 3; a.stepCd = 9; const was = b.hp; once(k, 0, { cast: { slot: 0, ax: 0, ay: 1 } }); run(k, 0.4); assert.ok(a.y < 240 && b.hp < was && S.effect(b, 'stun'));
+});
 test('a leap never ends inside a wall, wherever it starts', () => {
   for (let i = 0, r = { rng: 5 }; i < 400; i++) {
     const x = 20 + S.random(r) * 1560, y = 70 + S.random(r) * 820, a = S.random(r) * 6.3;
@@ -407,8 +422,8 @@ test('Kesuma: every third hit is harder, Tumbuk closes in, Kunci holds both, and
   const hits = seen(m, 3.4, [{ attack: true }]).filter((e) => e.type === 'hit').map((e) => e.amount); near(hits[2] / hits[0], 1.2, 0.03);
   b.x = 850; once(m, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); const e = seen(m, 0.3); assert.ok(e.some((x) => x.what === 'tumbuk')); near(a.x, 833, 3);
   b.x = 1000; once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } }); assert.equal(a.cds[2], 0, 'the cooldown is kept'); assert.ok(m.events.some((x) => x.type === 'none'));
-  b.x = a.x + 24; once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } }); assert.ok(S.effect(b, 'stun') && a.root > 0.9 && a.hold === 2);
-  const at = [a.x, b.x]; run(m, 0.8, [{ x: -1 }, { x: 1 }]); assert.deepEqual([a.x, b.x], at); run(m, 0.4, [{ x: -1 }, { x: 1 }]); assert.ok(a.x < at[0] && b.x > at[1]);
+  b.x = a.x + 24; once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } }); const held = D.heroes.kesuma.skills[2].stun; assert.ok(S.effect(b, 'stun') && a.root > held - 0.1 && a.hold === 2);
+  const at = [a.x, b.x]; run(m, held - 0.2, [{ x: -1 }, { x: 1 }]); assert.deepEqual([a.x, b.x], at); run(m, 0.4, [{ x: -1 }, { x: 1 }]); assert.ok(a.x < at[0] && b.x > at[1]);
 });
 test('Bualang: Tiupan pushes 25 px but not through walls, Pusaran drifts, friends walk faster', () => {
   const m = match([['bualang', 0, 800, 480], ['badang', 1, 850, 480], ['badang', 0, 780, 500]]), [a, b, c] = m.heroes; level(m, a, 4); level(m, b, 4);

@@ -182,6 +182,8 @@ World size **1600 x 960** pixels (100 x 60 tiles of 16). Origin at the top left.
 
 Mirrored top to bottom means `y` becomes `960 - y - h`. Walls stop walking and dashes. Shots and skills pass over them, unless a skill says otherwise.
 
+**Jumping over them (v3.72).** Whoever leaps or jumps clears trees, stands and pillars: Badang (*Angkat Bumi*), Sang Kancil (*Lompat*), Awang Semaun (his third move), Pelita as the tiger (*Sergap*), Belalang (*Undur*, the way he hops) and Kesuma (his flying kick). Aimed more than 14 px into the trees, he flies on to the first open ground behind them, up to 150 px from where he stood, and nothing can hit him on the way. Aimed less deep, or with no open ground within reach, he comes down in front. The circle of the aim shows where. Dashes (*Langkah Semaun*'s two cuts, the spell *Langkah*) still stop at the trees, and nobody can leave the field. Numbers: `jump` in `moba-data.js`; rule: `landing` and `vault` in `moba-sim.js`.
+
 **Bushes, also used four times each:** `[592,216,40,24]`, `[592,392,40,24]`, `[592,296,32,64]`
 
 **Lane paths**
@@ -234,7 +236,7 @@ The court with its stands is 320 wide, so all of it fits across the screen on bo
 | 0:45 | The eight jungle camps appear. Each returns 75 s after being cleared |
 | 1:30 | A boss comes to the upper ring of the gelanggang: sea ghosts, tiger, crab, dragon or scorpion. 120 s after it is beaten another one comes |
 | 4:00 | The Gergasi appears in the lower ring, asleep. It returns after 150 s |
-| 8:30 | **Senja akhir (last dusk):** laskar hit four times as hard, towers and cores keep a fifth of their defence (until v3.62: 10:00, twice and half) |
+| 8:30 | **Senja akhir (last dusk):** laskar hit five times as hard (four until v3.71), towers and cores keep a fifth of their defence (until v3.62: 10:00, twice and half) |
 | 13:00 | Time is up. The winner has more towers standing, then more knockouts, then more core health. Otherwise a draw |
 
 You win at once when the enemy Tiang Seri falls.
@@ -273,7 +275,7 @@ Each minute they gain 8% health and 6% power. They do four times their damage to
 |---|---|---|---|---|
 | Outer tower | 1700 | 60 | 110 + 8 per minute | 110 |
 | Inner tower | 1850 | 75 | 110 + 8 per minute | 110 |
-| Tiang Seri | 2200 | 60 | 90 + 8 per minute | 110 |
+| Tiang Seri | 1900 (2200 until v3.71) | 60 | 90 + 8 per minute | 110 |
 
 Before there were items these were 1600, 2100 and 2700 health with 40, 50 and 40 defence, and before Laskar Perkasa 1900, 2500 and 3300 health. Until v3.62 they were 2100, 2700 and 3600: since v3.63 somebody nearly always comes to defend, and with that health most matches ran to 13:00.
 
@@ -361,7 +363,7 @@ It gets darker for everyone alike, and it hides nobody: heroes, towers and every
 
 ### Knocked out, going home
 
-- You return after 4 + 1.6 x level seconds, and after 6:00 4 seconds more for each minute since then (v3.63), so that a fight won late is worth a tower. You can shop and watch teammates while waiting.
+- You return after 4 + 1.6 x level seconds, and after 6:00 4 seconds more for each minute since then (v3.63), so that a fight won late is worth a tower. You can shop, watch teammates and look around the whole field while waiting (v3.72: drag, WASD or the small map). Enemies in bushes stay hidden.
 - **Balik (recall):** stand still for 4 s to return to the fountain. Being hit or moving cancels it.
 - **Bushes (Phase 2A):** a hero in a bush cannot be seen or targeted by enemies unless they are in the same bush, within 40 px, or the hero attacked in the last 1 s.
 
@@ -403,61 +405,61 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 | Badang | Tank | 900 +110 | 48 +5 | 30 +4 | 0.80 | 22 | 76 | Easy | 1 |
 | Belalang | Marksman | 570 +68 | 58 +6 | 14 +2 | 1.00 | 105 | 78 | Easy | 1 |
 | Nek Lampai | Mage | 590 +65 | 56 +8 | 14 +2 | 0.75 | 90 | 76 | Medium | 1 |
-| Awang Semaun | Fighter | 760 +90 | 58 +7 | 24 +3 | 0.95 | 22 | 82 | Easy | 2A |
-| Pelita | Support | 640 +70 | 44 +5 | 18 +2 | 0.80 | 85 | 79 | Medium | 2A |
-| Sang Kancil | Trickster | 620 +70 | 60 +8 | 16 +2 | 1.05 | 20 | 90 | Hard | 2A |
-| Kesuma | Fighter | 710 +84 | 58 +7 | 20 +3 | 1.00 | 20 | 85 | Medium | 2A |
-| Sang Bualang | Mage | 620 +68 | 52 +7 | 15 +2 | 0.80 | 88 | 80 | Medium | 2A |
+| Awang Semaun | Fighter | 750 +89 | 58 +7 | 24 +3 | 0.95 | 22 | 82 | Easy | 2A |
+| Pelita | Support | 620 +68 | 44 +5 | 18 +2 | 0.80 | 85 | 79 | Medium | 2A |
+| Sang Kancil | Trickster | 690 +79 | 60 +8 | 16 +2 | 1.05 | 20 | 90 | Hard | 2A |
+| Kesuma | Fighter | 750 +90 | 58 +7 | 22 +3 | 1.00 | 20 | 85 | Medium | 2A |
+| Sang Bualang | Mage | 640 +72 | 57 +8 | 15 +2 | 0.80 | 88 | 80 | Medium | 2A |
 
 **Badang**, the strongman of the river
 - Passive, *Kulit Batu:* after 6 s without being hit, the next hit does half damage.
-- Skill 1, *Lontar Batu* (9 s): throw a boulder 110 px. The first enemy hit takes 70 + 10/lv + 60% and is stunned for 0.8 s.
-- Skill 2, *Bahu Besi* (14 s): a shield of 120 + 25/lv for 3 s, and he cannot be slowed.
-- Ultimate, *Angkat Bumi* (45 s): leap up to 105 px in 0.42 s. Nothing can touch or stop him in the air. Everyone within 50 px of where he lands takes 150 + 25/lv + 80% and is tossed for 0.9 s. A circle shows the place from the moment he jumps.
+- Skill 1, *Lontar Batu* (10 s): throw a boulder 110 px. The first enemy hit takes 70 + 10/lv + 60% and is stunned for 0.7 s.
+- Skill 2, *Bahu Besi* (14 s): a shield of 110 + 22/lv for 3 s, and he cannot be slowed.
+- Ultimate, *Angkat Bumi* (50 s): leap up to 105 px in 0.42 s. Nothing can touch or stop him in the air. Everyone within 50 px of where he lands takes 150 + 25/lv + 80% and is tossed for 0.9 s. A circle shows the place from the moment he jumps.
 
 **Belalang**, the kampung sharpshooter
 - Passive, *Damak Berbisa:* every third attack slows by 25% for 1 s.
 - Skill 1, *Sumpit Tembus* (7 s): a dart that passes through everyone for 120 px: 75 + 11/lv + 80%.
-- Skill 2, *Undur* (10 s): hop back 55 px and leave a thorn trap: 30 + 5/lv + 30% and a 40% slow for 1.5 s.
+- Skill 2, *Undur* (10 s): hop back 55 px, further over trees, and leave a thorn trap: 30 + 5/lv + 30% and a 40% slow for 1.5 s.
 - Ultimate, *Hujan Damak* (50 s): darts rain on a circle of radius 45 within 120 px for 1.5 s: 150 + 24/lv + 90% in total.
 
 **Nek Lampai**, the witch of Pulau Kelam
 - Passive, *Pedas:* skills leave pepper that does 4% of the target's health over 3 s. Heroes only.
 - Skill 1, *Serbuk Lada* (7 s): a cone 85 px long: 75 + 11/lv + 70% and a 35% slow for 1.2 s.
 - Skill 2, *Bulatan Hijau* (11 s): a green circle of radius 38 within 100 px for 3 s: 80 + 10/lv + 70% in total.
-- Ultimate, *Kawah Mendidih* (50 s): a cauldron tips over a circle of radius 50 within 115 px after 0.7 s: 140 + 22/lv + 90%, stunned for 0.7 s.
+- Ultimate, *Kawah Mendidih* (50 s): a cauldron tips over a circle of radius 50 within 115 px after 0.7 s: 135 + 21/lv + 85%, stunned for 0.7 s.
 
 **Awang Semaun**, the swift warrior
 - Passive, *Semangat:* each hit on a hero gives 5% attack speed for 4 s, up to 25%.
-- Skill 1, *Langkah Semaun* (10 s, three moves, v3.62): press it three times. Twice a dash of 40 px that cuts everyone passed: 26 + 5/lv + 26%. Then a leap of 46 px that lands on a circle of 32 px: 40 + 7/lv + 40% and a 0.5 s stun.
-- Skill 2, *Libas* (7 s): a spin 38 px around him: 70 + 10/lv + 70%.
-- Ultimate, *Janji Pendekar* (50 s): for 6 s, 40% attack speed and he heals for 25% of the damage he deals.
+- Skill 1, *Langkah Semaun* (10 s, three moves, v3.62): press it three times. Twice a dash of 40 px that cuts everyone passed: 26 + 5/lv + 26%. Then a leap of 46 px that lands on a circle of 38 px: 40 + 7/lv + 40% and a 0.6 s stun.
+- Skill 2, *Libas* (7 s): a spin 43 px around him: 70 + 10/lv + 70%.
+- Ultimate, *Janji Pendekar* (50 s): for 6 s, 28% attack speed and he heals for 17% of the damage he deals.
 
 **Pelita**, your little lantern
-- Passive, *Hangat:* allies within 70 px regain 1% health a second.
+- Passive, *Hangat:* allies within 70 px regain 0.6% health a second.
 - Skill 1, *Percik* (8 s): a spark flies 100 px: 60 + 8/lv + 50%, and enemies hit are shown through bushes for 3 s.
-- Skill 2, *Suluh* (11 s): heal the most hurt ally within 100 px, or itself: 70 + 14/lv + 50%.
-- Ultimate, *Harimau Cahaya* (55 s, v3.67): Pelita becomes the white tiger of light from Chapter 20 for 8 s. Allies within 110 px, and Pelita too, get a shield of 120 + 26/lv for 4 s, and slows and stuns end. The tiger hits up close (24 px) for 150%, 1.15 times a second, runs 25% faster and has 20 more defence. Percik becomes *Sergap* (3.5 s): a leap of up to 80 px onto a circle of 30 px, 50 + 8/lv + 50% and a 30% slow for 1 s. Nothing hits Pelita in the air. Suluh and Hangat stay. A knockout ends it.
+- Skill 2, *Suluh* (12 s): heal the most hurt ally within 100 px, or itself: 60 + 12/lv + 40%.
+- Ultimate, *Harimau Cahaya* (60 s, v3.67): Pelita becomes the white tiger of light from Chapter 20 for 8 s. Allies within 110 px, and Pelita too, get a shield of 100 + 22/lv for 4 s, and slows and stuns end. The tiger hits up close (24 px) for 125%, 1.15 times a second, runs 25% faster and has 12 more defence. Percik becomes *Sergap* (3.5 s): a leap of up to 80 px onto a circle of 30 px, 50 + 8/lv + 50% and a 30% slow for 1 s. Nothing hits Pelita in the air. Suluh and Hangat stay. A knockout ends it.
 
 **Sang Kancil**, the clever mousedeer
 - Passive, *Helah:* 15% faster for 2 s after using a skill.
-- Skill 1, *Lompat* (8 s): leap 65 px over walls: 70 + 10/lv + 60% where he lands. Cannot be hit for 0.3 s.
-- Skill 2, *Bayang Kancil* (12 s): leave a running copy for 3 s while he is unseen for 1 s. The copy bursts for 40 + 6/lv + 40%.
-- Ultimate, *Hitung Buaya* (45 s): crocodile backs surface in a line 120 x 36: 130 + 22/lv + 90%, held for 0.8 s. He may run along them.
+- Skill 1, *Lompat* (8 s): leap 65 px, further over trees: 80 + 11/lv + 65% where he lands. Cannot be hit in the air.
+- Skill 2, *Bayang Kancil* (12 s): leave a running copy for 3 s while he is unseen for 1 s. The copy bursts for 60 + 9/lv + 60%.
+- Ultimate, *Hitung Buaya* (45 s): crocodile backs surface in a line 120 x 36: 140 + 24/lv + 95%, held for 0.8 s. He may run along them.
 
 **Kesuma**, the silat master of the hidden village
 - Passive, *Rentak:* every third hit in a row does 20% more.
-- Skill 1, *Tumbuk* (9 s, three moves, v3.62): press it three times. Twice a step of 34 px with a punch, then a kick: 20 + 4/lv + 20%. Then a flying kick of 58 px: 30 + 5/lv + 30% and a 0.5 s stun.
-- Skill 2, *Sapu* (9 s): a low sweep 40 px around him: 48 + 8/lv + 45% and a 30% slow for 1.2 s.
-- Ultimate, *Kunci* (45 s): lock one hero within 30 px: 90 + 16/lv + 55%, held for 1 s. Both stand still while it lasts.
+- Skill 1, *Tumbuk* (9 s, three moves, v3.62): press it three times. Twice a step of 34 px with a punch, then a kick: 22 + 4/lv + 22%. Then a flying kick of 58 px, further over trees: 33 + 6/lv + 33% and a 0.5 s stun.
+- Skill 2, *Sapu* (9 s): a low sweep 40 px around him: 52 + 8/lv + 45% and a 30% slow for 1.2 s.
+- Ultimate, *Kunci* (45 s): lock one hero within 38 px: 100 + 15/lv + 55%, held for 0.8 s. Both stand still while it lasts.
 
 **A skill of three moves (v3.62).** The cooldown counts from the first move. The next one is ready after 0.42 s and waits 3.5 s for its press. An attack is ready 0.13 s after a move, so the best run is move, hit, move, hit, move, hit. Three dots above the button show what is left. A knockout, or waiting too long, ends it.
 
 **Sang Bualang**, the wind that rides a kite
 - Passive, *Angin Belakang:* allies within 80 px move 6% faster.
-- Skill 1, *Tiupan* (8 s): a gust 110 px long: 60 + 9/lv + 60%, and pushes everyone 25 px.
-- Skill 2, *Pusaran* (12 s): a whirlwind drifts 100 px over 2 s: 70 + 9/lv + 60% in total and a 25% slow.
-- Ultimate, *Ribut* (55 s): a storm of radius 55 within 110 px for 2 s: 130 + 21/lv + 80% in total and a 40% slow.
+- Skill 1, *Tiupan* (7 s): a gust 110 px long: 65 + 10/lv + 65%, and pushes everyone 25 px.
+- Skill 2, *Pusaran* (10 s): a whirlwind drifts 100 px over 2 s: 100 + 12/lv + 80% in total and a 25% slow.
+- Ultimate, *Ribut* (55 s): a storm of radius 55 within 110 px for 2 s: 140 + 22/lv + 85% in total and a 40% slow.
 
 **How long fights should last** (one hero against one, all skills landing, equal level): one light hero (Belalang, Nek Lampai, Sang Kancil, Sang Bualang) beats another in 7 to 13 s at level 1 and 4 to 9 s from level 5. Badang lasts 11 to 24 s against anyone. If a single hero can remove another from full health in under 3 s before level 10, lower the damage.
 
@@ -466,10 +468,10 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 - Badang: Gelang Rotan, Perisai Belulang, Loket Fajar, Baju Landak, Mangkuk Jamu
 - Belalang: Busur Nibong, Keris Pusaka, Rantai Mutiara, Lembing Buluh, Selendang Angin
 - Nek Lampai: Kitab Mantera, Keris Pusaka, Loket Fajar, Lembing Buluh, Mangkuk Jamu
-- Awang Semaun: Keris Pusaka, Rantai Mutiara, Perisai Belulang, Lembing Buluh, Gelang Rotan
+- Awang Semaun: Gelang Rotan, Keris Pusaka, Rantai Mutiara, Perisai Belulang, Lembing Buluh
 - Pelita: Kitab Mantera, Gelang Rotan, Loket Fajar, Mangkuk Jamu, Terompah Kayu
-- Sang Kancil: Keris Pusaka, Selendang Angin, Kitab Mantera, Lembing Buluh, Terompah Kayu
-- Kesuma: Keris Pusaka, Rantai Mutiara, Gelang Rotan, Lembing Buluh, Perisai Belulang
+- Sang Kancil: Keris Pusaka, Gelang Rotan, Selendang Angin, Kitab Mantera, Lembing Buluh
+- Kesuma: Gelang Rotan, Keris Pusaka, Perisai Belulang, Rantai Mutiara, Lembing Buluh
 - Sang Bualang: Kitab Mantera, Gelang Rotan, Keris Pusaka, Terompah Kayu, Lembing Buluh
 
 Upgrades come in between: the first two items, the first to level 2, the third item, then the rest by turns (`wishes` in `moba-data.js`). The same order is the suggestion shown to the player.
@@ -696,7 +698,7 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 
 **The Tiang Seri falls:** the match is over, so the buttons and bars go away, two dark bands slide in, and the camera glides to it by itself (0.6 to 1.35 s, by distance) and moves a little closer (zoom 3). Light breaks through its cracks for 1.25 s, it bursts, the lantern goes out, and the winners hop. The result opens 2 s later. A tap or a key opens it sooner, but not before the tower is down, because everyone is still tapping then. With reduced motion the camera cuts there, and nothing shakes.
 
-**Knocked out:** the hero sits down, eyes shut and head up, with three stars going round. Nobody lies on their side or upside down. The scene fades to grey. Show the time left, who knocked you out and with what (three lines at most), and the shop. Choose one of your four teammates' faces to watch them.
+**Knocked out:** the hero sits down, eyes shut and head up, with three stars going round. Nobody lies on their side or upside down. The scene fades to grey. Show the time left, who knocked you out and with what (three lines at most), and the shop. Choose one of your four teammates' faces to watch them, or drag to look around (v3.72). One tap folds the box to a single line, and the game remembers that.
 
 **Shop:** a panel from the left covering 60% of the screen, so you can still see your hero. In the left-handed touch layout it comes from the right, so the fight buttons stay free. The match keeps running. At the top is one item with what it gives now and what its next level gives ("+150 to 240 health"), and one large button: Buy or Upgrade. At first it is the suggestion, which also has a star in the grid. All twelve items sit below: tap one to see it, tap it again to buy. The beads and the frame show its level (bronze, silver, gold). Then come your five places, with the hero level that opens the closed ones, and Sell. Keys: P opens and closes it, 1 to 9, 0, - and = buy, the arrows and Enter choose, Delete sells.
 

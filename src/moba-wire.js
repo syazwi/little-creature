@@ -10,7 +10,7 @@ window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var D = LC.MobaData, M = LC.MobaMap, S = LC.Moba, C = LC.MobaCommand, Q = D.command, STEP = D.step;
-  var NEAR = 400, HEAR = 440, POSTS = 1, UNITS = 2, DOTS = 4, TOWERS = 8, STATS = 16, SHOTS = 32, HITS = 64, EVENTS = 128;
+  var NEAR = 400, HEAR = 440, ROAM = 200, POSTS = 1, UNITS = 2, DOTS = 4, TOWERS = 8, STATS = 16, SHOTS = 32, HITS = 64, EVENTS = 128;
   var ACTS = ['stand', 'walk', 'attack', 'cast', 'ult', 'hurt', 'ko', 'sleep'], LASKAR = ['spear', 'pipe', 'giant', 'tank'];
   var MARKS = ['stun', 'slow', 'burn', 'fury', 'shown', 'run', 'haste', 'tiger'];   // effects that can be seen, one bit each
   var WHAT = ['attack', 'laskar', 'tower', 'burn', 'claw', 'wail', 'hentak', 'ayunan', 'duri'];
@@ -94,10 +94,12 @@ window.LC = window.LC || {};
         if (g.events.length > 120) g.events.splice(0, g.events.length - 120);
       });
     },
+    // who gets the whole field: a Commander, and whoever looks around while knocked out. Hidden enemies stay with the host all the same
+    wide: function (g) { return !!g.chief || !!g.roam && this.m.heroes[g.i].hp <= 0; },
     close: function (g, x, y, r) { var h = this.m.heroes[g.watch] || this.m.heroes[g.i]; return Math.hypot(h.x - x, h.y - y) < (r || HEAR); },
     // may they hear of this? A hero hears what is near. A Commander hears it all, but not of an enemy whom nobody on their side can see
     hears: function (g, x, y, who, r) {
-      if (!g.chief) return this.close(g, x, y, r);
+      if (!this.wide(g)) return this.close(g, x, y, r);
       var h = this.m.heroes[who - 1];
       return !h || h.team === g.side || h.seen || h.hp <= 0;
     },
@@ -125,7 +127,7 @@ window.LC = window.LC || {};
     },
     // one packet for one guest. The parts that change slowly go along only now and then
     pack: function (g) {
-      var m = this.m, L = g.chief, h = L ? null : m.heroes[g.i], w = m.heroes[g.watch] || h, parts = 0, i, u, list, count, k;
+      var m = this.m, L = g.chief, h = L ? null : m.heroes[g.i], w = m.heroes[g.watch] || h, all = this.wide(g), parts = 0, i, u, list, count, k;
       var near = m.n - g.unitsN >= 6, dots = !L && m.n - g.dotsN >= 15, stats = this.statsKey(), shape = this.shapeKey(), posts = m.posts.map(function (p) { return Math.ceil(p.hp) + (p.beat > 0 ? 'b' : '') + (p.fix > 0 ? 'f' : ''); }).join();
       var towers = m.towers.map(function (t) { return Math.ceil(t.hp) + '.' + t.target + '.' + t.betterN + (t.beat > 0 ? 'b' : '') + (t.fix > 0 ? 'f' : ''); }).join();
       if (near) { parts |= UNITS; g.unitsN = m.n; }
@@ -151,18 +153,18 @@ window.LC = window.LC || {};
       else for (i = 0; i < 3; i++) u16(h.cds[i] * 400);
       if (h) { u16(h.spellCd * 400); u16(S.speed(m, h) * 64); u8((S.effect(h, 'stun') ? 1 : 0) | (h.root > 0 ? 2 : 0) | (h.dash ? 4 : 0) | (h.wind > 0 ? 8 : 0)); u16(Math.floor(h.manik)); u16(h.xp); u8(h.stepCd > 0 ? h.step | h.stepOn << 2 : 0); u8(h.stepCd > 0 ? h.stepT * 50 : 0); }
       if (parts & UNITS) {
-        list = m.laskar.filter(function (l) { return L || Math.hypot(l.x - w.x, l.y - w.y) < NEAR || l.kind === 'giant'; });
+        list = m.laskar.filter(function (l) { return all || Math.hypot(l.x - w.x, l.y - w.y) < NEAR || l.kind === 'giant'; });
         u8(list.length);
         list.forEach(function (l) { n16(l.id); u8(l.team | LASKAR.indexOf(l.kind) << 1 | (l.act === 'cast' ? 3 : l.act === 'attack' ? 2 : l.act === 'walk' ? 1 : 0) << 3 | (l.fx < 0 ? 0 : 32)); u16(l.x * 32); u16(l.y * 32); u8(Math.max(1, l.hp / l.max * 255)); });
         count = at; u8(0); k = 0;
         m.camps.forEach(function (c, n) {
-          if (c.hp <= 0 || !L && Math.hypot(c.x - w.x, c.y - w.y) >= NEAR) return;
+          if (c.hp <= 0 || !all && Math.hypot(c.x - w.x, c.y - w.y) >= NEAR) return;
           k++; u8(n); u8(ACTS.indexOf(c.act) | (c.fx < 0 ? 0 : 8) | (c.asleep ? 16 : 0) | (c.homeward ? 32 : 0)); u8(c.actT * 40); u16(c.x * 32); u16(c.y * 32); u16(Math.ceil(c.hp)); u16(c.max);
         });
         view.setUint8(count, k); this.alive();
       }
       if (parts & DOTS) {
-        list = m.laskar.filter(function (l) { return l.kind !== 'giant' && Math.hypot(l.x - w.x, l.y - w.y) >= NEAR; });
+        list = all ? [] : m.laskar.filter(function (l) { return l.kind !== 'giant' && Math.hypot(l.x - w.x, l.y - w.y) >= NEAR; });
         u8(list.length); list.forEach(function (l) { u8(l.x / 8 | 0); u8((l.y / 8 | 0) | (l.team ? 128 : 0)); });
         this.alive();
       }
@@ -592,7 +594,7 @@ window.LC = window.LC || {};
       if (q.recall && q.recall !== this.recallId) { this.recallId = q.recall; this.recall = true; }
       if (this.n >= 0 && !newer(q.n, this.n)) return true;   // an old packet: its presses count, its walking does not
       this.n = q.n; this.x = q.x; this.y = q.y; this.attack = q.attack; this.target = q.target;
-      if (feed) { feed.ack = q.n; feed.age = 0; if (q.watch < 10 && feed.team && feed.team(q.watch)) feed.watch = q.watch; }
+      if (feed) { feed.ack = q.n; feed.age = 0; feed.roam = q.watch === ROAM; if (q.watch < 10 && feed.team && feed.team(q.watch)) feed.watch = q.watch; }
       return true;
     },
     ask: function (a) { if (a && typeof a === 'object' && this.asks.length < 8) this.asks.push({ buy: a.buy, tier: a.tier, sell: a.sell, ping: a.ping, order: a.order }); },
@@ -610,5 +612,5 @@ window.LC = window.LC || {};
     rest: function () { this.x = this.y = 0; this.attack = false; this.cast = this.spell = this.recall = null; this.asks.length = 0; }
   };
 
-  LC.MobaWire = { Feed: Feed, Mirror: Mirror, Hand: Hand, packInput: packInput, readInput: readInput, readSnapshot: readSnapshot, NEAR: NEAR };
+  LC.MobaWire = { Feed: Feed, Mirror: Mirror, Hand: Hand, packInput: packInput, readInput: readInput, readSnapshot: readSnapshot, NEAR: NEAR, ROAM: ROAM };
 })(window.LC);

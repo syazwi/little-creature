@@ -87,7 +87,7 @@ window.LC = window.LC || {};
       }
       if (within(this.box.map, x, y)) {
         this.pinging = { id: p.id, x: (x - this.box.map.x) / this.box.map.w * M.w, y: (y - this.box.map.y) / this.box.map.h * M.h, until: this.time.now + 3500, held: true };
-        LC.Audio.sfx('click'); if (this.world.chief) this.world.goTo(this.pinging.x, this.pinging.y);   // a Commander goes there as well
+        LC.Audio.sfx('click'); if (this.world.chief) this.world.goTo(this.pinging.x, this.pinging.y); else if (this.dead) this.world.roamTo(this.pinging.x, this.pinging.y);   // a Commander goes there as well, and so does whoever is knocked out
         return true;
       }
       if (within(this.box.quick, x, y)) {
@@ -101,7 +101,7 @@ window.LC = window.LC || {};
     dragChoice: function (p) {   // slide from the map to a ping
       var q = this.pinging;
       if (!q || q.id !== p.id || !q.held) return;
-      if (within(this.box.map, p.x, p.y)) { q.x = (p.x - this.box.map.x) / this.box.map.w * M.w; q.y = (p.y - this.box.map.y) / this.box.map.h * M.h; if (this.world.chief) this.world.goTo(q.x, q.y); }
+      if (within(this.box.map, p.x, p.y)) { q.x = (p.x - this.box.map.x) / this.box.map.w * M.w; q.y = (p.y - this.box.map.y) / this.box.map.h * M.h; if (this.world.chief) this.world.goTo(q.x, q.y); else if (this.dead) this.world.roamTo(q.x, q.y); }
       var on = this.pingRow.find(function (b) { return within(b, p.x, p.y); });
       q.over = on ? on.kind : '';
     },

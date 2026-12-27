@@ -178,6 +178,20 @@ window.LC = window.LC || {};
   }
 
   // ------------------------------------------------------------------ skills
+  // Running away, a jump over trees leaves the others to walk round. The best way to jump, or null: it must take the hero nearer home, and
+  // away from everyone. back: a hop, which goes the other way from where it points
+  function overTrees(m, h, sk, foes, back) {
+    var base = M.mirror(M.spots.fountain, h.team), best = null, score = 25;
+    if (!foes.length || M.clear(h.x - 60, h.y - 60, h.x + 60, h.y + 60, 8) && M.clear(h.x - 60, h.y + 60, h.x + 60, h.y - 60, 8) && M.clear(h.x - 60, h.y, h.x + 60, h.y, 8) && M.clear(h.x, h.y - 60, h.x, h.y + 60, 8)) return null;
+    for (var i = 0; i < 16; i++) {
+      var a = i * Math.PI / 8, ux = Math.cos(a), uy = Math.sin(a), to = S.landing(h, ux, uy, sk.range), near = 999;
+      if (!to.over || Math.hypot(to.x - base.x, to.y - base.y) > S.dist(h, base) + 30 || enemyTower(m, { team: h.team, x: to.x, y: to.y }, 6)) continue;
+      foes.forEach(function (f) { near = Math.min(near, Math.hypot(to.x - f.x, to.y - f.y) - S.dist(h, f)); });
+      near += (S.dist(h, base) - Math.hypot(to.x - base.x, to.y - base.y)) * 0.5;
+      if (near > score) { score = near; best = { x: back ? -ux : ux, y: back ? -uy : uy }; }
+    }
+    return best;
+  }
   // Which skill to use now: { slot, ax, ay } or null. mode: fight, flee or wave
   // way: where it is running, when it flees. target: who it is after, a hero or a monster
   function choose(m, h, ai, L, mode, foes, target, way) {
@@ -194,7 +208,11 @@ window.LC = window.LC || {};
         continue;
       }
       if (sk.shape === 'dash' || sk.shape === 'leap' && slot !== 2) {   // Badang's great leap is thought about below, like any ultimate
-        if (mode === 'flee') { if (way && (way.x || way.y)) return { slot: slot, ax: way.x, ay: way.y }; continue; }
+        if (mode === 'flee') { hit = sk.shape === 'leap' && overTrees(m, h, sk, foes) || way; if (hit && (hit.x || hit.y)) return { slot: slot, ax: hit.x, ay: hit.y }; continue; }
+        if (mode === 'fight' && sk.shape === 'leap' && target && d > sk.range + 8 && d < D.jump.reach && hp > 0.45 && !M.clear(h.x, h.y, target.x, target.y, 8)) {   // someone behind the trees: over them
+          hit = S.landing(h, tx, ty, sk.range);
+          if (hit.over && Math.hypot(hit.x - target.x, hit.y - target.y) < sk.r + S.range(h)) return { slot: slot, ax: tx, ay: ty };
+        }
         if (mode !== 'wave') {
           var full = S.form(sk).len + 12;
           if (target && d < full && (d > 24 || mode === 'camp' || hp > 0.5)) return { slot: slot, ax: tx * (sk.shape === 'leap' ? Math.min(1, d / sk.range) : 1), ay: ty * (sk.shape === 'leap' ? Math.min(1, d / sk.range) : 1) };
@@ -221,6 +239,7 @@ window.LC = window.LC || {};
       }
       if (sk.shape === 'hop') {
         var close = foes.find(function (f) { return S.dist(f, h) < (mode === 'flee' ? 95 : 44); });
+        if (close && mode === 'flee' && (hit = overTrees(m, h, sk, foes, true))) return { slot: slot, ax: hit.x, ay: hit.y };
         if (close && mode !== 'wave') return { slot: slot, ax: (close.x - h.x) / 100, ay: (close.y - h.y) / 100 };
         continue;
       }

@@ -368,6 +368,17 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Lima Pendekar: over the trees, and heroes closer in strength (v3.72)
+The owner asked whether abilities, damage and the rest are balanced, then for the tuning, and for every hero who leaps or jumps to clear trees. Rules and numbers changed, so the rooms' `VERSION` is 11.
+- **Who jumps over:** every skill with `shape: 'leap'` (Badang, Sang Kancil, Awang Semaun's third move, Pelita as the tiger) and every hop or step with `over: true` (Belalang's Undur, Kesuma's flying kick). A new hero gets it the same way. Dashes and the spell Langkah stop at the trees.
+- **The rule:** `landing` in `src/moba-sim.js`, numbers in `jump` in `moba-data.js`. Aimed more than `edge` into something solid, he flies on to the first open ground behind it, at most `reach` from where he stood. Otherwise he lands in front. `vault` does this for hops and kicks, and nothing hits him in the air (`aloft`). Kesuma's kick stops at an enemy who stands before the trees. The edge of the field cannot be crossed.
+- **On screen:** the aim shows the far landing, the flight is higher over trees, leaves fall with a rustle (`overTrees` in `src/scenes/MobaWind.js`, sound `daun`), and the crowd cheers when somebody jumps the stands. One hint says that a leap can cross trees.
+- **Bots** jump over trees to get away, and to reach somebody behind them.
+- **While knocked out** the camera is the player's own (the owner asked): `roamTo` and `roamBy` in `src/scenes/Moba.js`, held by a drag, WASD or a press on the small map (`panBy` and `updateDead` in `src/moba-ui.js`). It ends when the hero is back. The grey is lighter while looking around. In a room the guest sends `ROAM` in place of the hero they watch, and only while their hero is out does the host send the whole field, as to a Commander (`wide` in `src/moba-wire.js`). Hidden enemies are never sent. The box with who hurt you folds to one line (`foldDead`), kept in `deadFold`.
+- **How the balance was measured:** matches of ten Normal bots with sides and order swapped, 660 to 880 for each try. Each team has two of Belalang, Nek Lampai and Sang Bualang and three of the other five, so the strength of a hero is compared inside those two groups. The result is in `docs/gelanggang-moba-progress.md`.
+- **What helped:** health first for the fighters and Kancil (their item order), not more damage. Damage is capped by the rule that nobody removes a hero from full health in under 3 s before level 10 (`tools/test-moba.mjs`): Kesuma, Bualang, Semaun and Belalang are close to that limit.
+- **Best player:** `USUAL` in `src/moba-sim.js` was fitted again. Do that after every change of the balance.
+
 ### Lima Pendekar: Badang leaps (v3.71)
 The owner saw Badang walking as if backward, and asked for an ultimate in which he jumps on everybody and the ground cracks. The rules changed, so the rooms' `VERSION` is 10.
 - **Where it is:** his pictures are in `src/moba-art-badang.js` (the old ones are gone from `src/moba-art.js`), and the leap on screen is in `src/scenes/MobaSmash.js`.
