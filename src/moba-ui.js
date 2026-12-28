@@ -174,6 +174,7 @@ window.LC = window.LC || {};
       this.sayG = LC.MobaArt.quick(this.add.graphics()).setDepth(51);
       this.buildMurai();
       this.buildRun();   // moba-ui-run.js
+      this.buildBridge();   // moba-ui-bridge.js
       this.hintT = this.text(0, 0, '', 22, TXT, { ox: 0, depth: 46 }); this.hintSkip = this.text(0, 0, 'Skip hints', 22, QUIET, { ox: 0.5, depth: 46 }); this.hintG = LC.MobaArt.quick(this.add.graphics()).setDepth(45);
       this.matchParts = [this.map, this.tTime, this.skyIcon, this.tRecord, this.tManik, this.tCheer, this.tBoss, this.courtIcons.siren, this.courtIcons.gergasi].concat(this.tScore, this.faces, this.quickParts);
       this.screen = null; this.focusG = LC.MobaArt.quick(this.add.graphics()).setDepth(95); this.tipBox = this.add.container(0, 0).setDepth(97).setVisible(false);
@@ -278,6 +279,7 @@ window.LC = window.LC || {};
       this.mouse.x = p.x; this.mouse.y = p.y;
       if (this.world.skipFinale()) return;
       this.setDevice(p.wasTouch ? 'touch' : 'keys');
+      if (!this.panel && this.offerPress(p)) return;   // moba-ui-bridge.js
       if (!this.panel && this.world.mode === 'play' && this.pressChoice(p)) return;
       if (!this.panel && this.trialPress(p)) return;   // moba-ui-rise.js
       if (this.panel || this.dead) {
@@ -422,6 +424,7 @@ window.LC = window.LC || {};
       var act = this.actOf(c);
       if (act === 'board') { this.boardHeld = true; return; }
       if (this.world.chief) { this.chiefKey(c, act); return; }
+      if (this.offerKey(c)) return;
       if (this.trialKey(c, act, true)) return;
       if (this.shopKey(c, act)) return;
       if (c === 'Escape') { if (this.pinging) this.closePing(); else if (this.aimKey >= 0) { this.aimKey = -1; this.world.aiming = null; } else this.openMenu(); return; }
@@ -444,8 +447,8 @@ window.LC = window.LC || {};
     }
     // asked for once before each step of the match
     takeInput() {
-      var out = { x: 0, y: 0, attack: false, taps: 0, target: 0, cast: null, recall: false, spell: false, buy: '', tier: 0, sell: '', ping: null, rise: this.trialAnswer || null }, h = this.hero(), self = this, asked = this.asked;
-      this.trialAnswer = null;
+      var out = { x: 0, y: 0, attack: false, taps: 0, target: 0, cast: null, recall: false, spell: false, buy: '', tier: 0, sell: '', ping: null, rise: this.trialAnswer || null, answer: this.answered || 0 }, h = this.hero(), self = this, asked = this.asked;
+      this.trialAnswer = null; this.answered = 0;
       this.asked = {}; out.buy = asked.buy || ''; out.tier = asked.tier || 0; out.sell = asked.sell || ''; out.ping = asked.ping || null;   // these work while waiting to come back, too
       if (this.panel || !h || h.hp <= 0 || this.trialOn()) { this.cast = null; this.wantRecall = false; this.wantSpell = this.taps = 0; return out; }
       function on(act) { return self.held(act) ? 1 : 0; }
@@ -489,6 +492,7 @@ window.LC = window.LC || {};
       this.updateHint(dt, m);
       this.updateDead(m, dt);
       this.tickTrial(dt, time);
+      this.drawOffer(time); this.drawRush(); if (W.chief) this.drawCall(time);
       this.updateBoard(m, time);
       this.updateChoices(m, time, dt);
       if (this.device === 'keys') this.cursor();
@@ -538,7 +542,7 @@ window.LC = window.LC || {};
       this.tags.forEach(function (t) { t.lv.setVisible(false); t.name.setVisible(false); }); this.tHealth.setVisible(false);
       order.reverse().forEach(function (v) {
         var h = v.h, tag = self.tags[v.tag];
-        if (!v.on || h.hp <= 0) return;
+        if (!v.on || h.hp <= 0 || v.gone > 0.5) return;   // gone: up in the light
         var mine = h.id === me.id, w = Math.round(Math.min(126, Math.max(mine ? 98 : 72, Math.ceil(h.max / 100) * 3)) * far), bh = mine ? 11 : 9, q = W.toScreen(v.rx, v.ry - LC.MobaMoves.tall(h) - 9 - (v.over || 0) - W.crownRoom(h)), x = Math.round(q.x - w / 2 + 11), y = Math.round(mine ? Math.max(36, q.y - 14) : Math.max(20, q.y)), named = h.team === W.side && !mine && far > 0.8, tall = mine ? 49 : named ? 46 : 26, low = mine && h.hp < h.max * 0.3;
         if (mine) {   // at home it would go under the quick buy box: there it slides to the side of your head
           var Q = self.box.quick, under = x - 30 < Q.x + Q.w && y - 30 < Q.y + Q.h;
@@ -765,7 +769,7 @@ window.LC = window.LC || {};
     skipHints() { var s = this.store, lead = !!this.world.chief; HINTS.forEach(function (q) { if (!!q.chief === lead) s.hints[q.id] = 1; }); LC.MobaStore.save(s); LC.Audio.sfx('click'); this.hideHint(); }
     updateHint(dt, m) {
       var h = this.hero(), s = this.store.hints, self = this, lead = !!this.world.chief;
-      if (this.panel || this.shopOn || this.trial || h.hp <= 0 && !lead || lead && (this.world.picked || this.cMode) || m.phase !== 'play') { if (this.hint) this.hideHint(); return; }
+      if (this.panel || this.shopOn || this.trial || this.offer || h.hp <= 0 && !lead || lead && (this.world.picked || this.cMode) || m.phase !== 'play') { if (this.hint) this.hideHint(); return; }
       var bare = lead && this.bare();   // the armour of your Tiang Seri is down: that help comes before any other
       if (bare && this.hint && this.hint.id !== 'ccrew' && !s.ccrew && !LC.MobaCommand.refuse(m, this.world.chief, { do: 'crew' })) this.hideHint();
       if (this.hint) {

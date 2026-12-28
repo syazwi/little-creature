@@ -200,6 +200,10 @@ window.LC = window.LC || {};
       repair: { cost: 60, part: 0.25, last: 5, every: 45 },          // none after last dusk
       // three circles in a row, marked first. Nothing to towers and monsters. heroes: the share that they feel
       strike: { id: 'bedil', names: ['Bedil Kapal', 'Hujan Durian'], shape: 'lob', r: 28, gap: 46, wait: 1.5, first: 30, cd: 75, dmg: [120, 10], heroes: 0.6 },
+      // Titian Pelangi, the rainbow bridge: once a match a Commander calls every hero home, to save the Tiang Seri. Each hero may say yes or no.
+      // answer: seconds to say so. grace: and so much longer for an answer that is still on its way over a slow line. near: whoever is this close to the Tiang Seri is home already.
+      // lift: seconds in the light, where nobody can hurt them. at: where they come down, one place for each of the five
+      call: { id: 'titian', name: 'Titian Pelangi', answer: 6, grace: 0.5, near: 200, lift: 1, at: [[70, 430], [90, 450], [62, 458], [72, 486], [56, 520]] },
       send: { spear: { name: 'Two spears', cost: 60, who: ['spear', 'spear'] }, tank: { name: 'Laskar Perkasa', cost: 110, who: ['tank'] } }, sendOrder: ['spear', 'tank']
     },
     // heroes without laskar do 35% to a tower while one of its own heroes is near (within `by` px), and all of it when nobody defends it

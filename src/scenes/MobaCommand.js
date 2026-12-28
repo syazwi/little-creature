@@ -252,6 +252,7 @@ window.LC = window.LC || {};
         else if (e.do === 'repair') { this.say('tukul', mine ? 0 : 5, e.x, e.y, mine); if (on) this.ring(e.x, e.y - 12, 8, 32, 0.5, GREEN, 3); }
         else if (e.do === 'crew') { this.say('gotong', ours ? 0 : 5, e.x, e.y, ours); }
         else if (e.do === 'strike') { this.say(e.team ? 'gugur' : 'bedil', mine ? 0 : 2, 0, 0, true); if (v && this.sees(v.x, v.y, 60) && !e.team) [-20, 2, 24].forEach(function (x) { this.puff(v.x + x, v.y + 14, some(-6, 6), -10, 3, 11, 0.9, 0.6); }, this); }
+        else if (e.do === 'call') this.say(ours ? 'panggil' : 'panggilFoe', ours ? 0 : 1, 0, 0, true);
         else if (e.do === 'send') this.say(mine ? 'hantar' : 'clash', mine ? 0 : 7, e.x, e.y, mine);
         if (mine && ui.cDone) ui.cDone(e);
         else if (!mine) ui.tellOrder(e, L, lane);

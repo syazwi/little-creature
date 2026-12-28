@@ -14,7 +14,7 @@ window.LC = window.LC || {};
     [0, 1].forEach(function (team) {
       var who = people[team] || {}, at = M.mirror(C.seat, team), kind = team ? 'panglima' : 'nakhoda';
       m.leaders.push({ id: LEADER + team, type: 'leader', team: team, kind: kind, name: String(who.name || C.names[team]).slice(0, 18), bot: who.bot !== false, x: at.x, y: at.y, hp: 1, max: 1,
-        bekal: C.start, strikeCd: C.strike.first, send: ['', '', ''], pingT: 0, stopped: 0, harm: 0, fixed: 0, healed: 0, built: 0, got: C.start, spent: 0 });
+        bekal: C.start, strikeCd: C.strike.first, called: false, send: ['', '', ''], pingT: 0, stopped: 0, harm: 0, fixed: 0, healed: 0, built: 0, got: C.start, spent: 0 });
       for (var n = 0; n < PLACES; n++) {
         var p = place(team, n);
         m.posts.push({ id: POST + team * PLACES + n, type: 'post', team: team, place: n, lane: Math.floor(n / 3), x: p.x, y: p.y, kind: '', level: 0, hp: 0, max: 0, cd: 0, target: 0, paid: 0, free: 0, ready: 0, beat: 0, hurtT: -99, fix: 0, fixT: 0 });
@@ -41,7 +41,7 @@ window.LC = window.LC || {};
   function whole(t) { return Math.round(D.towers[t.tier].hp * C.old * (1 + boost(t, 'kukuh'))); }
 
   // ------------------------------------------------------------------ may this be done? '' when it may, or why not: what the screen says and what the rules check are the same
-  // do: build{place, kind} raise{place, level} sell{place} better{id, kind, level} repair{id} crew strike{x, y} send{lane, kind} ping{kind, x, y}
+  // do: build{place, kind} raise{place, level} sell{place} better{id, kind, level} repair{id} crew strike{x, y} send{lane, kind} call ping{kind, x, y}
   function refuse(m, L, o) {
     var p, e, cost = costOf(m, L, o);
     if (o.do === 'build') { p = post(m, L.team, o.place); if (!p || p.hp > 0 || !K[o.kind]) return 'no'; if (m.t < p.free) return 'wait'; }
@@ -53,6 +53,7 @@ window.LC = window.LC || {};
     } else if (o.do === 'repair') { e = mine(m, L.team, o.id); if (!e || e.hp >= e.max) return 'no'; if (m.dusk) return 'dusk'; if (m.t < e.fixT) return 'wait'; }
     else if (o.do === 'crew') { e = heart(m, L.team); if (!e || e.hp <= 0 || e.armour > 0) return 'no'; if (m.crews[L.team].act && m.crews[L.team].act !== 'home') return 'wait'; }
     else if (o.do === 'strike') return L.strikeCd > 0 ? 'wait' : '';
+    else if (o.do === 'call') return L.called ? 'used' : m.heroes.some(function (h) { return h.team === L.team && away(m, h); }) ? '' : 'no';
     else if (o.do === 'send') { if (!C.send[o.kind]) return 'no'; if (L.send[o.lane]) return 'wait'; }
     else if (o.do === 'ping') return m.t < L.pingT ? 'wait' : '';
     else return 'no';
@@ -79,7 +80,7 @@ window.LC = window.LC || {};
     if (o.do === 'send') { if ((o.lane = whole(raw.lane, 2)) < 0 || !own.call(C.send, raw.kind)) return null; o.kind = raw.kind; }
     if (o.do === 'strike' || o.do === 'ping') { if (!Number.isFinite(raw.x) || !Number.isFinite(raw.y)) return null; o.x = Math.max(0, Math.min(D.w, raw.x)); o.y = Math.max(0, Math.min(D.h, raw.y)); }
     if (o.do === 'ping') { if (D.pingOrder.indexOf(raw.kind) < 0 || raw.kind === 'help') return null; o.kind = raw.kind; }
-    return ['build', 'raise', 'sell', 'better', 'repair', 'crew', 'strike', 'send', 'ping'].indexOf(o.do) >= 0 ? o : null;
+    return ['build', 'raise', 'sell', 'better', 'repair', 'crew', 'strike', 'send', 'call', 'ping'].indexOf(o.do) >= 0 ? o : null;
   }
   function obey(m, L, raw) {   // carries an order out. Returns '' when it was done
     var o = clean(raw), why = o ? refuse(m, L, o) : 'no', p, e;
@@ -105,10 +106,37 @@ window.LC = window.LC || {};
       L.strikeCd = C.strike.cd;
       row(o.x, o.y).forEach(function (q) { S.zone(m, L, C.strike, 0, q.x, q.y); });
     } else if (o.do === 'send') L.send[o.lane] = o.kind;
+    else if (o.do === 'call') { L.called = true; p = heart(m, L.team); }
     else if (o.do === 'ping') { S.ping(m, L, o); return ''; }
     var at = o.do === 'better' || o.do === 'repair' ? mine(m, L.team, o.id) : p || o;
     S.emit(m, 'order', { team: L.team, who: L.id, do: o.do, kind: o.kind || '', level: o.level || 0, lane: o.lane === undefined ? at.lane === undefined ? -1 : at.lane : o.lane, on: at.id || 0, x: Math.round(at.x || 0), y: Math.round(at.y || 0) });
+    if (o.do === 'call') m.heroes.forEach(function (h) { if (h.team === L.team && away(m, h)) { h.bridge = { t: m.t, yes: false, lift: 0 }; S.emit(m, 'offer', { who: h.id, team: h.team, last: C.call.answer }); } });
     return '';
+  }
+  // ------------------------------------------------------------------ Titian Pelangi. h.bridge: { t: when they were asked, yes: they come, lift: how long they are in the light }, or null
+  function away(m, h) { return h.hp > 0 && dist(h, heart(m, h.team)) > C.call.near; }   // only whoever is up, and not home already
+  function landing(h) { return M.mirror(C.call.at[h.seat % C.call.at.length], h.team); }
+  // one step for a hero who was called. answer: 1 yes, -1 no, 0 nothing yet. True while they are in the light and can do nothing else
+  function bridge(m, h, answer, dt) {
+    var b = h.bridge, q = C.call, p;
+    if (!b.yes) {
+      if (answer > 0) { b.yes = true; S.emit(m, 'reply', { who: h.id, team: h.team, yes: true }); }
+      else if (answer < 0 || m.t - b.t > q.answer + q.grace) { h.bridge = null; S.emit(m, 'reply', { who: h.id, team: h.team, yes: false, late: !(answer < 0) }); return false; }
+      else return false;
+    }
+    if (!b.lift) {   // a leap or a grip comes to its end first
+      if (h.dash || h.root > 0) return false;
+      p = landing(h); b.x = p.x; b.y = p.y;
+      h.effects = h.effects.filter(function (f) { return !/^(stun|slow|burn)$/.test(f.kind); }); S.afflict(m, h, 'aloft', q.lift + 0.1);
+      S.emit(m, 'lift', { who: h.id, team: h.team, x: Math.round(h.x), y: Math.round(h.y), tx: p.x, ty: p.y });
+      S.emit(m, 'arrive', { who: h.id, team: h.team, x: p.x, y: p.y });
+    }
+    h.wind = h.recall = h.tapT = h.vx = h.vy = 0; h.big = h.tapped = false; h.root = 0.1;   // nothing goes on meanwhile. The root also tells a guest's own screen to wait
+    if (h.act !== 'stand') { h.act = 'stand'; h.actT = 0; }
+    if ((b.lift += dt) < q.lift) return true;
+    h.x = b.x; h.y = b.y; h.fx = h.team ? -1 : 1; h.fy = 0; h.root = 0; h.bridge = null; h.stay = m.t + 10;   // stay: a bot looks after the Tiang Seri for a while before it walks off again
+    S.emit(m, 'landed', { who: h.id, team: h.team, x: h.x, y: h.y });
+    return false;
   }
   // the three circles of a strike lie along the lane where one is near, or side by side
   function row(x, y) {
@@ -241,7 +269,7 @@ window.LC = window.LC || {};
   }
 
   LC.MobaCommand = { wire: function (lent) { S = lent; }, setup: setup, step: step, pay: pay, fell: fell, helpers: helpers, waiting: waiting, range: range, boost: boost, whole: whole,
-    leader: leader, post: post, mine: mine, heart: heart, place: place, price: price, cost: costOf, health: health, refuse: refuse, clean: clean, obey: obey, row: row,
+    leader: leader, post: post, mine: mine, heart: heart, away: away, bridge: bridge, place: place, price: price, cost: costOf, health: health, refuse: refuse, clean: clean, obey: obey, row: row,
     spring: spring, bathing: bathing, healing: healing, threat: threat, pace: pace, covered: covered,
     POST: POST, LEADER: LEADER, GUARD: GUARD, PLACES: PLACES, isGuard: function (id) { return id === GUARD || id === GUARD + 1; }, isPost: function (id) { return id >= POST && id < LEADER; }, isLeader: function (id) { return id === LEADER || id === LEADER + 1; } };
 })(window.LC);

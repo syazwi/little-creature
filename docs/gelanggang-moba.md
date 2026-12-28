@@ -750,6 +750,8 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 
 **A run of knockouts (v3.80, asked by the owner).** A ribbon of woven cloth, 64 high, just under Sang Murai's bubble: the face of the hero, the name in Malay ("Rebah Tiga!"), the English below ("Triple knockout!", or "Siti: triple knockout" for somebody else), and five places that fill with the faces of those who fell. Its edge has the colour of the team, and the enemy's name for it is red. From three on there is light behind it, and sparks for all five. It stays 2.4 to 3.8 s, keeps clear of the map, the boxes and your own health, and is only one line in the news box while a box, the shop or a small game is open. The hero who did it gets rings of light, but never one that you cannot see.
 
+**The call home (v3.81, asked by the owner).** When the Commander calls, a box of 412 x 146 opens under your hero, clear of the stick and the fight buttons: "Nakhoda Idris calls you home!", a line in seven colours that runs out in 6 s, a large green **Accept** (Y) and a smaller **Decline** (N). After Accept a column of coloured light strikes, your hero turns white, is drawn out and gone, a bow of seven colours grows over the field to the Tiang Seri, and for 0.8 s you rush through a tunnel of light. That also hides the jump of the camera. A songket pattern is left on the ground at both ends for 6.5 s. With reduced motion there is a soft cross-fade instead of the tunnel. An enemy who goes up from a bush is not shown.
+
 **Shop:** a panel from the left covering 60% of the screen, so you can still see your hero. In the left-handed touch layout it comes from the right, so the fight buttons stay free. The match keeps running. At the top is one item with what it gives now and what its next level gives ("+150 to 240 health"), and one large button: Buy or Upgrade. At first it is the suggestion, which also has a star in the grid. All twelve items sit below: tap one to see it, tap it again to buy. The beads and the frame show its level (bronze, silver, gold). Then come your five places, with the hero level that opens the closed ones, and Sell. Keys: P opens and closes it, 1 to 9, 0, - and = buy, the arrows and Enter choose, Delete sells.
 
 **Scoreboard:** both teams side by side, five rows each: hero, level, knockouts / falls / helps, manik, items. The match keeps running.
@@ -791,6 +793,9 @@ src/moba-ui-more.js  more of the same scene: quick buy, shop, pings, battle spel
 src/moba-ui-rise.js  more of the MobaUI scene: the small game on the screen, and the fighting bar
 src/moba-ui-aura.js  more of the MobaUI scene (v3.79): how to get your aura (the page before a small game, the strip after a knockout) and what you got (the page after a win)
 src/moba-ui-run.js   more of the MobaUI scene (v3.80): the ribbon for a run of knockouts
+src/moba-ui-bridge.js  more of the MobaUI scene (v3.81): Accept or Decline, the way through the light, and the Commander's button and faces
+src/scenes/MobaBridge.js  more of the Moba scene (v3.81): the column of light, the hero in it, the bow over the field, the pattern on the ground
+src/moba-art-bridge.js  its pictures, made pixel by pixel in a texture of their own
 src/scenes/MobaRise.js  more of the Moba scene: the Lightning Crown, the aura of Bangkit
 src/moba-art-aura.js  its pictures (v3.77): three crowns and six bolts for each category, in the same atlas
 src/scenes/Moba.js   LC.MobaScene (key 'Moba'): the battlefield at zoom 2.5, camera, effects, local match loop

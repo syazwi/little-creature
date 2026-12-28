@@ -2,7 +2,7 @@
 
 The commentator for Lima Pendekar 5v5. Sang Murai speaks Malay, and the English words show on screen.
 
-**Status:** in the game since v3.60.0, with lines for the Commanders since v3.66.0, for the armour of the Tiang Seri since v3.78.0 and for runs of knockouts since v3.80.0. He chirps like a bird, and his words show on screen. No voice is recorded yet.
+**Status:** in the game since v3.60.0, with lines for the Commanders since v3.66.0, for the armour of the Tiang Seri since v3.78.0, for runs of knockouts since v3.80.0 and for the call home since v3.81.0. He chirps like a bird, and his words show on screen. No voice is recorded yet.
 
 - To record the voice, read sections 1 to 3.
 - To build it into the game, also read section 4.
@@ -72,6 +72,9 @@ A Commander hears their own greeting instead of a hero's. *Everyone in the team*
 | `post_own_1` | A tower you built is broken. Only the Commander | Menara baru kita roboh! Bina semula! | Our new tower is down! Build it again! | Shocked, then brave |
 | `strike_1` ★ | Your team's strike hits four laskar or more. Everyone in the team | Tepat kena sasaran! | Right on target! | Fast and loud |
 | `strike_2` | Another version | Berdentum! Cantik bidikannya! | What a boom! Beautifully aimed! | Delighted |
+| `call_1` ★ | Your Commander calls every hero home with Titian Pelangi, once a match. Everyone in the team | Titian Pelangi terbentang! Pulang, pendekar! | The rainbow bridge is open! Come home, pendekar! | Loud and urgent |
+| `call_2` | Another version | Pelangi turun dari langit! Pulang semua! | A rainbow from the sky! Everyone, come home! | Full of wonder, then urgent |
+| `call_foe_1` | The enemy Commander calls their heroes home. Everyone in your team | Lawan dipanggil pulang! Hati-hati! | The enemy is called home! Be careful! | A quick warning |
 | `held_1` ★ | A whole wave is stopped before it hurts a tower. Only the Commander | Satu gelombang ranap! Tiada yang lepas! | A whole wave flattened! Not one got through! | Triumphant |
 | `held_2` | Another version | Kukuh sungguh! Macam akar bakau! | So strong! Like mangrove roots! | Proud |
 | `saved_1` ★ | A tower that was nearly gone is safe again. Everyone in the team | Fuh, nyaris-nyaris! Menara kita selamat! | Phew, that was close! Our tower is safe! | A big sigh, then happy |
@@ -222,8 +225,8 @@ Each line plays as short bird chatter made in code: one chirp for each syllable.
 ### When Sang Murai speaks
 
 - One line at a time, never two over each other. Before news about you there is about 1 second of silence, before towers and the Gergasi 2 seconds, before other news 4 seconds, and before small talk about teammates 8 seconds. In a match between bots he speaks about 3 times a minute.
-- If two things happen together, say the more important one and drop the other. The order: the end of the match, `core_own_low`, you being knocked out and your own armour breaking, your own knockouts and the enemy armour breaking, the Gergasi, towers, everything else.
-- These may cut off a line that is playing: `core_own_low`, `core_crack` and the lines after it. News about you may cut off small news after 1 second, and a run of knockouts anything that is not more important after 0.6 seconds.
+- If two things happen together, say the more important one and drop the other. The order: the end of the match, `core_own_low` and `call_*`, you being knocked out and your own armour breaking, your own knockouts and the enemy armour breaking, the Gergasi, towers, everything else.
+- These may cut off a line that is playing: `core_own_low`, `call_*`, `core_crack` and the lines after it. News about you may cut off small news after 1 second, and a run of knockouts anything that is not more important after 0.6 seconds.
 - A line that has waited too long is old news and is dropped: after 3.5 seconds for you, the towers and the Gergasi, and after 2 seconds for the rest. The first built tower may wait 14 seconds and a wave 6, because they come while he is still greeting.
 - Don't use the same version twice in a row.
 - `mate_ko_1` and `mate_down_1`: at most once a minute, and only when nothing else is waiting.
@@ -238,6 +241,7 @@ Each line plays as short bird chatter made in code: one chirp for each syllable.
 | `built_*` | `order` with `do` `build`, by your team: once a match |
 | `post_own_1` | `post`, by your team, for a Commander: at most every 45 seconds |
 | `strike_*` | No event. Your strike has landed with four laskar or more in its circles: at most every 90 seconds |
+| `call_*`, `call_foe_1` | `order` with `do` `call`, by team: once a match for each side |
 | `held_*` | No event. Four laskar or more were in one lane on your half, all are gone, and no tower in that lane lost health. For a Commander, at most every 90 seconds |
 | `saved_*` | No event. A tower, but not the Tiang Seri, was hit with under a quarter of its health left, and then nothing hit it for 5 seconds: at most once a minute |
 | `wave_1` / `tank_*` | `wave`, without / with `tank`. The game sends each of them once a match |

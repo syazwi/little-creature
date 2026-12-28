@@ -351,6 +351,17 @@ window.LC = window.LC || {};
     return !(!S.guarded(m, c) && S.dist(h, c) < 200 && S.life(c) < c.max * 0.3 && S.life(c) < a.hp * 0.7);
   }
 
+  // The Commander calls everyone home over the rainbow bridge: 1 yes, -1 no, 0 still thinking. They come, unless what they do here is worth more:
+  // the enemy's Tiang Seri is about to fall, or a tower while ours is in no danger
+  function heed(m, h, ai) {
+    var c = heart(m, h.team), foe = heart(m, 1 - h.team), a = alarm(m, h.team), b = h.bridge;
+    if (ai.asked !== b.t) { ai.asked = b.t; ai.reply = m.t + 0.4 + chance(ai) * 0.8; }
+    if (m.t < ai.reply) return 0;
+    if (!S.guarded(m, foe) && S.dist(h, foe) < 300 && S.life(foe) < S.life(c) * 0.8) return -1;
+    if (!a.on && m.towers.some(function (t) { return t.team !== h.team && t.hp > 0 && t.hp < t.max * 0.35 && !S.guarded(m, t) && S.dist(t, h) < 160; })) return -1;
+    return 1;
+  }
+
   // ------------------------------------------------------------------ a tower is being hit, or a friend: who comes?
   // What a team hears, worked out once a step: { kind: tower or hero, id, x, y, from, hit, need, crew, foes }. crew: the bots that come, the
   // quickest first and only as many as it takes. Nobody comes to what is already lost, and nobody is asked twice.
@@ -479,6 +490,12 @@ window.LC = window.LC || {};
       if (S.dist(h, well) < D.command.kinds.pancur.range * 0.6) return parry(m, h, out);
       go = careful(m, h, toward(h, well.x, well.y + 18, 8), false); out.x = go.x; out.y = go.y;
       return out;
+    }
+    // called home, and nobody at the door yet: get well at the pool first, then stand before the Tiang Seri for a moment
+    if (m.t < h.stay && !urgent && !foes.length && S.dist(h, base) < 240) {
+      if (hp < 0.93) { if (atBase) return parry(m, h, out); go = toward(h, base.x, base.y, 10); }
+      else go = toward(h, heart(m, h.team).x + (h.team ? -34 : 34), 480 + (h.seat - 2) * 22, 10);
+      out.x = go.x; out.y = go.y; return parry(m, h, out);
     }
     function homeward(to, limit) {   // by the way home when that is quicker than walking, and nobody is near
       var quiet = !chased && !tower && !ghost && !S.near(h.x, h.y, 105, foe).length;
@@ -666,7 +683,7 @@ window.LC = window.LC || {};
     ai.finger = out.attack && tap ? ai.finger + tap * D.step : 0;   // the finger that taps
     out.taps = ai.finger > 0.999 ? 1 : 0; ai.finger -= out.taps;
     var h = m.heroes[i], r = h.rise, R = D.rise;
-    out.rise = null;
+    out.rise = null; out.answer = h.bridge && !h.bridge.yes ? heed(m, h, ai) : 0;
     if (r && m.t - r.t > R.ready + R.last) out.rise = { game: r.id, marks: LC.MobaRise.play(LC.MobaRise.script(R.of[h.kind], r.seed, r.stage), chance(ai) < (LEVELS[level] || LEVELS.normal).rise) };
     return out;
   }
@@ -724,7 +741,7 @@ window.LC = window.LC || {};
     return list;
   }
   function lineup(kind, job, seed) { return roster([{ kind: kind, team: 0, job: job, name: 'You' }], seed); }   // one player and nine bots
-  LC.MobaBots = { think: think, lineup: lineup, roster: roster, levels: Object.keys(LEVELS),
+  LC.MobaBots = { think: think, alarm: alarm, lineup: lineup, roster: roster, levels: Object.keys(LEVELS),
     // fills in for every bot: inputs[i] stays as it is for the people. level: one for all, or [River's, Forest's]
     fill: function (m, inputs, level) {
       for (var i = 0; i < m.heroes.length; i++) if (m.heroes[i].bot) inputs[i] = think(m, i, Array.isArray(level) ? level[m.heroes[i].team] : level);

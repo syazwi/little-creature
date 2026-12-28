@@ -5,11 +5,12 @@ window.LC = window.LC || {};
   'use strict';
   var D = LC.MobaData, M = LC.MobaMap, S = LC.Moba, C = LC.MobaCommand, Q = D.command;
   // every: seconds between looks. wild: chance to buy anything at all instead of the best. strike: how many must stand together.
-  // mend: repair below this share of health. save: how much bekal it may still lack for what it wants and wait for it
+  // mend: repair below this share of health. save: how much bekal it may still lack for what it wants and wait for it.
+  // call: everyone home over the rainbow bridge when the Tiang Seri and its armour have less than this share left
   var LEVELS = {
-    easy: { every: 28, wild: 0.6, strike: 8, mend: 0.25, save: 0, send: 0.1 },
-    normal: { every: 1, wild: 0.12, strike: 4.5, mend: 0.6, save: 130, send: 0.5 },
-    hard: { every: 0.5, wild: 0, strike: 4, mend: 0.7, save: 170, send: 0.7 }
+    easy: { every: 28, wild: 0.6, strike: 8, mend: 0.25, save: 0, send: 0.1, call: 0.35 },
+    normal: { every: 1, wild: 0.12, strike: 4.5, mend: 0.6, save: 130, send: 0.5, call: 0.62 },
+    hard: { every: 0.5, wild: 0, strike: 4, mend: 0.7, save: 170, send: 0.7, call: 0.75 }
   };
   function chance(ai) {
     var a = ai.rng = ai.rng + 0x6D2B79F5 | 0, t = Math.imul(a ^ a >>> 15, 1 | a);
@@ -83,8 +84,22 @@ window.LC = window.LC || {};
     if (core && !S.guarded(m, core) && core.betterN < 2) out.push({ do: 'better', id: core.id, kind: core.better || 'kukuh', level: core.betterN + 1, lane: 1, good: 1.6 });
     return out;
   }
+  // Once a match, so only when it counts: the Tiang Seri is being hit, those at home cannot hold it, and two or more are too far away to walk
+  function rescue(m, L, T, sos) {
+    var c = C.heart(m, L.team), far = 0, home = 0, men = 0;
+    if (L.called || !sos.on || m.t - sos.hit > 2 || S.life(c) > (c.max + c.armourMax) * T.call) return null;
+    m.heroes.forEach(function (h) {
+      if (h.hp <= 0) return;
+      var d = S.dist(h, c);
+      if (h.team !== L.team) { if (h.seen && d < 270) men++; } else if (d < 270) home++; else if (d > S.speed(m, h) * 5) far++;
+    });
+    if (m.laskar.some(function (l) { return l.team !== L.team && l.kind === 'giant' && l.hp > 0 && S.dist(l, c) < 270; })) men += 2;
+    return far > 1 && men && home <= men && !C.refuse(m, L, { do: 'call' }) ? { do: 'call' } : null;
+  }
   function think(m, team, level) {
     var L = m.leaders[team], ai = L.ai || (L.ai = { rng: (m.seed * 17 + (team + 1) * 104729) | 0, next: 0, heat: [0, 0, 0], sore: [0, 0, 0], goal: null, goalT: 0, taste: (m.seed + team) % 3 }), T = ai.L = LEVELS[level] || LEVELS.normal;
+    var sos = LC.MobaBots.alarm(m, team);   // the Tiang Seri is in danger. Looked at here too: with five people as heroes nobody else does
+    if ((m.n + team * 7) % 15 === 0) { var call0 = rescue(m, L, T, sos); if (call0) return call0; }   // this cannot wait for its next look
     if (m.t < ai.next) return null;
     ai.next = m.t + T.every * (0.8 + chance(ai) * 0.4);
     var now = look(m, L, ai), ok = function (o) { return !!o && !C.refuse(m, L, o); };
@@ -95,8 +110,7 @@ window.LC = window.LC || {};
     var mast = C.heart(m, team), bare = !S.guarded(m, mast), crew = { do: 'crew' };   // the armour of the Tiang Seri comes before everything else that costs bekal
     if (ok(crew)) return crew;
     if (ok(fix) && !(bare && C.refuse(m, L, crew) === 'bekal')) return fix;
-    var sos = m.alarm && m.alarm[team];   // the Tiang Seri is in danger: a strike is worth it for fewer of them
-    if (L.strikeCd <= 0) { var hit = target(m, L, sos && sos.on && sos.big ? T.strike * 0.55 : T.strike); if (hit) return hit; }
+    if (L.strikeCd <= 0) { var hit = target(m, L, sos.on && sos.big ? T.strike * 0.55 : T.strike); if (hit) return hit; }   // in danger it is worth it for fewer of them
     // what to buy. It keeps to its choice for a while, so that it can save for it
     if (ai.goal && (m.t - ai.goalT > 45 || !ok(ai.goal) && C.refuse(m, L, ai.goal) !== 'bekal')) ai.goal = null;
     if (!ai.goal) {

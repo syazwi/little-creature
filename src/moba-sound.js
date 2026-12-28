@@ -185,6 +185,20 @@ window.LC = window.LC || {};
     semangat: function (t) { A.noise(t, 0.22, 0.24, 'bandpass', 500, 3000); [0, 7, 12].forEach(function (d, i) { A.bell(A.freq(d + 5), t + i * 0.08, 0.6, 0.16); }); },
     bangkitlah: function (t) { A.noise(t, 0.4, 0.34, 'bandpass', 400, 4200); A.tone(t, 'triangle', 220, 880, 0.34, 0.2); [12, 16, 19, 24].forEach(function (d, i) { A.bell(A.freq(d), t + 0.16 + i * 0.05, 0.9, 0.12); }); },
     tiba: function (t) { A.noise(t, 0.3, 0.3, 'bandpass', 900, 3800); A.gong(A.freq(-5), t, 1.5, 0.2); [5, 7, 9, 10, 12, 15].forEach(function (d, i) { A.bell(A.freq(d), t + i * 0.05, 1.1, 0.12); }); },
+    // Titian Pelangi: the Commander's call, the light that strikes and carries you up, and the landing at home
+    panggil: function (t) { A.gong(A.freq(-5), t, 1.4, 0.2); [0, 0.2, 0.4].forEach(function (d, i) { A.tone(t + d, 'triangle', A.freq(5 + i * 2), A.freq(5 + i * 2), 0.24, 0.2); A.tone(t + d, 'sawtooth', A.freq(i * 2), A.freq(i * 2), 0.22, 0.05); }); for (var i = 0; i < 7; i++) A.bell(A.freq(9 + i), t + 0.6 + i * 0.05, 0.8, 0.1); },
+    panggilFoe: function (t) { A.gong(98, t, 1.4, 0.24); [4, 2, 0].forEach(function (d, i) { A.tone(t + i * 0.18, 'triangle', A.freq(d), A.freq(d), 0.22, 0.18); A.bell(A.freq(d + 5), t + i * 0.18, 0.7, 0.08); }); },
+    titian: function (t) {
+      A.noise(t, 0.05, 0.6, 'highpass', 2600, 6000); A.tone(t, 'triangle', 460, 90, 0.26, 0.4); A.tone(t, 'sine', 150, 44, 0.4, 0.34); A.noise(t + 0.02, 0.24, 0.5, 'bandpass', 1500, 400);
+      A.noise(t + 0.08, 0.95, 0.34, 'bandpass', 500, 5200); A.tone(t + 0.1, 'triangle', 220, 880, 0.88, 0.13); A.tone(t + 0.1, 'sine', 331, 1324, 0.88, 0.09);
+      for (var i = 0; i < 12; i++) A.bell(A.freq(3 + i), t + 0.16 + i * 0.068, 0.6, 0.06 + i * 0.006);
+    },
+    turun: function (t) {
+      A.tone(t, 'sine', 140, 40, 0.4, 0.42); A.tone(t, 'triangle', 420, 76, 0.24, 0.46); A.noise(t, 0.03, 0.5, 'highpass', 2600, 4600); A.noise(t, 0.3, 0.5, 'bandpass', 1500, 320);
+      A.gong(A.freq(0), t + 0.02, 1.4, 0.16); [14, 12, 10, 9, 7, 5].forEach(function (d, i) { A.bell(A.freq(d), t + 0.03 + i * 0.045, 0.8, 0.1); });
+    },
+    terima: function (t) { [5, 7, 10].forEach(function (d, i) { A.bell(A.freq(d), t + i * 0.06, 0.6, 0.18); }); A.tone(t, 'triangle', 440, 880, 0.14, 0.16); },
+    tolak: function (t) { A.tone(t, 'triangle', 392, 330, 0.1, 0.3); A.tone(t + 0.12, 'triangle', 330, 247, 0.16, 0.3); },
     begin: function (t) { A.gong(116, t, 1.6, 0.2); [0, 2, 4].forEach(function (d, i) { A.bell(A.freq(d + 5), t + 0.2 + i * 0.1, 0.8, 0.09); }); },
     win: function (t) { [0, 2, 4, 5, 7].forEach(function (d, i) { A.bell(A.freq(d + 3), t + i * 0.13, 1.2, 0.13); }); A.gong(147, t + 0.6, 2.4, 0.2); },
     lose: function (t) { [4, 2, 1, -1].forEach(function (d, i) { A.bell(A.freq(d), t + i * 0.22, 1.2, 0.12); }); A.gong(87, t + 0.8, 2.2, 0.16); }
@@ -224,10 +238,11 @@ window.LC = window.LC || {};
     bina: 2.6, naik: 1.3, tukul: 1.97, hantar: 2.54, damak: 7.5, lela: 3.5, jaring: 6.46, gendang: 1.93, bedil: 2.49, gugur: 2.04, letup: 3.47, buah: 3.63, rentaka: 3.85, pantul: 5.3, segar: 1.88,
     ketuk: 2.4, rentak: 2, himpun: 2.4, pemutus: 2.6, putus: 2, tiba: 0.8, pulang: 0.5,
     bersedia: 1.2, denyut: 1.3, tepat: 1.7, silap: 2, gemilang: 1, belum: 2, semangat: 1.1, bangkitlah: 1.1,
+    panggil: 1.5, panggilFoe: 1.2, titian: 2.6, turun: 1.9, terima: 1.9, tolak: 2.3,
     dentang: 1.45, runtuh: 1.2, keping: 1.4, gotong: 1.05, palu: 2.7, perisai: 1
   };
   // the music makes room for these. [how much of it stays, for how long]
-  var ROOM = { rebah: [0.4, 1.1], rebahFoe: [0.45, 1], runtuh: [0.45, 0.8], gotong: [0.7, 0.4], perisai: [0.6, 0.5], pemutus: [0.6, 0.3], tiba: [0.6, 0.8], bedil: [0.6, 0.6], gugur: [0.6, 0.6], letup: [0.7, 0.3], buah: [0.7, 0.3], ouch: [0.75, 0.1], tower: [0.8, 0.12], pijar: [0.7, 0.14], manjanik: [0.75, 0.3], boulder: [0.5, 0.35], sinar: [0.7, 0.8], beam: [0.5, 0.4], tangkis: [0.75, 0.14], pecah: [0.6, 0.3], kentung: [0.45, 0.7],
+  var ROOM = { panggil: [0.5, 1], panggilFoe: [0.6, 0.6], titian: [0.4, 1], turun: [0.5, 0.6], rebah: [0.4, 1.1], rebahFoe: [0.45, 1], runtuh: [0.45, 0.8], gotong: [0.7, 0.4], perisai: [0.6, 0.5], pemutus: [0.6, 0.3], tiba: [0.6, 0.8], bedil: [0.6, 0.6], gugur: [0.6, 0.6], letup: [0.7, 0.3], buah: [0.7, 0.3], ouch: [0.75, 0.1], tower: [0.8, 0.12], pijar: [0.7, 0.14], manjanik: [0.75, 0.3], boulder: [0.5, 0.35], sinar: [0.7, 0.8], beam: [0.5, 0.4], tangkis: [0.75, 0.14], pecah: [0.6, 0.3], kentung: [0.45, 0.7],
     agung: [0.4, 0.7], agungFoe: [0.4, 0.7], roar: [0.4, 0.8], auman: [0.45, 0.7], bongkar: [0.5, 0.7], deru: [0.45, 0.9], bangkit: [0.45, 1], belit: [0.75, 0.25], terkam: [0.7, 0.3], sepit: [0.7, 0.3], hempas: [0.75, 0.25], gempa: [0.35, 1.4], hentam: [0.6, 0.35], ko: [0.5, 0.5], down: [0.35, 0.9], fall: [0.4, 0.9], crack: [0.6, 0.3], rumble: [0.3, 1.4], collapse: [0.25, 1.6], begin: [0.5, 1], arenaGong: [0.5, 0.9], malam: [0.5, 1], fajar: [0.6, 0.8], levelup: [0.7, 0.4], gemilang: [0.5, 0.9], semangat: [0.7, 0.4], bangkitlah: [0.7, 0.4] };
   var desk = null;
   function out() {   // everything meets here: a soft limit keeps a team fight from becoming one loud crash

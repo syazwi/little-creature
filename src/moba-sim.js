@@ -146,7 +146,7 @@ window.LC = window.LC || {};
         job: D.jobs[p.job] ? p.job : 'mid', bot: !!p.bot, seat: count[team]++, x: 0, y: 0, vx: 0, vy: 0, fx: team ? -1 : 1, fy: 0,
         hp: D.heroes[kind].hp[0], max: D.heroes[kind].hp[0], shield: 0, shieldLeft: 0, level: 1, xp: 0, manik: D.start,
         spirit: 0, spiritBy: {}, rises: 0, rise: null, riseOff: false, act: 'stand', actT: 0, aimX: 0, aimY: 0, cds: [0, 0, 0], step: 0, stepOn: 0, stepT: 0, stepCd: 0, atkCd: 0, wind: 0, windOn: 0, count: 0, tapT: 0, tapped: false, heat: 0, charge: 0, big: false, woven: false, root: 0, dash: null, lock: 0,
-        effects: [], recall: 0, back: 0, kos: 0, falls: 0, helps: 0, items: [], tiers: [], streak: 0, best: 0, run: null, most: 0, slump: 0, razed: 0, dealt: 0,
+        effects: [], recall: 0, bridge: null, stay: 0, back: 0, kos: 0, falls: 0, helps: 0, items: [], tiers: [], streak: 0, best: 0, run: null, most: 0, slump: 0, razed: 0, dealt: 0,
         fightT: -99, hurtT: -99, hitHeroT: -99, hitHero: 0, hurtBy: {}, recap: {}, loud: -99, bush: 0, seen: true, aid: {}, mended: 0,
         spell: D.spellOrder.indexOf(p.spell) >= 0 ? p.spell : D.heroes[kind].spell, spellCd: 0, gear: gearOf([], []), guardT: 0, pingT: 0, taken: 0, held: 0, lasts: 0, camps: 0 });
       home(m.heroes[i]);
@@ -381,7 +381,7 @@ window.LC = window.LC || {};
       first: !!by && !m.firstKo, streak: by ? by.streak : 0, ended: e.streak >= K.streak, run: by && by.run.who.length > 1 ? by.run.who : undefined, court: M.inCourt(e.x, e.y), recap: recap });
     if (by) m.firstKo = true;
     e.falls++; e.slump++; e.streak = 0;
-    e.hp = 0; e.shield = e.shieldLeft = 0; e.effects = []; e.wind = e.root = e.recall = e.heat = e.charge = e.tapT = 0; e.big = false; e.dash = null; e.lock = 0;
+    e.hp = 0; e.shield = e.shieldLeft = 0; e.effects = []; e.wind = e.root = e.recall = e.heat = e.charge = e.tapT = 0; e.big = false; e.dash = e.bridge = null; e.lock = 0;
     e.act = 'ko'; e.actT = 0; e.vx = e.vy = 0; e.hurtBy = {}; e.aid = {}; endSteps(e);
     e.back = m.t + K.back + K.backLevel * e.level + K.late * Math.max(0, m.t - D.times.group) / 60;
     Rise.down(m, e);
@@ -402,7 +402,7 @@ window.LC = window.LC || {};
 
   // ------------------------------------------------------------------ what a player may ask for
   function num(v) { return Number.isFinite(v) ? clamp(v, -1, 1) : 0; }
-  var IDLE = { x: 0, y: 0, attack: false, taps: 0, target: 0, cast: null, recall: false, spell: false, buy: '', sell: '', ping: null, rise: null };
+  var IDLE = { x: 0, y: 0, attack: false, taps: 0, target: 0, cast: null, recall: false, spell: false, buy: '', sell: '', ping: null, rise: null, answer: 0 };
   function clean(raw) {
     if (!raw || typeof raw !== 'object') return IDLE;
     var x = num(raw.x), y = num(raw.y), d = Math.hypot(x, y), c = raw.cast, cast = null, p = raw.ping, ping = null;
@@ -414,7 +414,7 @@ window.LC = window.LC || {};
     }
     if (p && typeof p === 'object' && D.pingOrder.indexOf(p.kind) >= 0 && Number.isFinite(p.x) && Number.isFinite(p.y)) ping = { kind: p.kind, x: clamp(p.x, 0, D.w), y: clamp(p.y, 0, D.h) };
     return { x: d < 0.12 ? 0 : x, y: d < 0.12 ? 0 : y, attack: raw.attack === true, taps: Number.isInteger(raw.taps) ? clamp(raw.taps, 0, 3) : 0, cast: cast, recall: raw.recall === true, spell: raw.spell === true, ping: ping,
-      buy: typeof raw.buy === 'string' ? raw.buy : '', sell: typeof raw.sell === 'string' ? raw.sell : '', tier: Number.isInteger(raw.tier) ? raw.tier : 0, rise: Rise.clean(raw.rise),
+      buy: typeof raw.buy === 'string' ? raw.buy : '', sell: typeof raw.sell === 'string' ? raw.sell : '', tier: Number.isInteger(raw.tier) ? raw.tier : 0, rise: Rise.clean(raw.rise), answer: raw.answer === 1 || raw.answer === -1 ? raw.answer : 0,
       target: Number.isInteger(raw.target) && raw.target > 0 ? raw.target : 0 };
   }
 
@@ -820,6 +820,7 @@ window.LC = window.LC || {};
       f.left -= dt;
       if (f.left <= 0) h.effects.splice(i, 1);
     }
+    if (h.bridge && C.bridge(m, h, input.answer, dt)) return;   // in the light of the rainbow bridge
     var target = input.target ? find(m, input.target) : null;
     h.lock = target && targetable(m, target, h.team) && dist(h, target) < 300 ? target.id : 0;
 
@@ -1300,7 +1301,7 @@ window.LC = window.LC || {};
   }
 
   Rise.wire({ emit: emit, random: random, refit: refit });
-  C.wire({ emit: emit, near: near, effect: effect, zone: zone, shoot: shoot, ping: ping });
+  C.wire({ emit: emit, near: near, effect: effect, afflict: afflict, zone: zone, shoot: shoot, ping: ping });
   Night.wire({ emit: emit, near: near, find: find, effect: effect, dist: dist, hurt: hurt, gain: gain, walk: walk });
   LC.Moba = { create: create, life: life, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill,
     guarded: guarded, standing: standing, targetable: targetable, power: powerOf, defence: defenceOf, damage: damage, speed: speedOf,

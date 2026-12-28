@@ -116,7 +116,9 @@ window.LC = window.LC || {};
           if (type === 'ko') { q = Object.assign({}, small); if (own) q.back = short(h.back); else { delete q.recap; q.back = short(m.heroes[e.who - 1].back); } }
           g.news.push([m.n, q]);
         } else if (type === 'ping') { if (e.team === g.side) g.news.push([m.n, small]); }
-        else if (type === 'order' && (e.team === g.side || e.do === 'strike')) g.news.push([m.n, small]);   // what the other Commander builds is seen only by those near it
+        else if (type === 'order' && (e.team === g.side || e.do === 'strike' || e.do === 'call')) g.news.push([m.n, small]);   // what the other Commander builds is seen only by those near it
+        else if (type === 'offer' || type === 'reply') { if (m.heroes[e.who - 1].team === g.side) g.news.push([m.n, small]); }   // Titian Pelangi: the other side is not told who comes
+        else if (type === 'lift' || type === 'arrive' || type === 'landed') { if (e.team === g.side) g.news.push([m.n, small]); else if ((type !== 'lift' || m.heroes[e.who - 1].seen) && self.hears(g, e.x, e.y, e.who)) g.events.push([m.n, small]); }
         else if (type === 'buy' || type === 'sell' || type === 'trial') { if (own) g.news.push([m.n, small]); }
         else if (type === 'last' || type === 'none' || type === 'recall') { if (own) g.events.push([m.n, small]); }
         else if (type === 'hit') { if (e.from === id || e.target === id || self.hears(g, e.x, e.y, e.target, NEAR) && self.hears(g, e.x, e.y, e.from, NEAR)) g.hits.push({ n: m.n, e: e }); }
@@ -150,7 +152,7 @@ window.LC = window.LC || {};
         if (u.shield >= 1) u16(u.shield);
         if (u.hold && u.root > 0) u8(u.hold);
       }
-      if (L) { u16(Math.floor(L.bekal)); u16(L.strikeCd * 400); u8(L.send.reduce(function (n, q, k) { return n | Q.sendOrder.indexOf(q) + 1 << 2 * k; }, 0)); u8((L.pingT - m.t) * 20); u8(m.behind[g.side]); }
+      if (L) { u16(Math.floor(L.bekal)); u16(L.strikeCd * 400); u8(L.send.reduce(function (n, q, k) { return n | Q.sendOrder.indexOf(q) + 1 << 2 * k; }, L.called ? 64 : 0)); u8((L.pingT - m.t) * 20); u8(m.behind[g.side]); }
       else for (i = 0; i < 3; i++) u16(h.cds[i] * 400);
       if (h) { u16(h.spellCd * 400); u16(S.speed(m, h) * 64); u8((S.effect(h, 'stun') ? 1 : 0) | (h.root > 0 ? 2 : 0) | (h.dash ? 4 : 0) | (h.wind > 0 ? 8 : 0)); u16(Math.floor(h.manik)); u16(h.xp); u8(h.stepCd > 0 ? h.step | h.stepOn << 2 : 0); u8(h.stepCd > 0 ? h.stepT * 50 : 0); u8(h.heat * 200); u8(h.charge * 50); u8(h.spirit * 250); }
       if (parts & UNITS) {
@@ -202,7 +204,8 @@ window.LC = window.LC || {};
     // all a guest needs to begin in the middle, after losing the connection
     resume: function () {
       var m = this.m;
-      return { n: m.n, cheer: m.cheer.map(short), boon: m.boon.slice(), boss: m.boss, dusk: m.dusk, zones: m.zones.map(plain), back: m.heroes.map(function (h) { return short(h.back); }), camps: m.camps.map(function (c) { return [short(c.back), c.warned]; }) };
+      return { n: m.n, cheer: m.cheer.map(short), boon: m.boon.slice(), boss: m.boss, dusk: m.dusk, zones: m.zones.map(plain), back: m.heroes.map(function (h) { return short(h.back); }), camps: m.camps.map(function (c) { return [short(c.back), c.warned]; }),
+        asked: m.heroes.map(function (h) { return h.bridge && !h.bridge.yes ? short(Math.max(0, Q.call.answer - (m.t - h.bridge.t))) : 0; }), called: m.leaders.map(function (L) { return L.called; }) };
     },
     result: function () {   // the end, the same numbers on every screen
       var m = this.m;
@@ -227,7 +230,7 @@ window.LC = window.LC || {};
         if (f & 8) h.shield = r.u16();
         if (f & 128) h.hold = r.u8();
       }
-      if (s.chief) { s.me = { bekal: r.u16(), strikeCd: r.u16() / 400 }; k = r.u8(); s.me.send = [0, 2, 4].map(function (b) { return Q.sendOrder[(k >> b & 3) - 1] || ''; }); s.me.ping = r.u8() / 20; s.me.behind = r.u8(); }
+      if (s.chief) { s.me = { bekal: r.u16(), strikeCd: r.u16() / 400 }; k = r.u8(); s.me.send = [0, 2, 4].map(function (b) { return Q.sendOrder[(k >> b & 3) - 1] || ''; }); s.me.called = !!(k & 64); s.me.ping = r.u8() / 20; s.me.behind = r.u8(); }
       else s.me = { cds: [r.u16() / 400, r.u16() / 400, r.u16() / 400], spellCd: r.u16() / 400, speed: r.u16() / 64, stuck: r.u8(), manik: r.u16(), xp: r.u16(), step: r.u8(), stepT: r.u8() / 50, heat: r.u8() / 200, charge: r.u8() / 50, spirit: r.u8() / 250 };
       if (s.parts & UNITS) {
         s.laskar = []; s.beasts = [];
@@ -277,6 +280,8 @@ window.LC = window.LC || {};
       m.heroes.forEach(function (h, i) { h.back = back.back[i]; });
       m.camps.forEach(function (c, i) { if (back.camps[i]) { c.back = back.camps[i][0] === null ? 1e9 : back.camps[i][0]; c.warned = back.camps[i][1]; } });
       back.zones.forEach(function (z) { m.zones.push(z); });
+      if (Array.isArray(back.called)) m.leaders.forEach(function (L, i) { L.called = !!back.called[i]; });
+      if (this.me && Array.isArray(back.asked) && back.asked[this.you] > 0.5) { this.me.bridge = { t: m.t, yes: false, lift: 0 }; this.emit({ type: 'offer', who: this.id, team: this.me.team, last: Math.min(Q.call.answer, back.asked[this.you]) }); }
     }
   }
   Mirror.prototype = {
@@ -344,7 +349,7 @@ window.LC = window.LC || {};
     takeOwn: function (s) {   // cooldowns and such at once, and where the host has you
       var h = this.me, q = s.heroes[this.you], v = s.me, L = this.chief;
       if (s.chief !== !!L) return;
-      if (L) { L.bekal = v.bekal; L.strikeCd = v.strikeCd; L.send = v.send; L.pingT = this.m.t + v.ping; this.m.behind[L.team] = v.behind; return; }
+      if (L) { L.bekal = v.bekal; L.strikeCd = v.strikeCd; L.send = v.send; L.called = L.called || v.called; L.pingT = this.m.t + v.ping; this.m.behind[L.team] = v.behind; return; }
       if (q.hidden) return;
       h.cds = v.cds; h.spellCd = v.spellCd; h.manik = v.manik; h.xp = v.xp; h.level = q.level; h.step = Math.min(2, v.step & 3); h.stepOn = Math.min(2, v.step >> 2); h.stepT = v.stepT; h.heat = v.heat; h.charge = v.charge; h.spirit = v.spirit; this.speed = v.speed; this.stuck = v.stuck; this.serverMe = q;
       if (s.n < this.downN) q.hp = 0;   // the news that you fell came first
@@ -408,7 +413,7 @@ window.LC = window.LC || {};
       if (input.recall) { this.recallId = this.recallId % 250 + 1; recall = this.recallId; }
       this.sendIn = (this.sendIn + 1) % 3; this.tapN += input.taps;
       if (this.sendIn || cast || spell || recall || input.taps) out = { packet: packInput({ n: this.n, x: input.x, y: input.y, attack: input.attack, taps: this.tapN, target: input.target, watch: this.watch === undefined ? this.you : this.watch, cast: cast, spell: spell, recall: recall }), ask: null };
-      if (input.buy || input.sell || input.ping || input.rise) { out = out || { packet: null }; out.ask = { buy: input.buy, tier: input.tier, sell: input.sell, ping: input.ping, rise: input.rise }; }
+      if (input.buy || input.sell || input.ping || input.rise || input.answer) { out = out || { packet: null }; out.ask = { buy: input.buy, tier: input.tier, sell: input.sell, ping: input.ping, rise: input.rise, answer: input.answer }; }
       if (h.hp <= 0) this.castHeld = null;
       return out;
     },
@@ -564,10 +569,14 @@ window.LC = window.LC || {};
           who.back = e.back; who.hp = 0; e.recap = Array.isArray(e.recap) ? e.recap : []; stale = false;
           var by = m.heroes[e.by - 1], run = Array.isArray(e.run) && by ? e.run.filter(function (id) { return m.heroes[id - 1]; }).slice(0, D.ko.run) : [];
           if (run.length > 1) { e.run = run; by.most = Math.max(by.most, run.length); } else delete e.run;
+          who.bridge = null;
           if (who === this.me) { this.downN = Math.max(this.downN, (this.snapN || 0) + 1); if (this.serverMe) this.serverMe.hp = 0; }
           break;
         case 'back': if (who === this.me) { this.pred = this.serverMe ? { x: this.serverMe.x, y: this.serverMe.y } : null; this.off = { x: 0, y: 0 }; } stale = false; break;
         case 'home': if (who === this.me) this.off = { x: 0, y: 0 }; break;
+        case 'offer': if (!who || who.type !== 'hero' || who.team !== e.team) return; e.last = (e.last || Q.call.answer) - Math.max(0, late) * STEP; stale = e.last < 0.5; if (who === this.me && !stale) who.bridge = { t: m.t, yes: false, lift: 0 }; break;
+        case 'reply': if (!who || who.type !== 'hero' || who.team !== e.team) return; if (who === this.me) { if (e.yes && who.bridge) who.bridge.yes = true; else who.bridge = null; } stale = false; break;
+        case 'lift': case 'arrive': case 'landed': if (!who || who.type !== 'hero' || who.team !== e.team || !Number.isFinite(e.x + e.y) || e.type === 'lift' && !Number.isFinite(e.tx + e.ty)) return; if (e.type === 'landed' && who === this.me) { who.bridge = null; this.off = { x: 0, y: 0 }; } break;
         case 'dusk': m.dusk = true; break;
         case 'soon': if (!D.camps[e.kind]) return; if (D.camps[e.kind].boss) S.become(m, e.kind); m.camps.forEach(function (c) { if (c.kind === e.kind) { c.warned = true; c.back = m.t + D.warn; } }); break;
         case 'cleared': if (!D.camps[e.kind]) return; if (D.camps[e.kind].boon && (e.team === 0 || e.team === 1)) { m.cheer[e.team] = m.t + D.cheer.last; m.boon[e.team] = e.kind; } m.camps.forEach(function (c) { if (c.kind === e.kind && D.camps[c.kind].court !== undefined) c.warned = false; }); break;
@@ -611,10 +620,10 @@ window.LC = window.LC || {};
       if (feed) { feed.ack = q.n; feed.age = 0; feed.roam = q.watch === ROAM; if (q.watch < 10 && feed.team && feed.team(q.watch)) feed.watch = q.watch; }
       return true;
     },
-    ask: function (a) { if (a && typeof a === 'object' && this.asks.length < 8) this.asks.push({ buy: a.buy, tier: a.tier, sell: a.sell, ping: a.ping, rise: a.rise, order: a.order }); },
+    ask: function (a) { if (a && typeof a === 'object' && this.asks.length < 8) this.asks.push({ buy: a.buy, tier: a.tier, sell: a.sell, ping: a.ping, rise: a.rise, answer: a.answer, order: a.order }); },
     order: function () { var a = this.asks.shift(); return a && a.order || null; },   // a Commander's next one. The rules make it safe
     input: function (h, t) {   // what to give the match this step
-      var a = this.asks.shift() || {}, out = { x: this.x, y: this.y, attack: this.attack, taps: this.taps, target: this.target, cast: null, spell: false, recall: !!this.recall, buy: a.buy, tier: a.tier, sell: a.sell, ping: a.ping, rise: a.rise }, busy = h.hp <= 0 || h.root > 0 || S.effect(h, 'stun');
+      var a = this.asks.shift() || {}, out = { x: this.x, y: this.y, attack: this.attack, taps: this.taps, target: this.target, cast: null, spell: false, recall: !!this.recall, buy: a.buy, tier: a.tier, sell: a.sell, ping: a.ping, rise: a.rise, answer: a.answer }, busy = h.hp <= 0 || h.root > 0 || S.effect(h, 'stun');
       this.recall = null; this.taps = 0;
       if (this.cast) {
         out.cast = this.cast;

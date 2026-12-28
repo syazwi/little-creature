@@ -26,6 +26,9 @@ window.LC = window.LC || {};
     post_own_1: ['Menara baru kita roboh!|Bina semula!', 'Our new tower is down!|Build it again!', 'low'],
     strike_1: ['Tepat kena sasaran!', 'Right on target!', 'shout'],
     strike_2: ['Berdentum!|Cantik bidikannya!', 'What a boom!|Beautifully aimed!', 'shout'],
+    call_1: ['Titian Pelangi terbentang!|Pulang, pendekar!', 'The rainbow bridge is open!|Come home, pendekar!', 'shout'],
+    call_2: ['Pelangi turun dari langit!|Pulang semua!', 'A rainbow from the sky!|Everyone, come home!', 'shout'],
+    call_foe_1: ['Lawan dipanggil pulang!|Hati-hati!', 'The enemy is called home!|Be careful!', 'shout'],
     held_1: ['Satu gelombang ranap!|Tiada yang lepas!', 'A whole wave flattened!|Not one got through!', 'glad'],
     held_2: ['Kukuh sungguh!|Macam akar bakau!', 'So strong!|Like mangrove roots!', 'glad'],
     saved_1: ['Fuh, nyaris-nyaris!|Menara kita selamat!', 'Phew, that was close!|Our tower is safe!', 'glad'],
@@ -108,7 +111,7 @@ window.LC = window.LC || {};
   // [how important: 0 comes first, seconds before the same again, times a match]
   var RULES = {
     core_crack: [0], core_fall: [0], win: [0], lose: [0], draw: [0],
-    core_own_low: [1, 40], armour_own: [2], armour_foe: [3], armour_up: [5], you_down: [2], first: [3, 0, 1], you_ko: [3], streak3: [3], streak5: [3], ended: [3], run2: [3], run3: [3], run4: [3], run5: [3], run_foe: [5],
+    core_own_low: [1, 40], call: [1, 0, 1], call_foe: [4, 0, 1], armour_own: [2], armour_foe: [3], armour_up: [5], you_down: [2], first: [3, 0, 1], you_ko: [3], streak3: [3], streak5: [3], ended: [3], run2: [3], run3: [3], run4: [3], run5: [3], run_foe: [5],
     gergasi_soon: [4], gergasi_wake: [4, 60], gergasi_own: [4], gergasi_foe: [4], dusk: [4], minute: [4, 0, 1],
     tower_foe: [5], tower_own: [5], core_foe_low: [5, 0, 1], saved: [5, 60], post_own: [5, 45],
     built: [6, 0, 1], strike: [6, 90], held: [6, 90],
@@ -168,6 +171,7 @@ window.LC = window.LC || {};
         case 'sky': this.say(e.is === 'soon' ? 'night_soon' : e.is); break;
         case 'dusk': this.say('dusk'); break;
         case 'order':   // the first one is often built while he is still greeting: it can wait a little
+          if (e.do === 'call') this.say(e.team === ours ? 'call' : 'call_foe');
           if (e.do !== 'build' || e.team !== ours || this.built) break;
           this.built = true;
           if (m.t < 150 && m.posts.filter(function (p) { return p.team === ours && p.hp > 0; }).length < 3) this.say('built', { old: 14 });

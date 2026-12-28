@@ -40,6 +40,7 @@ A match keeps its goal: bring down the enemy Tiang Seri. The Commander should ha
 3. **Repair** a tower that is hurt.
 4. **Strike** with the ship's guns, or a rain of durians.
 5. **Send help:** extra soldiers with your next wave. For the other Commander, that is a harder wave to stop.
+6. **Call home,** once a match: a rainbow brings every hero who says yes back to the Tiang Seri (v3.81).
 
 Soldiers already march in all three lanes every 30 s. They are the waves of this tower defence, and heroes from both sides walk among them.
 
@@ -116,6 +117,18 @@ When the armour of your Tiang Seri has come down, a fourth button appears beside
 | **Strike** | free, once in 75 s | Three circles in a row along the ground, marked for 1.5 s: 120 harm and 10 more for each minute. Heroes take 60%. Does nothing to towers. River: *Bedil Kapal*, the ship's guns. Rimba: *Hujan Durian* |
 | **Send help** | 60 or 110 bekal | Two spears, or one Laskar Perkasa, join your next wave in the lane you choose. One a lane in each wave |
 
+### Titian Pelangi, the call home (v3.81)
+
+The owner asked for a button that works only once, to bring all heroes home when the main tower is about to fall, with a yes or no from each hero. The heroes don't have it.
+
+- **The button** has a ring of seven colours: bottom left on a phone (bottom right for the left-handed), beside Send help on a computer (key B). It costs no bekal. It has to be pressed twice within 3 s, because it is there only once. After that it is grey and says "Used". While your Tiang Seri is losing health, it pulses.
+- **Who is asked:** every hero who is up and more than 200 px from the Tiang Seri. Each sees a box: "Nakhoda Idris calls you home!", **Accept** (Y) or **Decline** (N), and 6 s to answer. No answer is a no. The fight goes on behind the box, and a finger that is still tapping to attack doesn't press it by mistake.
+- **Accept:** one second in a column of rainbow light, where nothing can hurt or hold them, and they land beside the healing pool, about 60 px from the Tiang Seri. A leap or a grip ends first.
+- **The Commander** sees five faces: waiting, coming, staying, already home or knocked out, and the view turns to the Tiang Seri.
+- **The other side** hears that the heroes are called home, but not who comes.
+- **Bots** nearly always say yes. They say no when they are about to bring down the enemy Tiang Seri, or an enemy tower when nobody is at their own door. For ten seconds after they land they look after the Tiang Seri.
+- **A bot Commander** calls when the Tiang Seri and its armour are down to 62% (Easy 35%, Hard 75%), it is being hit, two or more heroes are too far away to walk, and those at home are not more than the attackers.
+
 ### Working with the heroes
 
 - A hero's ping reaches the Commander with a sound and an arrow. "Defend here" from a teammate is where a bot Commander looks first.
@@ -149,6 +162,7 @@ These are for the River. The Rimba's are mirrored: `x` becomes `1600 - x`.
 | Build | Click a place, then a tower, or 1 to 5 | Tap a place, then a tower |
 | Improve, sell | Click a tower | Tap a tower |
 | Repair, strike, send | Q, E, R, then click | Tap the button, then the place |
+| Call home, once a match | B, twice | Tap the button twice |
 | Go to the last alarm | Space | Tap the arrow at the edge |
 | Ping, menu, board | As for heroes | As for heroes |
 

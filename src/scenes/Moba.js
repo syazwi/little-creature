@@ -49,7 +49,7 @@ window.LC = window.LC || {};
       this.heroViews = []; this.towerViews = []; this.laskarViews = new Map(); this.laskarPool = [];
       this.darts = []; this.homeward = null; this.homeT = 0;   // see MobaTap.js
       this.impacts = []; this.combatFocus = null; this.focusOffset = { x: 0, y: 0 }; this.hitShakeAt = -Infinity;
-      this.pieces = []; this.puffs = []; this.auraIms = []; this.auraN = 0; this.quakes = []; this.landings = []; this.finale = null; this.zoom = ZOOM; this.bornAt = 0;
+      this.pieces = []; this.puffs = []; this.auraIms = []; this.auraN = 0; this.quakes = []; this.landings = []; this.lights = []; this.lightPool = []; this.scars = []; this.bows = []; this.finale = null; this.zoom = ZOOM; this.bornAt = 0;
       var cam = this.cameras.main;
       cam.setBackgroundColor('#14261f').setZoom(ZOOM).setRoundPixels(false);
       cam.fadeIn(260);
@@ -160,7 +160,7 @@ window.LC = window.LC || {};
       this.playEvents();
     }
     clearViews() {
-      this.clearFalls(); this.clearPosts(); this.clearArmour(); this.clearDarts();
+      this.clearLights(); this.clearFalls(); this.clearPosts(); this.clearArmour(); this.clearDarts();
       this.heroViews.forEach(function (v) { v.spr.destroy(); v.mark.destroy(); });
       this.towerViews.forEach(function (v) { v.spr.destroy(); v.glow.destroy(); if (v.arm) { v.arm.destroy(); v.stone.destroy(); } });
       this.beastViews.forEach(function (v) { v.spr.destroy(); if (v.halo) v.halo.destroy(); this.dropClub(v); }, this); this.pingIms.forEach(function (im) { im.setVisible(false); });
@@ -408,7 +408,7 @@ window.LC = window.LC || {};
         if (!tiger) v.tigerAt = undefined; else if (v.tigerAt === undefined) v.tigerAt = self.m.t;   // since when
         if (!on) { v.cat = tiger; return; }
         var T = D.teams[h.team], mine = h.id === me.id, y = v.ry;
-        if (h.hp > 0) {
+        if (h.hp > 0 && !(v.gone > 0.5)) {
           g.fillStyle(0x1a1520, 0.34).fillEllipse(v.rx, y + 1, tiger ? 36 : 22, tiger ? 10 : 8);
           g.lineStyle(mine ? 2.4 : 1.8, mine ? 0xffd694 : T.color, 0.95).strokeEllipse(v.rx, y + 1, tiger ? 42 : 26, tiger ? 15 : 11);
           g.fillStyle(T.color, 1);
@@ -432,6 +432,7 @@ window.LC = window.LC || {};
         spr.setDepth(y + (mine ? 0.6 : 0.2) + (v.lift > 3 && h.dash ? 80 : 0))   // in the air he is in front of the people in the stands
           .setAlpha(h.hp <= 0 ? h.actT > 2.4 ? Math.max(0, 1 - (h.actT - 2.4) * 2) : 1 : h.team === self.side && !h.seen ? 0.55 : 1);   // see-through while the enemy cannot see you
         self.move(g, o, v, y, v.lift, lean, dt);
+        if (v.bridge) self.bridgeBody(v);
         self.marks(g, o, v, time, dt);
         if (mine && !self.finale) self.ringAtFeet(o, v, time, dt);
         if (h.hp > 0) v.sat = false;
@@ -457,6 +458,7 @@ window.LC = window.LC || {};
       this.drawDarts(o, dt);
       this.laneArrow(me, time);
       this.drawLandings(g, dt);
+      this.drawBridge(g, o, dt);
       this.drawFight(g, o, dt);
       this.drawParts(o, dt);
     }
@@ -652,7 +654,7 @@ window.LC = window.LC || {};
     play(e) {
       var m = this.m, ui = this.ui, me = this.own(), who = e.who ? S.find(m, e.who) : null, view = who && who.type === 'hero' ? this.heroViews[who.id - 1] : null, mine = e.who === me.id;
       this.told = ui.tellMurai(e);   // Sang Murai has just said it
-      if (this.playArmour(e) || this.playCommand(e)) return;
+      if (this.playArmour(e) || this.playBridge(e) || this.playCommand(e)) return;
       if (this.playMore(e, who, me, mine)) return;
       if (this.playRise(e, who, mine)) return;
       switch (e.type) {
