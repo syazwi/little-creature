@@ -1,7 +1,5 @@
-/* Lima Pendekar, on screen: the aura of whoever has risen (moba-rise.js). It stays low, around the feet, so that the ring of
- * the team is easy to see, and it grows with every win. Each category has a colour and a movement of its own, because
- * colour alone is not enough: leaves rise, a shield turns, flames flicker, wind trails behind, darts circle.
- * Everything is worked out from the time, so nothing is kept and ten auras cost little. */
+/* Bangkit auras: a golden flame surrounds the hero and grows with every rise. The category motifs stay at the feet.
+ * Flame silhouettes draw behind the hero, with rising streaks and lightning at the sides. All motion comes from time. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
@@ -66,13 +64,57 @@ window.LC = window.LC || {};
   };
 
   Object.assign(LC.MobaScene.prototype, {
+    energyFlame: function (g, o, who, x, y, n, dim, t, vx) {
+      var big = LC.Moba.tiger(who) ? 1 : 0, width = 13 + n * 3 + big * 10;
+      var height = LC.MobaMoves.tall(who) + 10 + n * 6;
+      var pulse = this.calm ? 0 : Math.sin(t * 0.006) * 1.5, lean = this.calm ? 0 : Phaser.Math.Clamp(-vx * 0.025, -4, 4);
+      var flame = [
+        [-0.65, 0.02], [-1, -0.15], [-0.83, -0.29], [-1.12, -0.47], [-0.72, -0.4],
+        [-0.88, -0.68], [-0.46, -0.57], [-0.49, -0.88], [-0.19, -0.72], [0.06, -1.08],
+        [0.25, -0.76], [0.61, -0.94], [0.51, -0.57], [0.96, -0.73], [0.77, -0.4],
+        [1.1, -0.48], [0.88, -0.25], [1, -0.12], [0.65, 0.02], [0, 0.08]
+      ];
+      function outline(scale) {
+        return flame.map(function (point, i) {
+          var tip = point[1] < -0.4 && i % 2 === 1;
+          var flicker = tip ? Math.sin(t * 0.009 + i * 1.7) * 2 : 0;
+          return { x: x + (point[0] * (width + pulse) + lean * -point[1]) * scale,
+            y: y + (point[1] * height + flicker) * scale };
+        });
+      }
+      var outer = outline(1), inner = outline(0.78);
+      g.fillStyle(0xff9b22, 0.2 * dim).fillPoints(outline(1.12), true);
+      g.fillStyle(0xffcf38, (0.28 + n * 0.025) * dim).fillPoints(outer, true);
+      g.lineStyle(1.4, 0xffdc65, 0.8 * dim).strokePoints(outer, true);
+      g.fillStyle(0xffef9e, 0.34 * dim).fillPoints(inner, true);
+      g.fillStyle(0xfff8d8, 0.24 * dim).fillEllipse(x, y - height * 0.32, width * 1.15, height * 0.63);
+      g.fillStyle(0xffc643, 0.22 * dim).fillEllipse(x, y + 1, width * 2.5, 13 + n * 2);
+      var count = Math.max(3, LC.Display.effectCount(4 + n * 2));
+      for (var i = 0; i < count; i++) {
+        var rise = (t * 0.0007 + i / count) % 1, side = i % 2 ? 1 : -1;
+        var px = x + side * (width * (0.75 + (i % 3) * 0.12) - rise * 3) + lean * rise;
+        var py = y - rise * height, alpha = Math.sin(rise * PI) * dim;
+        o.lineStyle(i % 3 ? 1 : 1.7, i % 2 ? 0xffe98a : 0xfffcdf, alpha * 0.8)
+          .lineBetween(px, py, px + side, py - 4 - n * 2);
+        o.fillStyle(0xfff8ca, alpha).fillRect(px - 0.7, py - 2, 1.4, 1.4);
+      }
+      if (n >= 2 && !this.calm && LC.Display.preset().flicker) {
+        var flash = t % 1100;
+        if (flash < 190) {
+          var side = Math.floor(t / 1100) % 2 ? 1 : -1, bx = x + side * (width + 3);
+          o.lineStyle(1.4, 0xe5f7ff, Math.sin(flash / 190 * PI) * dim).beginPath()
+            .moveTo(bx + side * 2, y - height * 0.85).lineTo(bx - side * 4, y - height * 0.61)
+            .lineTo(bx + side * 3, y - height * 0.65).lineTo(bx - side * 2, y - height * 0.36)
+            .lineTo(bx + side * 4, y - height * 0.4).lineTo(bx, y - height * 0.17).strokePath();
+        }
+      }
+    },
     // who: the hero, or whose copy it is. dim: how clearly it shows
     aura: function (g, o, who, x, y, dim, time, vx, vy) {
-      var n = who.rises, kind = R.of[who.kind], G = R.gifts[kind], t = this.calm ? 900 : time + who.id * 517, big = LC.Moba.tiger(who) ? 1 : 0;
+      var n = who.rises, kind = R.of[who.kind], G = R.gifts[kind], t = this.calm ? 900 : time + who.id * 517;
       if (!n) return;
-      if (kind !== 'speed') { g.fillStyle(G.color, (0.07 + n * 0.035) * dim).fillEllipse(x, y + 1, 54 + n * 4 + big * 12, 24 + n * 2 + big * 5).fillEllipse(x, y + 1, 42 + big * 12, 18 + big * 5); } else g.fillStyle(G.color, (0.05 + n * 0.03) * dim).fillEllipse(x, y + 1, 48 + n * 4, 21 + n * 2);
-      if (n > 2) g.lineStyle(1.4, G.color, 0.7 * dim).strokeEllipse(x, y + 1, 50 + big * 10, 23 + big * 5);   // the full aura has a rim
-      MOVE[kind](g, o, x, y + 1, n, G.color, G.light, (0.62 + n * 0.12) * dim, t, vx || 0, vy || 0);
+      this.energyFlame(g, o, who, x, y, n, dim, t, vx || 0);
+      MOVE[kind](g, o, x, y + 1, n, G.color, G.light, (0.36 + n * 0.08) * dim, t, vx || 0, vy || 0);
     },
     auraOf: function (g, o, v, time) {   // one hero, each frame. When there is more than before, it opens like a flower
       var h = v.h, mine = h.id === this.own().id;
@@ -84,7 +126,7 @@ window.LC = window.LC || {};
     },
     riseUp: function (v, mine) {
       var h = v.h, G = LC.MobaRise.gift(h.kind), x = v.rx, y = v.ry, i, a;
-      this.ring(x, y, 8, 46, 0.6, G.color, 5, 0.3); this.ring(x, y, 4, 30, 0.45, G.light, 3); this.burst(x, y - 12, 20, [G.color, G.light, 0xffffff], 95);
+      this.ring(x, y, 8, 46, 0.6, 0xffc643, 5, 0.3); this.ring(x, y, 4, 30, 0.45, 0xfff2b5, 3); this.burst(x, y - 12, 20, [0xffc643, G.light, 0xffffff], 95);
       if (!this.calm) for (i = 0; i < 12; i++) { a = i * 0.524; this.part(x + Math.cos(a) * 16, y + Math.sin(a) * 6, 0, -46 - (i % 3) * 18, 0, 0.75, i % 2 ? G.color : G.light, 2); }
       this.say('bangkitlah', mine ? 0 : h.team === this.side ? 3 : 2, x, y);
       this.ui.number('rise' + h.id + h.rises, x, y - 52, mine ? G.text : 'Rises stronger!', 'up_' + R.of[h.kind]);
