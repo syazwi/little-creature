@@ -1,4 +1,4 @@
-/* Bangkit auras: a golden flame surrounds the hero and grows with every rise. The category motifs stay at the feet.
+/* Bangkit auras: a flame in the category's colours surrounds the hero and grows with every rise. The category motifs stay at the feet.
  * Flame silhouettes draw behind the hero, with rising streaks and lightning at the sides. All motion comes from time. */
 window.LC = window.LC || {};
 (function (LC) {
@@ -65,6 +65,7 @@ window.LC = window.LC || {};
 
   Object.assign(LC.MobaScene.prototype, {
     energyFlame: function (g, o, who, x, y, n, dim, t, vx) {
+      var palette = R.gifts[R.of[who.kind]];
       var big = LC.Moba.tiger(who) ? 1 : 0, width = 13 + n * 3 + big * 10;
       var height = LC.MobaMoves.tall(who) + 10 + n * 6;
       var pulse = this.calm ? 0 : Math.sin(t * 0.006) * 1.5, lean = this.calm ? 0 : Phaser.Math.Clamp(-vx * 0.025, -4, 4);
@@ -83,26 +84,26 @@ window.LC = window.LC || {};
         });
       }
       var outer = outline(1), inner = outline(0.78);
-      g.fillStyle(0xff9b22, 0.2 * dim).fillPoints(outline(1.12), true);
-      g.fillStyle(0xffcf38, (0.28 + n * 0.025) * dim).fillPoints(outer, true);
-      g.lineStyle(1.4, 0xffdc65, 0.8 * dim).strokePoints(outer, true);
-      g.fillStyle(0xffef9e, 0.34 * dim).fillPoints(inner, true);
-      g.fillStyle(0xfff8d8, 0.24 * dim).fillEllipse(x, y - height * 0.32, width * 1.15, height * 0.63);
-      g.fillStyle(0xffc643, 0.22 * dim).fillEllipse(x, y + 1, width * 2.5, 13 + n * 2);
+      g.fillStyle(palette.color, 0.2 * dim).fillPoints(outline(1.12), true);
+      g.fillStyle(palette.color, (0.28 + n * 0.025) * dim).fillPoints(outer, true);
+      g.lineStyle(1.4, palette.light, 0.8 * dim).strokePoints(outer, true);
+      g.fillStyle(palette.light, 0.34 * dim).fillPoints(inner, true);
+      g.fillStyle(palette.light, 0.24 * dim).fillEllipse(x, y - height * 0.32, width * 1.15, height * 0.63);
+      g.fillStyle(palette.color, 0.22 * dim).fillEllipse(x, y + 1, width * 2.5, 13 + n * 2);
       var count = Math.max(3, LC.Display.effectCount(4 + n * 2));
       for (var i = 0; i < count; i++) {
         var rise = (t * 0.0007 + i / count) % 1, side = i % 2 ? 1 : -1;
         var px = x + side * (width * (0.75 + (i % 3) * 0.12) - rise * 3) + lean * rise;
         var py = y - rise * height, alpha = Math.sin(rise * PI) * dim;
-        o.lineStyle(i % 3 ? 1 : 1.7, i % 2 ? 0xffe98a : 0xfffcdf, alpha * 0.8)
+        o.lineStyle(i % 3 ? 1 : 1.7, i % 2 ? palette.color : palette.light, alpha * 0.8)
           .lineBetween(px, py, px + side, py - 4 - n * 2);
-        o.fillStyle(0xfff8ca, alpha).fillRect(px - 0.7, py - 2, 1.4, 1.4);
+        o.fillStyle(palette.light, alpha).fillRect(px - 0.7, py - 2, 1.4, 1.4);
       }
       if (n >= 2 && !this.calm && LC.Display.preset().flicker) {
         var flash = t % 1100;
         if (flash < 190) {
           var side = Math.floor(t / 1100) % 2 ? 1 : -1, bx = x + side * (width + 3);
-          o.lineStyle(1.4, 0xe5f7ff, Math.sin(flash / 190 * PI) * dim).beginPath()
+          o.lineStyle(1.4, palette.light, Math.sin(flash / 190 * PI) * dim).beginPath()
             .moveTo(bx + side * 2, y - height * 0.85).lineTo(bx - side * 4, y - height * 0.61)
             .lineTo(bx + side * 3, y - height * 0.65).lineTo(bx - side * 2, y - height * 0.36)
             .lineTo(bx + side * 4, y - height * 0.4).lineTo(bx, y - height * 0.17).strokePath();
@@ -126,7 +127,7 @@ window.LC = window.LC || {};
     },
     riseUp: function (v, mine) {
       var h = v.h, G = LC.MobaRise.gift(h.kind), x = v.rx, y = v.ry, i, a;
-      this.ring(x, y, 8, 46, 0.6, 0xffc643, 5, 0.3); this.ring(x, y, 4, 30, 0.45, 0xfff2b5, 3); this.burst(x, y - 12, 20, [0xffc643, G.light, 0xffffff], 95);
+      this.ring(x, y, 8, 46, 0.6, G.color, 5, 0.3); this.ring(x, y, 4, 30, 0.45, G.light, 3); this.burst(x, y - 12, 20, [G.color, G.light, 0xffffff], 95);
       if (!this.calm) for (i = 0; i < 12; i++) { a = i * 0.524; this.part(x + Math.cos(a) * 16, y + Math.sin(a) * 6, 0, -46 - (i % 3) * 18, 0, 0.75, i % 2 ? G.color : G.light, 2); }
       this.say('bangkitlah', mine ? 0 : h.team === this.side ? 3 : 2, x, y);
       this.ui.number('rise' + h.id + h.rises, x, y - 52, mine ? G.text : 'Rises stronger!', 'up_' + R.of[h.kind]);
