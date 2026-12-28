@@ -490,6 +490,14 @@ window.LC = window.LC || {};
   }
 
   LC.MobaArt = {
+    // Story mode uses the same painters without allocating the arena atlas or ground.
+    actorFrames: function (kind, action) {
+      for (var i = MORE.length - 1; i >= 0; i--) {
+        var m = MORE[i], poses = m.poses[kind];
+        if (poses) return (poses[action] || poses.stand).map(function (q) { return m.draw(kind, q); });
+      }
+      return (POSES[kind][action] || POSES[kind].stand).map(function (q) { return drawHero(kind, q); });
+    },
     brush: { canvas: canvas, tile: tile, polyline: polyline, light: light, rounded: rounded, ellipse: ellipse, crowns: crowns, crown: CROWN, sway: SWAY, onRoad: onRoad },   // for moba-art-land.js
     quick: quick, ensure: function (scene) { ensure(scene); ground(scene); }, atlas: ensure, anchor: ANCHOR, torches: TORCHES, banners: BANNERS, backs: BACKS.length, crown: CROWN, sway: SWAY, tufts: TUFTS,
     tools: { sheet: sheet, bend: bend, joint: joint, w: HW, h: HH, cx: CX, floor: FLOOR }, add: more, height: HEIGHT,

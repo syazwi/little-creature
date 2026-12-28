@@ -36,10 +36,14 @@
       p.line(x, y + 2, x + 2, y, c[1]); p.line(x + 1, y, x + 3, y - 1, c[2]);
       if (v) { p.rect(x + 3, y + 2, 3, 1, c[2]); p.px(x - 1, y + 3, c[3]); }
     }
-    material(['FG0', 'FG1'], ['#527548', '#486b43', '#658652', '#ad995b'], leaves);
+    material(['FG0', 'FG1'], ['#435c35', '#38502e', '#507040', '#a08c51'], function (p, c, v) {
+      leaves(p, c, v);
+      p.rect(2 + v * 7, 12, 4, 1, '#6d5a38'); p.px(5 + v * 7, 11, '#84643a');
+      p.rect(11 - v * 6, 3, 2, 1, '#6c8746');
+    });
     material(['HGRASS'], ['#799263', '#698562', '#9ba776', '#b8b190'], leaves);
     material(['BUND'], ['#99794b', '#796443', '#ad925b', '#75944d'], leaves);
-    material(['JUN0', 'JUN1'], ['#315540', '#284b3a', '#477048', '#63844b'], function (p, c, v) {
+    material(['JUN0', 'JUN1'], ['#28492f', '#1d3a2c', '#355c38', '#4d7a44'], function (p, c, v) {
       [[1, 4], [10, 6], [6, 14], [16, 15]].forEach(function (q) {
         p.ell(q[0], q[1], 5, 3, c[1]); p.ell(q[0] - 1, q[1] - 2, 4, 2, c[2]);
         if (v) p.rect(q[0] - 2, q[1] - 3, 2, 1, c[3]);
@@ -79,9 +83,11 @@
       p.rect(seam, 1, 1, 7, c[1]); p.px(seam + 2, 3, c[3]);
       p.rect((seam + 8) % 16, 9, 1, 7, c[1]);
       p.rect(5, 12, 6, 1, c[2]); p.rect(6, 13, 3, 1, c[1]);
+      p.px(1, 3, c[3]); p.px(14, 11, c[3]);
+      if (v) { p.rect(8, 5, 3, 1, c[1]); p.px(9, 4, c[2]); }
     }
-    material(['JETTY'], ['#b18359', '#825c43', '#c69966', '#6a5144'], boards);
-    material(['PLANK'], ['#987753', '#745b46', '#a98a60', '#5d4c40'], boards);
+    material(['JETTY'], ['#ad8457', '#7b583f', '#d1a36c', '#4a382e'], boards);
+    material(['PLANK'], ['#9c744b', '#6b4d37', '#b98d5e', '#3b2a26'], boards);
     material(['HULL'], ['#695344', '#4d423e', '#7d6451', '#454641'], boards);
     function paving(p, c, v) {
       p.rect(0, 0, 16, 1, c[1]); p.rect(0, 1, 16, 1, c[2]);
@@ -109,6 +115,7 @@
         p.rect(0, 0, 16, 16, c[0]);
         p.rect(1 + f, 6, 6 - f, 1, c[1]); p.rect(7, 5, 2 + f, 1, c[1]);
         p.rect(10 - f, 13, 3 + f, 1, c[2]);
+        p.rect(2 + f, 11, 2, 1, c[1]); p.px(12 - f, 3, c[2]);
         if (shaded) {
           p.rect(0, 0, 16, 3, '#396563'); p.rect(3 + f, 3, 3, 3, '#447775');
           p.rect(2 + f, 8, 3, 1, '#578680');
@@ -215,20 +222,6 @@
           p.rect(59, 1, 2, 5, '#edc36a'); p.rect(51, 5, 10, 2, '#ba8a44');
         }
       });
-    });
-    var rainforest = scene.textures.get('jtree').getSourceImage();
-    var banyan = scene.textures.get('beringin').getSourceImage();
-    Art.make(scene, 'jtree2', 40, 48, function (_, ctx) {
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(banyan, 0, 0, 40, 48);
-    });
-    var oldTualang = scene.textures.get('tualang').getSourceImage();
-    Art.make(scene, 'tualang', 56, 112, function (p, ctx) {
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(oldTualang, 0, 49, 56, 63, 0, 49, 56, 63);
-      ctx.drawImage(rainforest, 0, 0, 40, 34, 0, 0, 56, 49);
-      p.line(31, 39, 41, 35, '#796344', 2);
-      p.ell(39, 39, 3, 4, '#aa8042'); p.rect(38, 37, 3, 1, '#e2ba68');
     });
     Art.make(scene, 'lombong_tutup', 48, 44, function (p, ctx) {
       ctx.drawImage(scene.textures.get('lombong_pintu').getSourceImage(), 0, 0);

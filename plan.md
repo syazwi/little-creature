@@ -36,6 +36,12 @@
 - **Playtest before expanding:** Show five people the muted before-and-after clips in mixed order. Aim for four of five to identify the craving and dislike in the new clips. Then hand them the game with sound on and ask them to feed Pelita again. Watch where they hesitate. On the same Android phone, compare frame times during ten feeds against the baseline.
 - **Test the shareable moment:** Cut an eight-second clip from actual play showing the durian sniff followed by the delighted craving reaction. Ask viewers what they would try feeding Pelita next. If they miss the food or confuse the reactions, revise the pose and framing before producing more effects. Once the meal reads clearly, move to the watered field, then night lighting, then combat.
 
+## Story graphics parity (v3.82.0)
+
+The story uses the current 5v5 painters for strong Badang, Belalang, Nek Lampai, Semaun, Kesuma, Bualang and Chapter 20's Sang Kancil. `MobaArt.actorFrames` supplies pictures without building the arena atlas; `story-art.js` fits them to story scale and retains the existing texture names. Badang's weaker form and Pelita's growth and meal expressions remain distinct story states. `WorldStoryArt.js` gives the two ground companions walking and action poses, with their existing combat rules.
+
+The rainforest uses the 5v5 leaf palette and clustered canopies. Tualang trees have tall bark, buttress roots, vines and hanging combs; nearby players show through the canopy. Honey collection and regrowth keep their original locations and rules. Forest floors, timber walkways and water gain matching material details. Bees and wind stop on Low graphics and with reduced motion. Browser checks cover seven areas, honey collection, companion attacks, canopy visibility, desktop and phone layouts, and building the 5v5 atlas after story play.
+
 ## 1. Pitch
 
 Your grandmother (Nenek) has passed away and left you her **rumah panggung** (stilt house) and a little farm by the river.

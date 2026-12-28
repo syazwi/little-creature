@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.82.0:** Story heroes share their updated 5v5 artwork, with walking and attack poses for Badang and Nek Lampai. The rainforest has richer foliage and tall tualang honey trees with buttress roots, hanging combs and bees. Canopies fade when you walk behind them; timber and water have more detail.
+
 See the orchard sway in the wind, then watch four weapon attacks and the stone, wind, song and sun powers in action. [Gameplay GIF](docs/combat-and-wind.gif)
 
 [Watch a meal with Pelita](docs/pelita-meal.gif): raw durian, then the dish it was craving, a freshly watered row, and the lamps on a rainy night (v3.51).

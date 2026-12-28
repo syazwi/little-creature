@@ -33,6 +33,7 @@
     texture.firstFrame = originalFrame;
   }
   W.startWind = function () {
+    this.windCalm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     this.swayingPlants = [];
     this.nextWind = 0;
     this.strideDistance = 0;
@@ -66,8 +67,8 @@
       var im = this.swayingPlants[i];
       if (!im.active) { this.swayingPlants.splice(i, 1); continue; }
       if (!im.visible || im.x < view.left - im.width || im.x > view.right + im.width || im.y < view.top || im.y > view.bottom + im.height) continue;
-      var bend = Phaser.Math.Clamp(Math.round(wave(im.x, im.y, secs) * strength), -2, 2);
-      if (softGrass.test(im.texture.key)) {
+      var bend = preset.flicker && !this.windCalm ? Phaser.Math.Clamp(Math.round(wave(im.x, im.y, secs) * strength), -2, 2) : 0;
+      if (preset.flicker && !this.windCalm && softGrass.test(im.texture.key)) {
         var p = this.player, dx = im.x - p.x;
         if (now - this.lastWalk < 110 && Math.abs(dx) < 11 && Math.abs(im.y - p.y) < 8) {
           im.brushAt = this.lastGrassContact = now;
