@@ -138,7 +138,7 @@ window.LC = window.LC || {};
     var o = options || {}, seed = (o.seed || 1) | 0;
     var m = { v: 1, seed: seed, rng: seed, t: 0, n: 0, phase: 'play', winner: -1, reason: '', dusk: false,
       nextWave: D.times.wave, waves: 0, lastId: 99, lastEvent: 0, firstKo: false, cheer: [0, 0], boon: ['', ''], boss: '', met: [], behind: [0, 0], short: [0, 0],
-      heroes: [], laskar: [], towers: [], posts: [], leaders: [], guards: [], camps: [], shots: [], zones: [], pings: [], events: [] };
+      heroes: [], laskar: [], towers: [], posts: [], leaders: [], guards: [], crews: [], camps: [], shots: [], zones: [], pings: [], events: [] };
     var count = [0, 0];
     (o.heroes || []).slice(0, 10).forEach(function (p, i) {
       var kind = D.heroes[p.kind] && D.heroes[p.kind].hp ? p.kind : 'badang', team = p.team ? 1 : 0;
@@ -154,7 +154,8 @@ window.LC = window.LC || {};
     [0, 1].forEach(function (team) {
       M.towerSpots(team).forEach(function (s) {
         m.towers.push({ id: 11 + m.towers.length, type: 'tower', team: team, lane: s.lane, tier: s.tier, x: s.x, y: s.y,
-          hp: D.towers[s.tier].hp, max: D.towers[s.tier].hp, target: 0, cd: 0, ramp: 0, escort: false, held: true, warn: 0, powerCd: D.towerPowers.first, turn: 0, better: '', betterN: 0, beat: 0, hurtT: -99, fix: 0, fixT: 0 });
+          hp: D.towers[s.tier].hp, max: D.towers[s.tier].hp, target: 0, cd: 0, ramp: 0, escort: false, held: true, warn: 0, powerCd: D.towerPowers.first, turn: 0, better: '', betterN: 0, beat: 0, hurtT: -99, fix: 0, fixT: 0,
+          armour: s.tier === 'core' ? D.towers.core.armour.hp : 0, armourMax: s.tier === 'core' ? D.towers.core.armour.hp : 0, safe: 0, room: 1e9, roomT: 0 });
       });
     });
     M.camps.concat([{ kind: D.bosses[0] }, { kind: 'gergasi' }]).forEach(function (c, n) {   // which boss it is, is decided when it is on its way
@@ -233,6 +234,20 @@ window.LC = window.LC || {};
   }
 
   // ------------------------------------------------------------------ harm, and what follows from it
+  // The Tiang Seri. What is left of a blow: there is only so much that it can lose in a second
+  function spare(m, e, amount) {
+    var L = D.towers.core.limit, most = (e.armour > 0 ? e.armourMax : e.max) * (L.part[0] + (L.part[1] - L.part[0]) * clamp((m.t - L.from) / (L.to - L.from), 0, 1));
+    e.room = Math.min(most / 2, e.room + (m.t - e.roomT) * most); e.roomT = m.t;
+    amount = Math.min(amount * (1 + D.towers.core.tire * Math.max(0, m.t - D.times.dusk) / 60), e.room); e.room -= amount;
+    return amount;
+  }
+  function strip(m, e, amount, from) {   // its armour takes the blow. What is too much for it does not go through
+    e.armour = Math.max(0, e.armour - amount);
+    if (e.armour > 0) return;
+    e.safe = m.t + D.towers.core.armour.fall; e.room = 0;
+    emit(m, 'armour', { tower: e.id, team: e.team, on: false, x: e.x, y: e.y, by: from ? from.id : 0 });
+  }
+  function life(t) { return t.hp + (t.armour || 0); }   // all that still has to be broken
   // The one place where health goes down. what: attack, a skill's id, laskar, tower or burn
   function hurt(m, e, amount, from, what, hits, big) {   // hits: shown as so many quick ones. big: a finishing blow
     if (!(amount > 0) || e.hp <= 0 || m.phase === 'done') return 0;
@@ -242,7 +257,7 @@ window.LC = window.LC || {};
     if (hero) amount *= 1 - (boonOf(m, e.team).guard || 0);
     if (e.type === 'beast' && byHero) rouse(m, e, from);
     if (e.type === 'tower') {
-      if (guarded(m, e)) return 0;
+      if (guarded(m, e) || m.t < e.safe) return 0;
       if (byHero && !e.escort) amount *= e.held ? D.alone : D.open;
     }
     if (byHero && from.rises && (e.type === 'tower' || e.type === 'post')) amount /= edge(from);
@@ -256,9 +271,10 @@ window.LC = window.LC || {};
       if (e.recall) { e.recall = 0; emit(m, 'recallStop', { who: e.id }); }
     }
     if (what !== 'burn') amount = amount * 100 / (100 + defenceOf(m, e) * (hero && byHero ? 1 - from.gear.pierce : 1));
+    if (e.tier === 'core' && !((amount = spare(m, e, amount)) > 0)) { e.hurtT = m.t; return 0; }
     var full = amount;
     if (hero && e.shield > 0) { var soak = Math.min(e.shield, amount); e.shield -= soak; amount -= soak; }
-    e.hp = Math.max(0, e.hp - amount);
+    if (e.armour > 0) strip(m, e, amount, from); else e.hp = Math.max(0, e.hp - amount);
     if (!hero) e.hurtT = m.t;
     if (from && (from.type === 'post' || from.type === 'leader')) m.leaders[from.team].harm += full;
     if (byHero) {
@@ -376,7 +392,7 @@ window.LC = window.LC || {};
   }
   function timeUp(m) {
     function count(team, f) { return m.towers.reduce(function (n, t) { return n + (t.team === team ? f(t) : 0); }, 0); }
-    var stand = function (t) { return t.tier !== 'core' && t.hp > 0 ? 1 : 0; }, core = function (t) { return t.tier === 'core' ? t.hp : 0; };
+    var stand = function (t) { return t.tier !== 'core' && t.hp > 0 ? 1 : 0; }, core = function (t) { return t.tier === 'core' ? life(t) : 0; };
     var kos = function (team) { return m.heroes.reduce(function (n, h) { return n + (h.team === team ? h.kos : 0); }, 0); };
     var by = [['towers', count(0, stand) - count(1, stand)], ['knockouts', kos(0) - kos(1)], ['health', Math.round(count(0, core)) - Math.round(count(1, core))]];
     for (var i = 0; i < 3; i++) if (by[i][1]) return finish(m, by[i][1] > 0 ? 0 : 1, by[i][0]);
@@ -1285,7 +1301,7 @@ window.LC = window.LC || {};
   Rise.wire({ emit: emit, random: random, refit: refit });
   C.wire({ emit: emit, near: near, effect: effect, zone: zone, shoot: shoot, ping: ping });
   Night.wire({ emit: emit, near: near, find: find, effect: effect, dist: dist, hurt: hurt, gain: gain, walk: walk });
-  LC.Moba = { create: create, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill,
+  LC.Moba = { create: create, life: life, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill,
     guarded: guarded, standing: standing, targetable: targetable, power: powerOf, defence: defenceOf, damage: damage, speed: speedOf,
     skill: skillOf, kept: keptSkill, castOf: castOf, tiger: tigerOf, range: rangeOf, boon: boonOf, become: become, opened: opened, effect: effect, form: form, inZone: inZone, sight: sight, rate: rateOf, tempo: tempoOf, reach: reach, blow: function (h) { return blowOf(h) * lightness(h); }, mend: mend, heavy: heavy, landing: landing, dist: dist, clean: clean, hurt: hurt, gain: gain, random: random,
     xpPart: function (h) { return h.level >= 10 ? 1 : (h.xp - D.xp[h.level - 1]) / (D.xp[h.level] - D.xp[h.level - 1]); } };

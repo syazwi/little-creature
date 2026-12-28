@@ -6,12 +6,12 @@ window.LC = window.LC || {};
   LC.MobaData = {
     step: 1 / 30,
     w: 1600, h: 960,
-    times: { wave: 15, waveEvery: 30, income: 20, dusk: 450, end: 780, group: 360, fight: 5, assist: 8, recall: 4 },
+    times: { wave: 15, waveEvery: 30, income: 20, dusk: 420, end: 780, group: 360, fight: 5, assist: 8, recall: 4 },
     // Day and night: the first night falls after `first` seconds, lasts `last`, and one comes every `every`, so the third begins with the last dusk.
     // At night the spirits of each half walk their rounds (ways: for the River, turned over for the Rimba), one more every `gap` seconds.
     // see: how near an enemy hero must be. leave: how far they go from their round. edge: they keep to their own half, this far from its end.
     // crowd: no more than so many go for the same hero. up: seconds to rise. calm: the share of their speed on their round
-    night: { first: 120, last: 60, every: 165, warn: 10, gap: 0.5, see: 105, leave: 150, edge: 660, crowd: 3, up: 0.9, calm: 0.42, kinds: ['mayang', 'hutan'], ways: [
+    night: { first: 120, last: 60, every: 150, warn: 10, gap: 0.5, see: 105, leave: 150, edge: 660, crowd: 3, up: 0.9, calm: 0.42, kinds: ['mayang', 'hutan'], ways: [
       [[612, 182], [380, 186], [330, 214]], [[612, 778], [380, 774], [330, 746]], [[616, 440], [462, 452], [596, 372]], [[600, 476], [486, 478], [576, 580]], [[566, 344], [392, 344], [392, 236]],
       [[566, 616], [392, 616], [392, 724]], [[490, 176], [250, 174], [372, 226]], [[490, 784], [250, 786], [372, 734]], [[330, 370], [400, 300], [580, 280]], [[330, 590], [400, 660], [580, 680]]] },
     dusk: { hit: 6, def: 0, tough: 1.6 },   // last dusk: laskar hit harder and those who set out from then on have so much more health, towers and cores keep only this share of their defence
@@ -153,8 +153,14 @@ window.LC = window.LC || {};
     towers: {
       outer: { hp: 1700, def: 60, power: 110, grow: 8, range: 110, r: 12, powers: ['manjanik'] },
       inner: { hp: 1850, def: 75, power: 110, grow: 8, range: 110, r: 12, powers: ['sinar'] },
-      core: { hp: 1600, def: 60, power: 90, grow: 8, range: 110, r: 22, powers: ['manjanik', 'sinar'],   // by turns
-        mend: { after: 6, part: 0.015 } }   // it heals by itself: this share of its health each second, once nobody has hit it for `after` seconds
+      core: { hp: 1250, def: 60, power: 90, grow: 8, range: 110, r: 22, powers: ['manjanik', 'sinar'],   // by turns
+        mend: { after: 6, part: 0.015 },   // it heals by itself: this share of its health each second, once nobody has hit it for `after` seconds
+        // The Perisai, its armour. It takes every blow, and what is behind it loses nothing until it has come down. fall: for so long nothing hurts the Tiang Seri while the plates come off.
+        // It does not heal by itself: the orang kampung put it up again (see command.crew)
+        armour: { hp: 800, fall: 1.2 },
+        // However many hit it at once, armour or Tiang Seri lose no more than this share of their whole health in a second: until `from`, and at `to`
+        limit: { part: [0.2, 1], from: 420, to: 600 },
+        tire: 1.5 }   // after last dusk it tires: every minute all blows on it get this much heavier
     },
     // What a tower does besides its shots. Both show where they will land, for `wait` seconds, so you can step aside.
     // dmg: [base, for each minute of the match]. laskar: the share of it that laskar feel. first: how long after someone comes near
@@ -184,6 +190,9 @@ window.LC = window.LC || {};
       guard: { id: 'rentaka', name: 'Rentaka', at: [84, 510], range: 230, near: 150, rate: [2, 10], low: 0.2, dmg: [34, 3], speed: 400, last: 2.5 },
       old: 0.8,   // old: the share of its usual health that an old tower has, now that others stand beside it
       tiers: [1, 0.8, 1.2], health: [700, 1000, 1400], def: 30, r: 9, build: 1.5, empty: 30,   // what each level costs as a share of the price, and its health. build: seconds before it works. empty: seconds before a broken one can be built again
+      // Orang kampung, three people of the village. When the armour of the Tiang Seri is down, the Commander can ask them to put it up again, also after last dusk. cost: the first time, the second and so on.
+      // walk: seconds to get there. work: seconds of hammering. part: how much of the armour comes back. near: with an enemy this close they take cover and wait. Nobody can hurt them
+      crew: { name: 'Orang kampung', cost: [100, 160, 240], walk: 4, work: 7, part: 0.5, near: 130 },
       heroes: 0.4, siege: 2, wreck: 25,                              // the share of a built tower's harm that heroes feel; how much harder laskar hit it; manik for the hero who breaks it
       // one for each old tower, twice. lane: not for the Tiang Seri
       better: { kukuh: { name: 'Kukuh', text: '25% more health', more: 0.25 }, garang: { name: 'Garang', text: '20% more harm', more: 0.2 }, jauh: { name: 'Jauh', text: 'Reaches 15 further', more: 15, lane: true } },

@@ -21,7 +21,8 @@ window.LC = window.LC || {};
   var SHOTS_OF = ['attack', 'laskar', 'tower', 'wail', '', '', '', '', 'damak', 'lela', 'jaring', Q.guard.id];   // 4 to 7: a hero's skill that flies in a line
   var BUILT = Q.kindOrder.length * 3, RUBBLE = BUILT + 1;   // how a building place is written: 0 free, 1 to BUILT its kind and level, RUBBLE
   // news everyone must hear, and in order: sent apart, on the other connection
-  var NEWS = { rose: 1, ko: 1, tower: 1, wave: 1, dusk: 1, cleared: 1, giant: 1, soon: 1, wake: 1, post: 1, sky: 1 };
+  var NEWS = { rose: 1, ko: 1, tower: 1, wave: 1, dusk: 1, cleared: 1, giant: 1, soon: 1, wake: 1, post: 1, sky: 1, armour: 1 };
+  var CREW = ['', 'go', 'work', 'home'];   // what the orang kampung are doing
   var LEAD = ['stopped', 'harm', 'fixed', 'healed', 'built', 'got', 'spent'];
   var STATE = ['kos', 'falls', 'helps', 'streak', 'best', 'razed', 'dealt', 'mended', 'taken', 'held', 'lasts', 'camps', 'level', 'manik', 'rises', 'max'];
 
@@ -129,7 +130,7 @@ window.LC = window.LC || {};
     pack: function (g) {
       var m = this.m, L = g.chief, h = L ? null : m.heroes[g.i], w = m.heroes[g.watch] || h, all = this.wide(g), parts = 0, i, u, list, count, k;
       var near = m.n - g.unitsN >= 6, dots = !L && m.n - g.dotsN >= 15, stats = this.statsKey(), shape = this.shapeKey(), posts = m.posts.map(function (p) { return Math.ceil(p.hp) + (p.beat > 0 ? 'b' : '') + (p.fix > 0 ? 'f' : ''); }).join();
-      var towers = m.towers.map(function (t) { return Math.ceil(t.hp) + '.' + t.target + '.' + t.betterN + (t.beat > 0 ? 'b' : '') + (t.fix > 0 ? 'f' : ''); }).join();
+      var towers = m.towers.map(function (t) { return Math.ceil(t.hp) + '.' + t.target + '.' + t.betterN + (t.beat > 0 ? 'b' : '') + (t.fix > 0 ? 'f' : '') + (t.armourMax ? 'a' + Math.ceil(t.armour) : ''); }).join() + m.crews.map(function (q) { return q.act + (q.shy ? 's' : '') + Math.round(q.done * 60); }).join();
       if (near) { parts |= UNITS; g.unitsN = m.n; }
       if (dots) { parts |= DOTS; g.dotsN = m.n; }
       if (towers !== g.towers && m.n - g.towersT >= 6 || m.n - g.towersT >= 45) { parts |= TOWERS; g.towers = towers; g.towersT = m.n; }
@@ -169,6 +170,7 @@ window.LC = window.LC || {};
         this.alive();
       }
       if (parts & TOWERS) m.towers.forEach(function (t) { u16(Math.ceil(t.hp)); u8(t.target && t.target <= 10 ? t.target : 0); u8(Q.betterOrder.indexOf(t.better) + 1 | t.betterN << 2 | (t.beat > 0 ? 16 : 0) | (t.fix > 0 ? 32 : 0)); u8(Math.ceil((t.fixT - m.t) * 5)); });
+      if (parts & TOWERS) { m.towers.forEach(function (t) { if (t.tier === 'core') u16(Math.ceil(t.armour)); }); u8(m.crews.length); m.crews.forEach(function (q) { u8(CREW.indexOf(q.act) | (q.shy ? 4 : 0) | Math.min(31, q.calls) << 3); u8(q.done * 250); }); }
       if (parts & POSTS) {
         u8(m.posts.length);
         m.posts.forEach(function (p) {
@@ -204,7 +206,7 @@ window.LC = window.LC || {};
     },
     result: function () {   // the end, the same numbers on every screen
       var m = this.m;
-      return { n: m.n, winner: m.winner, reason: m.reason, towers: m.towers.map(function (t) { return Math.ceil(t.hp); }), heroes: m.heroes.map(function (h) { return STATE.map(function (k) { return short(h[k]); }).concat([h.items.slice(), h.tiers.slice()]); }), leaders: m.leaders.map(function (L) { return LEAD.map(function (k) { return Math.round(L[k]); }); }) };
+      return { n: m.n, winner: m.winner, reason: m.reason, towers: m.towers.map(function (t) { return Math.ceil(t.hp); }), armour: m.towers.map(function (t) { return Math.ceil(t.armour); }), heroes: m.heroes.map(function (h) { return STATE.map(function (k) { return short(h[k]); }).concat([h.items.slice(), h.tiers.slice()]); }), leaders: m.leaders.map(function (L) { return LEAD.map(function (k) { return Math.round(L[k]); }); }) };
     }
   };
   function howOf(e) { return e.big ? 3 : e.hits > 1 ? e.hits - 1 : 0; }   // a blow of someone who taps: two or three quick hits, or the finishing blow
@@ -234,7 +236,8 @@ window.LC = window.LC || {};
         s.alive = upOf(r, camps);
       }
       if (s.parts & DOTS) { s.dots = []; for (n = r.u8(); n > 0; n--) { q = { x: r.u8() * 8 + 4 }; k = r.u8(); q.y = (k & 127) * 8 + 4; q.team = k >> 7; q.kind = 'spear'; s.dots.push(q); } s.alive = upOf(r, camps); }
-      if (s.parts & TOWERS) { s.towers = []; for (i = 0; i < towers; i++) { q = { hp: r.u16(), target: r.u8() }; k = r.u8(); q.better = Q.betterOrder[(k & 3) - 1] || ''; q.betterN = q.better ? k >> 2 & 3 : 0; q.beat = k >> 4 & 1; q.fix = k >> 5 & 1; q.fixT = r.u8() / 5; s.towers.push(q); } }
+      if (s.parts & TOWERS) { s.towers = []; for (i = 0; i < towers; i++) { q = { hp: r.u16(), target: r.u8() }; k = r.u8(); q.better = Q.betterOrder[(k & 3) - 1] || ''; q.betterN = q.better ? k >> 2 & 3 : 0; q.beat = k >> 4 & 1; q.fix = k >> 5 & 1; q.fixT = r.u8() / 5; s.towers.push(q); }
+        s.armour = [r.u16(), r.u16()]; s.crews = []; for (n = r.u8(); n > 0; n--) { k = r.u8(); s.crews.push({ act: CREW[k & 3], shy: !!(k & 4), calls: k >> 3, done: r.u8() / 250 }); } }
       if (s.parts & POSTS) {
         s.posts = [];
         for (n = r.u8(); n > 0; n--) { k = r.u8(); q = { code: k & 31, beat: k >> 5 & 1, fix: k >> 6 & 1, hp: 0, fixT: 0, free: 0 }; if (q.code > 0 && q.code <= BUILT) { q.hp = r.u16(); q.fixT = r.u8() / 5; } else if (q.code === RUBBLE) q.free = r.u8() / 8; s.posts.push(q); }
@@ -288,7 +291,7 @@ window.LC = window.LC || {};
       this.late = Math.max(this.late * 0.985, Math.min(20, gap - Math.min(this.lead[0], this.lead[1])));
       // what happened counts however late it comes. Where things are counts only when it is newer
       s.shots.forEach(function (q) { self.due.push({ n: q.n, shot: q }); }); s.hits.forEach(function (q) { self.due.push({ n: q.n, hit: q }); }); s.events.forEach(function (q) { self.due.push({ n: q[0], e: q[1] }); });
-      if (s.towers && s.n > this.part.towers) { this.part.towers = s.n; s.towers.forEach(function (q, i) { self.tower(m.towers[i], q, s.n * STEP); }); }
+      if (s.towers && s.n > this.part.towers) { this.part.towers = s.n; s.towers.forEach(function (q, i) { self.tower(m.towers[i], q, s.n * STEP); }); m.towers.forEach(function (t) { if (t.tier === 'core') t.armour = Math.min(t.armourMax, s.armour[t.team]); }); s.crews.forEach(function (q, i) { var c = m.crews[i]; if (!c) return; if (q.act !== c.act) c.t = 0; Object.assign(c, q); }); }
       if (s.posts && s.n > this.part.posts) { this.part.posts = s.n; s.posts.forEach(function (q, i) { if (m.posts[i]) self.post(m.posts[i], q, s.n * STEP); }); }
       if (s.stats && s.n > this.part.stats) { this.part.stats = s.n; s.stats.forEach(function (q, i) { self.score(m.heroes[i], q); }); s.leaders.forEach(function (q, i) { if (m.leaders[i]) Object.assign(m.leaders[i], q); }); }
       if (s.dots && s.n > this.part.dots) { this.part.dots = s.n; m.far = s.dots; }
@@ -370,7 +373,7 @@ window.LC = window.LC || {};
         if (Math.abs(err) > 18) this.f = want; else this.f += clamp(1 + err * 0.1, 0.5, 1.6);
         this.f = Math.max(0, Math.min(this.f, this.snaps[this.snaps.length - 1].n + 4));   // nothing new for a while: stand still rather than guess
       }
-      m.n++; m.t = this.f * STEP;
+      m.n++; m.t = this.f * STEP; m.crews.forEach(function (c) { c.t += STEP; });
       if (me) this.moves.push({ n: this.n, x: input.x, y: input.y });
       if (this.moves.length > 90) this.moves.shift();
       this.placeHeroes(input);
@@ -574,6 +577,7 @@ window.LC = window.LC || {};
         case 'trial': if (!who || who !== this.me || !Number.isInteger(e.game) || !Number.isFinite(e.seed) || !(e.stage >= 0 && e.stage < D.rise.most)) return; break;
         case 'buy': case 'sell': if (!D.items[e.item]) return; break;
         case 'order': if (!who || who.type !== 'leader' || e.team !== who.team || e.do === 'build' && !Q.kinds[e.kind] || e.do === 'send' && !Q.send[e.kind]) return; break;
+        case 'armour': if (!m.towers.some(function (t) { return t.id === e.tower && t.armourMax && t.team === e.team; })) return; break;
         case 'post': if (!m.leaders[e.team] || !Q.kinds[e.kind] || !(e.lane >= 0 && e.lane <= 2)) return; break;
       }
       if (known && !stale) this.emit(e);
@@ -582,7 +586,7 @@ window.LC = window.LC || {};
       var m = this.m, r = this.over;
       this.over = null;
       r.heroes.forEach(function (v, i) { var h = m.heroes[i]; STATE.forEach(function (k, n) { if (Number.isFinite(v[n])) h[k] = v[n]; }); var got = v[STATE.length], level = v[STATE.length + 1]; if (Array.isArray(got) && Array.isArray(level)) { h.items = got.filter(function (id) { return D.items[id]; }); h.tiers = h.items.map(function (id, n) { return clamp(level[n] | 0, 1, D.tiers.length); }); } });
-      if (Array.isArray(r.towers)) r.towers.forEach(function (hp, i) { if (m.towers[i]) m.towers[i].hp = hp; });
+      if (Array.isArray(r.towers)) r.towers.forEach(function (hp, i) { if (m.towers[i]) m.towers[i].hp = hp; }); if (Array.isArray(r.armour)) r.armour.forEach(function (v, i) { if (m.towers[i] && Number.isFinite(v)) m.towers[i].armour = v; });
       if (Array.isArray(r.leaders)) r.leaders.forEach(function (v, i) { var L = m.leaders[i]; if (L && Array.isArray(v)) LEAD.forEach(function (k, n) { if (Number.isFinite(v[n])) L[k] = v[n]; }); });
       m.t = r.n * STEP; m.winner = r.winner === 0 || r.winner === 1 ? r.winner : -1; m.reason = String(r.reason); m.phase = 'done';
       this.emit({ type: 'end', winner: m.winner, reason: m.reason });

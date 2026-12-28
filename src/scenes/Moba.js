@@ -149,7 +149,7 @@ window.LC = window.LC || {};
         self.armTower(v);
         return v;
       });
-      this.buildPosts();
+      this.buildPosts(); this.buildArmour();
       this.buildBeasts();
       var h = this.own();
       if (!this.chief) { this.look.x = h.x; this.look.y = h.y; }
@@ -159,7 +159,7 @@ window.LC = window.LC || {};
       this.playEvents();
     }
     clearViews() {
-      this.clearFalls(); this.clearPosts(); this.clearDarts();
+      this.clearFalls(); this.clearPosts(); this.clearArmour(); this.clearDarts();
       this.heroViews.forEach(function (v) { v.spr.destroy(); v.mark.destroy(); });
       this.towerViews.forEach(function (v) { v.spr.destroy(); v.glow.destroy(); if (v.arm) { v.arm.destroy(); v.stone.destroy(); } });
       this.beastViews.forEach(function (v) { v.spr.destroy(); if (v.halo) v.halo.destroy(); this.dropClub(v); }, this); this.pingIms.forEach(function (im) { im.setVisible(false); });
@@ -361,6 +361,7 @@ window.LC = window.LC || {};
       this.drawTowers(g, o, dt, time);
       this.drawPosts(g, o, dt, time);
       this.drawFalls(g, o, dt, time);
+      this.drawArmour(g, o, dt, time);
       // enemy towers whose reach you are near
       m.towers.forEach(function (t) {
         var R = LC.MobaCommand.range(t);
@@ -622,10 +623,10 @@ window.LC = window.LC || {};
       if (CLOSE[kindOf(me)]) { if (me.act === 'attack' && (!this.swung || me.actT < this.swung)) this.say('ayun', 1, me.x, me.y); this.swung = me.act === 'attack' ? me.actT + 0.001 : 0; }   // once for each swing
       if (me.hp > 0 && left < 0.25 && m.t > this.beatAt) { this.beatAt = m.t + (left < 0.12 ? 0.62 : 0.92); this.say('degup', 0, 0, 0, true); }
       this.towerViews.forEach(function (v, i) {
-        var t = v.t, part = t.hp / t.max, step = part > 0.75 ? 0 : part > 0.45 ? 1 : part > 0.18 ? 2 : 3, core = t.tier === 'core';
+        var t = v.t, core = t.tier === 'core', part = core ? S.life(t) / (t.max + t.armourMax) : t.hp / t.max, step = part > 0.75 ? 0 : part > 0.45 ? 1 : part > 0.18 ? 2 : 3;
         if (t.team !== self.side || t.hp <= 0) return;
         if (core && part < 0.995) step++;   // the Tiang Seri calls at the first hit
-        if (self.calls[i] === undefined) { self.calls[i] = step; return; }
+        if (self.calls[i] === undefined || core && step < self.calls[i]) { self.calls[i] = step; return; }   // it can get well again, and then it calls again
         if (step <= self.calls[i] || m.t - self.callAt < 9) return;
         self.calls[i] = step;
         if (self.sees(t.x, t.y, 0)) return;   // you are there and see it
@@ -650,7 +651,7 @@ window.LC = window.LC || {};
     play(e) {
       var m = this.m, ui = this.ui, me = this.own(), who = e.who ? S.find(m, e.who) : null, view = who && who.type === 'hero' ? this.heroViews[who.id - 1] : null, mine = e.who === me.id;
       this.told = ui.tellMurai(e);   // Sang Murai has just said it
-      if (this.playCommand(e)) return;
+      if (this.playArmour(e) || this.playCommand(e)) return;
       if (this.playMore(e, who, me, mine)) return;
       if (this.playRise(e, who, mine)) return;
       switch (e.type) {
@@ -715,7 +716,7 @@ window.LC = window.LC || {};
       if (e.what === 'attack' && from && from.type === 'hero' && from.act === 'attack' && melee) { if (e.part) this.again(this.heroViews[from.id - 1], e.part); else this.bite(this.heroViews[from.id - 1], e.big ? 130 : e.of ? 60 : byMe ? 75 : 40); }
       if (e.big && from && shown) this.bigLands(e, from, target, v, local);
       var shield = hv && hv.shWas > target.shield + 0.5, rank = byMe || onMe ? 0 : target.type === 'hero' ? 3 : target.team === this.side ? 5 : 6;
-      this.say(target.type === 'tower' || target.type === 'post' ? 'tebuk' : e.what === 'attack' ? from && BLOW[kindOf(from)] || 'hit' : LAND[e.what] || 'hit', rank, e.x, e.y);
+      this.say(target.armour > 0 ? 'dentang' : target.type === 'tower' || target.type === 'post' ? 'tebuk' : e.what === 'attack' ? from && BLOW[kindOf(from)] || 'hit' : LAND[e.what] || 'hit', rank, e.x, e.y);
       if (shield) { this.say(target.shield < 1 ? 'pecah' : 'tangkis', byMe || onMe ? 0 : 3, e.x, e.y); hv.shWas = target.shield; }   // the shield took it
       else if (hv && byMe) this.say('kena', 1, e.x, e.y);
       if (onMe) {

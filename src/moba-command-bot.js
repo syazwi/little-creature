@@ -92,7 +92,9 @@ window.LC = window.LC || {};
     var call = m.pings.filter(function (p) { return p.team === team && p.by !== L.id && p.kind !== 'giant' && m.t - p.t < 8; })[0];
     var hurt = m.towers.concat(m.posts).filter(function (e) { return e.team === team && e.hp > 0 && e.hp < e.max * T.mend && m.t - e.hurtT > 2.5 && !(e.type === 'tower' && S.guarded(m, e)) && (e.type === 'tower' || e.level > 1); })
       .sort(function (a, b) { return (a.type === 'tower' ? 0 : 1) - (b.type === 'tower' ? 0 : 1) || a.hp / a.max - b.hp / b.max || a.id - b.id; })[0], fix = hurt && { do: 'repair', id: hurt.id };
-    if (ok(fix)) return fix;
+    var mast = C.heart(m, team), bare = !S.guarded(m, mast), crew = { do: 'crew' };   // the armour of the Tiang Seri comes before everything else that costs bekal
+    if (ok(crew)) return crew;
+    if (ok(fix) && !(bare && C.refuse(m, L, crew) === 'bekal')) return fix;
     var sos = m.alarm && m.alarm[team];   // the Tiang Seri is in danger: a strike is worth it for fewer of them
     if (L.strikeCd <= 0) { var hit = target(m, L, sos && sos.on && sos.big ? T.strike * 0.55 : T.strike); if (hit) return hit; }
     // what to buy. It keeps to its choice for a while, so that it can save for it
@@ -105,7 +107,7 @@ window.LC = window.LC || {};
       ai.goal = chance(ai) < T.wild ? pick(ai, list) : list.reduce(function (a, b) { return b.good > a.good ? b : a; });
       ai.goalT = m.t;
     }
-    if (!ok(ai.goal)) return null;
+    if (!ok(ai.goal) || level !== 'easy' && bare && m.dusk && L.bekal - C.cost(m, L, ai.goal) < C.cost(m, L, crew)) return null;   // it can be hit now: keep enough for the orang kampung
     var out = ai.goal; ai.goal = null;
     return out;
   }

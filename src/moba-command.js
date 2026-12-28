@@ -21,6 +21,7 @@ window.LC = window.LC || {};
       }
       p = post(m, team, C.given[0]); p.kind = C.given[1]; p.level = 1; p.hp = p.max = health(p.kind, 1); p.paid = price(p.kind, 1);
       p = M.mirror(C.guard.at, team);
+      m.crews.push({ team: team, act: '', t: 0, done: 0, shy: false, calls: 0 });   // the orang kampung. act: go, work, home, or '' when they are at home
       m.guards.push({ id: GUARD + team, type: 'guard', team: team, kind: C.guard.id, x: p.x, y: p.y, hp: 1, max: 1, cd: 0, target: 0, weak: 1 });
     });
   }
@@ -30,6 +31,7 @@ window.LC = window.LC || {};
     var e = m.towers.find(function (t) { return t.id === id; }) || m.posts.find(function (p) { return p.id === id; });
     return e && e.team === team && e.hp > 0 ? e : null;
   }
+  function heart(m, team) { return m.towers.find(function (t) { return t.team === team && t.tier === 'core'; }); }
 
   // ------------------------------------------------------------------ what things cost, and what they do now
   function price(kind, level) { return Math.round(K[kind].cost * C.tiers[level - 1] / 5) * 5; }   // of that level alone
@@ -39,7 +41,7 @@ window.LC = window.LC || {};
   function whole(t) { return Math.round(D.towers[t.tier].hp * C.old * (1 + boost(t, 'kukuh'))); }
 
   // ------------------------------------------------------------------ may this be done? '' when it may, or why not: what the screen says and what the rules check are the same
-  // do: build{place, kind} raise{place, level} sell{place} better{id, kind, level} repair{id} strike{x, y} send{lane, kind} ping{kind, x, y}
+  // do: build{place, kind} raise{place, level} sell{place} better{id, kind, level} repair{id} crew strike{x, y} send{lane, kind} ping{kind, x, y}
   function refuse(m, L, o) {
     var p, e, cost = costOf(m, L, o);
     if (o.do === 'build') { p = post(m, L.team, o.place); if (!p || p.hp > 0 || !K[o.kind]) return 'no'; if (m.t < p.free) return 'wait'; }
@@ -49,6 +51,7 @@ window.LC = window.LC || {};
       e = m.towers.find(function (t) { return t.id === o.id; });
       if (!e || e.team !== L.team || e.hp <= 0 || !C.better[o.kind] || e.better && e.better !== o.kind || o.level !== e.betterN + 1 || o.level > C.betterCost.length || e.tier === 'core' && C.better[o.kind].lane) return 'no';
     } else if (o.do === 'repair') { e = mine(m, L.team, o.id); if (!e || e.hp >= e.max) return 'no'; if (m.dusk) return 'dusk'; if (m.t < e.fixT) return 'wait'; }
+    else if (o.do === 'crew') { e = heart(m, L.team); if (!e || e.hp <= 0 || e.armour > 0) return 'no'; if (m.crews[L.team].act && m.crews[L.team].act !== 'home') return 'wait'; }
     else if (o.do === 'strike') return L.strikeCd > 0 ? 'wait' : '';
     else if (o.do === 'send') { if (!C.send[o.kind]) return 'no'; if (L.send[o.lane]) return 'wait'; }
     else if (o.do === 'ping') return m.t < L.pingT ? 'wait' : '';
@@ -61,6 +64,7 @@ window.LC = window.LC || {};
     if (o.do === 'raise') { p = post(m, L.team, o.place); return p && p.kind && o.level <= C.tiers.length ? price(p.kind, o.level) : 0; }
     if (o.do === 'better') return C.betterCost[o.level - 1] || 0;
     if (o.do === 'repair') return C.repair.cost;
+    if (o.do === 'crew') return C.crew.cost[Math.min(m.crews[L.team].calls, C.crew.cost.length - 1)];
     return o.do === 'send' && C.send[o.kind] ? C.send[o.kind].cost : 0;
   }
   function clean(raw) {   // an order from outside, made safe. null when it is nothing
@@ -75,7 +79,7 @@ window.LC = window.LC || {};
     if (o.do === 'send') { if ((o.lane = whole(raw.lane, 2)) < 0 || !own.call(C.send, raw.kind)) return null; o.kind = raw.kind; }
     if (o.do === 'strike' || o.do === 'ping') { if (!Number.isFinite(raw.x) || !Number.isFinite(raw.y)) return null; o.x = Math.max(0, Math.min(D.w, raw.x)); o.y = Math.max(0, Math.min(D.h, raw.y)); }
     if (o.do === 'ping') { if (D.pingOrder.indexOf(raw.kind) < 0 || raw.kind === 'help') return null; o.kind = raw.kind; }
-    return ['build', 'raise', 'sell', 'better', 'repair', 'strike', 'send', 'ping'].indexOf(o.do) >= 0 ? o : null;
+    return ['build', 'raise', 'sell', 'better', 'repair', 'crew', 'strike', 'send', 'ping'].indexOf(o.do) >= 0 ? o : null;
   }
   function obey(m, L, raw) {   // carries an order out. Returns '' when it was done
     var o = clean(raw), why = o ? refuse(m, L, o) : 'no', p, e;
@@ -96,6 +100,7 @@ window.LC = window.LC || {};
       e = mine(m, L.team, o.id); e.better = o.kind; e.betterN = o.level;
       if (o.kind === 'kukuh') { var full = whole(e); e.hp += full - e.max; e.max = full; }
     } else if (o.do === 'repair') { e = mine(m, L.team, o.id); e.fix = C.repair.last; e.fixT = m.t + C.repair.every; }
+    else if (o.do === 'crew') { p = heart(m, L.team); e = m.crews[L.team]; e.act = 'go'; e.t = e.done = 0; e.shy = false; e.calls++; }
     else if (o.do === 'strike') {
       L.strikeCd = C.strike.cd;
       row(o.x, o.y).forEach(function (q) { S.zone(m, L, C.strike, 0, q.x, q.y); });
@@ -201,6 +206,18 @@ window.LC = window.LC || {};
   function covered(m, h) {   // is this hero under the protection of its gun right now? For the bots of the other side
     var g = m.guards[h.team]; return !!g && dist(g, h) < C.guard.range + 60 && healing(m, h);
   }
+  // the orang kampung come from their house, hammer while no enemy is about, and go home when the armour stands
+  function stepCrew(m, q, dt) {
+    var W = C.crew, c = heart(m, q.team);
+    if (!q.act) return;
+    q.t += dt;
+    if (q.act !== 'work') { if (q.t >= W.walk) { q.act = q.act === 'go' ? 'work' : ''; q.t = 0; } return; }
+    if (m.n % 6 === 0 || q.t <= dt) q.shy = S.near(c.x, c.y, W.near, 1 - q.team).some(function (u) { return u.seen !== false; });
+    if (q.shy || (q.done = Math.min(1, q.done + dt / W.work)) < 1) return;
+    c.armour = Math.round(c.armourMax * W.part); m.leaders[q.team].fixed += c.armour;
+    q.act = 'home'; q.t = 0;
+    S.emit(m, 'armour', { tower: c.id, team: q.team, on: true, x: c.x, y: c.y, by: 0 });
+  }
   function heal(m, e, dt) {
     if (!(e.fix > 0) || e.hp <= 0) return;
     var got = Math.min(e.max - e.hp, e.max * C.repair.part / C.repair.last * Math.min(dt, e.fix));
@@ -217,13 +234,14 @@ window.LC = window.LC || {};
     }
     if (m.n % 15 === 0) drums(m);
     if (m.n % 6 === 0) flow(m, 6 * dt);
+    for (i = 0; i < 2; i++) stepCrew(m, m.crews[i], dt);
     for (i = 0; i < 2; i++) stepGuard(m, m.guards[m.n & 1 ? 1 - i : i], dt);
     for (i = 0; i < m.towers.length; i++) heal(m, m.towers[i], dt);
     for (i = 0; i < m.posts.length; i++) { var p = m.posts[m.n & 1 ? m.posts.length - 1 - i : i]; if (p.hp > 0) { heal(m, p, dt); stepPost(m, p, dt); } }
   }
 
   LC.MobaCommand = { wire: function (lent) { S = lent; }, setup: setup, step: step, pay: pay, fell: fell, helpers: helpers, waiting: waiting, range: range, boost: boost, whole: whole,
-    leader: leader, post: post, mine: mine, place: place, price: price, cost: costOf, health: health, refuse: refuse, clean: clean, obey: obey, row: row,
+    leader: leader, post: post, mine: mine, heart: heart, place: place, price: price, cost: costOf, health: health, refuse: refuse, clean: clean, obey: obey, row: row,
     spring: spring, bathing: bathing, healing: healing, threat: threat, pace: pace, covered: covered,
     POST: POST, LEADER: LEADER, GUARD: GUARD, PLACES: PLACES, isGuard: function (id) { return id === GUARD || id === GUARD + 1; }, isPost: function (id) { return id >= POST && id < LEADER; }, isLeader: function (id) { return id === LEADER || id === LEADER + 1; } };
 })(window.LC);

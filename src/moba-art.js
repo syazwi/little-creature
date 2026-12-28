@@ -310,7 +310,7 @@ window.LC = window.LC || {};
   var ANCHOR = {};   // frame name: where its foot is, as a share of its size
   function ensure(scene) {
     if (scene.textures.exists('moba')) return;
-    var W = 2048, H = 2304, c = canvas(W, H), ctx = c.getContext('2d'), x = 1, y = 1, row = 0, spots = [];
+    var W = 2048, H = 2496, c = canvas(W, H), ctx = c.getContext('2d'), x = 1, y = 1, row = 0, spots = [];
     function add(name, pic, foot) {
       if (x + pic.width + 1 > W) { x = 1; y += row + 1; row = 0; }
       ctx.drawImage(pic, x, y);

@@ -220,8 +220,8 @@ window.LC = window.LC || {};
         if (kind === 'kentung') this.m.posts.concat(this.m.towers).forEach(function (e) { if (e !== q && e.team === team && e.hp > 0 && Math.hypot(e.x - q.x, e.y - q.y) <= R) g.lineStyle(2, GOLDEN, 0.9).lineBetween(q.x, q.y, e.x, e.y).strokeEllipse(e.x, e.y, 40, 20); });
       }
       if (ui.cMode === 'fix') this.m.posts.concat(this.m.towers).forEach(function (e) {
-        if (e.team !== team || e.hp <= 0 || C.refuse(self.m, self.chief, { do: 'repair', id: e.id }) === 'no') return;
-        var wait = !!C.refuse(self.m, self.chief, { do: 'repair', id: e.id }), b = self.calm ? 0 : Math.sin(time / 160) * 2; g.lineStyle(3, wait ? 0x9a8f86 : GREEN, 1).strokeEllipse(e.x, e.y + 2, (e.tier === 'core' ? 74 : 46) + b, (e.tier === 'core' ? 34 : 24) + b);
+        var o1 = ui.fixOf(e); if (e.team !== team || e.hp <= 0 || C.refuse(self.m, self.chief, o1) === 'no') return;
+        var wait = !!C.refuse(self.m, self.chief, o1), b = self.calm ? 0 : Math.sin(time / 160) * 2; g.lineStyle(3, wait ? 0x9a8f86 : GREEN, 1).strokeEllipse(e.x, e.y + 2, (e.tier === 'core' ? 74 : 46) + b, (e.tier === 'core' ? 34 : 24) + b);
       });
       if (ui.cMode === 'strike') {
         var at = ui.strikeAt(); if (!at) return;
@@ -250,6 +250,7 @@ window.LC = window.LC || {};
         else if (e.do === 'raise' || e.do === 'better') { this.say('naik', mine ? 0 : 5, e.x, e.y, mine); if (on) { this.ring(e.x, e.y - 14, 8, 34, 0.45, GOLDEN, 3); this.burst(e.x, e.y - 24, 14, [0xffe9a8, 0xffffff, GOLDEN], 60); } }
         else if (e.do === 'sell') { if (mine) this.say('sell', 0, 0, 0, true); if (on) this.puffsAt(e.x, e.y + 3, 7, 30, 8, 0.6, 0.5); }
         else if (e.do === 'repair') { this.say('tukul', mine ? 0 : 5, e.x, e.y, mine); if (on) this.ring(e.x, e.y - 12, 8, 32, 0.5, GREEN, 3); }
+        else if (e.do === 'crew') { this.say('gotong', ours ? 0 : 5, e.x, e.y, ours); }
         else if (e.do === 'strike') { this.say(e.team ? 'gugur' : 'bedil', mine ? 0 : 2, 0, 0, true); if (v && this.sees(v.x, v.y, 60) && !e.team) [-20, 2, 24].forEach(function (x) { this.puff(v.x + x, v.y + 14, some(-6, 6), -10, 3, 11, 0.9, 0.6); }, this); }
         else if (e.do === 'send') this.say(mine ? 'hantar' : 'clash', mine ? 0 : 7, e.x, e.y, mine);
         if (mine && ui.cDone) ui.cDone(e);

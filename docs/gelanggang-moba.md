@@ -236,7 +236,7 @@ The court with its stands is 320 wide, so all of it fits across the screen on bo
 | 0:45 | The eight jungle camps appear. Each returns 75 s after being cleared |
 | 1:30 | A boss comes to the upper ring of the gelanggang: sea ghosts, tiger, crab, dragon or scorpion. 120 s after it is beaten another one comes |
 | 4:00 | The Gergasi appears in the lower ring, asleep. It returns after 150 s |
-| 7:30 | **Senja akhir (last dusk):** laskar hit six times as hard, those who set out from then on have 60% more health, and towers and cores lose their defence (until v3.72: 8:30, five times, the same health, a fifth kept) |
+| 7:00 | **Senja akhir (last dusk):** laskar hit six times as hard, those who set out from then on have 60% more health, and towers and cores lose their defence (7:30 from v3.73 to v3.77, and until v3.72: 8:30, five times, the same health, a fifth kept) |
 | 13:00 | Time is up. The winner has more towers standing, then more knockouts, then more core health. Otherwise a draw |
 
 You win at once when the enemy Tiang Seri falls.
@@ -283,9 +283,13 @@ Each minute they gain 8% health and 6% power. They do four times their damage to
 |---|---|---|---|---|
 | Outer tower | 1700 | 60 | 110 + 8 per minute | 110 |
 | Inner tower | 1850 | 75 | 110 + 8 per minute | 110 |
-| Tiang Seri | 1600 (2200 until v3.71, 1900 until v3.73) | 60 | 90 + 8 per minute | 110 |
+| Tiang Seri | 1250, behind 800 of armour (1600 without armour until v3.77) | 60 | 90 + 8 per minute | 110 |
 
 **The Tiang Seri heals by itself (v3.74):** once nobody has hit it for 6 s, 1.5% of its health comes back each second, also after last dusk. Outer and inner towers do not.
+
+**The Perisai, its armour (v3.78):** five plates in a ring with 800 of their own. They take every blow, with the same defence as the Tiang Seri, and what is too much for them does not go through. When they are finished they come off one by one, nothing hurts the Tiang Seri for 1.2 s, and then its own health counts. The armour does not heal: only the orang kampung put it up again, when a Commander calls them (see `docs/nakhoda-panglima.md`).
+
+**Only so much in a second (v3.78):** however many hit it at once, armour and Tiang Seri lose no more than 20% of their whole health in a second until 7:00, and more and more from then on, up to all of it at 10:00. After last dusk every blow on it gets 150% heavier with each minute, so that matches end.
 
 Before there were items these were 1600, 2100 and 2700 health with 40, 50 and 40 defence, and before Laskar Perkasa 1900, 2500 and 3300 health. Until v3.62 they were 2100, 2700 and 3600: since v3.63 somebody nearly always comes to defend, and with that health most matches ran to 13:00.
 
@@ -353,7 +357,7 @@ A camp walks home and heals if dragged more than 120 px away. The Gergasi sleeps
 
 ### Day and night (v3.69)
 
-The match begins by day. The first night falls at 2:00, and each night lasts one minute: 2:00, 4:45, 7:30 and 10:15 (2:30 and then every three minutes until v3.72). Between them is 1:45 of day. The third night falls together with the last dusk. A sun or a moon beside the clock shows which it is, with a ring for the time left, and Sang Murai warns everyone ten seconds before nightfall.
+The match begins by day. The first night falls at 2:00, and each night lasts one minute: 2:00, 4:30, 7:00, 9:30 and 12:00 (since v3.78). Between them is 1:30 of day. The third night falls together with the last dusk. A sun or a moon beside the clock shows which it is, with a ring for the time left, and Sang Murai warns everyone ten seconds before nightfall.
 
 At night ten spirits come out on each side, and at sunrise they are gone:
 
@@ -783,6 +787,8 @@ src/scenes/Moba.js   LC.MobaScene (key 'Moba'): the battlefield at zoom 2.5, cam
 src/scenes/MobaWild.js  more of the same scene: bushes, camp monsters, lit rings, the Phase 2A skill effects, the quake when the Gergasi wakes
 src/scenes/MobaFight.js  more of the same scene: ribbons behind blows, shot trails, the patterns of the skills, Laskar Perkasa, the towers' powers
 src/scenes/MobaFall.js  more of the same scene: towers that break down, the end at the Tiang Seri, stars over a knocked-out hero
+src/scenes/MobaPerisai.js  more of the same scene (v3.78): the armour of the Tiang Seri, how it comes down, smoke and debris, and the orang kampung who put it up again
+src/moba-art-perisai.js  its pictures: the plates whole, dented and nearly through, three villagers for each side, their house, the bamboo, three kinds of smoke, scraps and splinters
 src/scenes/MobaClub.js  more of the same scene: the Gergasi, wild or marching, and his club
 src/scenes/MobaWind.js  more of the same scene: the wind in crowns, bushes, grass and banners
 src/scenes/MobaLand.js  more of the same scene: rings and splashes in the pools, glints, jumping fish, fireflies

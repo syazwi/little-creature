@@ -98,11 +98,21 @@ Each outer and inner tower and the Tiang Seri can have one improvement, twice (1
 
 An old tower that has fallen stays fallen.
 
+### The armour of the Tiang Seri, and the orang kampung (v3.78)
+
+When the armour of your Tiang Seri has come down, a fourth button appears beside Repair: **Orang kampung** (key C). It is also in the ring of choices of the Tiang Seri, and in Repair a tap on the bare Tiang Seri does the same.
+
+- Pak Long, Mak Teh and Bujang walk from their house to the Tiang Seri (4 s), put up bamboo and hammer (7 s). Then half of the armour stands again, all at once.
+- With an enemy who can be seen within 130 px they take cover and wait. Nobody can hurt them.
+- The first call costs 100 bekal, the second 160, every one after that 240.
+- It also works after last dusk, when repairs no longer do.
+- Bot Commanders call them before they spend on anything else. After last dusk Normal and Hard ones keep enough bekal for it once their Tiang Seri can be hit.
+
 ### Repair, strike, send
 
 | Order | Cost | Rule |
 |---|---|---|
-| **Repair** | 60 bekal | 25% of its health over 5 s. Each tower once in 45 s. None after last dusk (7:30), so matches still end |
+| **Repair** | 60 bekal | 25% of its health over 5 s. Each tower once in 45 s. None after last dusk (7:00), so matches still end |
 | **Strike** | free, once in 75 s | Three circles in a row along the ground, marked for 1.5 s: 120 harm and 10 more for each minute. Heroes take 60%. Does nothing to towers. River: *Bedil Kapal*, the ship's guns. Rimba: *Hujan Durian* |
 | **Send help** | 60 or 110 bekal | Two spears, or one Laskar Perkasa, join your next wave in the lane you choose. One a lane in each wave |
 
@@ -181,7 +191,7 @@ How quickly a Commander spends matters more than what they spend it on: an Easy 
 
 More towers means better defence. In v3.63, bots that defended well pushed most matches to the 13:00 limit until the towers were made weaker. Eighteen more towers can bring that back.
 
-What holds it in check: heroes and soldiers can break built towers, repairs stop at 7:30, help can be sent forward, and bekal is short. If that is not enough, the old towers get less health.
+What holds it in check: heroes and soldiers can break built towers, repairs stop at 7:00, help can be sent forward, and bekal is short. If that is not enough, the old towers get less health.
 
 So the numbers come first, before any pictures. The match is played by bots 330 times, old rules against new on the same seeds, and must reach this:
 

@@ -14,7 +14,7 @@ window.LC = window.LC || {};
   var ALLOWED = /^(Key[A-EG-Z]|Digit\d|Numpad\d|Arrow(Up|Down|Left|Right)|Space|Tab|Shift(Left|Right)|CapsLock|Comma|Period|Slash|Semicolon|Quote|BracketLeft|BracketRight|Backslash|Minus|Equal|Backquote|Backspace)$/;
   var NAMES = { ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', ShiftLeft: 'Shift', ShiftRight: 'R Shift', CapsLock: 'Caps', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: '\'', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`', Backspace: 'Back' };
   // the items: keys for the twelve in the shop, the colour of each level, and what each kind of gear is called
-  var CHIEF = { up: 'Look up', down: 'Look down', left: 'Look left', right: 'Look right', attack: 'Go to the alarm', skill1: 'Repair', skill2: 'Strike', ult: 'Send help', board: 'Scoreboard' };   // what the same keys do for a Commander
+  var CHIEF = { up: 'Look up', down: 'Look down', left: 'Look left', right: 'Look right', attack: 'Go to the alarm', skill1: 'Repair', skill2: 'Strike', ult: 'Send help', spell: 'Orang kampung', board: 'Scoreboard' };   // what the same keys do for a Commander
   var SHOP_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'], TIER = [0, 0xc98f4e, 0xd5e2f0, 0xffd166];
   var GIVES = [['speed', '+# speed'], ['hp', '+# health'], ['def', '+# defence'], ['power', '+# Power'], ['rate', 'hits # faster', 1], ['sooner', 'skills # sooner', 1], ['drain', 'heals # of your hits on heroes', 1],
     ['mend', 'heals # a second'], ['thorns', 'returns # of hits', 1], ['pierce', 'ignores # of a hero\'s defence', 1]];

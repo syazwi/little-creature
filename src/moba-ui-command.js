@@ -7,7 +7,8 @@ window.LC = window.LC || {};
   var D = LC.MobaData, M = LC.MobaMap, S = LC.Moba, C = LC.MobaCommand, Q = D.command;
   var P = { panel: 0x211a2c, row: 0x2d2339, pick: 0x55394b, edge: 0xa47a62, inner: 0x6b4c5a, gold: 0xffd694, green: 0x8fe388, red: 0xe76f51 };
   var TXT = '#fbecc8', QUIET = '#c9b48e', GOLD = '#ffd694', COIN = '#ffd166', RED = '#ff9a82', LANES = ['Top', 'Middle', 'Bottom'], TIER = { outer: 'Outer tower', inner: 'Inner tower', core: 'Tiang Seri' };
-  var ORDERS = [{ id: 'fix', key: 'skill1', icon: 'ic_fix', name: 'Repair' }, { id: 'strike', key: 'skill2', icon: 'ic_strike', name: 'Strike' }, { id: 'send', key: 'ult', icon: 'ic_send', name: 'Send help' }];
+  var ORDERS = [{ id: 'fix', key: 'skill1', icon: 'ic_fix', name: 'Repair' }, { id: 'strike', key: 'skill2', icon: 'ic_strike', name: 'Strike' }, { id: 'send', key: 'ult', icon: 'ic_send', name: 'Send help' },
+    { id: 'crew', key: 'spell', icon: 'ic_kampung', name: 'Orang kampung' }];   // the last one is there only while the armour of your Tiang Seri is down
   var ROUND = [[-84, -62], [84, -62], [-84, 60], [84, 60], [0, 128]], PILL = 128;   // the choices round a place, the fifth under them, and how wide their names are
   var WHO = [{ kind: 'nakhoda', name: 'Nakhoda Idris', of: 'Commander of the River, on the left', text: 'The storm captain of Storm Reef. Bedil Kapal: the ship\'s guns fire from the water.', world: 0 },
     { kind: 'panglima', name: 'Panglima Jelutong', of: 'Commander of the Rimba, on the right', text: 'As steady as the great forest tree of that name. Hujan Durian: it rains durians.', world: 1 }];
@@ -18,6 +19,7 @@ window.LC = window.LC || {};
 
   // the help of a Commander's first match
   LC.MobaHints.push(
+    { id: 'ccrew', chief: 1, touch: 'Your armour is down. Tap Orang kampung: they put it up again', keys: 'Your armour is down. Press {spell}: the orang kampung put it up again', when: function (m, h) { return !C.refuse(m, m.leaders[h.team], { do: 'crew' }); } },
     { id: 'cbuild', chief: 1, touch: 'Tap a gold ring by a lane to build a tower there', keys: 'Click a gold ring by a lane to build a tower there', when: function () { return true; } },
     { id: 'clook', chief: 1, touch: 'Drag to look around, pinch to see more, or tap the map', keys: 'Drag or use {up}{left}{down}{right} to look around. The wheel shows more', last: 9, when: function (m) { return m.t > 20; } },
     { id: 'cstrike', chief: 1, touch: 'Your strike is ready. Tap Strike, then the thick of the enemy', keys: 'Your strike is ready. Press {skill2}, then click the thick of the enemy', when: function (m, h) { return m.t > 40 && m.leaders[h.team].strikeCd <= 0; } },
@@ -57,7 +59,8 @@ window.LC = window.LC || {};
       var w = this.W, h = this.H, s = this.safe, touch = this.device === 'touch', left = this.left, q = this.box.quick;
       this.cBtns.forEach(function (b, i) {
         b.r = touch ? 43 : 30;
-        b.x = Math.round(touch ? left ? 72 + s.l + (2 - i) * 122 : w - 72 - s.r - (2 - i) * 122 : w / 2 + (i - 1) * 124); b.y = Math.round(h - (touch ? 92 : 68) - s.b);
+        var n = b.id === 'crew' ? -1.25 : i;   // in front of the others
+        b.x = Math.round(touch ? left ? 72 + s.l + (2 - n) * 122 : w - 72 - s.r - (2 - n) * 122 : w / 2 + (n - 1) * 124); b.y = Math.round(h - (touch ? 92 : 68) - s.b);
         b.icon.setPosition(b.x, b.y).setScale(touch ? 2.5 : 2); b.label.setPosition(b.x, b.y); b.name.setPosition(b.x, b.y + b.r + 14); b.badge.setPosition(b.x, b.y - b.r - 1);
       });
       this.cBag.setPosition(q.x + 36, q.y + q.h / 2); this.cBekal.setPosition(q.x + 68, q.y + 24); this.cGain.setPosition(q.x + 68, q.y + 53);
@@ -74,21 +77,26 @@ window.LC = window.LC || {};
       if (!why && this.cQueue.length < 3) { this.cQueue.push(o); return true; }
       LC.MobaSound.play('no');
       var p = o.place !== undefined ? C.post(m, L.team, o.place) : null, e = o.id ? C.mine(m, L.team, o.id) : null;
-      this.note(why === 'bekal' ? 'Need ' + Math.ceil(C.cost(m, L, o) - L.bekal) + ' more bekal' : why === 'dusk' ? 'No repairs after last dusk' : why !== 'wait' ? 'Not here' : o.do === 'strike' ? 'Ready in ' + secs(L.strikeCd) : o.do === 'build' ? 'Clear in ' + secs(p.free - m.t) : o.do === 'repair' ? 'Again in ' + secs(e.fixT - m.t) : 'Already sent', x, y);
+      this.note(why === 'bekal' ? 'Need ' + Math.ceil(C.cost(m, L, o) - L.bekal) + ' more bekal' : why === 'dusk' ? 'No repairs after last dusk' : o.do === 'crew' ? why === 'wait' ? 'They are already on it' : 'The armour still stands' : why !== 'wait' ? 'Not here' : o.do === 'strike' ? 'Ready in ' + secs(L.strikeCd) : o.do === 'build' ? 'Clear in ' + secs(p.free - m.t) : o.do === 'repair' ? 'Again in ' + secs(e.fixT - m.t) : 'Already sent', x, y);
       return false;
     },
     note: function (s, x, y) { this.cNote = { s: s, x: x === undefined ? this.W / 2 : x, y: y === undefined ? this.H - 150 : y, t: 1.5 }; },
     cDone: function (e) {   // the order has been carried out
       if (e.do === 'build') { this.did('cbuild'); this.unpick(); } else if (e.do === 'raise') this.did('craise'); else if (e.do === 'sell') this.unpick();
       else if (e.do === 'strike') { this.did('cstrike'); if (this.cMode === 'strike') this.cMode = ''; } else if (e.do === 'repair') { this.did('cfix'); if (this.cMode === 'fix') this.cMode = ''; } else if (e.do === 'send') this.did('csend');
+      else if (e.do === 'crew') { this.did('ccrew'); if (this.cMode === 'fix') this.cMode = ''; }
       this.optsWas = '';
     },
     tellOrder: function (e, L, lane) {   // what the heroes read of it. Never in the way of other news
       if (e.do === 'strike') { if (!this.saying && !this.says.length) this.announce(e.team === this.world.side ? L.kind === 'nakhoda' ? 'Bedil Kapal! The ship\'s guns fire' : 'Hujan Durian! Mind your heads' : 'Enemy strike! Off the marked ground', null, e.team); return; }
       if (e.team !== this.world.side || this.saying || this.says.length) return;
       var who = L.bot ? L.kind === 'nakhoda' ? 'Nakhoda' : 'Panglima' : L.name;
+      if (e.do === 'crew') { this.announce('The orang kampung are coming!', null, e.team); return; }
       if (e.do === 'build') this.announce(who + ' built a ' + Q.kinds[e.kind].name + ', ' + lane, null, e.team); else if (e.do === 'send') this.announce('Help joins your next wave, ' + lane, null, e.team);
     },
+    // the armour of your Tiang Seri is down: may the orang kampung be asked? And what a tap on a tower means while you repair
+    bare: function () { var L = this.chief(), c = L && C.heart(this.world.m, L.team); return !!c && c.hp > 0 && c.armour <= 0; },
+    fixOf: function (e) { return e.tier === 'core' && this.bare() && C.refuse(this.world.m, this.chief(), { do: 'crew' }) !== 'wait' ? { do: 'crew' } : { do: 'repair', id: e.id }; },
     alarm: function (x, y) { if (this.chief()) this.cAlarm = { x: x, y: y, t: 9 }; },
 
     // ------------------------------------------------------------------ choosing something on the field
@@ -107,15 +115,16 @@ window.LC = window.LC || {};
       var W = this.world, at = W.toWorld(x, y), e;
       if (this.cMode === 'strike') { this.order({ do: 'strike', x: at.x, y: at.y }, x, y - 50); return; }
       e = this.pickAt(x, y);
-      if (this.cMode === 'fix') { if (e && e.hp > 0) this.order({ do: 'repair', id: e.id }, x, y - 50); else this.setMode(''); return; }
+      if (this.cMode === 'fix') { if (e && e.hp > 0) this.order(this.fixOf(e), x, y - 50); else this.setMode(''); return; }
       if (this.cMode) this.cMode = '';
       if (e && e !== W.picked) this.pickThis(e); else if (W.picked) this.unpick();
       else if (W.guardAt(at.x, at.y)) { this.note('Rentaka: it guards those who heal. Nobody can hurt it', x, y - 60); LC.Audio.sfx('click'); }
     },
     setMode: function (id) {
+      if (id === 'crew') { if (!this.playing()) return; var cb = this.cBtns[3]; if (!this.order({ do: 'crew' }, cb.on ? cb.x : undefined, cb.y - 62)) this.cShake.crew = this.time.now; else LC.Audio.sfx('click'); return; }
       if (id) this.unpick();
       if (id === 'strike' && this.chief().strikeCd > 0) { this.cShake.strike = this.time.now; this.note('Ready in ' + secs(this.chief().strikeCd), this.cBtns[1].x, this.cBtns[1].y - 62); LC.MobaSound.play('no'); return; }
-      if (id === 'fix' && this.world.m.dusk) { this.cShake.fix = this.time.now; this.note('No repairs after last dusk', undefined, this.cBtns[0].y - 62); LC.MobaSound.play('no'); return; }
+      if (id === 'fix' && this.world.m.dusk && !this.bare()) { this.cShake.fix = this.time.now; this.note('No repairs after last dusk', undefined, this.cBtns[0].y - 62); LC.MobaSound.play('no'); return; }
       this.cMode = this.cMode === id ? '' : id; this.optsWas = ''; LC.Audio.sfx('click');
     },
     strikeAt: function () {   // where the circles are shown: under the finger that is down, or under the mouse
@@ -143,9 +152,10 @@ window.LC = window.LC || {};
       } else {
         var n = e.betterN;
         if (n < Q.betterCost.length) Q.betterOrder.forEach(function (k) { if (e.better && e.better !== k || e.tier === 'core' && Q.better[k].lane) return; add(k, 'ic_better_' + k, Q.better[k].name + (n ? ' 2' : ''), { do: 'better', id: e.id, kind: k, level: n + 1 }); });
+        if (e.tier === 'core' && e.armour <= 0) { var c = m.crews[L.team]; add('crew', 'ic_kampung', 'Armour', { do: 'crew' }, c.act === 'go' ? 'On their way' : c.act === 'work' ? c.shy ? 'Taking cover' : Math.floor(c.done * 100) + '%' : undefined); }
         if (e.hp < e.max) add('fix', 'ic_fix', 'Repair', { do: 'repair', id: e.id }, m.dusk ? 'Too late' : m.t < e.fixT ? secs(e.fixT - m.t) : undefined);
         var q = Q.better[this.cHover] || Q.better[e.better];
-        this.cHead = [TIER[e.tier] + (e.tier === 'core' ? '' : ', ' + LANES[e.lane].toLowerCase()), q ? q.name + ': ' + q.text + (this.cHover ? '' : n > 1 ? ', twice' : '') : 'Health ' + Math.ceil(e.hp) + ' of ' + Math.round(e.max)];
+        this.cHead = [TIER[e.tier] + (e.tier === 'core' ? '' : ', ' + LANES[e.lane].toLowerCase()), q ? q.name + ': ' + q.text + (this.cHover ? '' : n > 1 ? ', twice' : '') : (e.armour > 0 ? 'Armour ' + Math.ceil(e.armour) + ', health ' : 'Health ') + Math.ceil(e.hp) + ' of ' + Math.round(e.max)];
       }
       return out;
     },
@@ -168,7 +178,7 @@ window.LC = window.LC || {};
       var W = this.world; if (W.picked || this.cMode === 'send') for (var i = 0; i < this.cOpts.length; i++) { var o = this.cOpts[i]; if (o.x === undefined) continue; if (o.round ? Math.hypot(x - o.x, y - o.y) <= o.r + 4 || within({ x: o.way < 0 ? o.x - o.r - PILL : o.x, y: o.y - 28, w: o.r + PILL, h: 56 }, x, y) : within(o, x, y)) return o; }
       return null;
     },
-    cBtnAt: function (x, y) { return this.cBtns.find(function (b) { return Math.hypot(x - b.x, y - b.y) <= b.r + 5; }) || null; },
+    cBtnAt: function (x, y) { return this.cBtns.find(function (b) { return (b.id !== 'crew' || b.on) && Math.hypot(x - b.x, y - b.y) <= b.r + 5; }) || null; },
     alarmAt: function (x, y) { var a = this.cAlarm; return !!a && a.sx !== undefined && Math.hypot(x - a.sx, y - a.sy) < 38; },
     onHud: function (x, y) { return !!(this.cBtnAt(x, y) || this.optAt(x, y) || this.alarmAt(x, y) || this.buttonAt(x, y) || this.choiceAt(x, y) || this.cBox && within(this.cBox, x, y)); },
 
@@ -251,14 +261,23 @@ window.LC = window.LC || {};
     // inside drawButtons: R and V are the layers of round shapes
     chiefButtons: function (R, V, dt, time) {
       var self = this, L = this.chief(), m = this.world.m, on = this.playing() && m.phase === 'play', keys = this.device === 'keys';
+      var crew = m.crews[L.team], bare = this.bare();
       this.cBtns.forEach(function (b) {
-        b.icon.setVisible(on); b.name.setVisible(on); b.badge.setVisible(on && keys); b.label.setVisible(false); if (!on) return;
-        var no = time - (self.cShake[b.id] || -999), x = b.x + (no < 220 ? Math.round(Math.sin(no / 14) * 5) : 0), wait = b.id === 'strike' ? L.strikeCd : 0, off = b.id === 'fix' && (m.dusk || L.bekal < Q.repair.cost) || b.id === 'send' && L.bekal < Q.send.spear.cost, act = self.cMode === b.id;
+        var here = b.on = on && (b.id !== 'crew' || bare);
+        b.icon.setVisible(here); b.name.setVisible(here); b.badge.setVisible(here && keys); b.label.setVisible(false); if (!here) return;
+        var no = time - (self.cShake[b.id] || -999), x = b.x + (no < 220 ? Math.round(Math.sin(no / 14) * 5) : 0), wait = b.id === 'strike' ? L.strikeCd : 0, off = b.id === 'fix' && (m.dusk && !bare || L.bekal < Q.repair.cost) || b.id === 'send' && L.bekal < Q.send.spear.cost, act = self.cMode === b.id;
         if (b.id === 'strike') { b.icon.setFrame('ic_strike' + L.team); if (b.was > 0 && wait <= 0) { b.glow = 1; LC.MobaSound.play('ready'); } b.was = wait; }
         self.put(b.badge, self.keyName(self.keys[b.d.key]));
         R.disc(x, b.y, b.r, act ? P.pick : P.panel, 0.92); R.ring(x, b.y, b.r - 1, act ? 0xffd166 : b.id === 'strike' && wait <= 0 ? 0xffc94a : P.edge, 1, act || b.id === 'strike' && wait <= 0 ? 5 : 3);
         b.icon.setPosition(x, b.y).setAlpha(wait > 0 || off ? 0.5 : 1); b.name.setAlpha(wait > 0 || off ? 0.7 : 1);
         if (wait > 0) { V.pie(x, b.y, b.r - 3, Math.min(1, wait / Q.strike.cd), 0x181425, 0.78); self.put(b.label, Math.ceil(wait)).setPosition(x, b.y).setVisible(true); }
+        if (b.id === 'crew') {   // what it costs, or how far they are
+          var busy = crew.act === 'go' || crew.act === 'work', cost = C.cost(m, L, { do: 'crew' }), rich = L.bekal >= cost, beat = self.world.calm ? 0.5 : (time % 900) / 900;
+          b.icon.setAlpha(busy || !rich ? 0.6 : 1);
+          if (busy) { V.pie(x, b.y, b.r - 3, 1 - (crew.act === 'work' ? crew.done : 0), 0x181425, 0.6); self.put(b.label, crew.act === 'go' ? '' : crew.shy ? '!' : Math.floor(crew.done * 100) + '%', 0, crew.shy ? RED : '#ffffff').setPosition(x, b.y).setVisible(true); }
+          else { self.put(b.label, cost, 0, rich ? COIN : RED).setPosition(x, b.y + b.r - 9).setVisible(true); if (rich) { R.ring(x, b.y, b.r - 1, 0xff8a72, 1, 5); R.ring(x, b.y, b.r + 3 + beat * 12, 0xffb08a, 1 - beat, 4); } }
+          self.put(b.name, !busy ? 'Orang kampung' : crew.act === 'go' ? 'On their way' : crew.shy ? 'Taking cover' : 'Hammering');
+        }
         if (b.glow > 0) { b.glow = Math.max(0, b.glow - dt * 3); R.ring(x, b.y, b.r + 5 + (1 - b.glow) * 9, 0xffe9a8, b.glow, 4); }
       });
       this.chiefOpts(on, time);
@@ -294,6 +313,15 @@ window.LC = window.LC || {};
     },
 
     // ------------------------------------------------------------------ the bars of what was built, and the marks of old towers that were made better
+    // the armour of a Tiang Seri, over its health: steel for the River, bronze for the Rimba. While the orang kampung hammer it shows how far they are
+    mailBar: function (g, m, t, x, y, w) {
+      var crew = m.crews[t.team], part = t.armour / t.armourMax, mend = part <= 0 && crew && crew.act === 'work', c = t.team ? 0xe6ae72 : 0xc3dcea;
+      if (part <= 0 && !mend) return;
+      g.fillStyle(0x181425, 1).fillRect(x - 2, y - 2, w + 4, 11); g.fillStyle(0x3a2f42, 1).fillRect(x, y, w, 7);
+      if (mend) { g.fillStyle(crew.shy ? 0x8d8a94 : 0xffd166, 0.9).fillRect(x, y, w * crew.done, 7); return; }
+      g.fillStyle(S.guarded(m, t) ? 0xa9a6b0 : c, 1).fillRect(x, y, w * part, 7); g.fillStyle(0xffffff, 0.55).fillRect(x, y, w * part, 2);
+      g.fillStyle(0x181425, 1); for (var i = 1; i < 5; i++) g.fillRect(Math.round(x + w * i / 5) - 1, y, 2, 7);   // five plates
+    },
     chiefBars: function (g, m, bar) {
       var W = this.world, self = this;
       m.posts.forEach(function (p) {

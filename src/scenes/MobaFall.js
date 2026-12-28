@@ -73,7 +73,7 @@ window.LC = window.LC || {};
           p.vy += 560 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.turn += p.spin * dt;
           if (p.y > p.floor && p.vy > 0) {
             p.y = p.floor;
-            if (p.vy > 70) { if (p.big) { this.puffsAt(p.x, p.y + 4, 3, 12, 7, 0.5, 0.45); this.say('thump', 4, p.x, p.y); } p.vy *= -0.34; p.vx *= 0.55; p.spin *= -0.45; }
+            if (p.vy > 70) { if (p.big) { this.puffsAt(p.x, p.y + 4, 3, 12, 7, 0.5, 0.45); this.say(p.snd || 'thump', 4, p.x, p.y); } p.vy *= -0.34; p.vx *= 0.55; p.spin *= -0.45; }
             else { p.still = true; p.turn = Math.round(p.turn / 0.39) * 0.39; }
           }
         }

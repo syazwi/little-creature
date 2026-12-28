@@ -53,6 +53,11 @@ window.LC = window.LC || {};
     tower_foe_3: ['Bagus!|Jalan sudah terbuka!', 'Great!|The way is open!', 'glad'],
     tower_own_1: ['Alamak, menara kita tumbang!', 'Oh no, our tower has fallen!', 'low'],
     tower_own_2: ['Menara kita runtuh!|Bertahan!', 'Our tower is down!|Hold on!', 'low'],
+    armour_own_1: ['Perisai kita runtuh!|Panggil orang kampung!', 'Our armour is down!|Call the orang kampung!', 'shout'],
+    armour_own_2: ['Alamak, perisai sudah ranap!|Lindungi Tiang Seri!', 'Oh no, the armour is in pieces!|Guard the Tiang Seri!', 'shout'],
+    armour_foe_1: ['Perisai lawan runtuh!|Serang!', 'The enemy armour is down!|Attack!', 'shout'],
+    armour_foe_2: ['Berkecai!|Tiang Seri mereka terdedah!', 'Shattered!|Their Tiang Seri is bare!', 'glad'],
+    armour_up_1: ['Perisai naik semula!|Terima kasih, orang kampung!', 'The armour is up again!|Thank you, orang kampung!', 'glad'],
     core_foe_low: ['Sikit lagi!|Tiang Seri lawan sudah goyah!', 'Almost there!|The enemy Tiang Seri is shaking!', 'shout'],
     core_own_low: ['Balik!|Tiang Seri kita diserang!', 'Come back!|Our Tiang Seri is under attack!', 'shout'],
     siren_soon_1: ['Hantu laut datang ke gelanggang!', 'Sea ghosts are coming to the gelanggang!', 'low'],
@@ -97,7 +102,7 @@ window.LC = window.LC || {};
   // [how important: 0 comes first, seconds before the same again, times a match]
   var RULES = {
     core_crack: [0], core_fall: [0], win: [0], lose: [0], draw: [0],
-    core_own_low: [1, 40], you_down: [2], first: [3, 0, 1], you_ko: [3], streak3: [3], streak5: [3], ended: [3],
+    core_own_low: [1, 40], armour_own: [2], armour_foe: [3], armour_up: [5], you_down: [2], first: [3, 0, 1], you_ko: [3], streak3: [3], streak5: [3], ended: [3],
     gergasi_soon: [4], gergasi_wake: [4, 60], gergasi_own: [4], gergasi_foe: [4], dusk: [4], minute: [4, 0, 1],
     tower_foe: [5], tower_own: [5], core_foe_low: [5, 0, 1], saved: [5, 60], post_own: [5, 45],
     built: [6, 0, 1], strike: [6, 90], held: [6, 90],
@@ -147,6 +152,7 @@ window.LC = window.LC || {};
           break;
         case 'back': if (e.who === me.id) this.say('back'); break;
         case 'tower': if (e.tier !== 'core') this.say(e.team === ours ? 'tower_own' : 'tower_foe'); break;
+        case 'armour': if (!e.on) this.say(e.team === ours ? 'armour_own' : 'armour_foe'); else if (e.team === ours) this.say('armour_up'); break;
         case 'soon': this.say(e.kind + '_soon'); break;
         case 'wake': if (e.kind === 'gergasi') this.say('gergasi_wake'); break;
         case 'cleared': if (e.court && e.kind !== 'gergasi' && e.team >= 0) this.say((e.kind === 'siren' ? 'cheer' : 'boon') + (e.team === ours ? '_own' : '_foe')); break;
@@ -166,7 +172,7 @@ window.LC = window.LC || {};
       var self = this, own = 0;
       m.towers.forEach(function (t) {
         if (t.tier !== 'core' || t.hp <= 0) return;
-        if (t.team === me.team) own = t.hp; else if (t.hp < t.max / 2) self.say('core_foe_low');
+        if (t.team === me.team) own = t.hp + (t.armour || 0); else if (t.hp < t.max / 2) self.say('core_foe_low');
       });
       if (own && this.own !== null && own < this.own - 1) this.say('core_own_low');
       this.own = own;

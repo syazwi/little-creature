@@ -221,8 +221,23 @@ test('inner towers and the core wait their turn, and heroes alone do 35%', () =>
   assert.equal(a.manik - before, D.towerPay); assert.equal(a.razed, 1);
   assert.equal(S.hurt(m, core, 100, a, 'attack'), 0);
   assert.ok(S.hurt(m, inner, 1e6, a, 'attack') > 0);
-  S.hurt(m, core, 1e6, a, 'attack');
+  core.armour = 0; core.hp = 5; S.hurt(m, core, 1e6, a, 'attack');
   assert.equal(m.phase, 'done'); assert.equal(m.winner, 0); assert.equal(m.reason, 'core');
+});
+test('the armour of the Tiang Seri takes every blow until it comes down, and then its own life counts', () => {
+  const m = match([['badang', 0, 1040, 470]]), a = m.heroes[0], K = D.towers.core, core = m.towers.find((o) => o.team === 1 && o.tier === 'core'), inner = m.towers.find((o) => o.team === 1 && o.tier === 'inner');
+  assert.equal(core.armour, K.armour.hp); assert.equal(S.life(core), K.hp + K.armour.hp); assert.equal(S.life(inner), inner.hp, 'only the Tiang Seri has it');
+  assert.equal(S.hurt(m, core, 100, a, 'attack'), 0); assert.equal(core.armour, core.armourMax, 'its inner towers guard it'); inner.hp = 0; core.escort = true; run(m, 0.2); core.escort = true;
+  S.hurt(m, core, 90, a, 'attack'); near(core.armourMax - core.armour, 90 * 100 / (100 + K.def), 0.01, 'the armour has its defence'); assert.equal(core.hp, core.max);
+  core.armour = 3; core.room = 1e9; S.hurt(m, core, 100, a, 'attack'); assert.equal(core.armour, 0); assert.equal(core.hp, core.max, 'nothing goes through');
+  const e = m.events.filter((q) => q.type === 'armour'); assert.equal(e.length, 1); assert.ok(e[0].on === false && e[0].team === 1 && e[0].tower === core.id && e[0].by === a.id);
+  run(m, K.armour.fall - 0.1); core.escort = true; assert.equal(S.hurt(m, core, 100, a, 'attack'), 0, 'while the plates come off nothing hurts it'); run(m, 0.3); core.escort = true; assert.ok(S.hurt(m, core, 100, a, 'attack') > 0); assert.ok(core.hp < core.max); assert.equal(core.armour, 0);
+  run(m, K.mend.after + 60); assert.equal(core.hp, core.max, 'its life heals'); assert.equal(core.armour, 0, 'its armour does not');
+});
+test('however many hit it, the Tiang Seri loses only so much in a second, and more as the match gets old', () => {
+  const lost = (t, armour) => { const m = match([['badang', 0]]), core = m.towers.find((o) => o.team === 1 && o.tier === 'core'), was = (m.towers.forEach((o) => { if (o.team === 1 && o.tier !== 'core') o.hp = 0; }), m.t = t, m.dusk = true, core.armour = armour ? core.armourMax : 0, S.life(core)), full = armour ? core.armourMax : core.max; core.room = 0; core.roomT = m.t; for (let i = 0; i < 30; i++) { m.t += dt; S.hurt(m, core, 1e5, null, 'laskar'); } return (was - S.life(core)) / full; }, L = D.towers.core.limit;
+  near(lost(L.from - 20, true), L.part[0], 0.01, 'its armour'); near(lost(L.from - 20, false), L.part[0], 0.01, 'its life'); near(lost(L.to + 30, true), Math.min(1, L.part[1]), 0.02, 'late'); assert.ok(L.part[1] > L.part[0]);
+  const blow = (t) => { const m = match([['badang', 0]]), core = m.towers.find((o) => o.team === 1 && o.tier === 'core'); m.towers.forEach((o) => { if (o.team === 1 && o.tier !== 'core') o.hp = 0; }); m.t = t; return S.hurt(m, core, 10, null, 'laskar'); }; near(blow(D.times.dusk + 60) / blow(D.times.dusk), 1 + D.towers.core.tire, 0.01, 'after last dusk it tires');
 });
 
 // ------------------------------------------------------------------ rewards
@@ -672,7 +687,7 @@ function chance(out, seconds, t = 480) {
   return { m, core, near: () => m.heroes.filter((h) => !h.team && S.dist(h, core) < 200).length };
 }
 test('bots: with three of theirs knocked out and the Tiang Seri open, they end the match', () => {
-  const q = chance(3, 9); assert.ok(q.m.survey.end[0], 'they know it is the moment'); assert.ok(q.near() >= 4, 'they go there together: ' + q.near()); assert.ok(q.core.hp < q.core.max, 'and hit it');
+  const q = chance(3, 9); assert.ok(q.m.survey.end[0], 'they know it is the moment'); assert.ok(q.near() >= 4, 'they go there together: ' + q.near()); assert.ok(S.life(q.core) < q.core.max + q.core.armourMax, 'and hit it');
   assert.equal(chance(1, 2).m.survey.end[0], false, 'not when only one is missing');
   assert.equal(chance(3, 2, 200).m.survey.end[0], false, 'and not this early');
 });
@@ -1015,10 +1030,10 @@ function night(kinds, more) {   // a match at the first nightfall, with the spir
 }
 test('night: the clock', () => {
   const at = (t) => { const q = Night.at(t); return [q.on, Math.round(q.left), Math.round(q.since)]; };
-  assert.deepEqual(at(0), [false, 120, 0]); assert.deepEqual(at(119), [false, 1, 119]); assert.deepEqual(at(120), [true, 60, 0]); assert.deepEqual(at(179), [true, 1, 59]); assert.deepEqual(at(180), [false, 105, 0]); assert.deepEqual(at(285), [true, 60, 0]);
+  assert.deepEqual(at(0), [false, 120, 0]); assert.deepEqual(at(119), [false, 1, 119]); assert.deepEqual(at(120), [true, 60, 0]); assert.deepEqual(at(179), [true, 1, 59]); assert.deepEqual(at(180), [false, 90, 0]); assert.deepEqual(at(270), [true, 60, 0]);
   assert.ok(Night.at(D.times.dusk).on && !Night.at(D.times.dusk - 0.1).on, 'the third night falls with the last dusk');
   const m = match([]), told = []; run(m, 779, [], () => m.events.forEach((e) => { if (e.type === 'sky' && e.t === m.t) told.push([e.is, Math.round(m.t)]); }));
-  assert.deepEqual(told.map((q) => q.join(' ')), ['soon 110', 'night 120', 'day 180', 'soon 275', 'night 285', 'day 345', 'soon 440', 'night 450', 'day 510', 'soon 605', 'night 615', 'day 675']);
+  assert.deepEqual(told.map((q) => q.join(' ')), ['soon 110', 'night 120', 'day 180', 'soon 260', 'night 270', 'day 330', 'soon 410', 'night 420', 'day 480', 'soon 560', 'night 570', 'day 630', 'soon 710', 'night 720']);
 });
 test('night: both sides have as many spirits, as strong, on mirrored rounds', () => {
   const a = plain(D.camps.mayang), b = plain(D.camps.hutan); delete a.name; delete b.name; assert.deepEqual(a, b);
@@ -1029,7 +1044,7 @@ test('night: both sides have as many spirits, as strong, on mirrored rounds', ()
 test('night: none by day, all gone at sunrise, and nobody is paid for that', () => {
   const m = night([['badang', 0, 60, 480]]), h = m.heroes[0]; run(m, 57); assert.ok(m.camps.some((b) => b.home !== undefined && b.hp > 0)); const had = h.manik, xp = h.xp;
   run(m, 3); assert.ok(m.camps.every((b) => b.home === undefined || b.hp <= 0)); assert.ok(h.manik - had < 10 && h.xp - xp < 10); assert.ok(!m.night);
-  run(m, 100); assert.ok(m.camps.every((b) => b.home === undefined || b.hp <= 0)); m.t = NIGHT.first + NIGHT.every - 0.01; run(m, 6); assert.equal(m.camps.filter((b) => b.home !== undefined && b.hp > 0).length, 2 * NIGHT.ways.length);
+  run(m, 85); assert.ok(m.camps.every((b) => b.home === undefined || b.hp <= 0)); m.t = NIGHT.first + NIGHT.every - 0.01; run(m, 6); assert.equal(m.camps.filter((b) => b.home !== undefined && b.hp > 0).length, 2 * NIGHT.ways.length);
 });
 test('night: they go for an enemy hero, and never for the team that lives there', () => {
   for (const team of [0, 1]) for (const home of [0, 1]) {
@@ -1064,8 +1079,8 @@ test('night: Sang Murai speaks of it, but the last dusk comes first', () => {
   const hear = (list) => { const t = new Murai.Talk(() => 0), m = { heroes: [], towers: [], posts: [], laskar: [], zones: [], t: 0 }; t.tick(5); list.forEach((e) => t.hear(e, m, { team: 0, id: 1 })); return (t.tick(0.1) || {}).group; };
   assert.equal(hear([{ type: 'sky', is: 'soon' }]), 'night_soon'); assert.equal(hear([{ type: 'sky', is: 'night' }]), 'night'); assert.equal(hear([{ type: 'sky', is: 'day' }]), 'day'); assert.equal(hear([{ type: 'sky', is: 'night' }, { type: 'dusk' }]), 'dusk');
 });
-test('last dusk at 7:30: towers lose their defence, and laskar who set out from then on are tougher', () => {
-  const spear = (m) => { m.nextWave = m.t; run(m, 0.1); return m.laskar.find((l) => l.kind === 'spear').max; }, m = match([]); m.t = 449.8; const day = spear(m); m.t = 449.98; const t = m.towers[0], was = S.defence(m, t); run(m, 0.1);
+test('last dusk at 7:00: towers lose their defence, and laskar who set out from then on are tougher', () => {
+  const spear = (m) => { m.nextWave = m.t; run(m, 0.1); return m.laskar.find((l) => l.kind === 'spear').max; }, m = match([]); m.t = D.times.dusk - 0.2; const day = spear(m); m.t = D.times.dusk - 0.02; const t = m.towers[0], was = S.defence(m, t); run(m, 0.1);
   m.laskar.length = 0; near(spear(m), day * D.dusk.tough, 1);
   assert.ok(m.dusk); near(S.defence(m, t), was * D.dusk.def, 1e-9); assert.ok(m.events.some((e) => e.type === 'dusk'));
 });

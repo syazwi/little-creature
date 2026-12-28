@@ -115,7 +115,7 @@ window.LC = window.LC || {};
       var t = S.standing(m, foe, 'outer', lane) || S.standing(m, foe, 'inner', lane) || S.standing(m, foe, 'core', -1);
       if (!t || S.guarded(m, t)) continue;
       var there = progress(team, lane, t.x, t.y) - LC.MobaCommand.range(t), walk = us.map(function (h) { return S.dist(h, t); }).sort(function (a, b) { return a - b; })[2] / 80;
-      var wait = s.count[team][lane] ? Math.max(0, there - s.front[team][lane]) / D.laskar.spear.speed : 20, time = Math.max(walk, Math.min(wait, 7)) + t.hp / t.max * 4 - (t.tier === 'core' ? 5 : t.tier === 'inner' ? 1 : 0);
+      var wait = s.count[team][lane] ? Math.max(0, there - s.front[team][lane]) / D.laskar.spear.speed : 20, time = Math.max(walk, Math.min(wait, 7)) + t.hp / t.max * 4 + (t.armour > 0 ? t.armour / t.armourMax * 3 : 0) - (t.tier === 'core' ? 5 : t.tier === 'inner' ? 1 : 0);
       if (time < soon) { soon = time; pick = lane; }
     }
     return pick;
@@ -325,8 +325,8 @@ window.LC = window.LC || {};
     if (a.n === m.n) return a;
     var c = heart(m, team), was = a.on, shut = S.guarded(m, c), foes = m.heroes.concat(m.laskar).filter(function (u) { return u.team !== team && u.hp > 0 && atDoor(m, u, c, shut); });
     var men = foes.filter(function (u) { return u.type === 'hero'; }).length, giant = foes.some(function (u) { return u.kind === 'giant'; }), need;
-    if (c.hp < a.hp) a.hit = m.t;
-    a.hp = c.hp; a.n = m.n;
+    if (S.life(c) < a.hp) a.hit = m.t;
+    a.hp = S.life(c); a.n = m.n;
     if (foes.length) a.until = m.t + 1.5;
     a.on = m.t < a.until && c.hp > 0;
     if (!a.on) { a.big = false; a.crew = []; return a; }
@@ -348,7 +348,7 @@ window.LC = window.LC || {};
   function answers(m, h, L, a) {
     if (!a.on || m.t - a.from < L.hear / 3 || a.crew.indexOf(h.id) < 0) return false;
     var c = heart(m, 1 - h.team);   // the one thing that is better: theirs is about to fall, and this hero is there
-    return !(!S.guarded(m, c) && S.dist(h, c) < 200 && c.hp < c.max * 0.3 && c.hp < a.hp * 0.7);
+    return !(!S.guarded(m, c) && S.dist(h, c) < 200 && S.life(c) < c.max * 0.3 && S.life(c) < a.hp * 0.7);
   }
 
   // ------------------------------------------------------------------ a tower is being hit, or a friend: who comes?

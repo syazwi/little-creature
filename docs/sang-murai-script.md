@@ -2,7 +2,7 @@
 
 The commentator for Lima Pendekar 5v5. Sang Murai speaks Malay, and the English words show on screen.
 
-**Status:** in the game since v3.60.0, with lines for the Commanders since v3.66.0. He chirps like a bird, and his words show on screen. No voice is recorded yet.
+**Status:** in the game since v3.60.0, with lines for the Commanders since v3.66.0 and for the armour of the Tiang Seri since v3.78.0. He chirps like a bird, and his words show on screen. No voice is recorded yet.
 
 - To record the voice, read sections 1 to 3.
 - To build it into the game, also read section 4.
@@ -114,6 +114,11 @@ A Commander hears their own greeting instead of a hero's. *Everyone in the team*
 | `tower_foe_3` | Another version | Bagus! Jalan sudah terbuka! | Great! The way is open! | Urging forward |
 | `tower_own_1` ★ | Your team's tower falls | Alamak, menara kita tumbang! | Oh no, our tower has fallen! | Shocked |
 | `tower_own_2` | Another version | Menara kita runtuh! Bertahan! | Our tower is down! Hold on! | Urgent |
+| `armour_own_1` ★ | The armour of your Tiang Seri breaks | Perisai kita runtuh! Panggil orang kampung! | Our armour is down! Call the orang kampung! | Alarmed, then giving orders |
+| `armour_own_2` | Another version | Alamak, perisai sudah ranap! Lindungi Tiang Seri! | Oh no, the armour is in pieces! Guard the Tiang Seri! | Shocked, then urgent |
+| `armour_foe_1` ★ | The armour of the enemy Tiang Seri breaks | Perisai lawan runtuh! Serang! | The enemy armour is down! Attack! | Triumphant |
+| `armour_foe_2` | Another version | Berkecai! Tiang Seri mereka terdedah! | Shattered! Their Tiang Seri is bare! | Gleeful |
+| `armour_up_1` | The orang kampung have put your armour up again | Perisai naik semula! Terima kasih, orang kampung! | The armour is up again! Thank you, orang kampung! | Warm, grateful |
 | `core_foe_low` | The enemy Tiang Seri is under half health | Sikit lagi! Tiang Seri lawan sudah goyah! | Almost there! The enemy Tiang Seri is shaking! | Breathless |
 | `core_own_low` | Your Tiang Seri is hit | Balik! Tiang Seri kita diserang! | Come back! Our Tiang Seri is under attack! | The most urgent line |
 
@@ -153,7 +158,7 @@ A Commander hears their own greeting instead of a hero's. *Everyone in the team*
 
 | Clip | When | Sang Murai says | English on screen | How to say it |
 |---|---|---|---|---|
-| `dusk_1` ★ | 7:30, last dusk | Senja akhir! Sekarang atau tidak sama sekali! | Last dusk! It's now or never! | Dramatic |
+| `dusk_1` ★ | 7:00, last dusk | Senja akhir! Sekarang atau tidak sama sekali! | Last dusk! It's now or never! | Dramatic |
 | `minute_1` | 12:00, one minute left | Tinggal seminit! | One minute left! | Quick and tense |
 
 ### When it goes quiet
@@ -211,7 +216,7 @@ Each line plays as short bird chatter made in code: one chirp for each syllable.
 ### When Sang Murai speaks
 
 - One line at a time, never two over each other. Before news about you there is about 1 second of silence, before towers and the Gergasi 2 seconds, before other news 4 seconds, and before small talk about teammates 8 seconds. In a match between bots he speaks about 3 times a minute.
-- If two things happen together, say the more important one and drop the other. The order: the end of the match, `core_own_low`, you being knocked out, your own knockouts, the Gergasi, towers, everything else.
+- If two things happen together, say the more important one and drop the other. The order: the end of the match, `core_own_low`, you being knocked out and your own armour breaking, your own knockouts and the enemy armour breaking, the Gergasi, towers, everything else.
 - These may cut off a line that is playing: `core_own_low`, `core_crack` and the lines after it. News about you may cut off small news after 1 second.
 - A line that has waited too long is old news and is dropped: after 3.5 seconds for you, the towers and the Gergasi, and after 2 seconds for the rest. The first built tower may wait 14 seconds and a wave 6, because they come while he is still greeting.
 - Don't use the same version twice in a row.
@@ -235,8 +240,10 @@ Each line plays as short bird chatter made in code: one chirp for each syllable.
 | `mate_ko_1`, `mate_down_1`, `you_down_*` | `ko`, by who did it and who fell |
 | `back_1` | `back`, for you |
 | `tower_foe_*`, `tower_own_*` | `tower`, by `team`. Not for the `core` tier |
+| `armour_own_*`, `armour_foe_*` | `armour` with `on` false, by `team` |
+| `armour_up_1` | `armour` with `on` true, by your team |
 | `core_foe_low` | No event. The enemy Tiang Seri is under half health: once a match |
-| `core_own_low` | No event. Your Tiang Seri loses health: at most every 40 seconds |
+| `core_own_low` | No event. Your Tiang Seri or its armour is hit: at most every 40 seconds |
 | `siren_soon_*`, `harimau_soon_1`, `ketam_soon_1`, `naga_soon_1`, `kala_soon_1`, `kraken_soon_1`, `gergasi_soon_1` | `soon`, by `kind` |
 | `cheer_*` | `cleared` with `kind` `siren`, by `team` |
 | `boon_*` | `cleared` with any other boss of the upper ring, by `team` |

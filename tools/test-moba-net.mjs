@@ -222,6 +222,16 @@ test('a guest who commands builds, betters, repairs and strikes over a slow line
   for (const g of guests) m.posts.forEach((p, i) => { const q = g.mirror.m.posts[i]; if (p.hp > 0 && q.hp > 0 && m.t - p.hurtT > 1 && !(p.fix > 0)) assert.deepEqual(post(q), post(p)); });
   assert.ok(h.mirror.m.towers.some((t) => t.betterN > 0), 'old towers made better'); m.towers.forEach((t, i) => assert.equal(h.mirror.m.towers[i].max, t.max));
 });
+test('a guest sees the armour of both Tiang Seri, when it comes down, the orang kampung at work, and when it stands again', () => {
+  let shy = 0, act = 0, looks = 0; const { m, guests } = play({ who: [10, 7], delay: 0.075, loss: 0.02, seconds: 75, seed: 41, until: (m) => m.t > 70, watch: (g, m) => {
+    const c = C.heart(m, 0), q = m.crews[0]; if (m.n === 600) { c.armour = 5; m.towers.forEach((t) => { if (!t.team && t.tier === 'inner' && t.lane === 1) t.hp = 0; }); } if (m.n === 630 && c.armour > 0) { m.leaders[0].bekal = 600; m.leaders[0].bot = false; S.hurt(m, c, 500, null, 'laskar'); }
+    if (m.t < 25 || m.t > 60) return; const o = g.mirror.m.crews[0]; looks++; if (o.act === q.act && o.calls === q.calls && Math.abs(o.done - q.done) < 0.12) act++; if (o.shy === q.shy) shy++; } });
+  const c = C.heart(m, 0), q = m.crews[0]; assert.equal(q.calls, 1, 'the guest who commands called them'); assert.ok(c.armour > 0, 'it stands again'); assert.ok(act > looks * 0.9 && shy > looks * 0.9, `${act} and ${shy} of ${looks}`);
+  for (const g of guests) { const o = g.mirror.m; [0, 1].forEach((t) => assert.ok(Math.abs(C.heart(o, t).armour - C.heart(m, t).armour) < 1.01)); const heard = g.heard || []; assert.equal(o.crews.length, 2); }
+  const f = new W.Feed(m), w = f.join(5), e = { id: ++m.lastEvent, t: m.t, type: 'armour', tower: c.id, team: 0, on: false, x: c.x, y: c.y, by: 0 }; m.events.push(e); f.look(); const news = f.news(w).map((n) => n[1]).filter((n) => n.type === 'armour'); assert.equal(news.length, 1, 'everybody hears of it'); assert.ok(news[0].on === false && news[0].tower === c.id);
+  const p = guests[0].mirror, had = p.m.events.length; [{ ...news[0], tower: 999 }, { ...news[0], team: 1 }, { ...news[0], tower: 'x' }].forEach((n) => p.note(plain(n), 0)); assert.equal(p.m.events.length, had, 'rubbish is dropped'); p.note(plain(news[0]), 0); assert.equal(p.m.events.length, had + 1);
+  const r = f.result(); assert.equal(r.armour.length, m.towers.length); p.finish(plain(r)); p.end(); assert.equal(C.heart(p.m, 0).armour, Math.ceil(c.armour));
+});
 test('a Commander comes back in the middle: the same towers, the same bekal', () => {
   const { m, feed } = play({ who: [10], delay: 0.05, seconds: 200, seed: 12 }), start = plain({ seed: 12, heroes: m.heroes.map((h) => ({ kind: h.kind, team: h.team, job: h.job, name: h.name, spell: h.spell })), leaders: m.leaders.map((L) => ({ name: L.name, bot: L.bot })), you: -1, lead: 0, resume: feed.resume() });
   const g = feed.join(-1, 0), q = new W.Mirror(start), inputs = [], orders = []; let now = 900; m.leaders[0].bot = true;

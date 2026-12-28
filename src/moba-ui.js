@@ -528,7 +528,7 @@ window.LC = window.LC || {};
       m.towers.forEach(function (t) {
         var core = t.tier === 'core', up = core ? 98 : 68;
         if (t.hp <= 0 || !W.sees(t.x, t.y - 30, 30)) return;
-        var q = W.toScreen(t.x, t.y - up), w = Math.round((core ? 132 : 92) * far); q.y = Math.max(q.y, 4); bar(Math.round(q.x - w / 2), Math.round(q.y), w, 9, t.hp / t.max, S.guarded(m, t) ? 0x8d8a94 : D.teams[t.team].color);
+        var q = W.toScreen(t.x, t.y - up), w = Math.round((core ? 132 : 92) * far); q.y = Math.max(q.y, core ? 15 : 4); bar(Math.round(q.x - w / 2), Math.round(q.y), w, 9, t.hp / t.max, S.guarded(m, t) ? 0x8d8a94 : D.teams[t.team].color); if (core) self.mailBar(g, m, t, Math.round(q.x - w / 2), Math.round(q.y) - 11, w);
         self.mark(g, t.team, q.x - w / 2 - 15, q.y + 4, 8, true);
       });
       this.chiefBars(g, m, bar);
@@ -758,11 +758,13 @@ window.LC = window.LC || {};
     updateHint(dt, m) {
       var h = this.hero(), s = this.store.hints, self = this, lead = !!this.world.chief;
       if (this.panel || this.shopOn || this.trial || h.hp <= 0 && !lead || lead && (this.world.picked || this.cMode) || m.phase !== 'play') { if (this.hint) this.hideHint(); return; }
+      var bare = lead && this.bare();   // the armour of your Tiang Seri is down: that help comes before any other
+      if (bare && this.hint && this.hint.id !== 'ccrew' && !s.ccrew && !LC.MobaCommand.refuse(m, this.world.chief, { do: 'crew' })) this.hideHint();
       if (this.hint) {
         this.hint.t += dt;
         if (this.hint.last && this.hint.t > this.hint.last) this.did(this.hint.id);
         else if (this.hint.t > 1.5 && this.hint.id !== 'move' && !this.hint.when(m, h, s)) this.hideHint();
-        else if (this.hintDevice !== this.device || this.hintW !== this.W) this.showHint(this.hint);
+        else if (this.hintDevice !== this.device || this.hintW !== this.W || this.hintBare !== bare) this.showHint(this.hint);
         if (this.hint && !this.box.hint.low) { var clear = !(this.aimBy && this.aimBy.drag); this.hintG.setVisible(clear); this.hintT.setVisible(clear); this.hintSkip.setVisible(clear); }   // it leaves Cancel free while a skill is aimed
         return;
       }
@@ -771,9 +773,9 @@ window.LC = window.LC || {};
       if (next) { next.t = 0; self.showHint(next); }
     }
     showHint(q) {
-      this.hint = q; this.hintDevice = this.device; this.hintW = this.W;
-      var b = this.box.hint, g = this.hintG.clear().setVisible(true);
-      this.hintT.setWordWrapWidth(b.w - 154); this.put(this.hintT, this.withKeys(q[this.device])); b.h = Math.max(62, Math.ceil(this.hintT.height) + 14); if (b.low) b.y = b.low - b.h;
+      this.hint = q; this.hintDevice = this.device; this.hintW = this.W; this.hintBare = !!this.world.chief && this.bare();
+      var b = this.box.hint, low = b.low && this.hintBare ? Math.min(b.low, this.cBtns[3].y - this.cBtns[3].r - 26) : b.low, g = this.hintG.clear().setVisible(true);
+      this.hintT.setWordWrapWidth(b.w - 154); this.put(this.hintT, this.withKeys(q[this.device])); b.h = Math.max(62, Math.ceil(this.hintT.height) + 14); if (b.low) b.y = low - b.h;
       this.frame(g, b, C.panel, C.gold); g.fillStyle(C.row, 1).fillRoundedRect(b.x + b.w - 128, b.y + b.h / 2 - 23, 120, 46, 10); g.lineStyle(2, C.inner, 1).strokeRoundedRect(b.x + b.w - 128, b.y + b.h / 2 - 23, 120, 46, 10);
       this.hintT.setPosition(b.x + 16, b.y + b.h / 2).setVisible(true); this.hintSkip.setPosition(b.x + b.w - 68, b.y + b.h / 2).setVisible(true);
     }

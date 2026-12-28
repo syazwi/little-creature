@@ -153,10 +153,25 @@ test('the Rentaka protects those at a Pancur beside it too, goes for the attacke
 });
 test('the Tiang Seri heals by itself, once nobody has hit it for a while. Other towers do not', () => {
   const m = match(), q = D.towers.core.mend, c = m.towers.find((t) => t.team === 0 && t.tier === 'core'), o = m.towers.find((t) => t.team === 0 && t.tier === 'outer'); m.towers.forEach((t) => { if (!t.team && t.tier !== 'core' && t !== o) t.hp = 0; });
-  c.hp = c.max / 2; o.hp = o.max / 2; const open = m.towers.filter((t) => !t.team && t.tier === 'inner'); assert.ok(open.every((t) => t.hp <= 0));
+  c.armour = 0; c.hp = c.max / 2; o.hp = o.max / 2; const open = m.towers.filter((t) => !t.team && t.tier === 'inner'); assert.ok(open.every((t) => t.hp <= 0));
   S.hurt(m, c, 50, null, 'laskar'); const hit = c.hp; assert.ok(hit < c.max / 2); still(m, q.after - 0.6); assert.equal(c.hp, hit, 'not yet');
   still(m, 10.6); near(c.hp - hit, c.max * q.part * 10, c.max * q.part * 0.6, 'then a share of its health each second'); assert.equal(o.hp, o.max / 2);
   S.hurt(m, c, 1, null, 'laskar'); const again = c.hp; still(m, 3); assert.equal(c.hp, again, 'a new hit stops it'); c.hp = c.max - 5; c.hurtT = -99; still(m, 2); assert.equal(c.hp, c.max);
+});
+test('the orang kampung: called when the armour is down, they walk, hammer, take cover from an enemy, and go home', () => {
+  const m = match([['badang', 1, 800, 300]], { bekal: 1000 }), W = Q.crew, L = m.leaders[0], q = m.crews[0], c = C.heart(m, 0), foe = m.heroes[0]; assert.equal(m.crews.length, 2); assert.ok(c.tier === 'core' && c.team === 0);
+  give(m, { do: 'crew' }); assert.equal(q.act, '', 'the armour still stands'); assert.equal(C.refuse(m, L, { do: 'crew' }), 'no'); assert.equal(L.bekal, 1000);
+  c.armour = 0; c.hp = c.max * 0.5; c.hurtT = m.t; m.dusk = true; assert.equal(C.refuse(m, L, { do: 'repair', id: c.id }), 'dusk'); assert.equal(C.refuse(m, L, { do: 'crew' }), '', 'also after last dusk'); L.bekal = W.cost[0] - 1; assert.equal(C.refuse(m, L, { do: 'crew' }), 'bekal'); L.bekal = 1000;
+  give(m, { do: 'crew', rubbish: 1 }); assert.equal(q.act, 'go'); assert.equal(L.bekal, 1000 - W.cost[0]); assert.equal(said(m, 'order').filter((e) => e.do === 'crew').length, 1); assert.equal(C.refuse(m, L, { do: 'crew' }), 'wait'); assert.equal(m.crews[1].act, '');
+  run(m, W.walk + 0.1); assert.equal(q.act, 'work'); run(m, W.work / 2); near(q.done, 0.5, 0.05); assert.equal(c.armour, 0, 'not before it is finished');
+  Object.assign(foe, { x: c.x + W.near - 20, y: c.y }); run(m, 0.5, () => { Object.assign(foe, { x: c.x + W.near - 20, y: c.y, hp: foe.max }); }); const done = q.done; assert.equal(q.shy, true); run(m, 2, () => { Object.assign(foe, { x: c.x + W.near - 20, y: c.y, hp: foe.max }); }); assert.equal(q.done, done, 'an enemy is near: they wait');
+  Object.assign(foe, { x: 800, y: 300 }); run(m, W.work / 2 + 0.6); assert.equal(c.armour, Math.round(c.armourMax * W.part)); assert.equal(q.act, 'home'); const up = said(m, 'armour'); assert.ok(up.length === 1 && up[0].on === true && up[0].team === 0 && up[0].tower === c.id); assert.ok(L.fixed >= c.armour);
+  c.armour = 0; assert.equal(C.refuse(m, L, { do: 'crew' }), '', 'on their way home they can be asked again'); assert.equal(C.cost(m, L, { do: 'crew' }), W.cost[1], 'the next time costs more'); q.calls = 9; assert.equal(C.cost(m, L, { do: 'crew' }), W.cost.at(-1));
+  c.hp = 0; m.t = 100; assert.equal(C.refuse(m, L, { do: 'crew' }), 'no'); assert.equal(m.crews[1].calls, 0);
+});
+test('a Commander who is a bot calls the orang kampung before anything else, and keeps bekal for them after last dusk', () => {
+  const m = match([], { bekal: Q.crew.cost[0] }), orders = [null, null]; m.leaders[0].bot = true; C.heart(m, 0).armour = 0; m.towers.forEach((t) => { if (!t.team && t.tier === 'inner') t.hp = 0; }); let called = 0;
+  for (let i = 0; i < 6 / dt && !called; i++) { C.fill(m, orders, 'normal'); if (orders[0] && orders[0].do !== 'ping') { assert.equal(orders[0].do, 'crew'); called = 1; } S.step(m, [], dt, orders); } assert.ok(called && m.crews[0].act === 'go');
 });
 test('nobody can hurt or aim at the Rentaka, or at a Commander', () => {
   const m = match([['badang', 1], ['belalang', 1]], { bekal: 0 }), g = m.guards[0]; m.heroes.forEach((h, i) => { h.x = g.x + 14 + i * 20; h.y = g.y; h.level = 12; }); assert.equal(S.pickTarget(m, m.heroes[0], 0), null); assert.ok(!S.near(g.x, g.y, 40, 0).includes(g));
