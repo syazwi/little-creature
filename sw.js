@@ -6,7 +6,7 @@
  * dist/ (the version news and the downloads) always comes from the internet. */
 
 // ---- stamped by tools/build-web.mjs on every build (do not edit by hand): the version, and every file the game needs
-var CACHE = 'little-creature-177-20261228100736';
+var CACHE = 'little-creature-178-20261228105345';
 var FILES = [
   './', 'index.html', 'manifest.webmanifest', 'lib/phaser.min.js', 'lib/peerjs.min.js', 'src/version.js',
   'src/update.js', 'src/data.js', 'src/areas.js', 'src/folk.js', 'src/data2.js', 'src/areas2.js', 'src/undersea.js',
@@ -55,12 +55,12 @@ var FILES = [
   'src/moba-art-night.js', 'src/moba-art-aura.js', 'src/moba-moves.js', 'src/moba-art-boss.js', 'src/moba-art-items.js',
   'src/moba-art-command.js', 'src/moba-art-perisai.js', 'src/moba-art-land.js', 'src/moba-sound.js', 'src/moba-music.js',
   'src/moba-font.js', 'src/moba-ui.js', 'src/moba-ui-more.js', 'src/moba-ui-room.js', 'src/moba-ui-mvp.js',
-  'src/moba-ui-murai.js', 'src/moba-ui-command.js', 'src/moba-ui-rise.js', 'src/scenes/Moba.js', 'src/scenes/MobaWild.js',
-  'src/scenes/MobaBoss.js', 'src/scenes/MobaFight.js', 'src/scenes/MobaMoves.js', 'src/scenes/MobaTap.js',
-  'src/scenes/MobaRise.js', 'src/scenes/MobaFall.js', 'src/scenes/MobaSmash.js', 'src/scenes/MobaClub.js',
-  'src/scenes/MobaCommand.js', 'src/scenes/MobaPerisai.js', 'src/scenes/MobaWind.js', 'src/scenes/MobaLand.js',
-  'src/scenes/MobaNight.js', 'src/hit-feel.js', 'src/scenes/TitleLobby.js', 'src/main.js', 'src/moba-songs.js',
-  'lib/fonts/PixelifySans-latin.woff2', 'lib/fonts/PixelifySans-latin-ext.woff2', 'icons/icon-192.png',
+  'src/moba-ui-murai.js', 'src/moba-ui-command.js', 'src/moba-ui-rise.js', 'src/moba-ui-aura.js', 'src/scenes/Moba.js',
+  'src/scenes/MobaWild.js', 'src/scenes/MobaBoss.js', 'src/scenes/MobaFight.js', 'src/scenes/MobaMoves.js',
+  'src/scenes/MobaTap.js', 'src/scenes/MobaRise.js', 'src/scenes/MobaFall.js', 'src/scenes/MobaSmash.js',
+  'src/scenes/MobaClub.js', 'src/scenes/MobaCommand.js', 'src/scenes/MobaPerisai.js', 'src/scenes/MobaWind.js',
+  'src/scenes/MobaLand.js', 'src/scenes/MobaNight.js', 'src/hit-feel.js', 'src/scenes/TitleLobby.js', 'src/main.js',
+  'src/moba-songs.js', 'lib/fonts/PixelifySans-latin.woff2', 'lib/fonts/PixelifySans-latin-ext.woff2', 'icons/icon-192.png',
   'icons/icon-512.png'
 ];
 // ---- end of stamp

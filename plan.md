@@ -377,6 +377,12 @@ The owner found the main tower too fragile and first thought of three times the 
 - **Numbers:** armour that was too strong (1200, with 1600 health behind it) sent 62% of matches to 13:00. What helped most was a limit that is gone by 10:00, blows that get heavier after last dusk, and last dusk at 7:00 instead of 7:30 (the nights moved with it, every 2:30). 990 matches with the numbers of the release: average 10:46, 16% reach 13:00 (10% before), the last attack takes 3.5 s, and 1.3 attacks a match on a Tiang Seri are beaten off. In 660 of them the heroes win 46 to 54% and the River 47%. The armour comes down 1.6 times a match and is put up again 0.7 times.
 - **A trap:** on a phone the box with first-match help covered the new button, so a tap on it skipped the help. `showHint` now moves up while the button is there.
 
+### Lima Pendekar: how to get your aura, and what you get (v3.79)
+The owner: "include the instruction on how to achieved the aura. This should be shown after they died, and then they can proceed to get the aura", and "show the player what they get after achieving the aura". What each page shows is in [docs/gelanggang-moba.md](docs/gelanggang-moba.md).
+- **Code:** `src/moba-ui-aura.js`. `example` and `watch` play a small game of the same kind by themselves, drawn by the same `trial_...` functions as the real one, so an example can never differ from the game. `auraHero` draws your hero under a crown of n wins, at any size.
+- **Rules:** `D.rise.read` is how long the host waits for somebody who reads. `LC.MobaRise.worth(m, h, n)` is the attribute with n wins and `sum(kind, n)` the same in words, both worked out from the real numbers, so the page is right when the balance changes.
+- **A trap:** the MobaUI scene object lives on after `leave()`, but its pictures do not. Whatever is made when it is first needed (`trialG`, `auraP`, `arrow`) must be set to null in `create`.
+
 ### Lima Pendekar: a stronger main tower (v3.78.1)
 The owner's numbers, as they are in a match: 2400 for the armour and 1500 for the Tiang Seri behind it (`towers.core.hp` is 1875, because with Commanders every tower has `command.old` of its health; the armour is not cut).
 - **A trap:** `limit` is a share of the whole, so three times the armour also lets three times as much through in a second. With only the new health the last attack took 3.9 s instead of 3.7 s. The limit now grows to 65% a second at 10:00 instead of 100%, and the last attack takes 4.8 s.

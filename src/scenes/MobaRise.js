@@ -6,6 +6,7 @@ window.LC = window.LC || {};
   'use strict';
   var R = LC.MobaData.rise, PI = Math.PI, DROP = 0.5;   // DROP: how long a new crown takes to come down
   var HEAD = { kancil: 9, rimau: 17 };   // whose head is in front of the feet, and by how much
+  LC.MobaRise.head = HEAD;
   function part01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 
   Object.assign(LC.MobaScene.prototype, {

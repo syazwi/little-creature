@@ -110,14 +110,14 @@ window.LC = window.LC || {};
     // gives: for each win. hp, power, speed and rate as a share, def in points, range in pixels (not at towers)
     // games: a list holds one number for each win before it. need: how many must be right. slips: how many presses too many are forgiven. near: how close counts. time: seconds, where it is less than `last`
     rise: {
-      from: 120, most: 3, low: 0.3, need: 5, taken: 1, aid: 0.8, fair: 0.34, stale: 0.25, ready: 1.4, last: 5, grace: 1.8,
+      from: 120, most: 3, low: 0.3, need: 5, taken: 1, aid: 0.8, fair: 0.34, stale: 0.25, ready: 1.4, last: 5, grace: 1.8, read: 12,
       of: { badang: 'defence', belalang: 'range', lampai: 'power', semaun: 'health', pelita: 'health', kancil: 'speed', kesuma: 'health', bualang: 'power' },
       pace: { badang: 0.68, belalang: 1.27, lampai: 1.3, semaun: 0.8, pelita: 1.06, kancil: 0.97, kesuma: 0.78, bualang: 1.15 },   // some heroes deal and take much more than others in every match: so much is expected of them, and all fill it alike
       gifts: {
         health: { name: 'Health', color: 0x4fd65a, light: 0xc9ffb8, css: '#8ff08a', gives: { hp: 0.05 }, text: '+5% health', title: 'Tap with the heartbeat' },
         defence: { name: 'Defence', color: 0x3d7bff, light: 0xb8d2ff, css: '#9fc0ff', gives: { def: 8 }, text: '+8 defence', title: 'Block left and right' },
         power: { name: 'Power', color: 0xa45cff, light: 0xe2c8ff, css: '#d3a8ff', gives: { power: 0.05 }, text: '+5% Power', title: 'Hold, let go at the gold' },
-        speed: { name: 'Speed', color: 0xf2f7ff, light: 0xffffff, css: '#f2f7ff', gives: { speed: 0.04, rate: 0.04 }, text: '+4% speed', title: 'Jump from back to back' },
+        speed: { name: 'Speed', color: 0xf2f7ff, light: 0xffffff, css: '#f2f7ff', gives: { speed: 0.04, rate: 0.04 }, text: '+4% speed and hit speed', title: 'Jump from back to back' },
         range: { name: 'Range', color: 0xff5fc0, light: 0xffd0ee, css: '#ff9fd8', gives: { range: 4, rate: 0.02 }, text: '+4 range, +2% hit speed', title: 'Shoot on the target' }
       },
       games: {

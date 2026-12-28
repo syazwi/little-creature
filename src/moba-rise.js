@@ -16,6 +16,15 @@ window.LC = window.LC || {};
   function up(h, what) { return h.rises ? (giftOf(h.kind).gives[what] || 0) * h.rises : 0; }
   function open(m, h) { return m.t >= R.from && h.rises < R.most; }   // may the bar fill, and a game come?
   function full(h) { return h.spirit >= 1; }
+  // for the screen. sum: what n wins give together, in words. short: only the first thing. worth: the attribute itself, as it is with n wins
+  function sum(kind, n, short) { var s = R.gifts[kind].text.replace(/\d+/g, function (d) { return d * n; }); return short ? s.split(/,| and/)[0] : s; }
+  function worth(m, h, n) {
+    var kind = R.of[h.kind], S = LC.Moba, was = h.rises, v;
+    if (kind === 'health') return Math.round(h.max / (1 + R.gifts.health.gives.hp * was) * (1 + R.gifts.health.gives.hp * n));
+    h.rises = n;
+    v = kind === 'defence' ? S.defence(m, h) : kind === 'power' ? S.power(h) : kind === 'range' ? S.range(h) : (D.heroes[h.kind].speed + h.gear.speed) * (1 + up(h, 'speed'));
+    h.rises = was; return Math.round(v);
+  }
 
   // ------------------------------------------------------------------ the fighting bar
   // Points from the same one count less and less, so two friends on opposite teams cannot fill it for each other
@@ -36,7 +45,7 @@ window.LC = window.LC || {};
 
   // ------------------------------------------------------------------ a small game begins, and ends
   function begin(m, h, home) {
-    var r = h.rise = { id: ++m.lastId, seed: 1 + Math.floor(api.random(m) * 1e6), stage: h.rises, t: m.t, home: home, until: m.t + R.ready + R.last + R.grace };
+    var r = h.rise = { id: ++m.lastId, seed: 1 + Math.floor(api.random(m) * 1e6), stage: h.rises, t: m.t, home: home, until: m.t + R.read + R.ready + R.last + R.grace };   // read: the page that explains it comes first
     api.emit(m, 'trial', { who: h.id, game: r.id, seed: r.seed, stage: r.stage, home: home });
   }
   function down(m, h) {   // knocked out: is there time for it?
@@ -130,5 +139,5 @@ window.LC = window.LC || {};
     }, []);
   }
 
-  LC.MobaRise = { gift: giftOf, up: up, full: full, open: open, fought: fought, helped: helped, down: down, step: step, clean: clean, script: script, judge: judge, aimAt: aimAt, play: play, wire: function (a) { api = a; } };
+  LC.MobaRise = { gift: giftOf, sum: sum, worth: worth, up: up, full: full, open: open, fought: fought, helped: helped, down: down, step: step, clean: clean, script: script, judge: judge, aimAt: aimAt, play: play, wire: function (a) { api = a; } };
 })(window.LC);

@@ -32,6 +32,7 @@ window.LC = window.LC || {};
       this.m = null; this.me = 0; this.watch = 0; this.roam = null; this.myId = 1;   // which hero is yours, and which one the camera follows. roam: where you look instead, while knocked out. myId: your number in the match
       this.chief = this.stand = this.free = this.picked = null; this.postViews = []; this.chiefViews = []; this.falling = [];   // for a Commander: MobaCommand.js
       this.side = 0;                         // your team
+      this.arrow = null;                     // made when it is first needed, new on every visit
       this.look = { x: 800, y: 480 }; this.aiming = null;
       this.stepMs = 0; this.lines = []; this.lastSounds = []; this.lastCheer = -99; this.cheerUntil = 0; this.crowdNext = 0;
       this.ground = this.add.image(0, 0, 'moba_ground').setOrigin(0).setDepth(-10);

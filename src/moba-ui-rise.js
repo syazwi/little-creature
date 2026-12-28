@@ -1,17 +1,18 @@
 /* Lima Pendekar: Bangkit on the screen. The small game that opens when you are knocked out with a full fighting bar, or get
  * home almost knocked out. One finger, or one to three keys, and never longer than five seconds. What comes and what counts
- * is in moba-rise.js, and the host has the last word. The fighting bar itself is drawn under your health, in moba-ui.js. */
+ * is in moba-rise.js, and the host has the last word. The fighting bar itself is drawn under your health, in moba-ui.js.
+ * The page before it, which explains it, and the page after a win are in moba-ui-aura.js. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var D = LC.MobaData, Rise = LC.MobaRise, R = D.rise;
   var C = { panel: 0x211a2c, row: 0x2d2339, dark: 0x181425, edge: 0xa47a62, inner: 0x6b4c5a, gold: 0xffd166, red: 0xe76f51, wood: 0x8a5f3f, bark: 0x5b3c30, stone: 0x9a96a2, water: 0x2f6f86, croc: 0x5f9a4e, crocDark: 0x3f7038 };
-  var TXT = '#fbecc8', QUIET = '#c9b48e', GOLD = '#ffd694', W = 480, H = 244, SHOW = 1.7;   // the box, and how long the result stays
+  var TXT = '#fbecc8', QUIET = '#c9b48e', GOLD = '#ffd694', W = 480, H = 244, SHOW = 1.7, WON = 4;   // the box, and how long the result stays: longer when there is something to see
   // what to press, on each layout
   var HOW = {
     health: { touch: 'Tap anywhere on every beat', keys: 'Space or click on every beat' },
     defence: { touch: 'Tap the side the stone comes from', keys: 'Left or right key, or click that side' },
-    power: { touch: 'Hold anywhere, then let go', keys: 'Hold Space or the mouse, then let go' },
+    power: { touch: 'Hold anywhere, let go at the gold', keys: 'Hold Space, and let go at the gold' },
     speed: { touch: 'Tap the crocodile that shines', keys: 'Left, down, right keys, or click it' },
     range: { touch: 'Tap when the aim is on the target', keys: 'Space or click on the target' }
   };
@@ -30,15 +31,17 @@ window.LC = window.LC || {};
         this.trialT = [['', 30, GOLD, 0], ['', 22, TXT, 0], ['', 22, QUIET, 0.5], ['Skip', 22, GOLD, 0.5], ['', 34, GOLD, 0.5], ['', 22, QUIET, 1]].map(function (v) { return self.text(0, 0, v[0], v[1], v[2], { ox: v[3], depth: 50, stroke: v[1] > 30 ? 5 : 0 }); });
       }
       if (this.dead) this.drawDead();   // it makes room
-      this.trialT.forEach(function (t) { t.setVisible(true).setAlpha(1); });
-      LC.MobaSound.play('bersedia', 1, 0, true);
+      this.trialT.forEach(function (t) { t.setVisible(false).setAlpha(1); });
+      this.openIntro();   // how it goes, and what a win gives. It begins with Start
+      LC.MobaSound.play('semangat', 1, 0, true);
     },
     closeTrial: function () {
       if (!this.trial) return;
-      this.trial = null; this.trialP.setVisible(false); this.trialG.clear(); this.trialO.clear(); this.trialC.begin(); this.trialC.end(); this.trialT.forEach(function (t) { t.setVisible(false); });
+      this.trial = null; this.trialP.setVisible(false); this.trialG.clear(); this.trialO.clear(); this.trialC.begin(); this.trialC.end(); this.trialT.forEach(function (t) { t.setVisible(false); }); this.hideAura();
       this.deadW = '';   // the box of who hurt you comes back
     },
-    trialBox: function () { return { x: Math.round(this.W / 2 - W / 2), y: this.box.say.y + 58, w: W, h: H }; },
+    trialBox: function () { return this.trial && this.trial.intro ? this.auraBox(LC.MobaAura.wide, LC.MobaAura.tall) : { x: Math.round(this.W / 2 - W / 2), y: this.box.say.y + 58, w: W, h: H }; },
+    trialHow: function (kind) { return HOW[kind][this.device]; },
 
     // ------------------------------------------------------------------ the fighting bar: a line in your aura's colour, and a mark for every win
     drawSpirit: function (g, m, h, x, y, w) {
@@ -58,6 +61,7 @@ window.LC = window.LC || {};
       if (!this.trialOn() || top && top.d.top) return false;
       if (p.button > 0) return true;
       if (p.x > b.x + b.w - 96 && p.x < b.x + b.w && p.y > b.y && p.y < b.y + 52) { this.skipTrial(); return true; }
+      if (T.intro) { this.introPress(p); return true; }
       if (T.kind === 'power') { T.by = p.id; this.trialMark(1); return true; }
       x = p.x - this.W / 2;
       this.trialMark(T.kind === 'defence' ? x < 0 ? 0 : 1 : T.kind === 'speed' ? x < -75 ? 0 : x > 75 ? 2 : 1 : 0);
@@ -67,6 +71,7 @@ window.LC = window.LC || {};
     trialKey: function (c, act, down) {
       var T = this.trial, one = act === 'attack' || c === 'Space' || c === 'Enter' || c === 'NumpadEnter', side = act === 'left' || c === 'ArrowLeft' ? 0 : act === 'right' || c === 'ArrowRight' ? 2 : act === 'down' || c === 'ArrowDown' ? 1 : -1;
       if (!this.trialOn()) return false;
+      if (T.intro) { if (one) { if (down && T.intro.age > LC.MobaAura.settle) { LC.Audio.sfx('click'); this.startTrial(); } return true; } return side >= 0 || this.trialSkipKey(c, down); }
       if (T.kind === 'power') { if (!one) return this.trialSkipKey(c, down); this.trialMark(down ? 1 : 0); return true; }
       if (!down) return false;
       if (T.kind === 'defence' && (side === 0 || side === 2)) { this.trialMark(side ? 1 : 0); return true; }
@@ -79,7 +84,7 @@ window.LC = window.LC || {};
       var T = this.trial;
       LC.Audio.sfx('click');
       this.trialAnswer = { game: T.game, marks: T.t < 0 ? [] : [[0.01, 2]] };
-      if (T.t < 0 && T.home) this.announce('Skipped. Your fighting bar stays full');
+      if (T.t < 0 && (T.home || this.hero().hp > 0)) this.announce('Skipped. Your fighting bar stays full');
       this.closeTrial();
     },
     trialClock: function () { return this.trial.t + (this.world.paused ? 0 : Math.min(0.05, (performance.now() - this.trial.at) / 1000)); },
@@ -103,7 +108,9 @@ window.LC = window.LC || {};
     tickTrial: function (dt, time) {
       var T = this.trial, h = this.hero(), m = this.world.m, self = this, was, i;
       if (!T) return;
-      if (m.phase !== 'play' || h.hp > 0 && !T.home || h.hp <= 0 && T.home) { this.closeTrial(); return; }
+      if (h.hp > 0) T.home = true;   // who reads for long is back before it is over, and finishes it in the pool at home
+      if (m.phase !== 'play' || h.hp <= 0 && T.home) { this.closeTrial(); return; }
+      if (T.intro) { this.tickIntro(dt, time); return; }
       T.at = performance.now();
       if (this.panel || this.shopOn) { this.showTrial(false); if (!this.world.paused) T.t += dt; } else {
         T.t += dt; T.pop = Math.max(0, T.pop - dt * 6); T.shake = Math.max(0, T.shake - dt * 4);
@@ -115,11 +122,11 @@ window.LC = window.LC || {};
         T.is.is.forEach(function (v, n) { if (v && !was.is[n]) self.trialItem(n, v); });   // it went by, and nobody pressed
         if (T.is.over && T.t >= 0) this.endTrial();
       }
-      if (!this.panel && !this.shopOn) this.drawTrial(time);
+      if (!this.panel && !this.shopOn) { if (T.done && T.done.won) this.drawWon(time); else this.drawTrial(time); }
     },
     endTrial: function () {
       var T = this.trial, won = T.is.won, none = !T.marks.length;
-      T.done = { won: won, none: none }; T.left = SHOW; T.t1 = T.t;
+      T.done = { won: won, none: none }; T.left = won ? WON : SHOW; T.t1 = T.t;
       this.trialAnswer = { game: T.game, marks: none ? [] : T.marks };   // nobody played: the bar stays full
       if (won) for (var i = 0; i < 16; i++) T.sparks.push({ a: i * 0.393 + Math.random() * 0.3, v: 60 + Math.random() * 90, s: 2 + Math.random() * 3 });
       LC.MobaSound.play(won ? 'gemilang' : 'belum', 1, 0, true);
@@ -128,9 +135,9 @@ window.LC = window.LC || {};
       var T = this.trial;
       if (!T) return;
       if (!T.done) { if (!this.trialAnswer) this.closeTrial(); return; }
-      if (!e.kept && T.done.won !== !!e.won) { T.done = { won: !!e.won }; T.left = SHOW; }
+      if (!e.kept && T.done.won !== !!e.won) { T.done = { won: !!e.won }; T.left = e.won ? WON : SHOW; }
     },
-    showTrial: function (on) { this.trialP.setVisible(false); if (!on) { this.trialG.clear(); this.trialO.clear(); this.trialC.begin(); this.trialC.end(); } this.trialT.forEach(function (t) { t.setVisible(on); }); },
+    showTrial: function (on) { this.trialP.setVisible(false); if (!on) { this.trialG.clear(); this.trialO.clear(); this.trialC.begin(); this.trialC.end(); } this.trialT.forEach(function (t) { t.setVisible(on); }); this.hideAura(); },
 
     // ------------------------------------------------------------------ how it looks
     drawTrial: function (time) {
@@ -141,7 +148,7 @@ window.LC = window.LC || {};
       this.put(t[0], 'Bangkit').setPosition(x + 50, y + 26); this.put(t[1], G.title).setPosition(x + 20, y + 56);
       L.disc(x + 30, y + 27, 11, C.dark, 1); L.disc(x + 30, y + 27, 9, G.color, 1); L.disc(x + 27, y + 24, 3, G.light, 0.9);
       g.fillStyle(C.dark, 0.75).fillRoundedRect(F.x, F.y, F.w, F.h, 10);
-      if (T.done) this.drawTrialEnd(g, o, L, t, F, time);
+      if (T.done) this.drawTrialEnd(L, t, F);
       else {
         t[4].setVisible(false);
         this['trial_' + T.kind](g, o, L, F, T, now, ready, time);
@@ -150,20 +157,20 @@ window.LC = window.LC || {};
         var all = T.s.time || R.last; g.fillStyle(C.inner, 1).fillRect(F.x + 8, F.y + 6, F.w - 16, 4); g.fillStyle(ready ? 0xffd166 : G.color, 1).fillRect(F.x + 8, F.y + 6, (F.w - 16) * (ready ? part01(1 + T.t / R.ready) : part01(1 - now / all)), 4);
       }
       this.put(t[2], T.done ? T.home ? '' : 'Back in ' + Math.max(0, back) : HOW[T.kind][this.device]).setPosition(cx, y + b.h - 27);
-      t[3].setVisible(!T.done).setPosition(x + b.w - 52, y + 26); if (!T.done) { g.fillStyle(C.row, 1).fillRoundedRect(x + b.w - 90, y + 9, 76, 34, 9); g.lineStyle(2, C.inner, 1).strokeRoundedRect(x + b.w - 90, y + 9, 76, 34, 9); this.put(t[3], this.device === 'keys' ? 'X  Skip' : 'Skip'); }
+      if (T.done) t[3].setVisible(false); else this.skipMark(g, t[3], { x: x, y: y, w: b.w });
       this.put(t[5], T.done ? '' : T.is.got + ' of ' + T.s.need).setPosition(x + b.w - 20, y + 56);
       L.end();
     },
-    drawTrialEnd: function (g, o, L, t, F, time) {
-      var T = this.trial, G = T.gift, k = Math.min(1, (T.t - T.t1) * 3), won = T.done.won, i, s, a, wins = T.stage + (won ? 1 : 0);
-      this.put(t[4], won ? 'You rise stronger!' : T.done.none ? 'Next time!' : 'Not this time', 0, won ? G.css : GOLD).setPosition(F.cx, F.y + 30).setVisible(true).setAlpha(k);
-      this.put(t[1], won ? G.text + ' until the match ends' : T.done.none ? 'Your fighting bar stays full' : 'Fight on and fill the bar again');
+    skipMark: function (g, t, b) { g.fillStyle(C.row, 1).fillRoundedRect(b.x + b.w - 90, b.y + 9, 76, 34, 9); g.lineStyle(2, C.inner, 1).strokeRoundedRect(b.x + b.w - 90, b.y + 9, 76, 34, 9); this.put(t, this.device === 'keys' ? 'X  Skip' : 'Skip').setPosition(b.x + b.w - 52, b.y + 26).setVisible(true); },
+    // not won. The page after a win is drawWon in moba-ui-aura.js
+    drawTrialEnd: function (L, t, F) {
+      var T = this.trial, k = Math.min(1, (T.t - T.t1) * 3), i, x;
+      this.put(t[4], T.done.none ? 'Next time!' : 'Not this time', 0, GOLD).setPosition(F.cx, F.y + 30).setVisible(true).setAlpha(k);
+      this.put(t[1], T.done.none ? 'Your fighting bar stays full' : 'Fight on and fill the bar again');
       for (i = 0; i < R.most; i++) {   // the wins so far
-        var x = F.cx + (i - 1) * 62, lit = i < wins, fresh = won && i === wins - 1, r = fresh ? 18 + Math.round(8 * (1 - k)) : 18;
-        L.disc(x, F.y + 78, r + 2, C.dark, 1); L.disc(x, F.y + 78, r, lit ? G.color : 0x3a2f42, 1);
-        if (lit) { L.disc(x - 5, F.y + 72, 6, G.light, 0.85); if (fresh) L.ring(x, F.y + 78, 22 + Math.round(((T.t - T.t1) * 26) % 14), G.light, 0.6 * (1 - ((T.t - T.t1) * 26) % 14 / 14), 3); }
+        x = F.cx + (i - 1) * 62; L.disc(x, F.y + 78, 20, C.dark, 1); L.disc(x, F.y + 78, 18, i < T.stage ? T.gift.color : 0x3a2f42, 1);
+        if (i < T.stage) L.disc(x - 5, F.y + 72, 6, T.gift.light, 0.85);
       }
-      if (won && !this.world.calm) for (i = 0; i < T.sparks.length; i++) { s = T.sparks[i]; a = (T.t - T.t1) * 1.1; if (a < 1) o.fillStyle(i % 3 ? G.color : G.light, 1 - a).fillRect(F.cx + (wins - 2) * 62 + Math.cos(s.a) * s.v * a - s.s / 2, F.y + 78 + Math.sin(s.a) * s.v * a * 0.8 + 40 * a * a - s.s / 2, s.s, s.s); }
     },
     // a heart that beats, and beats that run in from both sides: tap when they meet it
     trial_health: function (g, o, L, F, T, now, ready) {

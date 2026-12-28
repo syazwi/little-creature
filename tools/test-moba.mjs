@@ -835,6 +835,15 @@ test('Bangkit: the wait is not a moment longer for it', () => {
   const a = ready(), b = ready(); b.heroes[0].spirit = 0; drop(a); drop(b); assert.ok(a.heroes[0].rise); assert.equal(b.heroes[0].rise, null); near(a.heroes[0].back, b.heroes[0].back, 1e-9);
   const back = a.heroes[0].back; run(a, back - a.t + dt * 2); assert.ok(a.heroes[0].hp > 0); assert.equal(a.heroes[0].spirit, 1, 'nobody answered: the bar stays full');
 });
+test('Bangkit: there is time to read the page before it, also when the hero is back meanwhile, but not for ever', () => {
+  const m = ready(), h = m.heroes[0]; drop(m); const e = answer(m, true, RISE.read + RISE.ready + RISE.last); assert.ok(h.hp > 0, 'back in the pool meanwhile'); assert.equal(e.won, true); assert.equal(h.rises, 1);
+  const late = ready(), q = late.heroes[0]; drop(late); run(late, RISE.read + RISE.ready + RISE.last + RISE.grace + 0.5); assert.equal(q.rise, null, 'over'); assert.equal(q.spirit, 1); assert.equal(q.rises, 0);
+});
+test('Bangkit: what the page promises is what a win gives', () => {
+  for (const kind of D.order.filter((k) => D.heroes[k].hp)) { const m = ready(kind), h = m.heroes[0], G = Rise.gift(kind); drop(m); const was = Rise.worth(m, h, 0), then = Rise.worth(m, h, 1), rises = h.rises; assert.equal(rises, 0, 'asking changes nothing'); assert.ok(then > was, kind);
+    answer(m, true); assert.equal(h.rises, 1); assert.ok(Math.abs(Rise.worth(m, h, 1) - then) <= 1, kind + ': ' + then); if (G.gives.hp) assert.equal(h.max, then); }
+  assert.equal(Rise.sum('defence', 3), '+24 defence'); assert.equal(Rise.sum('range', 2), '+8 range, +4% hit speed'); assert.equal(Rise.sum('range', 1, true), '+4 range'); assert.equal(Rise.sum('speed', 1, true), '+4% speed');
+});
 test('Bangkit: home with little health opens it too, once for each visit', () => {
   const m = ready(), h = m.heroes[0], [x, y] = M.spots.fountain, home = (part) => { h.x = x; h.y = y; h.hp = h.max * part; return said(seen(m, dt * 2), 'trial'); };
   assert.equal(home(0.5), undefined, 'half your health is not almost knocked out'); const e = home(0.2); assert.ok(e); assert.equal(e.home, true);

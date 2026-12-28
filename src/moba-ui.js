@@ -93,6 +93,7 @@ window.LC = window.LC || {};
       this.stick = this.attackBy = this.aimBy = this.tipBy = null; this.cast = null; this.wantRecall = false; this.aimKey = -1;
       this.mouse = { x: this.scale.width / 2, y: this.scale.height / 2, seen: false };
       this.waves = []; this.taps = this.heat = this.pop = this.fill = 0; this.poke = null;   // see tapped()
+      this.trial = this.trialAnswer = this.trialG = this.auraP = null;   // the small game's pictures went with the last visit to this mode
       this.says = []; this.saying = null; this.hint = null; this.panel = null; this.dead = null; this.slip = 0; this.shakeBtn = {}; this.boardPin = this.boardHeld = this.boardOn = false;
       // drawing layers, from the ground up
       this.edge = LC.MobaArt.quick(this.add.graphics()).setDepth(1);
@@ -987,7 +988,7 @@ window.LC = window.LC || {};
     // ------------------------------------------------------------------ knocked out
     knockedOut(e) { this.letGo(); this.lock = 0; this.hideHint(); this.world.roam = null; this.dead = { recap: e.recap, by: e.by, roam: false }; this.drawDead(); this.appear(); }
     drawDead() {
-      var self = this, m = this.world.m, d = this.dead, w = this.W, h = this.H, fold = !!this.store.deadFold, bw = fold ? 236 : 420, b = { x: Math.round(w / 2 - bw / 2), y: this.box.say.y + 58, w: bw, h: fold ? 52 : 88 + Math.max(1, d.recap.length) * 32 }, focus = this.focus, ax = b.x + b.w - 32, ay = b.y + 27, keys = this.device === 'keys';
+      var self = this, m = this.world.m, d = this.dead, w = this.W, h = this.H, fold = !!this.store.deadFold, bw = fold ? 236 : 420, b = { x: Math.round(w / 2 - bw / 2), y: this.box.say.y + 58, w: bw, h: fold ? 52 : 88 + Math.max(1, d.recap.length) * 32 + LC.MobaAura.strip }, focus = this.focus, ax = b.x + b.w - 32, ay = b.y + 27, keys = this.device === 'keys';
       this.clearScreen(); this.focus = focus;
       if (this.trial) { d.t = null; return; }   // the small game has the place
       var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g); this.screen.setDepth(44);
@@ -1001,8 +1002,9 @@ window.LC = window.LC || {};
         if (hero) self.pic(b.x + 30, y - 1, by.kind + '_face', 1.1);
         self.label(b.x + 54, y, hero ? by.name + ': ' + (sk ? sk.name : r.what === 'burn' ? 'Pepper' : r.what === 'duri' ? 'Baju Landak' : 'Attacks') : POWER[r.what] || SOURCE[r.from] || 'Laskar', 22, TXT); self.label(b.x + b.w - 20, y, r.amount, 22, '#ff8a72', { ox: 1 });
       });
+      if (!fold) this.auraStrip(g, b.x, b.y + b.h - LC.MobaAura.strip, b.w);   // how to get your aura, moba-ui-aura.js
       // watch a teammate
-      var mates = m.heroes.filter(function (q) { return q.team === self.world.side && q.id !== self.hero().id; }), x0 = w / 2 - mates.length * 42, y0 = h - 168 - this.safe.b;
+      var mates = m.heroes.filter(function (q) { return q.team === self.world.side && q.id !== self.hero().id; }), x0 = w / 2 - mates.length * 42, y0 = Math.max(h - 168 - this.safe.b, Math.min(h - 80 - this.safe.b, b.y + b.h + 44));
       var say = this.label(w / 2, y0 - 22, 'Drag to look around, or watch a teammate', 22, TXT, { ox: 0.5 });
       g.fillStyle(C.panel, 0.88).fillRoundedRect(w / 2 - say.width / 2 - 14, y0 - 38, say.width + 28, 32, 10);
       mates.forEach(function (q, i) {
