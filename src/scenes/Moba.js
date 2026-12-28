@@ -48,7 +48,7 @@ window.LC = window.LC || {};
       this.heroViews = []; this.towerViews = []; this.laskarViews = new Map(); this.laskarPool = [];
       this.darts = []; this.homeward = null; this.homeT = 0;   // see MobaTap.js
       this.impacts = []; this.combatFocus = null; this.focusOffset = { x: 0, y: 0 }; this.hitShakeAt = -Infinity;
-      this.pieces = []; this.puffs = []; this.quakes = []; this.landings = []; this.finale = null; this.zoom = ZOOM; this.bornAt = 0;
+      this.pieces = []; this.puffs = []; this.auraIms = []; this.auraN = 0; this.quakes = []; this.landings = []; this.finale = null; this.zoom = ZOOM; this.bornAt = 0;
       var cam = this.cameras.main;
       cam.setBackgroundColor('#14261f').setZoom(ZOOM).setRoundPixels(false);
       cam.fadeIn(260);
@@ -352,10 +352,10 @@ window.LC = window.LC || {};
     // ------------------------------------------------------------------ drawing
     render(a, dt, time) {
       var g = this.under, o = this.over, m = this.m, self = this, me = m && this.own(), flick = LC.Display.preset().flicker;
-      g.clear(); o.clear();
+      g.clear(); o.clear(); this.auraN = 0;
       this.stepNight(g, time);
       this.fires.forEach(function (f, i) { if (flick) f.setAlpha(0.42 + self.dark * 0.25 + Math.sin(time / 90 + i * 2.1) * 0.06 + Math.sin(time / 37 + i) * 0.04); });
-      if (!m) return;
+      if (!m) { this.auraRest(); return; }
       this.towerViews.forEach(function (v, i) { if (flick && v.state < 2) v.glow.setAlpha((v.state ? 0.22 : 0.4) + self.dark * 0.15 + Math.sin(time / 260 + i) * 0.06 + (v.state ? Math.sin(time / 47 + i) * 0.08 : 0)); });
       this.drawLand(g, dt, time);
       this.drawTowers(g, o, dt, time);
@@ -434,12 +434,13 @@ window.LC = window.LC || {};
         if (mine && !self.finale) self.ringAtFeet(o, v, time, dt);
         if (h.hp > 0) v.sat = false;
         else if (h.actT > 0.22) { if (!v.sat) { v.sat = true; if (h.actT < 0.6) self.puffsAt(v.rx, y + 1, 5, 26, 7, 0.5, 0.5); } if (spr.alpha > 0) self.dizzy(o, v, time); }
-        if (v.mark.visible) v.mark.setPosition(v.rx + Math.sin(time / 130) * 3, y - LC.MobaMoves.tall(h) - 8).setDepth(1600);
+        if (v.mark.visible) v.mark.setPosition(v.rx + Math.sin(time / 130) * 3, y - LC.MobaMoves.tall(h) - 8 - self.crownRoom(h)).setDepth(1600);
         if (h.shield > 0) o.lineStyle(2, 0xdfe9ff, 0.55 + Math.sin(time / 90) * 0.15).strokeEllipse(v.rx, y - (tiger ? 17 : 14), tiger ? 60 : 30, tiger ? 44 : 38);
         if (h.recall > 0) { o.lineStyle(2, 0xffd694, 0.9).beginPath(); o.arc(v.rx, y, 20, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * h.recall / D.times.recall); o.strokePath(); if (Math.random() < 0.4) self.part(v.rx + (Math.random() - 0.5) * 26, y, 0, -46, 0, 0.6, 0xffe9a8, 1); }
         if (S.effect(h, 'burn') && Math.random() < 0.25) self.part(v.rx + (Math.random() - 0.5) * 12, y - 12 - Math.random() * 12, 0, -20, 0, 0.4, 0xff7a3c, 1);
         self.fade(v, dt);
       });
+      this.auraRest();
       this.drawBeasts(g, o, a, dt, time);
       this.drawBushes(dt, time);
       this.drawEchoes(dt);

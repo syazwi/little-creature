@@ -380,16 +380,18 @@ The owner's idea: whoever is almost beaten gets a chance to come back stronger, 
 - **A win** raises one attribute until the match is over, three times at most, and the aura grows with it. **A miss** empties the bar and costs nothing else. **Skip**, or doing nothing, keeps the bar full for the next time.
 - The pattern is new every time and harder after each win. The host works the result out again from every press and its time.
 
+**The aura is the Lightning Crown (v3.77):** a crown over the head, bolts beside the shoulders and a shock on the ground, in the colour of the category. With one win it is small, with three it is full, with stones on the points. Winning brings it down with a stroke of lightning. The health bar moves up to make room. The owner chose it from six styles, see [docs/previews/aura-options.html](previews/aura-options.html), where the other five are kept for later.
+
 | Category | Heroes | Each win | Aura | Small game |
 |---|---|---|---|---|
-| Health | Awang Semaun, Kesuma, Pelita | +5% health | leaf green, leaves rise | tap with the heartbeat |
-| Defence | Badang | +8 defence | deep blue, a shield turns | block stones, left or right |
-| Power | Nek Lampai, Sang Bualang | +5% Power | purple, flames | hold, and let go at the gold, 2 of 3 |
-| Speed | Sang Kancil | +4% speed and hit speed | white, wind | jump over the crocodiles, in order |
-| Range | Belalang | +4 range, +2% hit speed | pink, darts circle | stop the aim on the target, 2 of 3 |
+| Health | Awang Semaun, Kesuma, Pelita | +5% health | leaf green | tap with the heartbeat |
+| Defence | Badang | +8 defence | deep blue | block stones, left or right |
+| Power | Nek Lampai, Sang Bualang | +5% Power | purple | hold, and let go at the gold, 2 of 3 |
+| Speed | Sang Kancil | +4% speed and hit speed | white | jump over the crocodiles, in order |
+| Range | Belalang | +4 range, +2% hit speed | pink | stop the aim on the target, 2 of 3 |
 
 - Towers do not feel any of it: damage on them stays the same, and Belalang never reaches further than a tower.
-- Sang Kancil's running copy wears the same aura. Nobody sees the aura of a hero they cannot see.
+- Sang Kancil's running copy wears the same crown, with its health bar at the same height. Nobody sees the aura of a hero they cannot see.
 - Bots win 35%, 55% and 75% of theirs (Easy, Normal, Hard).
 
 ### Knocked out, going home
@@ -775,7 +777,8 @@ src/moba-ui.js       LC.MobaUIScene (key 'MobaUI'), on top of the match: all inp
                      LC.MobaStore: what is saved on the device
 src/moba-ui-more.js  more of the same scene: quick buy, shop, pings, battle spell, menu, changing the keys
 src/moba-ui-rise.js  more of the MobaUI scene: the small game on the screen, and the fighting bar
-src/scenes/MobaRise.js  more of the Moba scene: the five auras
+src/scenes/MobaRise.js  more of the Moba scene: the Lightning Crown, the aura of Bangkit
+src/moba-art-aura.js  its pictures (v3.77): three crowns and six bolts for each category, in the same atlas
 src/scenes/Moba.js   LC.MobaScene (key 'Moba'): the battlefield at zoom 2.5, camera, effects, local match loop
 src/scenes/MobaWild.js  more of the same scene: bushes, camp monsters, lit rings, the Phase 2A skill effects, the quake when the Gergasi wakes
 src/scenes/MobaFight.js  more of the same scene: ribbons behind blows, shot trails, the patterns of the skills, Laskar Perkasa, the towers' powers

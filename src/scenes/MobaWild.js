@@ -215,8 +215,8 @@ window.LC = window.LC || {};
           im.setVisible(on).setPosition(x, y + 2).setDepth(y + 0.2).setFlipX(z.vx < 0).setFrame(LC.MobaMoves.frame('kancil', 'walk', time / 1000)).setAlpha(ours ? 0.55 : 1);
           if (!on) return;
           g.fillStyle(0x1a1520, 0.34).fillEllipse(x, y + 1, 22, 8); g.lineStyle(1.8, T.color, ours ? 0.4 : 0.95).strokeEllipse(x, y + 1, 26, 11);
-          if (owner && owner.rises) self.aura(g, self.over, owner, x, y, ours ? 0.4 : 0.85, time, z.vx, z.vy);   // or everyone would know which one is real
-          if (!ours) { g.fillStyle(T.color, 1).fillCircle(x, y + 7, 2.4); self.copies.push({ on: true, rx: x, ry: y, tag: 10, h: { id: 0, team: z.team, kind: 'kancil', hp: z.hp, max: owner.max, shield: 0, level: z.level, name: owner.name } }); }
+          if (owner && owner.rises) self.aura(g, self.over, owner, x, y, ours ? 0.4 : 0.85, time, z.vx, z.vy, 0, z.vx < 0 ? -1 : 1);   // or everyone would know which one is real
+          if (!ours) { g.fillStyle(T.color, 1).fillCircle(x, y + 7, 2.4); self.copies.push({ on: true, rx: x, ry: y, tag: 10, h: { id: 0, team: z.team, kind: 'kancil', hp: z.hp, max: owner.max, shield: 0, level: z.level, rises: owner.rises, name: owner.name } }); }
           return;
         }
         d.ims.forEach(function (im, i) {
@@ -259,7 +259,7 @@ window.LC = window.LC || {};
         for (var f = 0; f < 2; f++) this.part(x + (Math.random() - 0.5) * 22, y - Math.random() * 6, 0, -44, 0, 0.45, Math.random() < 0.5 ? 0xffd166 : 0xf2802f, Math.random() < 0.4 ? 2 : 1);
       }
       this.tigerLight(g, v, x, y, time);
-      if (S.effect(h, 'shown') && h.team !== this.side) o.lineStyle(1.6, 0xffd166, 0.9).strokeCircle(x, y - LC.MobaMoves.tall(h) - 2, 4 + Math.sin(time / 120));
+      if (S.effect(h, 'shown') && h.team !== this.side) o.lineStyle(1.6, 0xffd166, 0.9).strokeCircle(x, y - LC.MobaMoves.tall(h) - 2 - this.crownRoom(h), 4 + Math.sin(time / 120));
       if (S.effect(h, 'run') && h.act === 'walk' && Math.random() < 0.5) this.part(x - h.fx * 8, y - 3 - Math.random() * 14, -h.fx * 60, -h.fy * 40, 0, 0.25, 0xffe08a, 1);
       if (m.t < m.cheer[h.team]) this.bossSpark(h, x, y);
       if (h.hold && h.root > 0) {   // Kunci: a chain between the two

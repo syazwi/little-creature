@@ -1,0 +1,145 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Flame Surge</title><style>html,body{margin:0;background:#142922;display:grid;place-items:center;min-height:100%}canvas{display:block;max-width:100vw;height:auto;image-rendering:pixelated}</style><canvas id="preview" width="1100" height="820" aria-label="Flame Surge in five category colours, after one, two and three wins"></canvas><script>(function runtime(assets, letter, title, notes, foot) {
+  const canvas = document.getElementById('preview'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const TAU = Math.PI * 2, period = 4000, GW = 100, GH = 116, OX = 50, OY = 100;
+  const pictures = assets.map((a) => { const i = new Image(); i.src = a.png; return i; });
+  const rgb = (css) => [1, 3, 5].map((i) => parseInt(css.slice(i, i + 2), 16)), mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+  const ink = assets.map((a) => { const c = rgb(a.css), l = rgb(a.light); return [null, mix(c, [10, 24, 40], 0.45), c, l, mix(l, [255, 255, 255], 0.6)]; });
+  const layer = () => { const c = document.createElement('canvas'); c.width = GW; c.height = GH; const x = c.getContext('2d', { willReadFrequently: true }); return { c, x, d: x.createImageData(GW, GH) }; };
+  const back = layer(), front = layer();
+  let tones, head = null;   // head: the hero's own pixels from the chest up. Whatever passes there goes behind, so no face is hidden
+  function shape(a, i) { const c = document.createElement('canvas'); c.width = a.width; c.height = a.height; const x = c.getContext('2d'); x.drawImage(pictures[i], 0, 0); const d = x.getImageData(0, 0, a.width, a.height).data, left = Math.round(-a.width / 2), top = Math.round(-a.height * a.anchor); return (px, py) => { const u = px - left, v = py - top; return py < -a.tall * 0.44 && u >= 0 && v >= 0 && u < a.width && v < a.height && d[(v * a.width + u) * 4 + 3] > 90; }; }
+  let heads = [];
+
+  // ---- pixels. x to the right of the hero's feet, y up from them is negative
+  function dot(L, x, y, tone, alpha) {
+    const px = Math.round(x) + OX, py = Math.round(y) + OY;
+    if (px < 0 || py < 0 || px >= GW || py >= GH) return;
+    if (L === front && head && head(px - OX, py - OY)) return;
+    const i = (py * GW + px) * 4, c = tones[tone], a = Math.round(alpha * 255);
+    if (a < L.d.data[i + 3] && tone < 3) return;
+    L.d.data[i] = c[0]; L.d.data[i + 1] = c[1]; L.d.data[i + 2] = c[2]; L.d.data[i + 3] = a;
+  }
+  function line(L, x0, y0, x1, y1, tone, alpha, thick) {
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.5));
+    for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; dot(L, x, y, tone, alpha); if (thick) dot(L, x + 1, y, tone, alpha); }
+  }
+  function diamond(L, x, y, r, alpha) {
+    for (let j = -Math.ceil(r * 1.35); j <= r * 1.35; j++) for (let i = -Math.ceil(r); i <= r; i++) {
+      const e = Math.abs(i) / r + Math.abs(j) / (r * 1.35); if (e > 1.02) continue;
+      dot(L, x + i, y + j, e > 0.62 ? 3 : i + j < 0 ? 2 : 1, alpha);
+    }
+  }
+  const noise = (n) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+
+  // ---- A / Flame Surge: jagged tongues that sway, bright at the edge, dark inside, with a smaller fire in the middle
+  function fire(H, W, ph, seed) {   // which pixels burn
+    const tall = [0.42, 0.7, 0.8, 0.98, 0.9, 1, 0.76, 0.68, 0.4], tongues = tall.map((v, i) => { const s = (i - 4) / 4; return { x: s * W * 0.8, tip: s * W * 1.2, h: H * v * (1 + 0.1 * Math.sin(ph * 6 + i * 2.1 + seed) + 0.07 * Math.sin(ph * 9 + i * 4.3)), w: W * (0.36 - Math.abs(s) * 0.07), i }; });
+    const on = (x, y) => tongues.some((q) => { const v = -y / q.h; if (v > 1) return false; const u = Math.max(0, v); return Math.abs(x - q.x - (q.tip - q.x) * u - Math.sin(u * 5.5 - ph * 5 + q.i * 1.3 + seed) * 3.4 * u) <= q.w * Math.pow(1 - u, 0.85) + 0.3; });
+    const rows = []; for (let y = -98; y <= 5; y++) { const r = [], reach = W * 1.3; for (let x = -48; x <= 48; x++) r.push(y <= 6 * Math.sqrt(Math.max(0, 1 - x * x / reach / reach)) - 2 && on(x, y) ? 1 : 0); rows.push(r); }   // round at the ground
+    return rows;
+  }
+  const lit = (m, x, y) => { const r = m[y + 98]; return r && r[x + 48] || 0; };
+  function flame(a, n, ph) {
+    const H = a.tall + 8 + n * 10, W = 15 + n * 3.2, big = fire(H, W, ph, 0), small = fire(H * 0.62, W * 0.72, ph, 3);
+    for (let y = -97; y <= 5; y++) for (let x = -46; x <= 46; x++) {
+      if (!lit(big, x, y)) continue;
+      const edge = !lit(big, x - 1, y) || !lit(big, x + 1, y) || !lit(big, x, y - 1), rim = !lit(big, x - 3, y) || !lit(big, x + 3, y) || !lit(big, x, y - 4), core = lit(small, x, y), brim = core && (!lit(small, x - 1, y) || !lit(small, x + 1, y) || !lit(small, x, y - 1));
+      dot(back, x, y, edge ? 3 : rim ? 2 : brim ? 3 : core ? 2 : 1, edge ? 0.95 : rim ? 0.85 : brim ? 0.55 : core ? 0.6 : 0.75);
+    }
+    for (let i = 0; i < 4 + n * 2; i++) {   // low tongues at the feet, in front
+      const s = i / (3 + n * 2) * 2 - 1, h = (3 + n * 1.6) * (1 + 0.5 * Math.sin(ph * 8 + i * 2.6)), x = s * W * 1.05;
+      for (let y = 0; y < h; y++) { const half = 2.2 * (1 - y / h); for (let q = -half; q <= half; q++) dot(front, x + q + s * y * 0.5, 4 * Math.sqrt(Math.max(0, 1 - s * s)) + 0.5 - y, half < 1 || Math.abs(q) > half - 1 ? 3 : 2, 0.9); }
+    }
+    embers(n * 3 + 2, W * 1.25, H * 1.1, ph, 1);
+  }
+  // ---- B / Lightning Crown: a crown over the head, bolts beside the shoulders, sparks on the ground
+  function lightning(a, n, ph, k) {
+    const y = -a.tall - 9 - n * 1.5 + 1.6 * Math.sin(ph * 2), w = 5 + n * 1.5, h = 5 + n;
+    const spikes = [[-w, 0], [-w - 1.5, -h * 0.8], [-w * 0.5, -h * 0.35], [0, -h * 1.15], [w * 0.5, -h * 0.35], [w + 1.5, -h * 0.8], [w, 0]];
+    for (let i = 1; i < spikes.length; i++) line(back, spikes[i - 1][0], y + spikes[i - 1][1], spikes[i][0], y + spikes[i][1], n > 1 ? 4 : 3, 1);
+    for (let i = 0; i <= 30; i++) { const q = i / 30 * Math.PI; dot(back, Math.cos(q) * w, y + Math.sin(q) * 2.4, 3, 1); if (n > 1) dot(back, Math.cos(q) * w, y + 1 + Math.sin(q) * 2.4, 2, 0.9); }
+    if (n > 2) for (const q of [1, 3, 5]) dot(back, spikes[q][0], y + spikes[q][1] - 1.5, 4, 0.6 + 0.4 * Math.sin(ph * 4 + q));
+    // each bolt grows down beside the shoulder and fades. They take turns, so there is no hard flashing
+    for (let side = -1; side <= 1; side += 2) for (let b = 0; b < n; b++) {
+      const at = k * 6 + b / n + (side > 0 ? 0.5 / n : 0), turn = Math.floor(at) % 6, u = at - Math.floor(at), seed = turn * 31 + b * 7 + side * 3 + 40, grown = Math.min(1, u / 0.2), alpha = u < 0.45 ? 1 : 1 - (u - 0.45) / 0.55;
+      const x = side * ([17, 24, 21][b] + n * 1.5), y = -a.tall * [0.98, 0.62, 1.3][b] - 2, size = (b ? 0.8 : 1) * (0.86 + n * 0.09), bend = [[0, 0], [5.5, 9], [-1, 11.5], [4.5, 21], [-4, 14.5], [1.2, 12]].map(([p, q], i) => [x + side * (p + (noise(seed + i) - 0.5) * 2.4) * size, y + (q + (noise(seed + i * 3) - 0.5) * 2) * size]);
+      for (let yy = Math.floor(y - 2); yy <= y + 24 * size * grown; yy++) for (let xx = Math.floor(x - 12); xx <= x + 12; xx++) {   // a filled bolt with a bright heart
+        let inside = false; for (let i = 0, j = 5; i < 6; j = i++) { const [xi, yi] = bend[i], [xj, yj] = bend[j]; if (yi > yy + 0.5 !== yj > yy + 0.5 && xx + 0.5 < (xj - xi) * (yy + 0.5 - yi) / (yj - yi) + xi) inside = !inside; }
+        if (inside) { dot(back, xx, yy, 4, alpha); dot(back, xx + side, yy + 1, 2, alpha * 0.8); }
+      }
+      for (let i = 1; i < 6; i++) if (bend[i][1] < y + 24 * size * grown) line(back, ...bend[i - 1], ...bend[i], 3, alpha);
+    }
+    const R = 19 + n * 4;
+    for (let i = 0; i < 6 + n * 4; i++) {   // the shockwave: flat spikes that run outward
+      const q = i / (6 + n * 4) * TAU + 0.2, len = (5 + n * 1.7) * (0.65 + 0.35 * Math.sin(ph * 6 + i * 2.4)), c = Math.cos(q), s = Math.sin(q) * 0.3, L = s > 0 ? front : back;
+      line(L, c * R * 0.72, s * R * 0.72 + 1, c * (R + len), s * (R + len) + 1 - (Math.abs(c) > 0.4 ? 1.5 : 0), 3, 0.95); line(L, c * R * 0.7, s * R * 0.7 + 2, c * R, s * R + 2, 2, 0.8);
+    }
+    ellipse(R * 0.72, R * 0.2, 1, 2, 0.6, 1);
+    embers(n * 2, 28, a.tall + 14, ph, 1);
+  }
+  // ---- C / Spirit Ribbons: broad bands with pointed ends that wind up round the body
+  function ribbons(a, n, ph) {
+    const H = a.tall + 13 + n * 5, R = 20 + n * 2.4, bands = n > 1 ? 2 : 1, wide = 5.6 + n * 1.9;
+    for (let b = 0; b < bands; b++) for (let i = 0; i <= 900; i++) {
+      const u = i / 900, q = u * TAU * (n > 1 ? 1.05 : 1.3) - ph + b * Math.PI, z = Math.sin(q), r = R * (0.86 + 0.2 * Math.sin(u * Math.PI));
+      const x = Math.cos(q) * r, y = 1 - u * H + z * 5.5, w = wide * Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.02)), 0.75) * (b ? 0.8 : 1) * (0.72 + 0.28 * Math.abs(z)), L = z > 0 ? front : back;
+      for (let j = -w / 2; j <= w / 2; j += 0.5) { const e = (j + w / 2) / w; dot(L, x + Math.cos(q) * 1.6 * (1 - (2 * e - 1) ** 2), y + j, z > 0 ? e < 0.3 ? 4 : e < 0.55 ? 3 : 2 : e < 0.25 ? 3 : e < 0.6 ? 2 : 1, z > 0 ? 0.95 : 0.8); }
+    }
+    ellipse(R * 0.95, 4.5, 1, 2, 0.4, 1);
+    embers(n * 3, R * 1.25, H, ph, 1);
+  }
+  // ---- D / Guardian Halo: a ring behind the head, stones on it, and a ring of signs on the ground
+  function halo(a, n, ph) {
+    const R = 17 + n * 3, cy = -a.tall * 0.72, sway = ph;
+    for (let i = 0; i < 420; i++) {   // the ring, open at the bottom. A bright spot runs along it
+      const q = i / 420 * TAU, c = Math.cos(q), s = Math.sin(q); if (s > 0.62) continue;
+      const shine = Math.pow(0.5 + 0.5 * Math.cos(q - ph * 2), 6); dot(back, c * R, cy + s * R, shine > 0.4 ? 4 : 3, 0.95); dot(back, c * (R + 1), cy + s * (R + 1), 2, 0.85);
+      if (n > 2) dot(back, c * (R - 4), cy + s * (R - 4), 2, i % 14 < 9 ? 0.7 : 0);
+    }
+    const stones = n === 1 ? [-90] : n === 2 ? [-90, 180, 0] : [-90, 180, 0, -135, -45];
+    stones.forEach((d, i) => { const q = d * Math.PI / 180, size = (d % 90 ? 2.6 : 3.4 + n * 0.5) * (1 + 0.1 * Math.sin(ph * 2 - i * 1.3)); diamond(back, Math.cos(q) * R, cy + Math.sin(q) * R, size, 1); });
+    const F = 20 + n * 3.2;
+    ellipse(F, F * 0.27, 1, 3, 0.95, 0); ellipse(F - 4, F * 0.27 - 1.5, 1, 2, 0.75, 0); if (n > 2) ellipse(F + 4, F * 0.27 + 1.6, 1, 2, 0.6, 0);
+    for (let i = 0; i < 6 + n * 2; i++) { const q = i / (6 + n * 2) * TAU + sway, c = Math.cos(q), s = Math.sin(q), L = s > 0 ? front : back; line(L, c * (F - 3), s * (F - 3) * 0.27 + 1, c * (F - 1), s * (F - 1) * 0.27 + 1, 4, 0.95); }
+    diamond(front, 0, 1 + F * 0.27, 2.2 + n * 0.3, 1);
+    embers(n * 2, F, a.tall + 14, ph, 1);
+  }
+  function ellipse(rx, ry, y, tone, alpha, gaps) {
+    for (let i = 0; i < 360; i++) { const q = i / 360 * TAU; if (gaps && i % 40 > 30) continue; dot(Math.sin(q) > 0 ? front : back, Math.cos(q) * rx, y + Math.sin(q) * ry, tone, alpha); }
+  }
+  function embers(count, w, h, ph, turns) {   // small motes that rise
+    for (let i = 0; i < count; i++) {
+      const u = (ph / TAU * turns + i / count + noise(i) * 0.3) % 1, x = (noise(i + 20) * 2 - 1) * w + Math.sin(ph * 2 + i) * 2, alpha = Math.sin(u * Math.PI);
+      dot(back, x, -u * h - 2, i % 2 ? 3 : 2, alpha); if (i % 3 === 0) dot(back, x + 1, -u * h - 2, 3, alpha);
+    }
+  }
+  const draw = { A: flame, B: lightning, C: ribbons, D: halo }[letter];
+
+  function label(text, x, y, size, color, align = 'center', bold = false) { ctx.fillStyle = color; ctx.font = (bold ? 'bold ' : '') + size + 'px Arial'; ctx.textAlign = align; ctx.fillText(text, x, y); }
+  function put(L, x, y, glow) {
+    L.x.putImageData(L.d, 0, 0);
+    if (glow) { ctx.save(); ctx.filter = 'blur(7px)'; ctx.globalAlpha = 0.5; ctx.drawImage(L.c, x - OX, y - OY); ctx.restore(); }
+    ctx.drawImage(L.c, x - OX, y - OY);
+  }
+  window.renderAt = function (ms) {
+    const k = (ms % period) / period, ph = k * TAU;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.fillStyle = '#142922'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.scale(2, 2); ctx.imageSmoothingEnabled = false;
+    label(letter + ' / ' + title.toUpperCase(), 275, 25, 17, '#f0f4df', 'center', true);
+    label('Bangkit aura  /  4-second loop  /  5 category colours', 275, 41, 8, '#a4bbb0');
+    for (let col = 0; col < 5; col++) {
+      const a = assets[col], x = 110 + col * 95;
+      label(a.category.toUpperCase(), x, 62, 10, a.css, 'center', true); label(a.kind[0].toUpperCase() + a.kind.slice(1), x, 74, 8, '#a4bbb0');
+      for (let row = 0; row < 3; row++) {
+        const y = 158 + row * 113, n = row + 1;
+        if (col === 0) { label('WIN ' + n, 11, y - 35, 10, '#d6e5dc', 'left', true); label(notes[row], 11, y - 23, 7, '#a4bbb0', 'left'); }
+        ctx.fillStyle = '#0c1e19'; ctx.beginPath(); ctx.ellipse(x, y + 2, 22, 5, 0, 0, TAU); ctx.fill();
+        back.d.data.fill(0); front.d.data.fill(0); tones = ink[col]; head = heads[col];
+        draw(a, n, ph, k);
+        put(back, x, y, true); ctx.drawImage(pictures[col], Math.round(x - a.width / 2), Math.round(y - a.height * a.anchor)); put(front, x, y, false);
+      }
+    }
+    label(foot, 275, 405, 8, '#a4bbb0');
+  };
+  window.ready = Promise.all(pictures.map((i) => i.decode())).then(() => { heads = assets.map(shape); window.renderAt(0); if (!location.search.includes('capture')) { const start = performance.now(); (function tick(t) { window.renderAt(Math.max(0, t - start)); requestAnimationFrame(tick); })(start); } });
+})([{"kind":"semaun","category":"Health","css":"#4fd65a","light":"#c9ffb8","width":88,"height":70,"anchor":0.9428571428571428,"tall":36,"png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFgAAABGCAYAAABISVPfAAAEjUlEQVR4AeyZSWhUWRSGj21j051GujWionEAdaGCoChBFw4gigjWRgV1JbgRkWzcugi4UxBxLSK6EZQIIg5gxIUEh6AiLnThkIQ4BEeccajv6Smuz3qvrFi37im5IX/uudN55311OO/dyh8Sf7wSiIC94hWJgCNgzwQ8u48ZHAF7JuDZfczgCNgzAc/uYwZHwJ4JeHYfMzgCrp6ApR0xgz1/GhFwBOyZgGf3MYMjYM8EPLuPGRwBeybg2X3M4AjYMwHP7mMGR8CVCYxpnvq58qowK2qWwWHCFwFuy/jpSRsqhrzrNjRghXt877i8eww617CAXbgrt/QFhZh38YYErHDzbszKXMMBduFSGsjent6b8mDg9hArUN04GgYwYBEPNG5A4WJblmnAAFUBFrkwgez2K9n4qrSm1vNmAQMDoE1NIwW5Nw5YSgNyx8vZ+FH1P75V99c5k4ABAtQnTx+WYyY/A5aN+DnWeUpUjNVbJgHnQSB70/NkOjDT425/3szJMnbUtLo/DBsC8Ij/R5dYZWXvz0AuOamjYQ4wmUh5UAYXDs1W84f2YscCQTrhQsYPpUHnBtXWYJM5wOl7mr++Oz2U2ed9OHMy0IR5wGku1GDVo967grR/rWOpILLX3Req/hKDScCUBVcKkHbxmpOi4gZQus+YFZkEnAen8/ByaVsxIdGx/TcF0X/yfqjMKpxJZOnYbA4wcAAFuCxt2rNfdp+4X/oc6I8Y9jHps58SYeEBR0DmAAOnvZD//e6MKUuIvaR0vzRRNKi/F2/cKVphfs0BJgO3d/TJrZ6BRLXAsmrxsrofMDRuc4A1sLyWmot0DTY1mA9Hx6y0DQk4D96Y4j9ArdRf4jQJmEw8eOWdTGtpJsZMnbvUK6pyi0LXX2IyCZjAgEwtxs7Sornj5WzfkESsJ3vTa0PWX2KxB5iovgloQNYHXrn229Lke15OcWjS853JcMi3hySA4h+zgMlGVIxRKBdZ2j1hlKg6t14VxB4gI2z1g11vmQQMEIWW15aD9WL2sOR0xyGFeTIa4ZN+vWUOsAvi+rPXgtJQGGu7/zjJ3PSctb4pwMDdOLypZow4cquo5zVzXIUjU4CriDtz6fDu96JiEWARdgj9VoDPN78VVyGApq9pEvDGYpmgxmqw1Fy1teXhxxpXOkd7tPtlsO8fuL7KJOB9L15J/+VNsuPsupLWHi2IinFs1qj0hqy15gBPWvJfwuhe13GpRmwia1Uh6y6xqMwB1sAG0wJVNZj9PvaYA8zRuGvv2OReJ7auTFr9k9dnD695utZK+xWwkWjIPjcUSkQ1fXetFdsUYBdKV9eAVCt3vxXbHGCyuHVLv7Qd/CC7jnxK1NraLFk6cPofUVmB6sZhDrAG1/L3UDVl9bZHiQDvanP769Iaq4ZZwFnAyHCUNW9tvOEAWwNYKR5zgHnV2jDnL1k4/c/v1PPmY+noy5r2wjgpzP/3O1W62RDz5gCHgODzmuYAU1/L/XuIcQWBzYEkLcZ1jZXWHGDAACotxl2l5+m781Zsk4CtwKlFHL8x4Frg+XUfXwAAAP//HqtRKgAAAAZJREFUAwCa2mCrwHjLjwAAAABJRU5ErkJggg=="},{"kind":"badang","category":"Defence","css":"#3d7bff","light":"#b8d2ff","width":88,"height":70,"anchor":0.9428571428571428,"tall":38,"png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFgAAABGCAYAAABISVPfAAAFQUlEQVR4AeyaX4gVVRzHfxnYg1ghiWtsscSW4UV6iCTcEFqopAepoIi2h6CSIHoxiOjJXkJCIqggfNqHjCwoeyiWAqHIAi0obI1yCVkXXTEv9kcfJP/cz9Hf3XOH2dnZy5w5v5Gz7Hd+5/zOb87M+cxvfzNz7y6R9BOUQAIcFK9IApwAByYQePqUwQlwYAKBp08ZnAAHJhB4+pTBCXBgAoGnTxmcAC+egKU9UgYHvhoJcAIcmEDg6VMGJ8CBCQSePmVwAhyYQODpG5PBAzfdfhEF5lH59I0ADNjP71wuiHblFAJOaB4wQF+5cVkXQdMgmwachdul3KBGZYCrXnMR3CZlsVnAC10whcyFQAvFxxpvJODVw4OCgKwCsioWzLzjNgbwvtkL3fM/PjUjCMjrP3jSwT7+4/PuKQPggO4GR240BnAeJyDvf/ojuWXbfXJ023cOdF5cTJ9JwGSg/2i2ECAgAxsRaymLTQIG0mI1tP1e8fXLngeEC7XYeaqObwzgkYElPQB9mLSrBlPVfKYBj41vEFUZiL9+OS33PzHhdNcjX8vsX4evqQpUv/OYBAyYN0+fyV0TEJGCVIvvpfFD8s4za6V97loTcFmAScCcGFJ4WAAi/AiQk1N7aTqoNOgDmbYVmQbsQ7rtjiFBvq81POp3JdvvGeynU8E+pgGTpeiLNx6WTz77vvRyd21ZY+IJghM2DZgTnE+UAuAjYn6aPOZKhfZXLD1vArJZwNzoxnb+Djunxx/d4KxuAAlkFX5tY63c6MwCHuh8RQQ0MpPygP784wguJyC6xpXN+IHTV1q2jDnAgEXrbl1TSIoMzhOZi/gLKJygpkFTgAGr6z44PVce1Ec2F0njrMDlfMwAVrg8Afh6a9+/UlbU7IEbVpq4uQEXmQDsw+WkeN5VKWz8P+x4SHwxtnVkedcHXOKwOif9mIoGGAAqQCEFwc1Mpb6m2iiAAQtQVVl4Cl0t9fju1s2i/bLz1BlXO2CF6y9SywHW9/fbnv37ZL+7Vr5f7YB1BcBUaQZiRQOuEhsNMDBVZVlSEnxRHthXfbStKRrgsiB49ELUa4D60jnUp31L1gzgwbVnBCkcoCLe6L55e1DdzmYzlv7Lu9tuzK+/1HuVG4ywiQ4YqGjm0DJBQEXuWbbz0gAT/MTQRtmMpY9ftWPzavHFszKgdbxOWztgXmMBCDBuckv/bwmijXiRoByQibtfv07e3TqX2eyjGt2yUVT4iFVwx079J77UH8PWDlgXSVbqTS5rNWYh++H293pCuChka4+z05lpn+1s4/xGAaxZPN+SqamMPdcpG/OJ8adefREjGuM6xjZRAPfDYNem63t2Ozr9s7Re2yMbd37r/Nlx5zSwMQ3YhzY28Y9k+z4/xvd/eo/75I2S4MuPq7sdFTClIE8+hFNH2qLa9P7cNxr4Jl4Y8kO77Y9/Oy9ZUZa6ATU2ogFmwUWf8654cKUAtP3VSfF1uPM9HYIRWYtF+NY/dsD9wwlzZ0VMDF0GHOPInWNmIdDvuN2vQqUz2lonvvAhoKoYx2dNUQHnwQCyivHhVatk7+RBml0BkwuAVXUHjTXMAVY+vHnpM61C9kEDVmMtW5OAfbgKD8jIh6xjankDZF/tW7DmAANIMzcPkEIG9LMj58RXXnxsnznAWSCbh8+KaurECUHZGMt9U4CLspdHOkD6N0D6WWmZYK7sWIy+KcBFACgbqAw4IKMysUXHrGLMFGCyk0wtEjEsHMvHnkUihtiYMgUYEEApEjGqojjGNC6mNQc4JowQx76KAYfAtfg5LwEAAP//V9fvLAAAAAZJREFUAwBOyDe66aZ5PgAAAABJRU5ErkJggg=="},{"kind":"lampai","category":"Power","css":"#a45cff","light":"#e2c8ff","width":88,"height":70,"anchor":0.9428571428571428,"tall":33,"png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFgAAABGCAYAAABISVPfAAAEgElEQVR4AeyaSWiUSRSAn4FxHGbGuQw9Moq4JCJG9KDgQRB3CSIuJyG4oqAeDKggCHrwJmo0HlRQiIiCubicgvuCHhQvruAaFRVpFFRcLy7fL6XVf/pvuzv9ul9LCV9X1auq519fv1QnITUS/qkaCIJV9YoEwUGwsgHl9KGCg2BlA8rpQwUHwcoGlNOHCg6ClQ0opw8VHAQXbsDSjlDByu9GEBwEKxtQTh8qOAhWNqCcPlRwEKxsQDl9qOAgWNmAcvpQwUGwsgHl9CWrYOXnrNr0QbDyWxcEB8HKBpTThwoOgpUNKKc3XcG9/q37nA1lJyVNb1YwYjse3JBsMFdSC4rJTApGIGL9c1+dP0McR8bWCWv8eat9k4J9WU6qH6umvnnBvsxhew6Lg3g1VLE5wXFpTigtUh1Xrl4UYD24eEnbEiQzJRhRSIPXr98kHs+fYy2wN3FDBSdMCY57QGQ24ussj80IpgKpxHxlpS/szFjKXnJkBA0MTAhGDIKSfPTs+ZfEqW1YJUh2sJcc5MoG85XAhOBiDr69Za8cu50SRMO+1oMC5Fq8skniIJ25clMVgrmH77ZvEp9lTXMFnDD6G7dsiMQS+9RwU3wQXgnJJgU/T78UH64BpPn0qHkqIwYN/i69f7/6DLn+WtevhGRzghHrhORq62vH55o2M2dKcL5yf2avpn3Iz5aUbd6E4GfP73QbPmxUdOjHj9IC0SDHy7rFY6StZVHiCiT7JC5UnjAhuNfX3/uePHE08ag1dbM7zdUPHZQRO75jgeza3JIRiw+Y582MxzXHJgRnHDA2GFDbJxb5MWxvPSc+zCCRNg7xcsvlGcwL5iEhWxU3LBgjjuZL9wSBgMy/r+0RoA/EyVNuqkYwYpCcGr1EgPGkpa3iyCUw1xx5NDElOJ8PNz4MAbGL1jUKaArqam5Tgt1h+vRNRV3u3/t3H0d9XiZMnCKrW5bRjdi9fn/U+i98YK6Y/I8fqmjfhGC+hJGXj4kNTdsjyYiGbJJdnuZjr6J72Y0r0ZoQXMjBuRKQ7PYgGahccHErbdUIpsKRi7jmfWvFl0wMyQ7GVqgKwb7cfMT9NrUxn2VlWWNGMPfwvIVzBBAK/IaM1lWuM3Lz9n3X7dRO7P5eoGHmrE5zlQiYEczhkUwLSJ3QOFqAcZxs10R8jYWxKcF8SCUJtSCrmGf4JriYnUp7Tu6/EP3w0HHvQVH/w7u289J+6GBEUQlKvMmM4KTq7T+wX+KRuUb87yb8voXvgXlwE4LjcqeduyTLn6Qj6Gdj4O4DQpxDOPijwLPd025oojUhmA83rgbAytY3b2Vb71QEfVjz8InQxmE9+NXL2AomBCMDyUAfPt3qEKCfi3Ej/49+6KB6p5+5k2tpRebMCO7K6ZGMXFruXvDfrK7k7upec4IRc/ryU3F0+/BR4L8//4haF0/1+F18EMEcLTloLWBOMFIQBPQLgT1QyB7ttSYFu0Mj69T1F+JDDNrOd4gPMbfPUmtaMKIQ50MM/Bh9YhYxL9iitEKe6RcWXIgGvbVfAAAA///152BdAAAABklEQVQDAOG7LKtpn00MAAAAAElFTkSuQmCC"},{"kind":"kancil","category":"Speed","css":"#f2f7ff","light":"#ffffff","width":88,"height":70,"anchor":0.9428571428571428,"tall":34,"png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFgAAABGCAYAAABISVPfAAAEH0lEQVR4AeyYO2gVQRSGRwsLISA+QCJIUJJOYiM+CrVJakG0sRCxUdQmQnrbiGlUsBERTKMI1qbSwmcjpEtQgoUIGhECFmmUb+WEyTC72ZvdMzN3M8J/Z85jzu58e7LjvVtN/qdKIANWxWtMBpwBKxNQLp87OANWJqBcPndwBqxMQLl87uAMWJmAcvncwRlw7wRSWpE7WPlpZMAZsDIB5fK5gzNgZQLK5XMHZ8DKBJTL5w7OgJUJKJfPHZwBKxNQLt9aByvfZ9+Wz4CVH10GnAErE1Aunzs4A25OYO/u4b/Nq2ysQic6GIDIhwD/42tDhtEX1/b1PWDATYxvM4i5yAUXC3LfA/7+c2HL9MuVgieQRYAunNZHDMh9D9jit2YKaBvy0eMXinhoyJ0AbHdxQTGhj04AhqcPMl1MDL1/O2Oki7FrqYWkzgAuY2FDLsvR9HcKsNvFo8ODBglAuljm9vtZfBpjpwALIKAisd2Rgw6FgNxJwC5Q7PGbt82lux8LDR3cjyuINg1glyaQX02fLL7h0cnIzWnD3jSA9w2d9vICsgjIyJu4QeemAVyHz85tPwxqE3KnAAOGw8sH89GNI0bki2v5kgEMnCrZAMryno0MmO2zS3bquvNTE6+N6NfKHoP47966C2smRAHsA0TnVcle4+axV+COTB0zCMiuTlyZMqLBsetGtDD31Iio0yZc6gUHDCi+XYkEFjfDye4TMcljxBZdvL9oxDc/+c4gINsi99PZywYNHzpvytQ2XK4bFLDA5cLI/jIAWHzG81EVk/Q/Y7tkWkAGtMiFDUifVgu0OAkKuOy+6wAsy6F76WJq25CxRQJ69MysAaz4Q4xBAbM5fhy/eufJmt8Imm60DuRz88vB4bKvoIC5IJB5BzIXLX7+unroiM8dOZQ4pFy/2FWQDz9/KGnBx+CAy3b45sGk+TZ7zxvmARBHkgBsJDajDzJweaA8WHJCKxnAbByQIjoWYRNzBWzk+gUy8IHrxkPbUQDTTXIw+TYMHOAh4thVIqdMMbuXe4oCmAv7JBB9sSof6+w4XQxYxMO0Y6Hn0QCz8bIuls5tCoNrNK3RdH00wNw4AICMsAGLmPeijazppX6T3KiAuXEgIyCL8Ivw8adeJXKQrElpjA7YhsHvE7Ytcx5AmcgpW0cstv4DjnwX8hsF3/I4oNq4HepQt41aTWokAbjJBlJfmzRg3qu8GupA5DVBfp3ckDlJAw4JQutaSQCmS3n/ul2Yynu0CfwkANsbcCHbMXfOIUa+68fmdcGDYx5TSQAG1IEdy+bFhyVDJzO/NTNnUBkce00v68rqafmTAKy1uRTqJgGYP+UvvwcMAgqjiBg+V/glh9Fnu2ti2EkAZuMA8olYmex8clwbX2wlAzg2CK3rdxiwFrLe6v4DAAD//9OaiQ4AAAAGSURBVAMAzs0iq18xywgAAAAASUVORK5CYII="},{"kind":"belalang","category":"Range","css":"#ff5fc0","light":"#ffd0ee","width":88,"height":70,"anchor":0.9428571428571428,"tall":34,"png":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFgAAABGCAYAAABISVPfAAAE3UlEQVR4AeyZWWhVVxSGl22p9EVj0arcNFQ6hLZobaHB0nSgNMVCW2prEfrSCUIthbbQUtqID6L4oOCAA4qKr+IUZ1QQQdEQxSGCQaMIzhpxwpcIovm2WZed40nMDdnnrMgO+c9a+997r5vzZeUM5CmJX0EJRMBB8YpEwBFwYAKBy8cOjoADEwhcPnZwBByYQODysYMj4MAEApePHRwBl07A0o7YwYF/GxFwBByYQODysYMj4MAEApePHRwBByYQuHzs4Ag4MIHA5WMHR8CBCQQu32cdHPjn7LflI+DAv7oIOAIOTCBw+djBEXBgAoHL9/sOHjH01fsoMKdelzcPGHi+/DPFf6FskCByf85Kbhow0IDnCw94RPyrN28LunytZQC+NZkDDDiFBDTgqdT31/hemq/zeUVTgAFEVxJVgMFDfp42xmMf66zIFGDtWED5yg1WH3ywKcCPO5/qt2skTY/bl+e8GcD8aaM0GAp17+Gdkib2sIZI53dVh/msZQIwQACj8iEATqH6fjJnjXrUoaaO84wmAOu1Nw2EDy5t3rpnAjCQuoPMfCnisY56pewJtdYM4N6c4KIfygWxlwhYchWXCV/qZxn7FWAgIgAdbTkotYuPkTrI70+pl+efvVd8qwPsJ68MEF94bkOGB/OAAapSLow1tx7NAKa7uPsngVVUVgpK+m8WXu5kJcdcg3edul9cQ45XNDJKzADm5LmGqvzz37x+rz8sKV+2vFZqvxlR0p6+XGwGMCcFZBWg8dAXE6oJTqMGFgQtnTxakDPbD+TX7z4t7G8fFr93Db4rd74fXxxnnZgC7E6+4wAoIFf9tl7OnjjR4YqcabvghMGNDW1dfVqIeNZkFjCggEycOO84QZqOt3ZS3VujBTE5cthrj3Qv/vwtDYLI85BpwNz4Lpzf77gAedrOVvG14mKbqNyilEN99Yfy/62bKTPZWGYBAxcEhfL3BMhJMbepfq2oGPti/5o/3pBD6/bIM21D/KlMc5OAgeMD7QkRQLOvJ2uzXGMKMIAQndcbCBYhmwEM2EutJ3vDtdMehTy1Zphw3d7X3CKo06IMB2YAc86r/vmA0K24JqNuFxmaNAV43MdjHRo6D4j7Z/0iKsZo0qoaUX359beS9kX3qv973c9SNXaoDjOPpgDr2Te8M9ylgHZJx2HMjNel+dR5qaksd5FxV5A7tuQeTAFu2H2kSyDc+JrqmuVs0235e+YOF8nLJhUEyOjAwl8FUYTnZWLeMgOYt7Y/V155hEeyiyvGDJLZ/30mREROJ7MRqCrq4eWth4Dz/im6+fxpXw1xTwOAfrHqc7mx4SVZMr1MBh4e73bpa/C7E/9yY8AiN2g/LJixQhqPXGvP8vk2BdgHk8QBXPUOrJnjUiCrnGHwYAqw8hl36IrM/XG409SNN8SHq2t6GuNTRIKUdjHXY5SYLg61i4uG0cRkBwMZwcx/pmXs69/CdlEBXPf4a/LOTQIGCq/OCvenwQflXOO2opIguQGyJ03PVXwqH02enzaViWcSsA9XKfAcTA5c5nWMR964aILgM7Ykk4DTAPHfjDRfPf/fSupZiCYB06X6wuBHfKARuSwkhc+8ivHIUd8JIlc/y2gSMAAAkhS+KjnHWOf8iI98L8vcLOAsIYT8rCcYcEhsPa/9AAAA///7y9glAAAABklEQVQDAAfMOKvlm/poAAAAAElFTkSuQmCC"}], "A", "Flame Surge", ["Small fire","Taller","Full fire"], "Preview only, not in the game yet");</script></html>
