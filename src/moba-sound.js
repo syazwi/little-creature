@@ -156,6 +156,15 @@ window.LC = window.LC || {};
     pemutus: function (t) { A.tone(t, 'sine', 128, 32, 0.5, 0.27); A.tone(t, 'triangle', near(440), 62, 0.24, 0.52); A.noise(t, 0.03, 0.5, 'highpass', 2400, 4400); A.noise(t, 0.3, 0.55, 'bandpass', near(1200), 240); A.gong(110, t, 0.9, 0.09); A.bell(near(1320), t, 0.36, 0.1); },
     // going home: broken off, and there
     putus: function (t) { [7, 4, 1].forEach(function (d, i) { A.bell(A.freq(d), t + i * 0.055, 0.24, 0.1); }); A.noise(t, 0.16, 0.2, 'bandpass', 1500, 500); },
+    // Bangkit: the small game. bersedia: it opens. denyut: a heart. tepat, silap: right and wrong. gemilang, belum: won, and not this time. semangat: the fighting bar is full. bangkitlah: somebody rises
+    bersedia: function (t) { A.tone(t, 'triangle', A.freq(0), A.freq(0), 0.12, 0.2); A.bell(A.freq(7), t + 0.1, 0.5, 0.13); A.bell(A.freq(12), t + 0.22, 0.6, 0.12); A.noise(t, 0.25, 0.16, 'bandpass', 600, 2600); },
+    denyut: function (t) { A.tone(t, 'sine', 120, 62, 0.13, 0.55); A.tone(t, 'triangle', 760, 430, 0.07, 0.42); A.noise(t, 0.03, 0.2, 'bandpass', 1500, 700); A.tone(t + 0.15, 'sine', 96, 54, 0.12, 0.35); A.tone(t + 0.15, 'triangle', 620, 360, 0.06, 0.26); },   // the higher part is for the small speaker of a phone
+    tepat: function (t, step) { var f = A.freq(5 + [0, 2, 4, 7, 9, 12, 14, 16, 19, 21][Math.min(9, step || 0)]); A.bell(f, t, 0.4, 0.2); A.tone(t, 'triangle', f / 2, f / 2, 0.06, 0.18); },
+    silap: function (t) { A.tone(t, 'triangle', 420, 250, 0.16, 0.24); A.tone(t + 0.02, 'triangle', 446, 236, 0.15, 0.16); A.noise(t, 0.05, 0.18, 'bandpass', 900, 400); },
+    gemilang: function (t) { A.gong(A.freq(0), t, 1.4, 0.2); [0, 4, 7, 12, 16, 19, 24].forEach(function (d, i) { A.bell(A.freq(d), t + i * 0.07, 1.2, 0.15); }); A.noise(t, 0.5, 0.2, 'bandpass', 700, 4600); },
+    belum: function (t) { [7, 4, 0].forEach(function (d, i) { A.tone(t + i * 0.13, 'triangle', A.freq(d), A.freq(d) * 0.99, 0.16, 0.2); }); },
+    semangat: function (t) { A.noise(t, 0.22, 0.24, 'bandpass', 500, 3000); [0, 7, 12].forEach(function (d, i) { A.bell(A.freq(d + 5), t + i * 0.08, 0.6, 0.16); }); },
+    bangkitlah: function (t) { A.noise(t, 0.4, 0.34, 'bandpass', 400, 4200); A.tone(t, 'triangle', 220, 880, 0.34, 0.2); [12, 16, 19, 24].forEach(function (d, i) { A.bell(A.freq(d), t + 0.16 + i * 0.05, 0.9, 0.12); }); },
     tiba: function (t) { A.noise(t, 0.3, 0.3, 'bandpass', 900, 3800); A.gong(A.freq(-5), t, 1.5, 0.2); [5, 7, 9, 10, 12, 15].forEach(function (d, i) { A.bell(A.freq(d), t + i * 0.05, 1.1, 0.12); }); },
     begin: function (t) { A.gong(116, t, 1.6, 0.2); [0, 2, 4].forEach(function (d, i) { A.bell(A.freq(d + 5), t + 0.2 + i * 0.1, 0.8, 0.09); }); },
     win: function (t) { [0, 2, 4, 5, 7].forEach(function (d, i) { A.bell(A.freq(d + 3), t + i * 0.13, 1.2, 0.13); }); A.gong(147, t + 0.6, 2.4, 0.2); },
@@ -194,11 +203,12 @@ window.LC = window.LC || {};
     cakar: 1.3, terkam: 3.72, sepit: 3.63, pusing: 4.09, semburan: 2.26, libasan: 1.6, sengat: 1.86, kapit: 3.47, bangkit: 1.2, gelegak: 1.35, belit: 4.2, dakwat: 2.6,
     senja: 3, malam: 1.7, jengkerik: 3.6, fajar: 1.45, puteri: 1.6, mayat: 2.5, dingin: 3.4,
     bina: 2.6, naik: 1.3, tukul: 1.97, hantar: 2.54, damak: 7.5, lela: 3.5, jaring: 6.46, gendang: 1.93, bedil: 2.49, gugur: 2.04, letup: 3.47, buah: 3.63, rentaka: 3.85, pantul: 5.3, segar: 1.88,
-    ketuk: 2.4, rentak: 2, himpun: 2.4, pemutus: 2.6, putus: 2, tiba: 0.8, pulang: 0.5
+    ketuk: 2.4, rentak: 2, himpun: 2.4, pemutus: 2.6, putus: 2, tiba: 0.8, pulang: 0.5,
+    bersedia: 1.2, denyut: 1.3, tepat: 1.7, silap: 2, gemilang: 1, belum: 2, semangat: 1.1, bangkitlah: 1.1
   };
   // the music makes room for these. [how much of it stays, for how long]
   var ROOM = { pemutus: [0.6, 0.3], tiba: [0.6, 0.8], bedil: [0.6, 0.6], gugur: [0.6, 0.6], letup: [0.7, 0.3], buah: [0.7, 0.3], ouch: [0.75, 0.1], tower: [0.8, 0.12], pijar: [0.7, 0.14], manjanik: [0.75, 0.3], boulder: [0.5, 0.35], sinar: [0.7, 0.8], beam: [0.5, 0.4], tangkis: [0.75, 0.14], pecah: [0.6, 0.3], kentung: [0.45, 0.7],
-    agung: [0.4, 0.7], agungFoe: [0.4, 0.7], roar: [0.4, 0.8], auman: [0.45, 0.7], bongkar: [0.5, 0.7], deru: [0.45, 0.9], bangkit: [0.45, 1], belit: [0.75, 0.25], terkam: [0.7, 0.3], sepit: [0.7, 0.3], hempas: [0.75, 0.25], gempa: [0.35, 1.4], hentam: [0.6, 0.35], ko: [0.5, 0.5], down: [0.35, 0.9], fall: [0.4, 0.9], crack: [0.6, 0.3], rumble: [0.3, 1.4], collapse: [0.25, 1.6], begin: [0.5, 1], arenaGong: [0.5, 0.9], malam: [0.5, 1], fajar: [0.6, 0.8], levelup: [0.7, 0.4] };
+    agung: [0.4, 0.7], agungFoe: [0.4, 0.7], roar: [0.4, 0.8], auman: [0.45, 0.7], bongkar: [0.5, 0.7], deru: [0.45, 0.9], bangkit: [0.45, 1], belit: [0.75, 0.25], terkam: [0.7, 0.3], sepit: [0.7, 0.3], hempas: [0.75, 0.25], gempa: [0.35, 1.4], hentam: [0.6, 0.35], ko: [0.5, 0.5], down: [0.35, 0.9], fall: [0.4, 0.9], crack: [0.6, 0.3], rumble: [0.3, 1.4], collapse: [0.25, 1.6], begin: [0.5, 1], arenaGong: [0.5, 0.9], malam: [0.5, 1], fajar: [0.6, 0.8], levelup: [0.7, 0.4], gemilang: [0.5, 0.9], semangat: [0.7, 0.4], bangkitlah: [0.7, 0.4] };
   var desk = null;
   function out() {   // everything meets here: a soft limit keeps a team fight from becoming one loud crash
     if (desk && desk.context === A.ctx) return desk;

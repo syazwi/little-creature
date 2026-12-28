@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const LC = {};
-for (const file of ['moba-data.js', 'moba-map.js', 'moba-command.js', 'moba-night.js', 'moba-sim.js', 'moba-bots.js', 'moba-murai.js', 'moba-moves.js']) {
+for (const file of ['moba-data.js', 'moba-map.js', 'moba-command.js', 'moba-night.js', 'moba-rise.js', 'moba-sim.js', 'moba-bots.js', 'moba-murai.js', 'moba-moves.js']) {
   runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC } });
 }
 const { Moba: S, MobaBots, MobaData: D, MobaMap: M, MobaNight: Night, Murai } = LC, dt = D.step;
@@ -782,6 +782,90 @@ test('Sang Murai: what the Commanders do', () => {
   assert.equal(m.posts[3].lane, 1); assert.deepEqual([wave(4, 600), wave(3, 600), wave(4, 1000), wave(4, 600, true), wave(4, 600, false, hero)], ['held_1', undefined, undefined, undefined, undefined]);
 });
 
+// ------------------------------------------------------------------ Bangkit: rising stronger
+const RISE = D.rise, Rise = LC.MobaRise, KINDS = Object.keys(RISE.games);
+// a hero with a full bar and an enemy beside them, after the first minutes
+function ready(kind = 'badang', { rises = 0, at = 300, foe = 'lampai' } = {}) {
+  const m = match([[kind, 0, 700, 480], [foe, 1, 720, 480]]), h = m.heroes[0]; m.t = at; level(m, h, 6); h.rises = rises; h.hp = h.max = S.fill(m) || h.max; h.spirit = 1; return m;
+}
+const drop = (m, i = 0) => { const from = m.t; S.hurt(m, m.heroes[i], 1e6, m.heroes[1 - i], 'attack'); run(m, dt * 2); return m.events.filter((e) => e.t >= from); };
+const said = (list, type) => list.find((e) => e.type === type);
+// the small game of hero 0, played to the end. well: how
+function answer(m, well, wait = 5.8) {
+  const h = m.heroes[0], r = h.rise, marks = Rise.play(Rise.script(RISE.of[h.kind], r.seed, r.stage), well); run(m, wait);
+  const input = []; input[0] = { rise: { game: r.id, marks } }; const list = []; S.step(m, input, dt); list.push(...m.events.filter((e) => e.t === m.t)); return said(list, 'rose');
+}
+test('Bangkit: everybody has a category, a colour and a small game', () => {
+  for (const kind of D.order) { assert.ok(RISE.gifts[RISE.of[kind]], kind); assert.ok(RISE.pace[kind] > 0.5 && RISE.pace[kind] < 1.6); }
+  assert.deepEqual([...new Set(Object.values(RISE.of))].sort(), KINDS.slice().sort()); assert.equal(new Set(Object.values(RISE.gifts).map((g) => g.color)).size, 5);
+  for (const g of Object.values(RISE.gifts)) for (const k in g.gives) if (k !== 'def' && k !== 'range') assert.ok(g.gives[k] > 0 && g.gives[k] <= 0.05, `${g.name} ${k}`);
+});
+test('Bangkit: the bar fills when you hurt enemy heroes, get hit by them or help a friend, not from laskar or towers', () => {
+  const m = match([['badang', 0, 700, 480], ['lampai', 1, 720, 480], ['pelita', 0, 690, 480]]), [h, e, p] = m.heroes; m.t = 200;
+  S.hurt(m, e, 80, h, 'attack'); assert.ok(h.spirit > 0); assert.ok(e.spirit > 0, 'getting hit counts too');
+  const was = p.spirit; S.mend(m, h, 1, p); h.hp -= 100; S.hurt(m, h, 60, e, 'attack'); S.mend(m, h, 50, p); assert.ok(p.spirit > was, 'healing a friend in a fight');
+  const q = match([['badang', 0, 700, 480]]), a = q.heroes[0], l = laskar(q, 1, 720, 480); q.t = 200; S.hurt(q, l, 50, a, 'attack'); S.hurt(q, a, 50, l, 'attack'); S.hurt(q, a, 50, q.towers.find((t) => t.team === 1), 'tower'); assert.equal(a.spirit, 0);
+});
+test('Bangkit: hits on the same one count less and less, so two friends cannot fill it for each other', () => {
+  const m = match([['badang', 0, 700, 480], ['lampai', 1, 720, 480], ['kesuma', 1, 730, 480], ['kancil', 1, 740, 480]]), [h, a, b, c] = m.heroes; m.t = 200;
+  const beat = (e, n) => { for (let i = 0; i < n; i++) { e.hp = e.max = 1000; h.hp = h.max; S.hurt(m, e, 200, h, 'attack'); } return h.spirit; };
+  const one = beat(a, 10); assert.ok(one > 0.33 && one < 0.75, `ten hard hits on one: ${one}`); const two = beat(a, 1) - one; assert.ok(beat(b, 1) - one - two > two * 2.5, 'somebody new counts in full'); beat(b, 10); beat(c, 10); assert.equal(h.spirit, 1);
+});
+test('Bangkit: knocked out with a full bar opens the game, never early, never with half a bar, never after three', () => {
+  const m = ready(), e = said(drop(m), 'trial'), h = m.heroes[0]; assert.ok(e); assert.deepEqual([e.who, e.stage, e.home], [h.id, 0, false]); assert.ok(h.back - m.t >= RISE.ready + RISE.last, 'there is time to play');
+  assert.equal(said(drop(ready('badang', { at: RISE.from - 5 })), 'trial'), undefined, 'too early'); const half = ready(); half.heroes[0].spirit = 0.9; half.heroes[0].spiritBy = { 2: 9 }; assert.equal(said(drop(half), 'trial'), undefined, 'half a bar');
+  assert.equal(said(drop(ready('badang', { rises: 3 })), 'trial'), undefined, 'three is the most');
+});
+test('Bangkit: the wait is not a moment longer for it', () => {
+  const a = ready(), b = ready(); b.heroes[0].spirit = 0; drop(a); drop(b); assert.ok(a.heroes[0].rise); assert.equal(b.heroes[0].rise, null); near(a.heroes[0].back, b.heroes[0].back, 1e-9);
+  const back = a.heroes[0].back; run(a, back - a.t + dt * 2); assert.ok(a.heroes[0].hp > 0); assert.equal(a.heroes[0].spirit, 1, 'nobody answered: the bar stays full');
+});
+test('Bangkit: home with little health opens it too, once for each visit', () => {
+  const m = ready(), h = m.heroes[0], [x, y] = M.spots.fountain, home = (part) => { h.x = x; h.y = y; h.hp = h.max * part; return said(seen(m, dt * 2), 'trial'); };
+  assert.equal(home(0.5), undefined, 'half your health is not almost knocked out'); const e = home(0.2); assert.ok(e); assert.equal(e.home, true);
+  const input = []; input[0] = { rise: { game: h.rise.id, marks: [] } }; S.step(m, input, dt); assert.equal(h.rise, null); assert.equal(h.spirit, 1); assert.equal(home(0.2), undefined, 'not again and again'); h.x = 700; h.y = 480; run(m, 0.2); assert.ok(home(0.2), 'the next time you come home');
+});
+test('Bangkit: a win makes you stronger until the end, a miss empties the bar and nothing more', () => {
+  const m = ready(), h = m.heroes[0], was = S.defence(m, h); drop(m); let e = answer(m, true); assert.equal(e.won, true); assert.equal(h.rises, 1); assert.equal(h.spirit, 0); assert.equal(h.rise, null); run(m, 40); assert.ok(h.hp > 0); assert.equal(h.rises, 1); near(S.defence(m, h) - was, RISE.gifts.defence.gives.def, 1e-6);
+  h.spirit = 1; h.x = 700; h.y = 480; drop(m); e = answer(m, false); assert.equal(e.won, false); assert.equal(h.rises, 1, 'a miss does not use up a win'); assert.equal(h.spirit, 0);
+});
+test('Bangkit: what each category gives', () => {
+  const of = (kind, rises, f) => { const m = ready(kind); m.heroes[0].rises = rises; S.gain(m, m.heroes[0], 9999, 0); return f(m, m.heroes[0]); }, part = (kind, f) => of(kind, 3, f) / of(kind, 0, f);
+  near(part('semaun', (m, h) => h.max), 1.15, 0.002); near(part('pelita', (m, h) => h.max), 1.15, 0.002); near(part('kesuma', (m, h) => h.max), 1.15, 0.002); near(part('lampai', (m, h) => S.power(h)), 1.15, 1e-6); near(part('bualang', (m, h) => S.power(h)), 1.15, 1e-6);
+  near(part('kancil', (m, h) => S.speed(m, h)), 1.12, 1e-6); near(part('kancil', (m, h) => S.rate(h)), 1.12, 1e-6); near(of('belalang', 3, (m, h) => S.range(h)) - of('belalang', 0, (m, h) => S.range(h)), 12, 1e-6); near(of('badang', 3, (m, h) => S.defence(m, h)) - of('badang', 0, (m, h) => S.defence(m, h)), 24, 1e-6);
+});
+test('Bangkit: towers do not feel it, and Belalang does not outrange them', () => {
+  for (const kind of ['lampai', 'kancil', 'belalang']) {
+    const hit = (rises) => { const m = ready(kind), h = m.heroes[0], t = m.towers.find((q) => q.team === 1 && q.tier === 'outer' && q.lane === 1); h.rises = rises; const hp = t.hp; h.x = t.x - 24; h.y = t.y; run(m, 20, [{ attack: true, target: t.id }], () => { h.hp = h.max; h.x = t.x - 24; h.y = t.y; }); return hp - t.hp; };
+    const a = hit(0), b = hit(3); assert.ok(a > 0, `${kind} hits a tower`); assert.ok(b / a > 0.93 && b / a < 1.07, `${kind}: ${b / a} of the damage on a tower`);
+  }
+  const m = ready('belalang', { rises: 3 }), h = m.heroes[0]; for (const t of m.towers) assert.ok(S.range(h, t) < LC.MobaCommand.range(t)); assert.ok(S.range(h, m.heroes[1]) > S.range(h, m.towers[0]));
+});
+test('Bangkit: small games are new every time, harder after each win, and always fit into five seconds', () => {
+  for (const kind of KINDS) {
+    const print = new Set();
+    for (let stage = 0; stage < 3; stage++) for (let seed = 1; seed < 400; seed++) {
+      const s = Rise.script(kind, seed, stage), good = Rise.play(s, true), all = Rise.judge(s, good, 99); assert.ok(all.won, `${kind} ${stage} ${seed} can be won`); assert.ok(good[good.length - 1][0] <= RISE.last, `${kind} is over in time`); assert.ok(!Rise.judge(s, Rise.play(s, false), 99).won); assert.ok(!Rise.judge(s, [], 99).won);
+      assert.deepEqual(plain(Rise.script(kind, seed, stage)), plain(s), 'the host and a guest have the same one'); print.add(JSON.stringify(s.items)); assert.ok(good.every((q, i) => !i || q[0] >= good[i - 1][0]));
+    }
+    assert.ok(print.size > (kind === 'defence' ? 300 : 700), `${kind}: ${print.size} different ones`);
+  }
+  const G = RISE.games; for (const [k, what] of [['health', 'near'], ['defence', 'fly'], ['power', 'near'], ['speed', 'time'], ['range', 'near']]) { const v = G[k][what]; assert.ok(v[0] > v[1] && v[1] > v[2], `${k} gets harder`); }
+});
+test('Bangkit: tapping like mad does not win', () => {   // left or right by luck is right five times out of six in 11 of 100
+  for (const kind of KINDS) for (const gap of [0.06, 0.1, 0.17]) { let won = 0; for (let seed = 1; seed <= 300; seed++) { const s = Rise.script(kind, seed, 0), marks = []; for (let i = 0; i < 40 && 0.05 + i * gap <= RISE.last; i++) marks.push([0.05 + i * gap, kind === 'speed' ? i % 3 : kind === 'power' ? 1 - i % 2 : i % 2]); if (Rise.judge(s, marks, 99).won) won++; } assert.ok(won < (kind === 'defence' ? 45 : 32), `${kind}, a tap every ${gap} s wins ${won} of 300`); }
+});
+test('Bangkit: the host checks every press, and nobody can be faster than time', () => {
+  const m = ready(), h = m.heroes[0]; drop(m); assert.equal(answer(m, true, 0.5).won, false, 'a whole game after half a second'); assert.equal(h.rises, 0);
+  const q = ready(); drop(q); const other = []; other[0] = { rise: { game: q.heroes[0].rise.id + 1, marks: [[1, 0]] } }; S.step(q, other, dt); assert.ok(q.heroes[0].rise, 'an answer to another game counts for nothing');
+  const bad = [null, 7, {}, { game: 1 }, { game: 1, marks: 'x' }, { game: 1, marks: [[NaN, 0]] }, { game: 1, marks: [[1, 9]] }, { game: 1, marks: [[2, 0], [1, 0]] }, { game: 1, marks: [[99, 0]] }, { game: 1.5, marks: [] }]; for (const a of bad) assert.equal(Rise.clean(a), null, JSON.stringify(a));
+  assert.equal(Rise.clean({ game: 1, marks: Array.from({ length: 500 }, (_, i) => [i / 1000, 0]) }).marks.length, 40); for (const a of bad) { const input = []; input[0] = { rise: a }; S.step(q, input, dt); } assert.ok(q.heroes[0].rise);
+  const n = match([['badang', 0], ['lampai', 1]]), sly = []; sly[0] = { rise: { game: 1, marks: [[1, 0]] } }; S.step(n, sly, dt); assert.equal(n.heroes[0].rises, 0, 'no game, no win');
+});
+test('Bangkit: bots play it too', () => {
+  let trials = 0, won = 0; const most = []; for (const seed of [31, 32]) { const m = bots(seed, 800); most.push(Math.max(...m.heroes.map((h) => h.rises))); m.heroes.forEach((h) => { won += h.rises; assert.ok(h.rises <= 3 && h.spirit >= 0 && h.spirit <= 1); }); trials++; } assert.ok(won / trials > 5 && won / trials < 22, `${won / trials} wins a match`);
+});
+
 // ------------------------------------------------------------------ tapping to attack
 // one hero against somebody who cannot fall, for so many seconds. rate: taps a second, 0 = holds. items: with 3 levels each
 function taps(kind, rate, { seconds = 12, items = [], team = 0 } = {}) {
@@ -861,7 +945,7 @@ test('two laskar with as much health: the nearer one, from both sides', () => {
 });
 test('neither side has an advantage: a fight at an open Tiang Seri and its mirror image go the same way', () => {
   // each has rules of its own, because they keep the table of who is near in between
-  const world = () => { const w = {}; for (const file of ['moba-data.js', 'moba-map.js', 'moba-command.js', 'moba-night.js', 'moba-sim.js', 'moba-bots.js']) runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC: w } }); return w; };
+  const world = () => { const w = {}; for (const file of ['moba-data.js', 'moba-map.js', 'moba-command.js', 'moba-night.js', 'moba-rise.js', 'moba-sim.js', 'moba-bots.js']) runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC: w } }); return w; };
   const worlds = [world(), world()]; let blows = 0;
   for (const seed of [1, 2, 3, 4]) {
     const both = worlds.map(({ Moba: R, MobaBots: B, MobaData: N }, side) => {

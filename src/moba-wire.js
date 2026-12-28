@@ -21,9 +21,9 @@ window.LC = window.LC || {};
   var SHOTS_OF = ['attack', 'laskar', 'tower', 'wail', '', '', '', '', 'damak', 'lela', 'jaring', Q.guard.id];   // 4 to 7: a hero's skill that flies in a line
   var BUILT = Q.kindOrder.length * 3, RUBBLE = BUILT + 1;   // how a building place is written: 0 free, 1 to BUILT its kind and level, RUBBLE
   // news everyone must hear, and in order: sent apart, on the other connection
-  var NEWS = { ko: 1, tower: 1, wave: 1, dusk: 1, cleared: 1, giant: 1, soon: 1, wake: 1, post: 1, sky: 1 };
+  var NEWS = { rose: 1, ko: 1, tower: 1, wave: 1, dusk: 1, cleared: 1, giant: 1, soon: 1, wake: 1, post: 1, sky: 1 };
   var LEAD = ['stopped', 'harm', 'fixed', 'healed', 'built', 'got', 'spent'];
-  var STATE = ['kos', 'falls', 'helps', 'streak', 'best', 'razed', 'dealt', 'mended', 'taken', 'held', 'lasts', 'camps', 'level', 'manik', 'max'];
+  var STATE = ['kos', 'falls', 'helps', 'streak', 'best', 'razed', 'dealt', 'mended', 'taken', 'held', 'lasts', 'camps', 'level', 'manik', 'rises', 'max'];
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function newer(a, b) { return (a - b & 0xffff) < 0x8000 && a !== b; }   // 16-bit counters that start again at 0
@@ -116,7 +116,7 @@ window.LC = window.LC || {};
           g.news.push([m.n, q]);
         } else if (type === 'ping') { if (e.team === g.side) g.news.push([m.n, small]); }
         else if (type === 'order' && (e.team === g.side || e.do === 'strike')) g.news.push([m.n, small]);   // what the other Commander builds is seen only by those near it
-        else if (type === 'buy' || type === 'sell') { if (own) g.news.push([m.n, small]); }
+        else if (type === 'buy' || type === 'sell' || type === 'trial') { if (own) g.news.push([m.n, small]); }
         else if (type === 'last' || type === 'none' || type === 'recall') { if (own) g.events.push([m.n, small]); }
         else if (type === 'hit') { if (e.from === id || e.target === id || self.hears(g, e.x, e.y, e.target, NEAR) && self.hears(g, e.x, e.y, e.from, NEAR)) g.hits.push({ n: m.n, e: e }); }
         else {
@@ -151,7 +151,7 @@ window.LC = window.LC || {};
       }
       if (L) { u16(Math.floor(L.bekal)); u16(L.strikeCd * 400); u8(L.send.reduce(function (n, q, k) { return n | Q.sendOrder.indexOf(q) + 1 << 2 * k; }, 0)); u8((L.pingT - m.t) * 20); u8(m.behind[g.side]); }
       else for (i = 0; i < 3; i++) u16(h.cds[i] * 400);
-      if (h) { u16(h.spellCd * 400); u16(S.speed(m, h) * 64); u8((S.effect(h, 'stun') ? 1 : 0) | (h.root > 0 ? 2 : 0) | (h.dash ? 4 : 0) | (h.wind > 0 ? 8 : 0)); u16(Math.floor(h.manik)); u16(h.xp); u8(h.stepCd > 0 ? h.step | h.stepOn << 2 : 0); u8(h.stepCd > 0 ? h.stepT * 50 : 0); u8(h.heat * 200); u8(h.charge * 50); }
+      if (h) { u16(h.spellCd * 400); u16(S.speed(m, h) * 64); u8((S.effect(h, 'stun') ? 1 : 0) | (h.root > 0 ? 2 : 0) | (h.dash ? 4 : 0) | (h.wind > 0 ? 8 : 0)); u16(Math.floor(h.manik)); u16(h.xp); u8(h.stepCd > 0 ? h.step | h.stepOn << 2 : 0); u8(h.stepCd > 0 ? h.stepT * 50 : 0); u8(h.heat * 200); u8(h.charge * 50); u8(h.spirit * 250); }
       if (parts & UNITS) {
         list = m.laskar.filter(function (l) { return all || Math.hypot(l.x - w.x, l.y - w.y) < NEAR || l.kind === 'giant'; });
         u8(list.length);
@@ -177,7 +177,7 @@ window.LC = window.LC || {};
           if (up) { u16(Math.ceil(p.hp)); u8(Math.ceil((p.fixT - m.t) * 5)); } else if (wait > 0) u8(Math.ceil(wait * 8));
         });
       }
-      if (parts & STATS) m.heroes.forEach(function (q) { u16(q.max); u8(q.kos); u8(q.falls); u8(q.helps); u16(Math.floor(q.manik)); u8((q.bot ? 128 : 0) | q.items.length); q.items.forEach(function (id, n) { u8(D.itemOrder.indexOf(id) | q.tiers[n] << 5); }); });
+      if (parts & STATS) m.heroes.forEach(function (q) { u16(q.max); u8(q.kos); u8(q.falls); u8(q.helps); u8(q.rises); u16(Math.floor(q.manik)); u8((q.bot ? 128 : 0) | q.items.length); q.items.forEach(function (id, n) { u8(D.itemOrder.indexOf(id) | q.tiers[n] << 5); }); });
       if (parts & STATS) { u8(m.leaders.length); m.leaders.forEach(function (q) { u16(q.stopped); u8((q.bot ? 128 : 0) | Math.min(127, q.built)); }); }
       if (parts & SHOTS) {
         u8(g.shots.length);
@@ -194,7 +194,7 @@ window.LC = window.LC || {};
       return done();
     },
     alive: function () { for (var list = this.m.camps, n = 0, k, bits; n < list.length; n += 8) { for (bits = k = 0; k < 8 && n + k < list.length; k++) if (list[n + k].hp > 0) bits |= 1 << k; u8(bits); } },   // which monsters are up, one bit each
-    statsKey: function () { return this.m.heroes.map(function (q) { return [q.max, q.kos, q.falls, q.helps, q.items.join('+'), q.tiers.join('+'), q.bot].join('.'); }).join() + this.m.leaders.map(function (q) { return q.built + '.' + q.bot; }).join(); },
+    statsKey: function () { return this.m.heroes.map(function (q) { return [q.max, q.kos, q.falls, q.helps, q.rises, q.items.join('+'), q.tiers.join('+'), q.bot].join('.'); }).join() + this.m.leaders.map(function (q) { return q.built + '.' + q.bot; }).join(); },
     shapeKey: function () { var t = this.m.t; return this.m.posts.map(function (p) { return p.hp > 0 ? p.kind + p.level : p.free > t ? 'x' : ''; }).join() + this.m.towers.map(function (q) { return q.betterN; }).join(''); },
     news: function (g) { var out = g.news; g.news = []; return out; },
     // all a guest needs to begin in the middle, after losing the connection
@@ -226,7 +226,7 @@ window.LC = window.LC || {};
         if (f & 128) h.hold = r.u8();
       }
       if (s.chief) { s.me = { bekal: r.u16(), strikeCd: r.u16() / 400 }; k = r.u8(); s.me.send = [0, 2, 4].map(function (b) { return Q.sendOrder[(k >> b & 3) - 1] || ''; }); s.me.ping = r.u8() / 20; s.me.behind = r.u8(); }
-      else s.me = { cds: [r.u16() / 400, r.u16() / 400, r.u16() / 400], spellCd: r.u16() / 400, speed: r.u16() / 64, stuck: r.u8(), manik: r.u16(), xp: r.u16(), step: r.u8(), stepT: r.u8() / 50, heat: r.u8() / 200, charge: r.u8() / 50 };
+      else s.me = { cds: [r.u16() / 400, r.u16() / 400, r.u16() / 400], spellCd: r.u16() / 400, speed: r.u16() / 64, stuck: r.u8(), manik: r.u16(), xp: r.u16(), step: r.u8(), stepT: r.u8() / 50, heat: r.u8() / 200, charge: r.u8() / 50, spirit: r.u8() / 250 };
       if (s.parts & UNITS) {
         s.laskar = []; s.beasts = [];
         for (n = r.u8(); n > 0; n--) { q = { id: r.u16() }; k = r.u8(); q.team = k & 1; q.kind = LASKAR[k >> 1 & 3] || 'spear'; q.act = ['stand', 'walk', 'attack', 'cast'][k >> 3 & 3]; q.fx = k & 32 ? 1 : -1; q.x = r.u16() / 32; q.y = r.u16() / 32; q.hp = r.u8(); s.laskar.push(q); }
@@ -241,7 +241,7 @@ window.LC = window.LC || {};
       }
       if (s.parts & STATS) {
         s.stats = [];
-        for (i = 0; i < heroes; i++) { q = { max: r.u16(), kos: r.u8(), falls: r.u8(), helps: r.u8(), manik: r.u16(), items: [], tiers: [] }; k = r.u8(); q.bot = !!(k & 128); for (k &= 127; k > 0; k--) { n = r.u8(); var id = D.itemOrder[n & 31]; if (id) { q.items.push(id); q.tiers.push(clamp(n >> 5, 1, D.tiers.length)); } } s.stats.push(q); }
+        for (i = 0; i < heroes; i++) { q = { max: r.u16(), kos: r.u8(), falls: r.u8(), helps: r.u8(), rises: Math.min(D.rise.most, r.u8()), manik: r.u16(), items: [], tiers: [] }; k = r.u8(); q.bot = !!(k & 128); for (k &= 127; k > 0; k--) { n = r.u8(); var id = D.itemOrder[n & 31]; if (id) { q.items.push(id); q.tiers.push(clamp(n >> 5, 1, D.tiers.length)); } } s.stats.push(q); }
         s.leaders = []; for (n = r.u8(); n > 0; n--) { q = { stopped: r.u16() }; k = r.u8(); q.bot = !!(k & 128); q.built = k & 127; s.leaders.push(q); }
       }
       s.shots = []; s.hits = []; s.events = [];
@@ -320,7 +320,7 @@ window.LC = window.LC || {};
       } else { p.hp = 0; p.kind = ''; p.level = 0; p.free = q.code === RUBBLE ? at + q.free : 0; }
     },
     score: function (h, q) {
-      h.max = q.max || h.max; h.kos = q.kos; h.falls = q.falls; h.helps = q.helps; h.bot = q.bot;
+      h.max = q.max || h.max; h.kos = q.kos; h.falls = q.falls; h.helps = q.helps; h.rises = q.rises; h.bot = q.bot;
       if (h !== this.me) h.manik = q.manik;
       if (q.items.join() !== h.items.join() || q.tiers.join() !== h.tiers.join()) { h.items = q.items; h.tiers = q.tiers; h.gear = S.gear(q.items, q.tiers); }
     },
@@ -343,7 +343,7 @@ window.LC = window.LC || {};
       if (s.chief !== !!L) return;
       if (L) { L.bekal = v.bekal; L.strikeCd = v.strikeCd; L.send = v.send; L.pingT = this.m.t + v.ping; this.m.behind[L.team] = v.behind; return; }
       if (q.hidden) return;
-      h.cds = v.cds; h.spellCd = v.spellCd; h.manik = v.manik; h.xp = v.xp; h.level = q.level; h.step = Math.min(2, v.step & 3); h.stepOn = Math.min(2, v.step >> 2); h.stepT = v.stepT; h.heat = v.heat; h.charge = v.charge; this.speed = v.speed; this.stuck = v.stuck; this.serverMe = q;
+      h.cds = v.cds; h.spellCd = v.spellCd; h.manik = v.manik; h.xp = v.xp; h.level = q.level; h.step = Math.min(2, v.step & 3); h.stepOn = Math.min(2, v.step >> 2); h.stepT = v.stepT; h.heat = v.heat; h.charge = v.charge; h.spirit = v.spirit; this.speed = v.speed; this.stuck = v.stuck; this.serverMe = q;
       if (s.n < this.downN) q.hp = 0;   // the news that you fell came first
       this.snapN = s.n;
       // from there, walk again every step the host has not seen yet
@@ -405,7 +405,7 @@ window.LC = window.LC || {};
       if (input.recall) { this.recallId = this.recallId % 250 + 1; recall = this.recallId; }
       this.sendIn = (this.sendIn + 1) % 3; this.tapN += input.taps;
       if (this.sendIn || cast || spell || recall || input.taps) out = { packet: packInput({ n: this.n, x: input.x, y: input.y, attack: input.attack, taps: this.tapN, target: input.target, watch: this.watch === undefined ? this.you : this.watch, cast: cast, spell: spell, recall: recall }), ask: null };
-      if (input.buy || input.sell || input.ping) { out = out || { packet: null }; out.ask = { buy: input.buy, tier: input.tier, sell: input.sell, ping: input.ping }; }
+      if (input.buy || input.sell || input.ping || input.rise) { out = out || { packet: null }; out.ask = { buy: input.buy, tier: input.tier, sell: input.sell, ping: input.ping, rise: input.rise }; }
       if (h.hp <= 0) this.castHeld = null;
       return out;
     },
@@ -570,7 +570,8 @@ window.LC = window.LC || {};
         case 'cast': if (!who || who.type !== 'hero' || !(e.slot >= 0 && e.slot <= 2)) return; break;
         case 'wave': m.waves = 1; break;
         case 'spell': if (!D.spells[e.spell]) return; break;
-        case 'finisher': if (!who || who.type !== 'hero') return; break;
+        case 'finisher': case 'rose': if (!who || who.type !== 'hero') return; break;
+        case 'trial': if (!who || who !== this.me || !Number.isInteger(e.game) || !Number.isFinite(e.seed) || !(e.stage >= 0 && e.stage < D.rise.most)) return; break;
         case 'buy': case 'sell': if (!D.items[e.item]) return; break;
         case 'order': if (!who || who.type !== 'leader' || e.team !== who.team || e.do === 'build' && !Q.kinds[e.kind] || e.do === 'send' && !Q.send[e.kind]) return; break;
         case 'post': if (!m.leaders[e.team] || !Q.kinds[e.kind] || !(e.lane >= 0 && e.lane <= 2)) return; break;
@@ -604,10 +605,10 @@ window.LC = window.LC || {};
       if (feed) { feed.ack = q.n; feed.age = 0; feed.roam = q.watch === ROAM; if (q.watch < 10 && feed.team && feed.team(q.watch)) feed.watch = q.watch; }
       return true;
     },
-    ask: function (a) { if (a && typeof a === 'object' && this.asks.length < 8) this.asks.push({ buy: a.buy, tier: a.tier, sell: a.sell, ping: a.ping, order: a.order }); },
+    ask: function (a) { if (a && typeof a === 'object' && this.asks.length < 8) this.asks.push({ buy: a.buy, tier: a.tier, sell: a.sell, ping: a.ping, rise: a.rise, order: a.order }); },
     order: function () { var a = this.asks.shift(); return a && a.order || null; },   // a Commander's next one. The rules make it safe
     input: function (h, t) {   // what to give the match this step
-      var a = this.asks.shift() || {}, out = { x: this.x, y: this.y, attack: this.attack, taps: this.taps, target: this.target, cast: null, spell: false, recall: !!this.recall, buy: a.buy, tier: a.tier, sell: a.sell, ping: a.ping }, busy = h.hp <= 0 || h.root > 0 || S.effect(h, 'stun');
+      var a = this.asks.shift() || {}, out = { x: this.x, y: this.y, attack: this.attack, taps: this.taps, target: this.target, cast: null, spell: false, recall: !!this.recall, buy: a.buy, tier: a.tier, sell: a.sell, ping: a.ping, rise: a.rise }, busy = h.hp <= 0 || h.root > 0 || S.effect(h, 'stun');
       this.recall = null; this.taps = 0;
       if (this.cast) {
         out.cast = this.cast;

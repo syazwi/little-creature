@@ -6,13 +6,13 @@ window.LC = window.LC || {};
   var D = LC.MobaData, M = LC.MobaMap, S = LC.Moba, EVERY = 6;   // steps between thoughts: 0.2 s
   // react: seconds before using a skill. miss: aim error in pixels. low: go home below this health.
   // nerve: how good a fight must look. dodge: chance to step out of a marked area. ult: how freely the ultimate is used.
-  // tap: how many times a second they tap to attack. last: chance to pick out the laskar a blow would finish. spell: how freely the battle spell is used
+  // rise: how often they win the small game of Bangkit. tap: how many times a second they tap to attack. last: chance to pick out the laskar a blow would finish. spell: how freely the battle spell is used
   // hear: seconds before running to a tower that is being hit, half of that for a friend, and a third for the Tiang Seri.
   // ear: from how far away they come to a friend in trouble
   var LEVELS = {
-    easy: { react: 0.45, miss: 36, low: 0.13, nerve: 0.6, dodge: 0.06, wave: 0.15, ult: 0.2, last: 0.2, spell: 0.06, hear: 2.5, ear: 260, tap: 0 },
-    normal: { react: 0.30, miss: 13, low: 0.3, nerve: 0.88, dodge: 0.55, wave: 0.6, ult: 1, last: 1, spell: 0.4, hear: 1.2, ear: 420, tap: 3 },
-    hard: { react: 0.18, miss: 5, low: 0.33, nerve: 0.95, dodge: 0.85, wave: 0.8, ult: 1, last: 1, spell: 0.7, hear: 0.6, ear: 460, tap: 5 }
+    easy: { react: 0.45, miss: 36, low: 0.13, nerve: 0.6, dodge: 0.06, wave: 0.15, ult: 0.2, last: 0.2, spell: 0.06, hear: 2.5, ear: 260, tap: 0, rise: 0.35 },
+    normal: { react: 0.30, miss: 13, low: 0.3, nerve: 0.88, dodge: 0.55, wave: 0.6, ult: 1, last: 1, spell: 0.4, hear: 1.2, ear: 420, tap: 3, rise: 0.55 },
+    hard: { react: 0.18, miss: 5, low: 0.33, nerve: 0.95, dodge: 0.85, wave: 0.8, ult: 1, last: 1, spell: 0.7, hear: 0.6, ear: 460, tap: 5, rise: 0.75 }
   };
 
   function chance(ai) {
@@ -526,7 +526,7 @@ window.LC = window.LC || {};
     if (prize && togo < 420 && m.heroes.filter(function (u) { return u.team === h.team && u.hp > 0 && S.dist(u, prize) < 330; }).length > 1) {
       var beside = foes.filter(function (f) { return S.dist(f, h) < 125; });
       out.cast = support(m, h) || beside.length && choose(m, h, ai, L, 'fight', beside, S.range(h) > 50 ? beside[0] : null) || null;
-      if (togo <= S.range(h) + D.towers.core.r - 9) { out.attack = true; out.target = prize.id; }
+      if (togo <= S.range(h, prize) + D.towers.core.r - 9) { out.attack = true; out.target = prize.id; }
       else { var into = toward(h, prize.x, prize.y, 10); out.x = into.x; out.y = into.y; if (beside.length && S.range(h) > 50) out.attack = true; }
       return out;
     }
@@ -665,6 +665,9 @@ window.LC = window.LC || {};
     var out = plan(m, i, level), ai = m.heroes[i].ai, tap = (LEVELS[level] || LEVELS.normal).tap;
     ai.finger = out.attack && tap ? ai.finger + tap * D.step : 0;   // the finger that taps
     out.taps = ai.finger > 0.999 ? 1 : 0; ai.finger -= out.taps;
+    var h = m.heroes[i], r = h.rise, R = D.rise;
+    out.rise = null;
+    if (r && m.t - r.t > R.ready + R.last) out.rise = { game: r.id, marks: LC.MobaRise.play(LC.MobaRise.script(R.of[h.kind], r.seed, r.stage), chance(ai) < (LEVELS[level] || LEVELS.normal).rise) };
     return out;
   }
   function plan(m, i, level) {

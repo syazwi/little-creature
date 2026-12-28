@@ -215,6 +215,7 @@ window.LC = window.LC || {};
           im.setVisible(on).setPosition(x, y + 2).setDepth(y + 0.2).setFlipX(z.vx < 0).setFrame(LC.MobaMoves.frame('kancil', 'walk', time / 1000)).setAlpha(ours ? 0.55 : 1);
           if (!on) return;
           g.fillStyle(0x1a1520, 0.34).fillEllipse(x, y + 1, 22, 8); g.lineStyle(1.8, T.color, ours ? 0.4 : 0.95).strokeEllipse(x, y + 1, 26, 11);
+          if (owner && owner.rises) self.aura(g, self.over, owner, x, y, ours ? 0.4 : 0.85, time, z.vx, z.vy);   // or everyone would know which one is real
           if (!ours) { g.fillStyle(T.color, 1).fillCircle(x, y + 7, 2.4); self.copies.push({ on: true, rx: x, ry: y, tag: 10, h: { id: 0, team: z.team, kind: 'kancil', hp: z.hp, max: owner.max, shield: 0, level: z.level, name: owner.name } }); }
           return;
         }

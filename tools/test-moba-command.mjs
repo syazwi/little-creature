@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const LC = {};
-for (const file of ['moba-data.js', 'moba-map.js', 'moba-command.js', 'moba-night.js', 'moba-sim.js', 'moba-bots.js', 'moba-command-bot.js']) runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC } });
+for (const file of ['moba-data.js', 'moba-map.js', 'moba-command.js', 'moba-night.js', 'moba-rise.js', 'moba-sim.js', 'moba-bots.js', 'moba-command-bot.js']) runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC } });
 const { Moba: S, MobaBots, MobaCommand: C, MobaData: D, MobaMap: M } = LC, Q = D.command, dt = D.step;
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what || 'value'}: ${a} is not within ${by} of ${b}`);
 const plain = (v) => JSON.parse(JSON.stringify(v));

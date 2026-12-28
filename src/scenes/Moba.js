@@ -416,6 +416,7 @@ window.LC = window.LC || {};
         }
         if (Math.abs(h.fx) > 0.15) v.flip = h.fx < 0;
         if (h.act === 'attack' || h.act === 'cast' || h.act === 'ult') { if (Math.abs(h.fx) > 0.02) v.flip = h.fx < 0; }
+        self.auraOf(g, o, v, time);
         self.count(v);
         var was = v.fx0 === undefined ? 0 : Math.hypot(v.rx - v.fx0, v.ry - v.fy0); v.fx0 = v.rx; v.fy0 = v.ry; v.far = ((v.far || 0) + Math.min(12, was)) % 100000;   // the feet turn as fast as the ground goes by
         v.mx = (v.x - v.px) / D.step; v.my = (v.y - v.py) / D.step;
@@ -650,6 +651,7 @@ window.LC = window.LC || {};
       this.told = ui.tellMurai(e);   // Sang Murai has just said it
       if (this.playCommand(e)) return;
       if (this.playMore(e, who, me, mine)) return;
+      if (this.playRise(e, who, mine)) return;
       switch (e.type) {
         case 'start': this.say('begin', 0, 0, 0, true); this.cheer(true); break;
         case 'wave': if (!this.told) ui.announce(e.tank ? 'Laskar Perkasa leads this wave!' : 'The laskar are marching!'); break;

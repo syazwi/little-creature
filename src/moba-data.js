@@ -103,6 +103,31 @@ window.LC = window.LC || {};
     // keep: how long a tap is remembered. rate: attack speed at full tempo, added to what items give. gain: how much more damage a second that is, all in all.
     // need: so many blows at full tempo charge the finishing blow, and that one does big times as much. two, three: the tempo from which one blow is shown as so many quick hits
     tap: { keep: 0.5, add: 0.34, fade: 0.6, most: 1.2, from: 0.2, rate: 0.4, gain: 0.03, need: 3.6, big: 2, two: 0.3, three: 0.7, drain: 10, skill: 0.5 },
+    // Bangkit: whoever fights enemy heroes fills a fighting bar. When it is full, being knocked out, or getting home with less than `low` of their health, opens a small
+    // game (src/moba-rise.js). Won, one attribute grows until the match is over, `most` times at the most. A tower does not feel it.
+    // from: not before this second. need: so many full health bars of an enemy hero, dealt, fill it. taken, aid: what blows taken and healing done count, beside those dealt.
+    // fair: from one hero alone only this part of the bar counts in full, and `stale` of what comes after. ready: seconds until the game begins. last: the longest it takes. grace: how long the host waits for a slow line
+    // gives: for each win. hp, power, speed and rate as a share, def in points, range in pixels (not at towers)
+    // games: a list holds one number for each win before it. need: how many must be right. slips: how many presses too many are forgiven. near: how close counts. time: seconds, where it is less than `last`
+    rise: {
+      from: 120, most: 3, low: 0.3, need: 5, taken: 1, aid: 0.8, fair: 0.34, stale: 0.25, ready: 1.4, last: 5, grace: 1.8,
+      of: { badang: 'defence', belalang: 'range', lampai: 'power', semaun: 'health', pelita: 'health', kancil: 'speed', kesuma: 'health', bualang: 'power' },
+      pace: { badang: 0.68, belalang: 1.27, lampai: 1.3, semaun: 0.8, pelita: 1.06, kancil: 0.97, kesuma: 0.78, bualang: 1.15 },   // some heroes deal and take much more than others in every match: so much is expected of them, and all fill it alike
+      gifts: {
+        health: { name: 'Health', color: 0x4fd65a, light: 0xc9ffb8, css: '#8ff08a', gives: { hp: 0.05 }, text: '+5% health', title: 'Tap with the heartbeat' },
+        defence: { name: 'Defence', color: 0x3d7bff, light: 0xb8d2ff, css: '#9fc0ff', gives: { def: 8 }, text: '+8 defence', title: 'Block left and right' },
+        power: { name: 'Power', color: 0xa45cff, light: 0xe2c8ff, css: '#d3a8ff', gives: { power: 0.05 }, text: '+5% Power', title: 'Hold, let go at the gold' },
+        speed: { name: 'Speed', color: 0xf2f7ff, light: 0xffffff, css: '#f2f7ff', gives: { speed: 0.04, rate: 0.04 }, text: '+4% speed', title: 'Jump from back to back' },
+        range: { name: 'Range', color: 0xff5fc0, light: 0xffd0ee, css: '#ff9fd8', gives: { range: 4, rate: 0.02 }, text: '+4 range, +2% hit speed', title: 'Shoot on the target' }
+      },
+      games: {
+        health: { count: 6, gap: [0.7, 0.66, 0.62], sway: [0.08, 0.16, 0.24], near: [0.11, 0.095, 0.084], need: 5, slips: 1 },
+        defence: { count: 6, gap: [0.68, 0.64, 0.6], fly: [0.72, 0.64, 0.55], need: 5, slips: 0 },
+        power: { count: 3, near: [0.077, 0.066, 0.055], need: 2, slips: 0 },
+        speed: { count: [7, 8, 9], need: [7, 8, 9], slips: 1, time: [4.6, 4.4, 4.05] },
+        range: { count: 3, turn: [1.7, 1.6, 1.5], near: [0.085, 0.072, 0.06], need: 2, slips: 0 }
+      }
+    },
     pingOrder: ['attack', 'defend', 'help', 'giant'], ping: { last: 8, every: 1.5, answer: 16, crew: 3 },
     leash: 120, warn: 10, cheer: { last: 45 },
     // Jumping over trees, stands and pillars, for every leap, and for a hop or a kick marked `over`. reach: the furthest anyone flies to the open
@@ -231,7 +256,7 @@ window.LC = window.LC || {};
       semaun: {
         name: 'Awang Semaun', short: 'Semaun', role: 'Fighter', title: 'the swift warrior', level: 'Easy', job: 'top', phase: 2,
         build: ['gelang', 'keris', 'rantai', 'perisai', 'lembing'], spell: 'penawar',
-        hp: [775, 92], power: [58, 7], def: [24, 3], rate: 0.95, range: 22, speed: 82,
+        hp: [790, 94], power: [58, 7], def: [24, 3], rate: 0.95, range: 22, speed: 82,
         passive: { name: 'Semangat', text: 'Each hit on a hero makes the next one come faster.', zeal: 0.05, most: 0.25, last: 4 },
         skills: [
           { id: 'langkah', name: 'Langkah Semaun', text: 'Press 3 times: cut, cut, then leap and knock them up.', cd: 10, again: 3.5, gap: 0.42, parts: [

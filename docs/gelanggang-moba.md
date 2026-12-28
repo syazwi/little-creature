@@ -371,6 +371,27 @@ At night ten spirits come out on each side, and at sunrise they are gone:
 
 It gets darker for everyone alike, and it hides nobody: heroes, towers and every mark of danger stay easy to see.
 
+### Bangkit: rising stronger (v3.76)
+
+The owner's idea: whoever is almost beaten gets a chance to come back stronger, by playing a small game, and shows it with an aura for the rest of the match.
+
+- **The fighting bar** fills when you hurt an enemy hero, when one hurts you, and when you heal a friend who is in a fight. It is full after about five full health bars' worth of that, a little more or less for each hero (`pace`), so that everybody gets about the same number of games. Laskar, monsters and towers do not count. More than a third of a bar from the same enemy counts only a quarter, so two friends in opposite teams cannot fill it for each other.
+- **The small game** opens with a full bar, from 2:00 on, when you are knocked out, or when you reach the pool at home with less than 30% health (once for each visit). It gives 1.4 s to get ready and then takes at most 5 s. The wait does not get longer for it, and it does not open when the wait is too short.
+- **A win** raises one attribute until the match is over, three times at most, and the aura grows with it. **A miss** empties the bar and costs nothing else. **Skip**, or doing nothing, keeps the bar full for the next time.
+- The pattern is new every time and harder after each win. The host works the result out again from every press and its time.
+
+| Category | Heroes | Each win | Aura | Small game |
+|---|---|---|---|---|
+| Health | Awang Semaun, Kesuma, Pelita | +5% health | leaf green, leaves rise | tap with the heartbeat |
+| Defence | Badang | +8 defence | deep blue, a shield turns | block stones, left or right |
+| Power | Nek Lampai, Sang Bualang | +5% Power | purple, flames | hold, and let go at the gold, 2 of 3 |
+| Speed | Sang Kancil | +4% speed and hit speed | white, wind | jump over the crocodiles, in order |
+| Range | Belalang | +4 range, +2% hit speed | pink, darts circle | stop the aim on the target, 2 of 3 |
+
+- Towers do not feel any of it: damage on them stays the same, and Belalang never reaches further than a tower.
+- Sang Kancil's running copy wears the same aura. Nobody sees the aura of a hero they cannot see.
+- Bots win 35%, 55% and 75% of theirs (Easy, Normal, Hard).
+
 ### Knocked out, going home
 
 - You return after 4 + 1.6 x level seconds, and after 6:00 4 seconds more for each minute since then (v3.63), so that a fight won late is worth a tower. You can shop, watch teammates and look around the whole field while waiting (v3.72: drag, WASD or the small map). Enemies in bushes stay hidden.
@@ -415,7 +436,7 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 | Badang | Tank | 900 +110 | 48 +5 | 30 +4 | 0.80 | 22 | 76 | Easy | 1 |
 | Belalang | Marksman | 570 +68 | 58 +6 | 14 +2 | 1.00 | 105 | 78 | Easy | 1 |
 | Nek Lampai | Mage | 590 +65 | 56 +8 | 14 +2 | 0.75 | 90 | 76 | Medium | 1 |
-| Awang Semaun | Fighter | 775 +92 | 58 +7 | 24 +3 | 0.95 | 22 | 82 | Easy | 2A |
+| Awang Semaun | Fighter | 790 +94 | 58 +7 | 24 +3 | 0.95 | 22 | 82 | Easy | 2A |
 | Pelita | Support | 620 +68 | 44 +5 | 18 +2 | 0.80 | 85 | 79 | Medium | 2A |
 | Sang Kancil | Trickster | 690 +79 | 60 +8 | 16 +2 | 1.05 | 20 | 90 | Hard | 2A |
 | Kesuma | Fighter | 750 +90 | 58 +7 | 22 +3 | 1.00 | 20 | 85 | Medium | 2A |
@@ -713,6 +734,8 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 
 **Knocked out:** the hero sits down, eyes shut and head up, with three stars going round. Nobody lies on their side or upside down. The scene fades to grey. Show the time left, who knocked you out and with what (three lines at most), and the shop. Choose one of your four teammates' faces to watch them, or drag to look around (v3.72). One tap folds the box to a single line, and the game remembers that.
 
+**The small game (v3.76)** takes the place of that box while it lasts: 480 x 244, with a border in the colour of the aura, the time left as a line, one large picture, a dot for each try, and how to play it in one line for the layout in use. A finger can press anywhere (left or right half, or the crocodile itself, where that matters). On a computer: Space, the arrow or walking keys, or the mouse, and X skips. At home it opens in the same place while your hero stands in the pool. The shop still opens, over it. The **fighting bar** is the line under your experience, in the colour of your aura, with three marks for the wins. It glows when it is full.
+
 **Shop:** a panel from the left covering 60% of the screen, so you can still see your hero. In the left-handed touch layout it comes from the right, so the fight buttons stay free. The match keeps running. At the top is one item with what it gives now and what its next level gives ("+150 to 240 health"), and one large button: Buy or Upgrade. At first it is the suggestion, which also has a star in the grid. All twelve items sit below: tap one to see it, tap it again to buy. The beads and the frame show its level (bronze, silver, gold). Then come your five places, with the hero level that opens the closed ones, and Sell. Keys: P opens and closes it, 1 to 9, 0, - and = buy, the arrows and Enter choose, Delete sells.
 
 **Scoreboard:** both teams side by side, five rows each: hero, level, knockouts / falls / helps, manik, items. The match keeps running.
@@ -723,7 +746,7 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 
 **Result:** Victory or Defeat, the score, one highlight for the player ("Most towers", "Best healer", "Longest streak"), a table, then **Play again** and **Leave**. Play again keeps the hero and settings and starts within 3 seconds.
 
-**First match help.** It stands at the bottom centre, or at the right side on narrow touch screens, and never over the health above your hero. Seven short hints, each shown when it matters, each gone once you do it, with "Skip hints": move, attack a laskar, use Skill 1, tap faster (v3.75), stay behind your laskar near a tower, step off ground a tower has marked, return home to heal. The words match the layout in use: "Tap or hold Attack" or "Click or hold the left mouse button". The map also marks your lane with a gold arrow for the first 30 seconds.
+**First match help.** It stands at the bottom centre, or at the right side on narrow touch screens, and never over the health above your hero. Eight short hints, each shown when it matters, each gone once you do it, with "Skip hints": move, attack a laskar, use Skill 1, tap faster (v3.75), the fighting bar is full (v3.76), stay behind your laskar near a tower, step off ground a tower has marked, return home to heal. The words match the layout in use: "Tap or hold Attack" or "Click or hold the left mouse button". The map also marks your lane with a gold arrow for the first 30 seconds.
 
 **Menu:** Resume, Sound, Music, Controls (Automatic / Touch / Keyboard and mouse), Aim (Tap only / Drag / Both, for touch), Left-handed layout, Full screen, Screen shake, Damage numbers, Commentator (On / Words only / Off, since v3.60), Leave match. Offline, the menu pauses the game. Online it does not.
 
@@ -737,6 +760,7 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 src/moba-data.js     heroes, laskar, towers, items, times (numbers only)
 src/moba-map.js      walls, bushes, lanes, positions, direction grids, blocked/move/clear
 src/moba-sim.js      LC.Moba: create, step, snapshot. No Phaser, no DOM, no audio
+src/moba-rise.js     LC.MobaRise: the fighting bar, the five small games and what a win gives (v3.76). Used by moba-sim.js, moba-bots.js and the screen
 src/moba-bots.js     LC.MobaBots.think(m, i, level) returns an input; fill for every bot; lineup picks the ten heroes
 src/moba-art.js      Phase 1 hero frames, laskar, towers, ground, icons; quick() for cheap circles
 src/moba-art-more.js the five Phase 2A heroes, skill pictures and icons, added to the same atlas
@@ -750,6 +774,8 @@ src/moba-font.js     a tiny font with a clear 2, 5 and 7, used before Pixelify S
 src/moba-ui.js       LC.MobaUIScene (key 'MobaUI'), on top of the match: all input, HUD, hero pick, shop, scoreboard, result.
                      LC.MobaStore: what is saved on the device
 src/moba-ui-more.js  more of the same scene: quick buy, shop, pings, battle spell, menu, changing the keys
+src/moba-ui-rise.js  more of the MobaUI scene: the small game on the screen, and the fighting bar
+src/scenes/MobaRise.js  more of the Moba scene: the five auras
 src/scenes/Moba.js   LC.MobaScene (key 'Moba'): the battlefield at zoom 2.5, camera, effects, local match loop
 src/scenes/MobaWild.js  more of the same scene: bushes, camp monsters, lit rings, the Phase 2A skill effects, the quake when the Gergasi wakes
 src/scenes/MobaFight.js  more of the same scene: ribbons behind blows, shot trails, the patterns of the skills, Laskar Perkasa, the towers' powers
@@ -782,7 +808,8 @@ tools/make-digits.mjs  writes src/moba-font.js
   taps: 0..3,                   // new taps since the last step
   cast: { slot, ax, ay },       // slot 0..2, aim -1..1 as a share of the range; null when unused
   spell: bool, recall: bool, buy: itemId, sell: itemId,
-  ping: { kind, x, y } }        // attack defend help giant, in world pixels
+  ping: { kind, x, y },         // attack defend help giant, in world pixels
+  rise: { game, marks: [[seconds, button], ...] } }   // the small game of Bangkit, once, when it is over
 ```
 
 - The match state has this shape. Both builders rely on these names, so change one only in a commit of its own that updates this file:

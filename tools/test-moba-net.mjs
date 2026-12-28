@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const LC = {};
-for (const file of ['moba-data', 'moba-map', 'moba-command', 'moba-night', 'moba-sim', 'moba-bots', 'moba-command-bot', 'moba-wire', 'moba-murai']) runInNewContext(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8'), { window: { LC }, TextEncoder, TextDecoder, console });
+for (const file of ['moba-data', 'moba-map', 'moba-command', 'moba-night', 'moba-rise', 'moba-sim', 'moba-bots', 'moba-command-bot', 'moba-wire', 'moba-murai']) runInNewContext(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8'), { window: { LC }, TextEncoder, TextDecoder, console });
 const { Moba: S, MobaBots: B, MobaWire: W, MobaData: D, MobaCommand: C } = LC, STEP = 1 / 30;
 let checks = 0;
 function test(name, run) { try { run(); checks++; } catch (e) { console.error(`FAILED: ${name}`); throw e; } }
@@ -238,6 +238,21 @@ test('Sang Murai tells a guest what he tells the host: the first tower, good str
   const chief = { type: 'leader', kind: 'nakhoda', team: 0, id: C.LEADER, hp: 0 }, own = ear(chief), copy = ear(chief); play({ who: [10], delay: 0.075, loss: 0.02, seconds: 420, seed: 31, watch: (g, m) => { own(m); copy(g.mirror.m); } });
   const [a, b] = told.map((l) => ['built', 'post_own', 'strike', 'held', 'saved'].map((g) => l.filter((s) => s === g).length)); assert.ok(a[0] === 1 && b[0] === 1, 'the first tower, once'); assert.ok(a[2] > 0 && a[3] > 0, a.join());
   a.forEach((n, i) => assert.ok(Math.abs(n - b[i]) <= 1, `the host ${a}, the guest ${b}`)); console.log(`Sang Murai, built / broken / strikes / stopped / saved: the host ${a.join(' ')}, a guest ${b.join(' ')}`);
+});
+
+test('Bangkit over a slow line: a guest plays the small game, everybody sees the aura, and an answer that comes too fast is lost', () => {
+  const R = D.rise, Rise = LC.MobaRise, go = (sly) => {
+    const heard = { 1: [], 5: [] }; let id = { 1: 0, 5: 0 }, game = null, sent = false, felled = false, full = 0, places = true;
+    const { m, guests } = play({ who: [1, 5], delay: 0.1, loss: 0.03, seconds: 236, seed: 9,
+      input(g, host) { const c = g.mirror.m, out = { x: 0, y: 0 }; if (g.i !== 1) return out; c.events.forEach((e) => { if (e.type === 'trial' && !game) game = { e, at: c.t }; });
+        if (game && !sent) { const kind = R.of[g.mirror.me.kind], marks = Rise.play(Rise.script(kind, game.e.seed, game.e.stage), true); if (sly || c.t - game.at >= R.ready + marks[marks.length - 1][0] + 0.1) { out.rise = { game: game.e.game, marks }; sent = true; } } return out; },
+      watch(g, host) { const h = host.heroes[1]; if (host.t > 218 && !felled) { while (h.level < 6) S.gain(host, h, 100, 0); h.spirit = 1; if (g.i === 1 && g.mirror.me.spirit > 0.99) full++; if (h.hp > 0 && full > 3) { felled = true; S.hurt(host, h, 1e6, host.heroes[6], 'attack'); } }
+        g.mirror.m.events.forEach((e) => { if (e.id > id[g.i]) { id[g.i] = e.id; if (e.type === 'rose' && e.x !== undefined) places = false; if (e.type === 'trial' || e.type === 'rose' && e.who === h.id) heard[g.i].push(e.type + (e.type === 'rose' ? e.won ? '+' : '-' : '')); } }); } });
+    assert.ok(felled, 'the guest saw a full bar'); assert.ok(sent, 'the guest got the small game');
+    return { heard, places, host: m.heroes[1].rises, seen: guests.map((g) => g.mirror.m.heroes[1].rises) };
+  };
+  const good = go(false); assert.ok(good.places, 'the news does not say where'); assert.deepEqual(good.heard, { 1: ['trial', 'rose+'], 5: ['rose+'] }, 'only its own player hears that a game begins'); assert.equal(good.host, 1); assert.deepEqual(good.seen, [1, 1]);
+  const sly = go(true); assert.deepEqual(sly.heard, { 1: ['trial', 'rose-'], 5: ['rose-'] }); assert.equal(sly.host, 0); assert.deepEqual(sly.seen, [0, 0]);
 });
 
 const count = +(process.argv[2] || 11), delay = +(process.argv[3] || 150) / 2000, loss = +(process.argv[4] || 2) / 100, who = [1, 5, 10, 2, 6, 11, 3, 7, 4, 8, 9].slice(0, count);

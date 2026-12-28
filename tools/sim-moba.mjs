@@ -8,7 +8,7 @@ import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 
 const LC = {};
-for (const file of ['moba-data.js', 'moba-map.js', 'moba-command.js', 'moba-night.js', 'moba-sim.js', 'moba-bots.js', 'moba-command-bot.js']) {
+for (const file of ['moba-data.js', 'moba-map.js', 'moba-command.js', 'moba-night.js', 'moba-rise.js', 'moba-sim.js', 'moba-bots.js', 'moba-command-bot.js']) {
   runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC } });
 }
 const { Moba, MobaBots, MobaCommand, MobaData: D } = LC, STEP = D.step, commanders = process.env.MOBA_COMMAND !== 'off', heads = (process.env.MOBA_LEADERS || '').split(',').filter(Boolean);

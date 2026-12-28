@@ -4,7 +4,7 @@
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
-  var D = LC.MobaData, M = LC.MobaMap, C = LC.MobaCommand, Night = LC.MobaNight, HR = 8, TAP = D.tap;
+  var D = LC.MobaData, M = LC.MobaMap, C = LC.MobaCommand, Night = LC.MobaNight, Rise = LC.MobaRise, HR = 8, TAP = D.tap;
   var GC = 64, GW = Math.ceil(D.w / GC), GH = Math.ceil(D.h / GC);
 
   // ------------------------------------------------------------------ small helpers
@@ -23,9 +23,10 @@ window.LC = window.LC || {};
   }
   function at(pair, level) { return pair[0] + pair[1] * (level - 1); }
   function spec(h) { return D.heroes[h.kind]; }
-  function powerOf(e) { return e.type === 'hero' ? at(spec(e).power, e.level) + e.gear.power : e.power; }
+  function powerOf(e) { return e.type === 'hero' ? (at(spec(e).power, e.level) + e.gear.power) * (1 + Rise.up(e, 'power')) : e.power; }
+  function maxOf(h) { return Math.round((at(spec(h).hp, h.level) + h.gear.hp) * (1 + Rise.up(h, 'hp'))); }   // full health
   function defenceOf(m, e) {
-    if (e.type === 'hero') return at(spec(e).def, e.level) + e.gear.def + (tigerOf(e) ? spec(e).tiger.def : 0);
+    if (e.type === 'hero') return at(spec(e).def, e.level) + e.gear.def + Rise.up(e, 'def') + (tigerOf(e) ? spec(e).tiger.def : 0);
     if (e.type === 'tower' || e.type === 'post') return (e.type === 'post' ? D.command : D.towers[e.tier]).def * (m.dusk ? D.dusk.def : 1);
     return e.type === 'beast' ? D.camps[e.kind].def || 0 : D.laskar[e.kind].def;
   }
@@ -53,7 +54,8 @@ window.LC = window.LC || {};
   function heavy(e) { return e.type === 'beast' && !!D.camps[e.kind].heavy || e.kind === 'giant'; }   // too big to stop or push
   // Pelita as Harimau Cahaya, the tiger of light: what the hero fights with meanwhile, or null
   function tigerOf(h) { return h.type === 'hero' && spec(h).tiger && effect(h, 'tiger') ? spec(h).tiger : null; }
-  function rangeOf(h) { var T = tigerOf(h); return T ? T.range : spec(h).range; }
+  // u: at whom. At a tower it is always the plain range, or Belalang could stand where the tower does not reach
+  function rangeOf(h, u) { var T = tigerOf(h); return T ? T.range : spec(h).range + (u && (u.type === 'tower' || u.type === 'post') ? 0 : Rise.up(h, 'range')); }
   function blowOf(h) { var T = tigerOf(h); return powerOf(h) * (T ? T.blow : 1); }   // what an attack does
   var LEAP = 4;   // the tiger's leap has a place of its own, so that a spark already on its way stays a spark
   // the skill a button has now
@@ -143,7 +145,7 @@ window.LC = window.LC || {};
       m.heroes.push({ id: i + 1, type: 'hero', team: team, kind: kind, name: String(p.name || D.heroes[kind].short).slice(0, 12),
         job: D.jobs[p.job] ? p.job : 'mid', bot: !!p.bot, seat: count[team]++, x: 0, y: 0, vx: 0, vy: 0, fx: team ? -1 : 1, fy: 0,
         hp: D.heroes[kind].hp[0], max: D.heroes[kind].hp[0], shield: 0, shieldLeft: 0, level: 1, xp: 0, manik: D.start,
-        act: 'stand', actT: 0, aimX: 0, aimY: 0, cds: [0, 0, 0], step: 0, stepOn: 0, stepT: 0, stepCd: 0, atkCd: 0, wind: 0, windOn: 0, count: 0, tapT: 0, tapped: false, heat: 0, charge: 0, big: false, woven: false, root: 0, dash: null, lock: 0,
+        spirit: 0, spiritBy: {}, rises: 0, rise: null, riseOff: false, act: 'stand', actT: 0, aimX: 0, aimY: 0, cds: [0, 0, 0], step: 0, stepOn: 0, stepT: 0, stepCd: 0, atkCd: 0, wind: 0, windOn: 0, count: 0, tapT: 0, tapped: false, heat: 0, charge: 0, big: false, woven: false, root: 0, dash: null, lock: 0,
         effects: [], recall: 0, back: 0, kos: 0, falls: 0, helps: 0, items: [], tiers: [], streak: 0, best: 0, slump: 0, razed: 0, dealt: 0,
         fightT: -99, hurtT: -99, hitHeroT: -99, hitHero: 0, hurtBy: {}, recap: {}, loud: -99, bush: 0, seen: true, aid: {}, mended: 0,
         spell: D.spellOrder.indexOf(p.spell) >= 0 ? p.spell : D.heroes[kind].spell, spellCd: 0, gear: gearOf([], []), guardT: 0, pingT: 0, taken: 0, held: 0, lasts: 0, camps: 0 });
@@ -179,7 +181,7 @@ window.LC = window.LC || {};
   function refit(h) {
     var before = h.max;
     h.gear = gearOf(h.items, h.tiers);
-    h.max = at(spec(h).hp, h.level) + h.gear.hp;
+    h.max = maxOf(h);
     if (h.hp > 0) h.hp = Math.min(h.max, h.hp + Math.max(0, h.max - before));
   }
   function places(h) { return D.places.filter(function (level) { return h.level >= level; }).length; }
@@ -243,6 +245,7 @@ window.LC = window.LC || {};
       if (guarded(m, e)) return 0;
       if (byHero && !e.escort) amount *= e.held ? D.alone : D.open;
     }
+    if (byHero && from.rises && (e.type === 'tower' || e.type === 'post')) amount /= edge(from);
     if (e.type === 'laskar' && from && from.type === 'tower') amount *= D.laskar[e.kind].brace || 1;
     if (hero && from && from.type === 'post') amount *= D.command.heroes;
     if (hero) {
@@ -264,6 +267,7 @@ window.LC = window.LC || {};
         e.hurtBy[from.id] = m.t;
         from.hitHeroT = m.t; from.hitHero = e.id;
         from.dealt += full;
+        if (from !== e) Rise.fought(m, e, from, full);
         if (from.gear.drain) mend(m, from, full * from.gear.drain, null);
       }
       var drain = effect(from, 'drain');
@@ -297,7 +301,7 @@ window.LC = window.LC || {};
     var got = Math.min(amount, h.max - h.hp);
     if (h.hp <= 0 || !(got > 0)) return 0;
     h.hp += got;
-    if (by) { by.mended += got; if (by !== h) h.aid[by.id] = m.t; }
+    if (by) { by.mended += got; if (by !== h) { h.aid[by.id] = m.t; Rise.helped(m, by, h, got); } }
     if (got >= 1) emit(m, 'heal', { who: h.id, by: by ? by.id : h.id, x: Math.round(h.x), y: Math.round(h.y), amount: Math.round(got) });
     return got;
   }
@@ -313,7 +317,7 @@ window.LC = window.LC || {};
     while (h.level < 10 && h.xp >= D.xp[h.level]) {
       var before = h.max;
       h.level++;
-      h.max = at(spec(h).hp, h.level) + h.gear.hp;
+      h.max = maxOf(h);
       if (h.hp > 0) h.hp += h.max - before;
       emit(m, 'level', { who: h.id, level: h.level });
     }
@@ -363,6 +367,7 @@ window.LC = window.LC || {};
     e.hp = 0; e.shield = e.shieldLeft = 0; e.effects = []; e.wind = e.root = e.recall = e.heat = e.charge = e.tapT = 0; e.big = false; e.dash = null; e.lock = 0;
     e.act = 'ko'; e.actT = 0; e.vx = e.vy = 0; e.hurtBy = {}; e.aid = {}; endSteps(e);
     e.back = m.t + K.back + K.backLevel * e.level + K.late * Math.max(0, m.t - D.times.group) / 60;
+    Rise.down(m, e);
   }
   function finish(m, winner, reason) {
     if (m.phase === 'done') return;
@@ -380,7 +385,7 @@ window.LC = window.LC || {};
 
   // ------------------------------------------------------------------ what a player may ask for
   function num(v) { return Number.isFinite(v) ? clamp(v, -1, 1) : 0; }
-  var IDLE = { x: 0, y: 0, attack: false, taps: 0, target: 0, cast: null, recall: false, spell: false, buy: '', sell: '', ping: null };
+  var IDLE = { x: 0, y: 0, attack: false, taps: 0, target: 0, cast: null, recall: false, spell: false, buy: '', sell: '', ping: null, rise: null };
   function clean(raw) {
     if (!raw || typeof raw !== 'object') return IDLE;
     var x = num(raw.x), y = num(raw.y), d = Math.hypot(x, y), c = raw.cast, cast = null, p = raw.ping, ping = null;
@@ -392,7 +397,7 @@ window.LC = window.LC || {};
     }
     if (p && typeof p === 'object' && D.pingOrder.indexOf(p.kind) >= 0 && Number.isFinite(p.x) && Number.isFinite(p.y)) ping = { kind: p.kind, x: clamp(p.x, 0, D.w), y: clamp(p.y, 0, D.h) };
     return { x: d < 0.12 ? 0 : x, y: d < 0.12 ? 0 : y, attack: raw.attack === true, taps: Number.isInteger(raw.taps) ? clamp(raw.taps, 0, 3) : 0, cast: cast, recall: raw.recall === true, spell: raw.spell === true, ping: ping,
-      buy: typeof raw.buy === 'string' ? raw.buy : '', sell: typeof raw.sell === 'string' ? raw.sell : '', tier: Number.isInteger(raw.tier) ? raw.tier : 0,
+      buy: typeof raw.buy === 'string' ? raw.buy : '', sell: typeof raw.sell === 'string' ? raw.sell : '', tier: Number.isInteger(raw.tier) ? raw.tier : 0, rise: Rise.clean(raw.rise),
       target: Number.isInteger(raw.target) && raw.target > 0 ? raw.target : 0 };
   }
 
@@ -401,7 +406,7 @@ window.LC = window.LC || {};
   // the order from the plan: locked, weakest hero, a laskar this hit finishes, weakest laskar, monster, tower, core
   function pickTarget(m, h, extra) {
     var range = rangeOf(h) + (extra || 0), locked = find(m, h.lock), hero = null, dying = null, weak = null, beast = null, hit = blowOf(h) * lightness(h);
-    if (targetable(m, locked, h.team) && dist(h, locked) <= reach(range, locked)) return locked;
+    if (targetable(m, locked, h.team) && dist(h, locked) <= reach(rangeOf(h, locked) + (extra || 0), locked)) return locked;
     var list = near(h.x, h.y, range + 12, h.team, true);
     function first(u, best, by) { return !best || by < 0 || by === 0 && dist(h, u) < dist(h, best); }   // equal: the nearer one. near() goes from left to right, so without this the two sides would choose differently
     for (var i = 0; i < list.length; i++) {
@@ -415,6 +420,7 @@ window.LC = window.LC || {};
       }
     }
     if (hero || dying || weak || beast) return hero || dying || weak || beast;
+    range = rangeOf(h, m.towers[0]) + (extra || 0);
     for (i = 0; i < m.towers.length; i++) { u = m.towers[i]; if (targetable(m, u, h.team) && dist(h, u) <= reach(range, u)) return u; }
     for (i = 0; i < m.posts.length; i++) { u = m.posts[i]; if (u.team !== h.team && u.hp > 0 && dist(h, u) <= reach(range, u)) return u; }
     return null;
@@ -446,12 +452,13 @@ window.LC = window.LC || {};
     if (p.every && h.count % p.every === 0) { if (p.more) power *= 1 + p.more; else extra = { slow: p.slow, slowFor: p.last }; }
     if (hits > 1 || big) { extra = extra || {}; extra.hits = hits; extra.big = big; }
     if (H.shot && !T) shoot(m, h, target, 'attack', H.shot, power, extra);
-    else if (dist(h, target) <= reach(rangeOf(h), target) + 14 && hurt(m, target, power, h, 'attack', hits, big) && p.zeal && target.type === 'hero') {
+    else if (dist(h, target) <= reach(rangeOf(h, target), target) + 14 && hurt(m, target, power, h, 'attack', hits, big) && p.zeal && target.type === 'hero') {
       var zeal = effect(h, 'zeal');
       afflict(m, h, 'zeal', p.last, Math.min(p.most, (zeal ? zeal.amount : 0) + p.zeal));
     }
   }
-  function quickness(h) { var zeal = effect(h, 'zeal'), fury = effect(h, 'fury'); return 1 + (zeal ? zeal.amount : 0) + (fury ? fury.amount : 0) + h.gear.rate; }
+  function quickness(h) { var zeal = effect(h, 'zeal'), fury = effect(h, 'fury'); return 1 + (zeal ? zeal.amount : 0) + (fury ? fury.amount : 0) + h.gear.rate + Rise.up(h, 'rate'); }
+  function edge(h) { var q = quickness(h); return (1 + Rise.up(h, 'power')) * q / (q - Rise.up(h, 'rate')); }   // how much more a hero does for having risen: a tower does not feel it
   function calmRate(h) { var T = tigerOf(h); return (T ? T.rate : spec(h).rate) * quickness(h); }   // without tapping
   function rateOf(h) { return calmRate(h) * (1 + TAP.rate * tempoOf(h) / quickness(h)); }   // attacks a second
 
@@ -728,7 +735,7 @@ window.LC = window.LC || {};
   // ------------------------------------------------------------------ one hero, one step
   function speedOf(m, h) {
     var slow = effect(h, 'slow'), fast = effect(h, 'haste'), wind = effect(h, 'breeze'), run = effect(h, 'run'), T = tigerOf(h);
-    var up = (T ? T.fast : 0) + (fast ? fast.amount : 0) + (run ? run.amount : 0) + (wind ? wind.amount : 0) + (m.t - h.fightT > D.times.fight ? boonOf(m, h.team).fast || 0 : 0);
+    var up = Rise.up(h, 'speed') + (T ? T.fast : 0) + (fast ? fast.amount : 0) + (run ? run.amount : 0) + (wind ? wind.amount : 0) + (m.t - h.fightT > D.times.fight ? boonOf(m, h.team).fast || 0 : 0);
     return (spec(h).speed + h.gear.speed) * (1 + up) * (1 - (slow ? slow.amount : 0));
   }
   // who can be seen by the other team. A bush hides you from anyone outside it who is not very close
@@ -771,6 +778,7 @@ window.LC = window.LC || {};
     if (input.ping) ping(m, h, input.ping);
     if (h.hp <= 0) {
       h.actT += dt;
+      Rise.step(m, h, input.rise, false);
       if (m.t >= h.back) {
         h.hp = h.max; h.act = 'stand'; h.actT = 0; h.recap = {}; h.fightT = h.hurtT = -99;
         home(h);
@@ -800,6 +808,7 @@ window.LC = window.LC || {};
 
     // health comes back away from a fight, and quickly at the fountain
     var athome = C.bathing(h);
+    Rise.step(m, h, input.rise, athome);
     if (h.hp < h.max) {
       if (h.gear.mend) h.hp = Math.min(h.max, h.hp + h.gear.mend * dt);   // Mangkuk Jamu, also in a fight
       if (athome) h.hp = Math.min(h.max, h.hp + h.max * D.fountain.heal * dt);
@@ -1256,7 +1265,7 @@ window.LC = window.LC || {};
   // best of the team that lost. [what, points for all of it, how much there must be at least before the share is full]
   var WORK = [['kos', 26, 4], ['helps', 26, 4], ['dealt', 22, 3000], ['taken', 24, 3000], ['mended', 9, 2500], ['razed', 8, 3], ['held', 8, 12], ['camps', 6, 6], ['lasts', 4, 40]];
   // some heroes collect more of this than others in every match, so that much is expected of them (tools/sim-moba.mjs: mvp)
-  var USUAL = { badang: 16, pelita: 17, bualang: 17, belalang: 19, kancil: 16, lampai: 21, kesuma: 11, semaun: 11 };
+  var USUAL = { badang: 15, pelita: 17, bualang: 16, belalang: 20, kancil: 16, lampai: 21, kesuma: 11, semaun: 11 };
   function mvp(m) {
     return [0, 1].map(function (team) {
       var list = m.heroes.filter(function (h) { return h.team === team; }), best = null;
@@ -1273,6 +1282,7 @@ window.LC = window.LC || {};
     });
   }
 
+  Rise.wire({ emit: emit, random: random, refit: refit });
   C.wire({ emit: emit, near: near, effect: effect, zone: zone, shoot: shoot, ping: ping });
   Night.wire({ emit: emit, near: near, find: find, effect: effect, dist: dist, hurt: hurt, gain: gain, walk: walk });
   LC.Moba = { create: create, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill,
