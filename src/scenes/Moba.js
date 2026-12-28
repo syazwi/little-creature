@@ -767,8 +767,20 @@ window.LC = window.LC || {};
       this.burst(e.x, e.y - 14, 18, [0xffffff, D.teams[who.team].color, 0xfff0c8], 90); this.ring(e.x, e.y - 8, 6, 30, 0.4, 0xffffff, 3);
       if (e.court) { if (near) this.cheer(false); else this.cheerUntil = this.time.now + 1700; }
       if (mine) { this.say('down', 0, 0, 0, true); this.grey(true); this.aiming = null; this.ui.knockedOut(e); }
-      else this.say('ko', e.by === me.id ? 0 : 2, 0, 0, true);
+      else if (!e.run || !by) this.say('ko', e.by === me.id ? 0 : 2, 0, 0, true);
+      if (e.run && by) this.playRun(e, by, me);
       this.ui.announceKo(e, who, by);
+    }
+    // Rebah Dua and more: the drum counts them, and light goes out from the one who did it, when you can see them
+    playRun(e, by, me) {
+      var n = Math.min(5, e.run.length), mine = by.id === me.id, ours = by.team === this.side, v = this.heroViews[by.id - 1], c = LC.MobaRun.names[n][4], i, a;
+      this.say(ours ? 'rebah' : 'rebahFoe', mine ? 0 : 2, 0, 0, true, n);
+      if (ours && n > 2 || n > 4) this.cheer(true);
+      if (mine) this.shake(2 + n, 160 + n * 30);
+      if (by.hp <= 0 || !ours && !by.seen || !v || !v.on || !this.sees(by.x, by.y, 0)) return;
+      for (i = 0; i < n; i++) this.ring(by.x, by.y, 4, 24 + i * 11, 0.35 + i * 0.1, i % 2 ? 0xffffff : c, 4 - i * 0.4);
+      this.burst(by.x, by.y - 14, 8 + n * 5, [c, 0xffffff, D.teams[by.team].color], 70 + n * 12);
+      if (!this.calm) for (i = 0; i < n * 4; i++) { a = i * 2.4; this.part(by.x + Math.cos(a) * 14, by.y + Math.sin(a) * 6, 0, -50 - (i % 4) * 14, 0, 0.7, i % 2 ? c : 0xffffff, 2); }
     }
   };
   LC.MobaScene.ZOOM = ZOOM;

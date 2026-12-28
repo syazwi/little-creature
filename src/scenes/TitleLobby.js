@@ -634,15 +634,18 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide'], seen;   // oldest first
+  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua'], seen;   // oldest first
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   var at = NOTES.indexOf(seen), caughtUp = at >= 0;
   function read(id) { return at >= NOTES.indexOf(id); }   // this note, or a later one, has been read
   LC.NEWS = { id: NOTES[NOTES.length - 1], lines: [
+    { text: '✦ New in Lima Pendekar: Rebah Dua, Rebah Tiga! ✦  Knock out enemy heroes one soon after another and everyone hears it: Rebah Dua for two, Rebah Tiga for three, Rebah Empat for four. All five? SAPU GELANGGANG, a clean sweep!' },
+    { text: 'The drum beats once for each hero who falls, and a ribbon shows their faces. You have ten seconds for the next one.' }
+  ].concat(read('v3.79-aura-guide') ? [] : [
     { text: '✦ New in Lima Pendekar: how to get your aura ✦  Knocked out? The box now shows how full your fighting bar is, and what to do. Is it full? Watch the example first, then press Start and win your crown.' },
     { text: 'You also see what you get: the number that grows, and your hero under the new crown.' },
     { text: 'Playing with friends? Everyone needs this new version.' }
-  ].concat(read('v3.78.1-stronger-armour') ? [] : [
+  ]).concat(read('v3.78.1-stronger-armour') ? [] : [
     { text: '✦ New in Lima Pendekar: a stronger main tower ✦  The armour of the Tiang Seri now has 2400 health, three times as much as before, and the tower behind it has 1500.' }
   ]).concat(read('v3.78-armour') ? [] : [
     { text: '✦ New in Lima Pendekar: armour for the Tiang Seri ✦  Your main tower now wears a ring of five plates, with a life of its own. Break it, and it comes crashing down. Only then can the tower itself be hurt!' },

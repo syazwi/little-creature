@@ -94,7 +94,7 @@ window.LC = window.LC || {};
       this.mouse = { x: this.scale.width / 2, y: this.scale.height / 2, seen: false };
       this.waves = []; this.taps = this.heat = this.pop = this.fill = 0; this.poke = null;   // see tapped()
       this.trial = this.trialAnswer = this.trialG = this.auraP = null;   // the small game's pictures went with the last visit to this mode
-      this.says = []; this.saying = null; this.hint = null; this.panel = null; this.dead = null; this.slip = 0; this.shakeBtn = {}; this.boardPin = this.boardHeld = this.boardOn = false;
+      this.says = []; this.saying = null; this.hint = null; this.panel = null; this.dead = null; this.slip = this.drop = 0; this.shakeBtn = {}; this.boardPin = this.boardHeld = this.boardOn = false;
       // drawing layers, from the ground up
       this.edge = LC.MobaArt.quick(this.add.graphics()).setDepth(1);
       this.bars = LC.MobaArt.quick(this.add.graphics()).setDepth(5);
@@ -173,6 +173,7 @@ window.LC = window.LC || {};
       this.sayT = this.text(0, 0, '', 26, TXT, { ox: 0.5, depth: 52 }); this.sayFaces = [0, 1].map(function () { return self.add.image(0, 0, 'moba', 'badang_face').setDepth(52); });
       this.sayG = LC.MobaArt.quick(this.add.graphics()).setDepth(51);
       this.buildMurai();
+      this.buildRun();   // moba-ui-run.js
       this.hintT = this.text(0, 0, '', 22, TXT, { ox: 0, depth: 46 }); this.hintSkip = this.text(0, 0, 'Skip hints', 22, QUIET, { ox: 0.5, depth: 46 }); this.hintG = LC.MobaArt.quick(this.add.graphics()).setDepth(45);
       this.matchParts = [this.map, this.tTime, this.skyIcon, this.tRecord, this.tManik, this.tCheer, this.tBoss, this.courtIcons.siren, this.courtIcons.gergasi].concat(this.tScore, this.faces, this.quickParts);
       this.screen = null; this.focusG = LC.MobaArt.quick(this.add.graphics()).setDepth(95); this.tipBox = this.add.container(0, 0).setDepth(97).setVisible(false);
@@ -240,7 +241,7 @@ window.LC = window.LC || {};
       this.matchParts.forEach(function (o) { o.setVisible(on); }); this.tHealth.setVisible(false);
       this.tags.forEach(function (t) { t.lv.setVisible(false); t.name.setVisible(false); });
       this.btns.forEach(function (b) { b.icon.setVisible(false); b.label.setVisible(false); b.badge.setVisible(false); });
-      if (!on) { this.hideChief(); this.hideMurai(); this.showBoard(false); this.closeShop(); this.closePing(); this.bars.clear(); this.dots.clear(); this.live.clear(); this.edge.clear(); this.round.begin(); this.round.end(); this.pies.begin(); this.pies.end(); this.hud.clear(); this.numbers.forEach(function (n) { n.t.setVisible(false); n.life = 0; }); self.hideSay(); self.hideHint(); }
+      if (!on) { this.hideChief(); this.hideMurai(); this.closeRun(); this.showBoard(false); this.closeShop(); this.closePing(); this.bars.clear(); this.dots.clear(); this.live.clear(); this.edge.clear(); this.round.begin(); this.round.end(); this.pies.begin(); this.pies.end(); this.hud.clear(); this.numbers.forEach(function (n) { n.t.setVisible(false); n.life = 0; }); self.hideSay(); self.hideHint(); }
     }
     setDevice(d) {   // follow what the player uses, never while a finger is down
       if (this.store.controls !== 'auto') d = this.store.controls;
@@ -543,6 +544,9 @@ window.LC = window.LC || {};
           var Q = self.box.quick, under = x - 30 < Q.x + Q.w && y - 30 < Q.y + Q.h;
           self.slip += ((under ? 1 : 0) - self.slip) * 0.25; if (Math.abs((under ? 1 : 0) - self.slip) < 0.02) self.slip = under ? 1 : 0;
           x = Math.round(x + (q.x + 52 - x) * self.slip); y = Math.round(y + (Math.max(y, Q.y + Q.h + 40) - y) * self.slip); q.x = x + w / 2 - 11;
+          var news = self.newsBox(), lower = news && q.x + w / 2 > news.x && q.x - w / 2 - 28 < news.x + news.w && y > news.y - 12 ? Math.max(0, news.y + news.h + 33 - y) : 0;   // under a crown it would go behind the news: there it comes down a little
+          self.drop += (lower - self.drop) * 0.3; if (Math.abs(lower - self.drop) < 0.6) self.drop = lower;
+          y += Math.round(self.drop);
         }
         for (var tries = 0; tries < 9; tries++) { var hitBox = placed.find(function (p) { return Math.abs(p.x - q.x) < (p.w + w) / 2 + 22 && y - tall + 12 < p.y + 14 && y + 14 > p.y - p.tall + 12; }); if (!hitBox) break; y = hitBox.y - hitBox.tall - 2; }
         placed.push({ x: q.x, y: y, w: w, tall: tall });
@@ -721,16 +725,18 @@ window.LC = window.LC || {};
     announce(text, faces, tone) { if (this.says.length < 4) this.says.push({ text: text, faces: faces, tone: tone === undefined ? 2 : tone }); }
     announceKo(e, who, by) {
       var me = this.hero(), s, other = BLAME[e.what] || BLAME.tower;
+      if (e.run && by && this.openRun(e, by)) return;   // Rebah Dua and more, moba-ui-run.js
       if (e.first && by) s = 'First knockout!';
       else if (e.who === me.id) s = by ? by.name + ' knocked you out' : other[0] + ' knocked you out';
       else if (by && by.id === me.id) s = e.streak >= 3 ? e.streak + ' in a row!' : 'You knocked out ' + who.name;
       else if (!by) s = who.name + ' ' + other[1];
       else s = by.name + ' beat ' + who.name;
       // your own news first, and never a long queue of other people's
-      var item = { text: s, faces: by ? [by, who] : null, tone: 1 - who.team };
+      var item = { text: s, faces: by ? [by, who] : null, tone: 1 - who.team, by: by ? by.id : 0 };
       if (e.who === me.id || by && by.id === me.id) this.says.unshift(item); else if (this.says.length < 2) this.says.push(item);
     }
     updateSay(dt) {
+      if (this.tickRun(dt)) return;
       if (this.saying) { this.saying.left -= dt; if (this.saying.left <= 0) this.hideSay(); return; }
       var n = this.says.shift();
       if (!n) return;
@@ -741,6 +747,7 @@ window.LC = window.LC || {};
       if (this.sayT.width > b.w - (n.faces ? 100 : 24)) this.sayT.setFontSize(22);
       this.sayFaces.forEach(function (f, i) { f.setVisible(!!n.faces); if (n.faces) { f.setFrame(n.faces[i].kind + '_face').setScale(1.5).setFlipX(i === 1).setPosition(i ? b.x + b.w - 26 : b.x + 26, b.y + b.h / 2 - 2); g.lineStyle(2, D.teams[n.faces[i].team].color, 1).strokeCircle(i ? b.x + b.w - 26 : b.x + 26, b.y + b.h / 2, 20); } });
     }
+    newsBox() { return this.run ? this.runAt : this.saying ? this.box.say : null; }   // what stands over the field right now
     hideSay() { this.saying = null; this.sayG.setVisible(false); this.sayT.setVisible(false); this.sayFaces.forEach(function (f) { f.setVisible(false); }); }
     levelUp(level) {
       var h = this.hero(), slot = D.unlock.indexOf(level);
@@ -913,7 +920,7 @@ window.LC = window.LC || {};
     }
     prepare() {   // a clean slate for the next match
       this.resetChief();
-      this.closePanel(); this.panelKeys = null; this.letGo(); this.closeTrial(); this.trialAnswer = null; this.wasFull = false; this.dead = null; this.says = []; this.lock = 0; this.walked = 0; this.shakeBtn = {}; this.asked = {}; this.wantSpell = 0; this.closeShop(); this.boardPin = this.boardHeld = false;
+      this.closePanel(); this.panelKeys = null; this.letGo(); this.closeRun(); this.closeTrial(); this.trialAnswer = null; this.wasFull = false; this.dead = null; this.says = []; this.lock = 0; this.walked = 0; this.shakeBtn = {}; this.asked = {}; this.wantSpell = 0; this.closeShop(); this.boardPin = this.boardHeld = false;
       this.btns.forEach(function (b) { b.was = b.glow = 0; });
       this.numbers.forEach(function (n) { n.life = 0; n.t.setVisible(false); }); this.hideSay(); this.hideHint();
     }
@@ -1048,7 +1055,7 @@ window.LC = window.LC || {};
     showResult(show) {   // show: the Tiang Seri is coming down, and the scene opens the result when it has
       var s = this.store, self = this;
       if (show) { this.closePanel(); this.panelKeys = null; }
-      this.letGo(); this.closeTrial(); this.closeShop(); this.hideHint(); this.dead = null; this.says = []; this.hideSay();
+      this.letGo(); this.closeTrial(); this.closeShop(); this.hideHint(); this.dead = null; this.says = []; this.closeRun(); this.hideSay();
       s.played++; if (this.world.m.winner === this.world.side) s.won++;
       LC.MobaStore.save(s);
       if (!show) { this.time.delayedCall(s.talk === 'off' ? 500 : 3400, function () { self.openResult(); }); return; }   // Sang Murai has the last word
@@ -1070,6 +1077,7 @@ window.LC = window.LC || {};
     highlight() {   // one thing you did better than anyone, or at least a kind word
       if (this.world.chief) return this.leadPraise();
       var m = this.world.m, me = this.hero(), won = S.honours(m)[me.id];
+      if (me.most >= 3) return LC.MobaRun.names[me.most][2];
       if (won.length) return won[0];
       if (me.best >= 3) return 'Streak of ' + me.best;
       if (me.falls <= 1) return 'Hard to catch';

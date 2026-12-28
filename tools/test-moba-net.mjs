@@ -75,7 +75,7 @@ test('rubbish from the other side is dropped, never thrown', () => {
     if (!(i % 2)) for (let k = 0; k < 4; k++) b[Math.floor(random() * b.length)] = random() * 256;
     W.readInput(b.buffer); W.readSnapshot(b.buffer, 10, 35, 14);
   }
-  const bad = [null, 5, {}, [], [[1]], [[1, null]], [[NaN, { type: 'ko' }]], [[1, { type: 'ko', who: 99 }]], [[1, { type: 'ko', who: 3, recap: 5, back: 9, x: 1, y: 1 }]], [[1, { type: 'cast', who: 2, slot: 9 }]], [[1, { type: 'cast', who: 12, slot: 0 }]], [[1, { type: 'ping', kind: 'x', who: 1 }]], [[1, { type: 'buy', who: 2, item: 'gold' }]], [[1, { type: 'zone', z: null }]], [[1, { type: 'zone', z: { by: 77, x: 1, y: 1 } }]], [[1, { type: 'spell', who: 2, spell: 'zzz' }]]];
+  const bad = [null, 5, {}, [], [[1]], [[1, null]], [[NaN, { type: 'ko' }]], [[1, { type: 'ko', who: 99 }]], [[1, { type: 'ko', who: 3, recap: 5, back: 9, x: 1, y: 1 }]], [[1, { type: 'ko', who: 3, by: 1, back: 9, x: 1, y: 1, run: [3, 99, null, 'x', {}] }]], [[1, { type: 'ko', who: 3, by: 77, back: 9, x: 1, y: 1, run: 7 }]], [[1, { type: 'cast', who: 2, slot: 9 }]], [[1, { type: 'cast', who: 12, slot: 0 }]], [[1, { type: 'ping', kind: 'x', who: 1 }]], [[1, { type: 'buy', who: 2, item: 'gold' }]], [[1, { type: 'zone', z: null }]], [[1, { type: 'zone', z: { by: 77, x: 1, y: 1 } }]], [[1, { type: 'spell', who: 2, spell: 'zzz' }]]];
   for (const b of bad) { g.mirror.news(b); g.mirror.step({}, 500); }
   for (const b of [null, 5, {}, { heroes: 4 }, { heroes: [] }]) g.mirror.finish(b);
   const hand = new W.Hand(); hand.take(null, 1); hand.ask(null); hand.ask('x'); hand.ask({ buy: 5, sell: {}, ping: 'no' }); S.step(m, [null, hand.input(m.heroes[1], m.t)], STEP);
@@ -281,6 +281,13 @@ test(`a whole match with ${count} guests, ${delay * 2000} ms there and back, ${l
   console.log(`match ${Math.floor(m.t / 60)}:${String(Math.floor(m.t % 60)).padStart(2, '0')}, ${m.reason}, winner ${m.winner}. The host sends ${up.toFixed(0)} kbps`);
   console.log('guest  bytes  kbps  own px (half, 95%)  others px (half, 95%)  steps behind  jumps  ko'); for (const r of rows) console.log(r.map((v) => String(v).padStart(6)).join(' '));
   assert.ok(up < 600, 'under 0.6 Mbps');
+});
+test('a run of knockouts over a slow line: every guest hears the same one, and it is on their result page', () => {
+  let done = 0, last = 0; const heard = [[], []];
+  const { guests, m } = play({ who: [1, 6], seconds: 20, seed: 4, delay: 0.15, loss: 0.05,
+    until: (m) => { if (m.t > 5 + done * 1.5 && done < 3) { const by = m.heroes[1], v = m.heroes[5 + done++]; by.hp = by.max; v.hp = v.max; v.root = 0; S.hurt(m, v, 1e6, by, 'attack'); } return m.t > 12; },
+    watch: (g) => { const k = g.i === 1 ? 0 : 1; for (const e of g.mirror.m.events) if (e.type === 'ko' && e.run && !e.told) { e.told = 1; heard[k].push([e.by, ...e.run].join()); } } });
+  assert.equal(m.heroes[1].most, 3); assert.deepEqual(heard, [['2,6,7', '2,6,7,8'], ['2,6,7', '2,6,7,8']]); guests.forEach((g) => assert.equal(g.mirror.m.heroes[1].most, 3));
 });
 test('day and night: a guest sees the spirits near them where the host has them, and they are gone at sunrise', () => {
   let near = 0, most = 0, off = 0, late = 0, told = new Set(), sky = 0;

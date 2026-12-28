@@ -562,6 +562,8 @@ window.LC = window.LC || {};
         case 'ko':
           if (!who || who.type !== 'hero') return;
           who.back = e.back; who.hp = 0; e.recap = Array.isArray(e.recap) ? e.recap : []; stale = false;
+          var by = m.heroes[e.by - 1], run = Array.isArray(e.run) && by ? e.run.filter(function (id) { return m.heroes[id - 1]; }).slice(0, D.ko.run) : [];
+          if (run.length > 1) { e.run = run; by.most = Math.max(by.most, run.length); } else delete e.run;
           if (who === this.me) { this.downN = Math.max(this.downN, (this.snapN || 0) + 1); if (this.serverMe) this.serverMe.hp = 0; }
           break;
         case 'back': if (who === this.me) { this.pred = this.serverMe ? { x: this.serverMe.x, y: this.serverMe.y } : null; this.off = { x: 0, y: 0 }; } stale = false; break;

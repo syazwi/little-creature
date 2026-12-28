@@ -127,7 +127,7 @@ window.LC = window.LC || {};
       var W = this.world, self = this;
       if (W.leaving) return;
       if (W.m && W.m.phase === 'done' && W.mode === 'done') { this.setNotice(''); this.roomGone = true; if (this.panel === this.drawResult) this.drawResult(); return; }   // the result stays on screen
-      this.letGo(); this.closeShop(); this.hideHint(); this.dead = null; this.says = []; this.hideSay(); this.setNotice('');
+      this.letGo(); this.closeShop(); this.hideHint(); this.dead = null; this.says = []; this.closeRun(); this.hideSay(); this.setNotice('');
       if (W.mode === 'play') { W.mode = 'done'; W.grey(false); LC.Audio.setBattle(false); }
       this.overWhy = why; this.focus = 0; this.panel = this.drawOver; this.drawOver();
       this.panelKeys = function (c) { if (c === 'Escape') { self.world.leave(); return true; } return false; };

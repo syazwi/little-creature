@@ -263,6 +263,15 @@ test('knockouts: finisher, helpers, streaks and the lower limit', () => {
   const had = v.manik; a.hp = a.max; S.hurt(m, a, 1e5, v, 'attack');
   near(v.manik - had, 500, 0.01, 'ending a streak pays 100 more'); assert.equal(a.streak, 0); assert.equal(v.slump, 0);
 });
+test('a run of knockouts: each soon after the last, up to five, and it pays nothing more', () => {
+  const heroes = [['belalang', 0, 800, 480], ['badang', 0, 60, 480], ...['lampai', 'kancil', 'kesuma', 'semaun', 'pelita'].map((k, i) => [k, 1, 830 + i * 6, 480])], m = match(heroes), [a, b] = m.heroes, foes = m.heroes.slice(2), K = D.ko;
+  const down = (v, by = a, what = 'attack') => { v.hp = v.max; v.slump = 0; v.hurtBy = {}; const n = m.events.length; S.hurt(m, v, 1e5, by, what); return m.events.slice(n).find((e) => e.type === 'ko').run; };
+  m.t = 100; const had = a.manik; assert.equal(down(foes[0]), undefined, 'the first is no run'); const one = a.manik - had;
+  m.t += K.again; assert.deepEqual([...down(foes[1])], [foes[0].id, foes[1].id], 'just in time'); near(a.manik - had, 2 * one, 0.01, 'the same pay for each');
+  for (const n of [2, 3, 4]) { m.t += K.again - 0.1; assert.equal(down(foes[n]).length, n + 1, 'the time counts from the last one'); } assert.equal(a.most, 5);
+  m.t += 1; assert.equal(down(foes[0]), undefined, 'after five it starts again'); m.t += K.again + 0.1; assert.equal(down(foes[1]), undefined, 'too late'); assert.equal(a.most, 5);
+  m.t += 1; assert.equal(down(foes[2], b), undefined, 'each hero has their own'); m.t += 1; foes[3].hp = foes[3].max; S.hurt(m, foes[3], 1, a, 'attack'); const n = m.events.length; S.hurt(m, foes[3], 1e5, m.towers[0], 'tower'); assert.equal(m.events.slice(n).find((e) => e.type === 'ko').run.length, 2, 'a tower that finishes your work counts for you');
+});
 test('a tower finishing a hero gives the knockout to whoever hurt them last', () => {
   const m = match([['belalang', 0, 800, 480], ['badang', 1, 850, 480]]), [a, b] = m.heroes;
   m.t = 1; S.hurt(m, b, 5, a, 'attack'); S.hurt(m, b, 1e5, m.towers[0], 'tower');
@@ -765,6 +774,9 @@ test('Sang Murai: each side hears its own story, and what matters most comes fir
   const ko = (who, by, more) => ({ type: 'ko', who: who.id, by: by ? by.id : 0, streak: 1, ...more });
   assert.deepEqual([a, b, c, d].map((h) => hear(h, ko(c, a))), ['you_ko_1', 'mate_ko_1', 'you_down_1', 'mate_down_1']);
   assert.equal(hear(a, ko(c, a, { first: true })), 'first_1'); assert.equal(hear(a, ko(c, a, { streak: 3 })), 'streak3_1'); assert.equal(hear(a, ko(c, a, { streak: 6 })), 'streak5_1'); assert.equal(hear(a, ko(c, a, { ended: true })), 'ended_1');
+  const run = (n, more) => ({ streak: n, run: Array(n).fill(c.id), ...more });   // Rebah Dua and more: a teammate's from three on, and theirs is a warning
+  assert.deepEqual([2, 3, 4, 5].map((n) => hear(a, ko(c, a, run(n)))), ['run2_1', 'run3_1', 'run4_1', 'run5_1']); assert.deepEqual([2, 3, 5].map((n) => hear(b, ko(c, a, run(n)))), ['mate_ko_1', 'run3_1', 'run5_1']); assert.deepEqual([2, 3, 5].map((n) => hear(d, ko(c, a, run(n)))), ['mate_down_1', 'run_foe_1', 'run_foe_1']); assert.equal(hear(c, ko(c, a, run(4))), 'you_down_1');
+  { const t = new Murai.Talk(() => 0), says = (e, s) => { if (e) t.hear(e, m, a); const l = []; for (let i = 0; i < s / dt; i++) { const q = t.tick(dt); if (q) l.push(q.id); } return l; }; assert.deepEqual(says(ko(c, a), 0.3), ['you_ko_1']); assert.deepEqual(says(ko(d, a, run(2)), 0.2), [], 'let him begin first'); assert.deepEqual(says(ko(c, a, run(3)), 0.5), ['run3_1'], 'the double is old news by now'); }
   for (const [e, own, foe] of [[{ type: 'tower', team: 1, tier: 'outer' }, 'tower_foe_1', 'tower_own_1'], [{ type: 'giant', team: 0 }, 'gergasi_own_1', 'gergasi_foe_1'], [{ type: 'cleared', kind: 'siren', team: 0, court: true }, 'cheer_own_1', 'cheer_foe_1'], [{ type: 'cleared', kind: 'naga', team: 0, court: true }, 'boon_own_1', 'boon_foe_1']]) assert.deepEqual([hear(a, e), hear(c, e)], [own, foe]);
   assert.equal(hear(a, { type: 'tower', team: 1, tier: 'outer' }, ko(a, c), ko(c, a)), 'you_down_1'); assert.equal(hear(a, { type: 'cleared', kind: 'siren', team: -1, court: true }), null); assert.equal(hear(a, { type: 'cleared', kind: 'raptor', team: 0, court: false }), null);
   for (const k of [...D.bosses, 'gergasi']) assert.equal(hear(a, { type: 'soon', kind: k }), `${k}_soon_1`);

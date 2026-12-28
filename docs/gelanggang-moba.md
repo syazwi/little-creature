@@ -316,6 +316,7 @@ Laskar take 60% of that. A tower that falls takes its beam with it, but a stone 
 - Laskar: 30 experience and 12 manik to a hero within 140 px, plus 8 manik for the last hit. If two or more heroes share, each gets 80% of the experience and manik.
 - Knockout: 200 manik to the finisher, 200 split between everyone who helped in the last 8 s, and 40 + 14 x (their level) experience split between all of them.
 - Catching up (v3.63): the team with less experience gets more experience and manik from laskar, camps, towers and knockouts: two and a half times the share it is behind, up to 80% more. A team that is 20% behind gets 50% more. So a lost first tower is not a lost match.
+- A run (v3.80): two to five knockouts by the same hero, each within 10 s of the last, are called out to everyone (Rebah Dua, Rebah Tiga, Rebah Empat, Sapu Gelanggang). It pays nothing extra.
 - Also: a hero on a streak of 3 or more is worth 100 extra. Each knockout in a row without scoring makes a hero worth 25% less, down to half.
 - Tower: 100 manik and 80 experience to everyone on the team.
 - Expected pace: level 4 near 2:30, first item (600 manik) near 1:45, three items between 6:10 and 7:20, level 10 near 9:30. The two heroes sharing the bottom lane are a little later. Measured over 330 bot matches in v3.63: average length 10:21, 11% reach 13:00, something bought at 2:03, 3:50 and 4:52, level 10 at 8:33, and the team with the first tower wins 60%.
@@ -747,6 +748,8 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 - *The page before a small game* (560 x 430): how many you need, an example of the same game that plays itself with a hand or the keys of the layout in use, what a win gives ("+8 defence", "Defence 38 to 46"), your own hero under the crown, and **Start** (a tap, a click, Space or Enter). Skip keeps the bar full. The first time you see each kind it waits 12 s, later 6 to 12 s, and then starts by itself. Who reads for long is back in the pool before it is over and finishes it there. A key pressed in the first 0.6 s does not start it, because everyone is still hitting keys then.
 - *The page after a win* (480 x 318, 4 s): your hero, the new crown coming down, the number counting up from old to new, the wins so far, and all that your aura gives by now.
 
+**A run of knockouts (v3.80, asked by the owner).** A ribbon of woven cloth, 64 high, just under Sang Murai's bubble: the face of the hero, the name in Malay ("Rebah Tiga!"), the English below ("Triple knockout!", or "Siti: triple knockout" for somebody else), and five places that fill with the faces of those who fell. Its edge has the colour of the team, and the enemy's name for it is red. From three on there is light behind it, and sparks for all five. It stays 2.4 to 3.8 s, keeps clear of the map, the boxes and your own health, and is only one line in the news box while a box, the shop or a small game is open. The hero who did it gets rings of light, but never one that you cannot see.
+
 **Shop:** a panel from the left covering 60% of the screen, so you can still see your hero. In the left-handed touch layout it comes from the right, so the fight buttons stay free. The match keeps running. At the top is one item with what it gives now and what its next level gives ("+150 to 240 health"), and one large button: Buy or Upgrade. At first it is the suggestion, which also has a star in the grid. All twelve items sit below: tap one to see it, tap it again to buy. The beads and the frame show its level (bronze, silver, gold). Then come your five places, with the hero level that opens the closed ones, and Sell. Keys: P opens and closes it, 1 to 9, 0, - and = buy, the arrows and Enter choose, Delete sells.
 
 **Scoreboard:** both teams side by side, five rows each: hero, level, knockouts / falls / helps, manik, items. The match keeps running.
@@ -787,6 +790,7 @@ src/moba-ui.js       LC.MobaUIScene (key 'MobaUI'), on top of the match: all inp
 src/moba-ui-more.js  more of the same scene: quick buy, shop, pings, battle spell, menu, changing the keys
 src/moba-ui-rise.js  more of the MobaUI scene: the small game on the screen, and the fighting bar
 src/moba-ui-aura.js  more of the MobaUI scene (v3.79): how to get your aura (the page before a small game, the strip after a knockout) and what you got (the page after a win)
+src/moba-ui-run.js   more of the MobaUI scene (v3.80): the ribbon for a run of knockouts
 src/scenes/MobaRise.js  more of the Moba scene: the Lightning Crown, the aura of Bangkit
 src/moba-art-aura.js  its pictures (v3.77): three crowns and six bolts for each category, in the same atlas
 src/scenes/Moba.js   LC.MobaScene (key 'Moba'): the battlefield at zoom 2.5, camera, effects, local match loop

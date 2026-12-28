@@ -146,7 +146,7 @@ window.LC = window.LC || {};
         job: D.jobs[p.job] ? p.job : 'mid', bot: !!p.bot, seat: count[team]++, x: 0, y: 0, vx: 0, vy: 0, fx: team ? -1 : 1, fy: 0,
         hp: D.heroes[kind].hp[0], max: D.heroes[kind].hp[0], shield: 0, shieldLeft: 0, level: 1, xp: 0, manik: D.start,
         spirit: 0, spiritBy: {}, rises: 0, rise: null, riseOff: false, act: 'stand', actT: 0, aimX: 0, aimY: 0, cds: [0, 0, 0], step: 0, stepOn: 0, stepT: 0, stepCd: 0, atkCd: 0, wind: 0, windOn: 0, count: 0, tapT: 0, tapped: false, heat: 0, charge: 0, big: false, woven: false, root: 0, dash: null, lock: 0,
-        effects: [], recall: 0, back: 0, kos: 0, falls: 0, helps: 0, items: [], tiers: [], streak: 0, best: 0, slump: 0, razed: 0, dealt: 0,
+        effects: [], recall: 0, back: 0, kos: 0, falls: 0, helps: 0, items: [], tiers: [], streak: 0, best: 0, run: null, most: 0, slump: 0, razed: 0, dealt: 0,
         fightT: -99, hurtT: -99, hitHeroT: -99, hitHero: 0, hurtBy: {}, recap: {}, loud: -99, bush: 0, seen: true, aid: {}, mended: 0,
         spell: D.spellOrder.indexOf(p.spell) >= 0 ? p.spell : D.heroes[kind].spell, spellCd: 0, gear: gearOf([], []), guardT: 0, pingT: 0, taken: 0, held: 0, lasts: 0, camps: 0 });
       home(m.heroes[i]);
@@ -370,6 +370,7 @@ window.LC = window.LC || {};
     if (by) {
       var worth = Math.max(0.5, 1 - 0.25 * e.slump), xp = (K.xp + K.xpLevel * e.level) / (helpers.length + 1);
       by.kos++; by.streak++; by.slump = 0; by.best = Math.max(by.best, by.streak);
+      by.run = { t: m.t, who: by.run && m.t - by.run.t <= K.again && by.run.who.length < K.run ? by.run.who.concat(e.id) : [e.id] }; by.most = Math.max(by.most, by.run.who.length);   // one soon after the other
       gain(m, by, xp, K.finish * worth + (helpers.length ? 0 : K.share * worth) + (e.streak >= K.streak ? K.streakPay : 0));
       helpers.forEach(function (h) { h.helps++; h.slump = 0; gain(m, h, xp, K.share * worth / helpers.length); });
     }
@@ -377,7 +378,7 @@ window.LC = window.LC || {};
       .map(function (k) { return { from: k.split(':')[0], what: k.split(':')[1], amount: Math.round(e.recap[k].amount) }; })
       .sort(function (a, b) { return b.amount - a.amount; }).slice(0, 3);
     emit(m, 'ko', { who: e.id, by: by ? by.id : 0, what: what, helps: helpers.map(function (h) { return h.id; }), x: Math.round(e.x), y: Math.round(e.y),
-      first: !!by && !m.firstKo, streak: by ? by.streak : 0, ended: e.streak >= K.streak, court: M.inCourt(e.x, e.y), recap: recap });
+      first: !!by && !m.firstKo, streak: by ? by.streak : 0, ended: e.streak >= K.streak, run: by && by.run.who.length > 1 ? by.run.who : undefined, court: M.inCourt(e.x, e.y), recap: recap });
     if (by) m.firstKo = true;
     e.falls++; e.slump++; e.streak = 0;
     e.hp = 0; e.shield = e.shieldLeft = 0; e.effects = []; e.wind = e.root = e.recall = e.heat = e.charge = e.tapT = 0; e.big = false; e.dash = null; e.lock = 0;

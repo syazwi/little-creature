@@ -2,7 +2,7 @@
 
 The commentator for Lima Pendekar 5v5. Sang Murai speaks Malay, and the English words show on screen.
 
-**Status:** in the game since v3.60.0, with lines for the Commanders since v3.66.0 and for the armour of the Tiang Seri since v3.78.0. He chirps like a bird, and his words show on screen. No voice is recorded yet.
+**Status:** in the game since v3.60.0, with lines for the Commanders since v3.66.0, for the armour of the Tiang Seri since v3.78.0 and for runs of knockouts since v3.80.0. He chirps like a bird, and his words show on screen. No voice is recorded yet.
 
 - To record the voice, read sections 1 to 3.
 - To build it into the game, also read section 4.
@@ -97,6 +97,12 @@ A Commander hears their own greeting instead of a hero's. *Everyone in the team*
 | `streak3_1` ★ | You get 3 or 4 in a row | Berturut-turut! Siapa boleh tahan? | One after another! Who can stop this? | Getting faster |
 | `streak3_2` | Another version | Panas! Panas betul hari ini! | On fire! Really on fire today! | Rising each time |
 | `streak5_1` ★ | You get 5 or more in a row | Luar biasa! Satu kampung bersorak! | Incredible! The whole village is cheering! | The loudest line of all |
+| `run2_1` ★ | You get two within a few seconds (Rebah Dua) | Satu, dua! Kemas sungguh! | One, two! So neat! | Counting on his wing, impressed |
+| `run2_2` | Another version | Dua serentak! Cantik! | Two at once! Beautiful! | Fast and bright |
+| `run3_1` ★ | You or a teammate get three (Rebah Tiga) | Satu, dua, tiga! Siapa lagi? | One, two, three! Who is next? | Each number louder |
+| `run4_1` ★ | You or a teammate get four (Rebah Empat) | Empat sudah rebah! Biar betul! | Four are down! Can it be true? | Cannot believe his eyes |
+| `run5_1` ★ | You or a teammate get all five (Sapu Gelanggang) | Empat… lima! Gelanggang disapu bersih! | Four… five! The gelanggang is swept clean! | Hold the breath after "Empat", then the biggest shout |
+| `run_foe_1` | An enemy gets three or more | Lawan sedang panas! Jangan berpecah! | The enemy is on fire! Stay together! | Worried, then giving orders |
 | `ended_1` | You stop an enemy who had 3 or more in a row | Berhenti di situ! Rentetannya tamat! | Stop right there! The streak is over! | Firm, then happy |
 | `mate_ko_1` | A teammate knocks out an enemy | Bagus, kawan! | Well done, friend! | Short and warm |
 | `mate_down_1` | A teammate is knocked out | Kawan kita tumbang! | Our friend is down! | Worried |
@@ -217,7 +223,7 @@ Each line plays as short bird chatter made in code: one chirp for each syllable.
 
 - One line at a time, never two over each other. Before news about you there is about 1 second of silence, before towers and the Gergasi 2 seconds, before other news 4 seconds, and before small talk about teammates 8 seconds. In a match between bots he speaks about 3 times a minute.
 - If two things happen together, say the more important one and drop the other. The order: the end of the match, `core_own_low`, you being knocked out and your own armour breaking, your own knockouts and the enemy armour breaking, the Gergasi, towers, everything else.
-- These may cut off a line that is playing: `core_own_low`, `core_crack` and the lines after it. News about you may cut off small news after 1 second.
+- These may cut off a line that is playing: `core_own_low`, `core_crack` and the lines after it. News about you may cut off small news after 1 second, and a run of knockouts anything that is not more important after 0.6 seconds.
 - A line that has waited too long is old news and is dropped: after 3.5 seconds for you, the towers and the Gergasi, and after 2 seconds for the rest. The first built tower may wait 14 seconds and a wave 6, because they come while he is still greeting.
 - Don't use the same version twice in a row.
 - `mate_ko_1` and `mate_down_1`: at most once a minute, and only when nothing else is waiting.
@@ -237,6 +243,8 @@ Each line plays as short bird chatter made in code: one chirp for each syllable.
 | `wave_1` / `tank_*` | `wave`, without / with `tank`. The game sends each of them once a match |
 | `first_*` | `ko` with `first` |
 | `you_ko_*`, `streak3_*`, `streak5_1`, `ended_1` | `ko` where `by` is you. Then look at `streak` (3 or 4, 5 or more) and `ended` |
+| `run2_*`, `run3_1`, `run4_1`, `run5_1` | `ko` with `run`, a list of who fell: by you, or from three on by a teammate. This comes before the lines above |
+| `run_foe_1` | `ko` with a `run` of three or more, by an enemy |
 | `mate_ko_1`, `mate_down_1`, `you_down_*` | `ko`, by who did it and who fell |
 | `back_1` | `back`, for you |
 | `tower_foe_*`, `tower_own_*` | `tower`, by `team`. Not for the `core` tier |

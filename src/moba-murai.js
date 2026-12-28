@@ -41,6 +41,12 @@ window.LC = window.LC || {};
     streak3_1: ['Berturut-turut!|Siapa boleh tahan?', 'One after another!|Who can stop this?', 'shout'],
     streak3_2: ['Panas!|Panas betul hari ini!', 'On fire!|Really on fire today!', 'shout'],
     streak5_1: ['Luar biasa!|Satu kampung bersorak!', 'Incredible!|The whole village is cheering!', 'shout'],
+    run2_1: ['Satu, dua!|Kemas sungguh!', 'One, two!|So neat!', 'glad'],
+    run2_2: ['Dua serentak!|Cantik!', 'Two at once!|Beautiful!', 'shout'],
+    run3_1: ['Satu, dua, tiga!|Siapa lagi?', 'One, two, three!|Who is next?', 'shout'],
+    run4_1: ['Empat sudah rebah!|Biar betul!', 'Four are down!|Can it be true?', 'shout'],
+    run5_1: ['Empat… lima!|Gelanggang disapu bersih!', 'Four… five!|The gelanggang is swept clean!', 'shout'],
+    run_foe_1: ['Lawan sedang panas!|Jangan berpecah!', 'The enemy is on fire!|Stay together!', 'low'],
     ended_1: ['Berhenti di situ!|Rentetannya tamat!', 'Stop right there!|The streak is over!', 'glad'],
     mate_ko_1: ['Bagus, kawan!', 'Well done, friend!', 'soft'],
     mate_down_1: ['Kawan kita tumbang!', 'Our friend is down!', 'low'],
@@ -102,7 +108,7 @@ window.LC = window.LC || {};
   // [how important: 0 comes first, seconds before the same again, times a match]
   var RULES = {
     core_crack: [0], core_fall: [0], win: [0], lose: [0], draw: [0],
-    core_own_low: [1, 40], armour_own: [2], armour_foe: [3], armour_up: [5], you_down: [2], first: [3, 0, 1], you_ko: [3], streak3: [3], streak5: [3], ended: [3],
+    core_own_low: [1, 40], armour_own: [2], armour_foe: [3], armour_up: [5], you_down: [2], first: [3, 0, 1], you_ko: [3], streak3: [3], streak5: [3], ended: [3], run2: [3], run3: [3], run4: [3], run5: [3], run_foe: [5],
     gergasi_soon: [4], gergasi_wake: [4, 60], gergasi_own: [4], gergasi_foe: [4], dusk: [4], minute: [4, 0, 1],
     tower_foe: [5], tower_own: [5], core_foe_low: [5, 0, 1], saved: [5, 60], post_own: [5, 45],
     built: [6, 0, 1], strike: [6, 90], held: [6, 90],
@@ -137,14 +143,16 @@ window.LC = window.LC || {};
     },
     // something happened in the match. m: the match, me: your hero, or who stands for you when you command (type 'leader')
     hear: function (e, m, me) {
-      var ours = me.team, who, by;
+      var ours = me.team, who, by, run;
       switch (e.type) {
         case 'start': this.say('start'); this.say((me.type === 'leader' ? 'chief_' : 'hero_') + me.kind, { after: 'start', rest: 0.5 }); break;
         case 'wave': this.say(e.tank ? 'tank' : 'wave', { old: 6 }); break;
         case 'hit': if (e.target === me.id || e.from === me.id) this.fightT = this.t; break;
         case 'ko':
-          who = m.heroes[e.who - 1]; by = e.by ? m.heroes[e.by - 1] : null;
+          who = m.heroes[e.who - 1]; by = e.by ? m.heroes[e.by - 1] : null; run = by && e.run ? e.run.length : 0;
           if (who === me) this.say('you_down');
+          else if (run > 1 && by === me || run > 2 && by.team === ours) { this.waiting = this.waiting.filter(function (q) { return !/^(you_ko|streak|run|mate_ko)/.test(q.group); }); this.say('run' + Math.min(5, run), by === me ? null : { rank: 5, rest: REST[3] }); }   // the smaller news before it is old
+          else if (run > 2) this.say('run_foe');
           else if (by === me) this.say(e.first ? 'first' : e.streak >= 5 ? 'streak5' : e.streak >= 3 ? 'streak3' : e.ended ? 'ended' : 'you_ko');
           else if (e.first) this.say('first');
           else if (who.team === ours) this.say('mate_down');
@@ -243,6 +251,7 @@ window.LC = window.LC || {};
     },
     cuts: function (w) {   // may it break off what he is saying? The end and your Tiang Seri always, news about you after a second of something small
       var l = this.line;
+      if (/^run\d/.test(w.group) && l.rank > 2 && !w.after && this.t - l.from > 0.6) return true;   // and the next of a run at once
       return w.rank < 2 ? w.rank < l.rank || w.group === 'core_fall' : w.rank < 4 && l.rank > 4 && this.t - l.from > 1;
     },
     piece: function () {   // the piece that is said now, as a number, or -1
