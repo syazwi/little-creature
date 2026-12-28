@@ -377,6 +377,11 @@ The owner found the main tower too fragile and first thought of three times the 
 - **Numbers:** armour that was too strong (1200, with 1600 health behind it) sent 62% of matches to 13:00. What helped most was a limit that is gone by 10:00, blows that get heavier after last dusk, and last dusk at 7:00 instead of 7:30 (the nights moved with it, every 2:30). 990 matches with the numbers of the release: average 10:46, 16% reach 13:00 (10% before), the last attack takes 3.5 s, and 1.3 attacks a match on a Tiang Seri are beaten off. In 660 of them the heroes win 46 to 54% and the River 47%. The armour comes down 1.6 times a match and is put up again 0.7 times.
 - **A trap:** on a phone the box with first-match help covered the new button, so a tap on it skipped the help. `showHint` now moves up while the button is there.
 
+### Lima Pendekar: a stronger main tower (v3.78.1)
+The owner's numbers, as they are in a match: 2400 for the armour and 1500 for the Tiang Seri behind it (`towers.core.hp` is 1875, because with Commanders every tower has `command.old` of its health; the armour is not cut).
+- **A trap:** `limit` is a share of the whole, so three times the armour also lets three times as much through in a second. With only the new health the last attack took 3.9 s instead of 3.7 s. The limit now grows to 65% a second at 10:00 instead of 100%, and the last attack takes 4.8 s.
+- **Its price:** longer matches. 660 matches of bots: average 11:16, 28% reach 13:00 (17% in v3.78.0). At 40% a second it was 41%. Last dusk at 6:30 brought it down by only 3 points, so that stayed at 7:00. In 440 of them the heroes win 47 to 52% and the River 53%.
+
 ### Lima Pendekar: the Lightning Crown (v3.77)
 The owner chose the aura of Bangkit from six looping previews ("proceed with the lightning crown. And save the rest of the gif for future assets"). All six are in `docs/previews/` (open `aura-options.html`), made by `tools/make-aura-previews.cjs`, where each style is one drawing function: A Flame Surge, B Lightning Crown, C Spirit Ribbons, D Guardian Halo, E Orbiting Sparks, F Pulsing Rings.
 - **Pictures:** `src/moba-art-aura.js` paints `aura_<category>_crown1..3` and `aura_<category>_bolt0..5` into the `moba` atlas, with a dark edge so that they can be read on sand, grass and water.

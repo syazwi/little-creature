@@ -102,7 +102,7 @@ An old tower that has fallen stays fallen.
 
 When the armour of your Tiang Seri has come down, a fourth button appears beside Repair: **Orang kampung** (key C). It is also in the ring of choices of the Tiang Seri, and in Repair a tap on the bare Tiang Seri does the same.
 
-- Pak Long, Mak Teh and Bujang walk from their house to the Tiang Seri (4 s), put up bamboo and hammer (7 s). Then half of the armour stands again, all at once.
+- Pak Long, Mak Teh and Bujang walk from their house to the Tiang Seri (4 s), put up bamboo and hammer (7 s). Then half of the armour, 1200, stands again, all at once.
 - With an enemy who can be seen within 130 px they take cover and wait. Nobody can hurt them.
 - The first call costs 100 bekal, the second 160, every one after that 240.
 - It also works after last dusk, when repairs no longer do.

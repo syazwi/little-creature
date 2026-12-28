@@ -153,13 +153,13 @@ window.LC = window.LC || {};
     towers: {
       outer: { hp: 1700, def: 60, power: 110, grow: 8, range: 110, r: 12, powers: ['manjanik'] },
       inner: { hp: 1850, def: 75, power: 110, grow: 8, range: 110, r: 12, powers: ['sinar'] },
-      core: { hp: 1250, def: 60, power: 90, grow: 8, range: 110, r: 22, powers: ['manjanik', 'sinar'],   // by turns
+      core: { hp: 1875, def: 60, power: 90, grow: 8, range: 110, r: 22, powers: ['manjanik', 'sinar'],   // powers: by turns. With Commanders its health is 1500 (command.old); its armour is always whole
         mend: { after: 6, part: 0.015 },   // it heals by itself: this share of its health each second, once nobody has hit it for `after` seconds
         // The Perisai, its armour. It takes every blow, and what is behind it loses nothing until it has come down. fall: for so long nothing hurts the Tiang Seri while the plates come off.
         // It does not heal by itself: the orang kampung put it up again (see command.crew)
-        armour: { hp: 800, fall: 1.2 },
+        armour: { hp: 2400, fall: 1.2 },
         // However many hit it at once, armour or Tiang Seri lose no more than this share of their whole health in a second: until `from`, and at `to`
-        limit: { part: [0.2, 1], from: 420, to: 600 },
+        limit: { part: [0.2, 0.65], from: 420, to: 600 },
         tire: 1.5 }   // after last dusk it tires: every minute all blows on it get this much heavier
     },
     // What a tower does besides its shots. Both show where they will land, for `wait` seconds, so you can step aside.

@@ -283,13 +283,13 @@ Each minute they gain 8% health and 6% power. They do four times their damage to
 |---|---|---|---|---|
 | Outer tower | 1700 | 60 | 110 + 8 per minute | 110 |
 | Inner tower | 1850 | 75 | 110 + 8 per minute | 110 |
-| Tiang Seri | 1250, behind 800 of armour (1600 without armour until v3.77) | 60 | 90 + 8 per minute | 110 |
+| Tiang Seri | 1875, which is 1500 in a match with Commanders, behind 2400 of armour (1250 and 800 in v3.78.0; 1600 without armour until v3.77) | 60 | 90 + 8 per minute | 110 |
 
 **The Tiang Seri heals by itself (v3.74):** once nobody has hit it for 6 s, 1.5% of its health comes back each second, also after last dusk. Outer and inner towers do not.
 
-**The Perisai, its armour (v3.78):** five plates in a ring with 800 of their own. They take every blow, with the same defence as the Tiang Seri, and what is too much for them does not go through. When they are finished they come off one by one, nothing hurts the Tiang Seri for 1.2 s, and then its own health counts. The armour does not heal: only the orang kampung put it up again, when a Commander calls them (see `docs/nakhoda-panglima.md`).
+**The Perisai, its armour (v3.78):** five plates in a ring with 2400 of their own (800 in v3.78.0). They take every blow, with the same defence as the Tiang Seri, and what is too much for them does not go through. When they are finished they come off one by one, nothing hurts the Tiang Seri for 1.2 s, and then its own health counts. The armour does not heal: only the orang kampung put it up again, when a Commander calls them (see `docs/nakhoda-panglima.md`).
 
-**Only so much in a second (v3.78):** however many hit it at once, armour and Tiang Seri lose no more than 20% of their whole health in a second until 7:00, and more and more from then on, up to all of it at 10:00. After last dusk every blow on it gets 150% heavier with each minute, so that matches end.
+**Only so much in a second (v3.78):** however many hit it at once, armour and Tiang Seri lose no more than 20% of their whole health in a second until 7:00, and more and more from then on, up to 65% of it at 10:00 (all of it in v3.78.0). After last dusk every blow on it gets 150% heavier with each minute, so that matches end.
 
 Before there were items these were 1600, 2100 and 2700 health with 40, 50 and 40 defence, and before Laskar Perkasa 1900, 2500 and 3300 health. Until v3.62 they were 2100, 2700 and 3600: since v3.63 somebody nearly always comes to defend, and with that health most matches ran to 13:00.
 
