@@ -7,7 +7,7 @@
  *   right:   your farms (the save slots): pick the one Story plays
  *   bottom:  tabs for Character, New Farm, Load Farm and What's New
  * Keys: ← → mode · ↑ ↓ farm · Enter play · C character · N new farm · L load · M music · F fullscreen · U update
- * Loaded last (just before main.js), so it also holds the What's New note (LC.NEWS).
+ * Loaded after every other file with a note of its own, so it also holds the What's New note (LC.NEWS).
  */
 window.LC = window.LC || {};
 (function (LC) {
@@ -634,15 +634,22 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi'], seen;   // oldest first
+  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi', 'v3.82-story-art', 'v3.83-pusaran'], seen;   // oldest first
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   var at = NOTES.indexOf(seen), caughtUp = at >= 0;
   function read(id) { return at >= NOTES.indexOf(id); }   // this note, or a later one, has been read
   LC.NEWS = { id: NOTES[NOTES.length - 1], lines: [
+    { text: '✦ New in Lima Pendekar: a real whirlwind! ✦  Sang Bualang\'s Pusaran now rushes off more than twice as fast. It sucks in everyone near it like a vacuum, and whoever it touches flies round and round in the air.' },
+    { text: 'Is it coming at you? Run out of its big circle, to the side. A leap goes over it.' },
+    { text: 'Playing with friends? Everyone needs this new version.' }
+  ].concat(read('v3.82-story-art') ? [] : [
+    { text: 'The story heroes now share their newer Lima Pendekar look. Badang walks and punches, and Nek Lampai steps and throws her pepper with new poses.' },
+    { text: 'Hutan Rimba has richer foliage and giant tualang trees with buttress roots, hanging honeycombs and bees. The canopy fades when you walk behind it. Timber walkways and water have more detail too.' }
+  ]).concat(read('v3.81-titian-pelangi') ? [] : [
     { text: '✦ New in Lima Pendekar: Titian Pelangi, the rainbow bridge! ✦  Is your Tiang Seri about to fall? Once a match the Commander can press Call home. A rainbow comes down from the sky and carries the heroes home to save it.' },
     { text: 'Every hero chooses: Accept or Decline. You have six seconds, and in the light nothing can hurt you.' },
     { text: 'Playing with friends? Everyone needs this new version.' }
-  ].concat(read('v3.80-rebah-dua') ? [] : [
+  ]).concat(read('v3.80-rebah-dua') ? [] : [
     { text: '✦ New in Lima Pendekar: Rebah Dua, Rebah Tiga! ✦  Knock out enemy heroes one soon after another and everyone hears it: Rebah Dua for two, Rebah Tiga for three, Rebah Empat for four. All five? SAPU GELANGGANG, a clean sweep!' },
     { text: 'The drum beats once for each hero who falls, and a ribbon shows their faces. You have ten seconds for the next one.' }
   ]).concat(read('v3.79-aura-guide') ? [] : [

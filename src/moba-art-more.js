@@ -224,10 +224,8 @@ window.LC = window.LC || {};
     wind: [14, 12, function (p) { p.ell(7, 6, 5, 4, '#a8d0ff'); p.ell(8, 6, 3, 2.4, '#ffffff'); p.line(1, 3, 4, 3, '#d8ecff'); p.line(1, 8, 4, 8, '#d8ecff'); }],
     gust: [26, 28, function (p) { [[4, 3, 13], [9, 7, 20], [6, 11, 23], [10, 15, 24], [6, 19, 22], [9, 23, 17]].forEach(function (q, i) { p.line(q[0], q[1], q[2], q[1], i % 2 ? '#ffffff' : '#bfe0ff', 2); }); p.line(20, 5, 24, 13, '#ffffff', 2); p.line(24, 14, 20, 23, '#ffffff', 2); }, false],
     wail: [14, 14, function (p) { p.ell(7, 7, 5.5, 5.5, '#5aa8c8'); p.ell(7, 7, 3, 3, '#d8fbff'); p.px(3, 3, '#ffffff'); }],
-    croc: [30, 20, function (p) { p.ell(15, 14, 13, 6, '#4f7a48'); p.rect(2, 15, 26, 5, '#00000000'); p.clear(0, 17, 30, 3); p.ell(15, 12, 11, 4, '#6a9a58'); [6, 11, 16, 21].forEach(function (x, i) { p.poly([[x - 2, 10], [x, 4 + (i % 3 ? 0 : 2)], [x + 3, 10]], '#8fbf70'); }); p.rect(24, 9, 3, 3, '#6a9a58'); p.px(25, 10, '#ffe070'); p.line(1, 17, 28, 17, '#bfe8ee'); }],
-    whirl0: [36, 40, function (p) { whirl(p, 0); }], whirl1: [36, 40, function (p) { whirl(p, 1); }]
+    croc: [30, 20, function (p) { p.ell(15, 14, 13, 6, '#4f7a48'); p.rect(2, 15, 26, 5, '#00000000'); p.clear(0, 17, 30, 3); p.ell(15, 12, 11, 4, '#6a9a58'); [6, 11, 16, 21].forEach(function (x, i) { p.poly([[x - 2, 10], [x, 4 + (i % 3 ? 0 : 2)], [x + 3, 10]], '#8fbf70'); }); p.rect(24, 9, 3, 3, '#6a9a58'); p.px(25, 10, '#ffe070'); p.line(1, 17, 28, 17, '#bfe8ee'); }]
   };
-  function whirl(p, f) { [[18, 5, 15], [18, 11, 13], [18, 17, 11], [18, 23, 8], [18, 29, 6], [18, 35, 3]].forEach(function (r, i) { var d = (i % 2 ? 2 : -2) * (f ? 1 : -1); p.ell(r[0] + d, r[1], r[2], 3, i % 2 ? '#d8ecff' : '#a8ccf0'); p.line(r[0] + d - r[2] + 3, r[1] - 1, r[0] + d + r[2] / 2, r[1] - 1, '#ffffff'); p.px(r[0] + d + r[2] - 2, r[1], '#6f9ad0'); }); }
 
   function fist(p, x, y) { p.rect(x, y, 9, 7, '#c78a5c'); p.rect(x, y, 9, 2, '#dba274'); [2, 4, 6].forEach(function (i) { p.rect(x + i, y, 1, 4, '#8a5838'); }); p.rect(x - 1, y + 3, 4, 4, '#dba274'); }
   function sword(p, x0, y0, x1, y1) { p.line(x0, y0, x1, y1, '#c9d3de', 3); p.line(x0, y0 - 1, x1, y1 - 1, '#ffffff'); }

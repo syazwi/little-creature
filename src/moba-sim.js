@@ -507,7 +507,8 @@ window.LC = window.LC || {};
   function form(sk) {
     switch (sk.shape) {
       case 'bolt': case 'dash': return { kind: 'line', len: sk.range, half: sk.width };
-      case 'drift': case 'line': return { kind: 'line', len: sk.range, half: sk.r };
+      case 'drift': return { kind: 'line', len: sk.range, half: sk.r, wide: sk.draw };
+      case 'line': return { kind: 'line', len: sk.range, half: sk.r };
       case 'step': return { kind: 'line', len: sk.range + sk.reach - 6, half: 14 };
       case 'decoy': return { kind: 'line', len: sk.range, half: 9, blind: true };
       case 'cone': return { kind: 'cone', len: sk.range, half: sk.half };
@@ -607,7 +608,7 @@ window.LC = window.LC || {};
       var l = zone(m, h, sk, slot, h.x, h.y);
       l.ax = ux; l.ay = uy;
       if (sk.shape === 'line') { l.shape = 'line'; l.len = sk.range; l.left = sk.track; }
-      else { l.vx = ux * sk.range / sk.last; l.vy = uy * sk.range / sk.last; }
+      else { l.rest = sk.rest; l.vx = ux * sk.range / (sk.last - sk.rest); l.vy = uy * sk.range / (sk.last - sk.rest); l.hit = []; }
     } else if (sk.shape === 'decoy') {
       var copy = zone(m, h, sk, slot, h.x, h.y);
       copy.ax = ux; copy.ay = uy; copy.vx = ux * sk.speed; copy.vy = uy * sk.speed; copy.copy = true; copy.hp = h.hp; copy.level = h.level;
@@ -625,7 +626,7 @@ window.LC = window.LC || {};
     } else if (sk.shape === 'ward') {
       friends(m, h, sk.r).forEach(function (o) {
         cover(m, o, sk.shield[0] + sk.shield[1] * (h.level - 1), sk.last, h);
-        o.effects = o.effects.filter(function (f) { return f.kind !== 'slow' && f.kind !== 'stun'; });
+        o.effects = o.effects.filter(function (f) { return f.kind !== 'slow' && f.kind !== 'stun' && f.kind !== 'air'; });
       });
       if (sk.tiger) { afflict(m, h, 'tiger', sk.tiger); h.cds[0] = 0; }   // the leap is ready at once
     }
@@ -667,6 +668,32 @@ window.LC = window.LC || {};
     var x = z.x + z.ax * z.len / 2, y = z.y + z.ay * z.len / 2, r = z.shape === 'line' ? z.len / 2 + z.r : z.r;
     return near(x, y, r + 6, z.team, true).filter(function (u) { return inZone(z, u.x, u.y, 4); });
   }
+  // Pusaran sucks in everyone near it, more the nearer they are. Whoever it touches is hurt and thrown up into the air, once each: they
+  // cannot act, go along with it, and come down again. Heavy ones and buildings are only hurt
+  function whirl(m, h, z, sk, dt) {
+    caught(z).forEach(function (u) {
+      if (z.hit.includes(u.id) || effect(u, 'aloft')) return;
+      z.hit.push(u.id);
+      harm(m, h, sk, u);
+      if (u.hp <= 0 || !effect(u, 'stun')) return;
+      if (u.hold) u.hold = u.root = 0;   // Kesuma has to let go
+      afflict(m, u, 'air', sk.stun, 0, { by: z.id });
+      emit(m, 'whirled', { who: u.id, by: h.id, x: Math.round(u.x), y: Math.round(u.y), last: sk.stun });
+    });
+    near(z.x, z.y, sk.draw, z.team, true).slice().forEach(function (u) {
+      var air = effect(u, 'air'), d = dist(u, z);
+      if (d < 1 || !u.effects || u.dash || u.asleep || heavy(u) || effect(u, 'aloft') || (air ? air.by !== z.id : z.hit.includes(u.id))) return;
+      var go = air ? Math.min(Math.max(0, d - 8), sk.carry * dt) : Math.min(d, sk.pull * (1 - d / sk.draw * 0.5) * dt);
+      M.move(u, (z.x - u.x) / d * go, (z.y - u.y) / d * go, sizeOf(u));
+      if (u.type !== 'hero') return;
+      pushOut(m, u);
+      if (u.recall > 0) { u.recall = 0; emit(m, 'recallStop', { who: u.id }); }
+    });
+  }
+  function drift(z, dt) {   // until it has come to where it stays
+    if (!z.vx && !z.vy) return;
+    if (z.left < z.rest) z.vx = z.vy = 0; else { z.x += z.vx * dt; z.y += z.vy * dt; }
+  }
   function stepZone(m, z, dt) {   // false when it is over
     var h = find(m, z.by), sk = keptSkill(h, z.slot);
     if (h.type === 'tower' && h.hp <= 0 && z.shape === 'line') return false;   // no lantern, no beam. A stone already in the air still lands
@@ -699,7 +726,7 @@ window.LC = window.LC || {};
       if (h.hp > 0 && inZone(z, h.x, h.y, 6)) afflict(m, h, 'haste', 0.2, 0.35);
       return z.left > 0;
     }
-    if (z.vx || z.vy) { z.x += z.vx * dt; z.y += z.vy * dt; }
+    drift(z, dt);
     if (z.trap) {
       var sprung = near(z.x, z.y, z.r * 0.7, 1 - z.team).some(function (u) { return u.type === 'hero'; });
       if (sprung) {
@@ -709,6 +736,7 @@ window.LC = window.LC || {};
       }
       return z.left > 0;
     }
+    if (sk.draw) { whirl(m, h, z, sk, dt); return z.left > 0; }
     z.next -= dt;
     if (z.next <= 0 && z.ticks > 0) {
       z.next += sk.last / sk.ticks; z.ticks--;
@@ -1242,7 +1270,7 @@ window.LC = window.LC || {};
       if (s > score) { score = s; best = u; }
     });
     if (!best) { var part = sk.shape === 'leap' ? 1 : 0.7; return { ax: h.fx * part, ay: h.fy * part, hero: false, any: false }; }   // nobody there: a leap goes as far as it can, so that he clears the trees before him
-    var d = dist(h, best), t = sk.shape === 'bolt' ? d / sk.speed : (sk.wait || 0) * 0.8 + (sk.shape === 'leap' ? sk.time : 0);
+    var d = dist(h, best), t = sk.shape === 'bolt' ? d / sk.speed : sk.draw ? d / sk.range * (sk.last - sk.rest) * 0.5 : (sk.wait || 0) * 0.8 + (sk.shape === 'leap' ? sk.time : 0);
     var x = best.x + (best.vx || 0) * t + (miss ? miss.x : 0) - h.x, y = best.y + (best.vy || 0) * t + (miss ? miss.y : 0) - h.y, n = Math.hypot(x, y) || 1;
     if (!spot) return { ax: x / n, ay: y / n, hero: best.type === 'hero', any: true, on: best.id };
     var k = Math.min(1, n / sk.range) / n;
@@ -1303,7 +1331,7 @@ window.LC = window.LC || {};
   Rise.wire({ emit: emit, random: random, refit: refit });
   C.wire({ emit: emit, near: near, effect: effect, afflict: afflict, zone: zone, shoot: shoot, ping: ping });
   Night.wire({ emit: emit, near: near, find: find, effect: effect, dist: dist, hurt: hurt, gain: gain, walk: walk });
-  LC.Moba = { create: create, life: life, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill,
+  LC.Moba = { create: create, life: life, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill, drift: drift,
     guarded: guarded, standing: standing, targetable: targetable, power: powerOf, defence: defenceOf, damage: damage, speed: speedOf,
     skill: skillOf, kept: keptSkill, castOf: castOf, tiger: tigerOf, range: rangeOf, boon: boonOf, become: become, opened: opened, effect: effect, form: form, inZone: inZone, sight: sight, rate: rateOf, tempo: tempoOf, reach: reach, blow: function (h) { return blowOf(h) * lightness(h); }, mend: mend, heavy: heavy, landing: landing, dist: dist, clean: clean, hurt: hurt, gain: gain, random: random,
     xpPart: function (h) { return h.level >= 10 ? 1 : (h.xp - D.xp[h.level - 1]) / (D.xp[h.level] - D.xp[h.level - 1]); } };

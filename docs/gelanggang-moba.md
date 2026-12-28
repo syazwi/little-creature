@@ -447,7 +447,7 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 | Pelita | Support | 620 +68 | 44 +5 | 18 +2 | 0.80 | 85 | 79 | Medium | 2A |
 | Sang Kancil | Trickster | 690 +79 | 60 +8 | 16 +2 | 1.05 | 20 | 90 | Hard | 2A |
 | Kesuma | Fighter | 750 +90 | 58 +7 | 22 +3 | 1.00 | 20 | 85 | Medium | 2A |
-| Sang Bualang | Mage | 655 +73 | 58 +8 | 15 +2 | 0.80 | 88 | 80 | Medium | 2A |
+| Sang Bualang | Mage | 630 +70 | 54 +7 | 15 +2 | 0.80 | 88 | 80 | Medium | 2A |
 
 **Badang**, the strongman of the river
 - Passive, *Kulit Batu:* after 6 s without being hit, the next hit does half damage.
@@ -494,10 +494,13 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 **A skill of three moves (v3.62).** The cooldown counts from the first move. The next one is ready after 0.42 s and waits 3.5 s for its press. An attack is ready 0.13 s after a move, so the best run is move, hit, move, hit, move, hit. Three dots above the button show what is left. A knockout, or waiting too long, ends it.
 
 **Sang Bualang**, the wind that rides a kite
-- Passive, *Angin Belakang:* allies within 80 px move 6% faster.
-- Skill 1, *Tiupan* (7 s): a gust 110 px long: 65 + 10/lv + 65%, and pushes everyone 25 px.
-- Skill 2, *Pusaran* (10 s): a whirlwind drifts 100 px over 2 s: 100 + 12/lv + 80% in total and a 25% slow.
-- Ultimate, *Ribut* (55 s): a storm of radius 55 within 110 px for 2 s: 140 + 22/lv + 85% in total and a 40% slow.
+- Passive, *Angin Belakang:* allies within 80 px move 5% faster.
+- Skill 1, *Tiupan* (7 s): a gust 110 px long: 55 + 9/lv + 55%, and pushes everyone 25 px.
+- Skill 2, *Pusaran* (14 s, v3.83): a whirlwind rushes 120 px in 1 s, stands there for 0.6 s more, and is gone.
+  - **It sucks in** every enemy within 78 px, more the nearer they are: up to 95 px a second at the middle, half of that at the rim. A hero who walks straight away from its path gets out of it, a hero who stands still does not. Walls and trees hold people back.
+  - **Whoever it touches** (28 px) takes 40 + 6/lv + 30% and flies round in the air for 0.7 s, along with the whirlwind, once each. They cannot act and can still be hit. They come down where it has got to.
+  - Towers and the big ones (the Gergasi, the bosses) are only hurt. Someone in the middle of a leap is not touched.
+- Ultimate, *Ribut* (55 s): a storm of radius 55 within 110 px for 2 s: 120 + 19/lv + 70% in total and a 30% slow. Best where the whirlwind has put them.
 
 **How long fights should last** (one hero against one, all skills landing, equal level): one light hero (Belalang, Nek Lampai, Sang Kancil, Sang Bualang) beats another in 7 to 13 s at level 1 and 4 to 9 s from level 5. Badang lasts 11 to 24 s against anyone. If a single hero can remove another from full health in under 3 s before level 10, lower the damage.
 
@@ -796,6 +799,8 @@ src/moba-ui-run.js   more of the MobaUI scene (v3.80): the ribbon for a run of k
 src/moba-ui-bridge.js  more of the MobaUI scene (v3.81): Accept or Decline, the way through the light, and the Commander's button and faces
 src/scenes/MobaBridge.js  more of the Moba scene (v3.81): the column of light, the hero in it, the bow over the field, the pattern on the ground
 src/moba-art-bridge.js  its pictures, made pixel by pixel in a texture of their own
+src/scenes/MobaPusaran.js  more of the Moba scene (v3.83): Bualang's whirlwind, the air that runs into it, and those who fly round in it
+src/moba-art-pusaran.js  the funnel: eight frames, each with a far and a near side
 src/scenes/MobaRise.js  more of the Moba scene: the Lightning Crown, the aura of Bangkit
 src/moba-art-aura.js  its pictures (v3.77): three crowns and six bolts for each category, in the same atlas
 src/scenes/Moba.js   LC.MobaScene (key 'Moba'): the battlefield at zoom 2.5, camera, effects, local match loop

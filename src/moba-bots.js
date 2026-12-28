@@ -185,6 +185,12 @@ window.LC = window.LC || {};
     return Math.hypot(go.x, go.y) < 0.4 || M.blocked(h.x + go.x * 5, h.y + go.y * 5, 8) ? { x: 0, y: 0 } : go;
   }
 
+  function nearing(z, h) {   // a whirlwind on its way here
+    if (!z.vx && !z.vy) return false;
+    var a = (h.x - z.x) * z.ax + (h.y - z.y) * z.ay, b = Math.abs((h.y - z.y) * z.ax - (h.x - z.x) * z.ay);
+    return a > 0 && a < 85 && b < z.r + 18;
+  }
+
   // ------------------------------------------------------------------ skills
   // Running away, a jump over trees leaves the others to walk round. The best way to jump, or null: it must take the hero nearer home, and
   // away from everyone. back: a hop, which goes the other way from where it points
@@ -476,7 +482,7 @@ window.LC = window.LC || {};
     if (tower && !tower.escort) ratio *= 0.55;
 
     // a marked area is about to land here
-    var zone = m.zones.find(function (z) { return z.team !== h.team && !z.trap && !z.copy && !(z.shape === 'line' && z.wait <= 0) && S.inZone(z, h.x, h.y, 7); });
+    var zone = m.zones.find(function (z) { return z.team !== h.team && !z.trap && !z.copy && !(z.shape === 'line' && z.wait <= 0) && (S.inZone(z, h.x, h.y, 7) || nearing(z, h)); });
     if (zone && zone.id !== ai.zone) { ai.zone = zone.id; ai.dodge = chance(ai) < L.dodge; }
 
     // go home, and stay until healed
@@ -508,7 +514,7 @@ window.LC = window.LC || {};
     }
     if (zone && ai.dodge) {
       var zx = h.x - zone.x, zy = h.y - zone.y, zd;
-      if (zone.shape === 'line') { zd = -zx * zone.ay + zy * zone.ax < 0 ? -1 : 1; zx = -zone.ay * zd; zy = zone.ax * zd; }   // out by the side
+      if (zone.shape === 'line' || zone.vx || zone.vy) { zd = zy * zone.ax - zx * zone.ay; if (Math.abs(zd) < 1) zd = (zone.ax < 0 ? -1 : 1) * (h.seat % 2 ? 1 : -1); zd = zd < 0 ? -1 : 1; zx = -zone.ay * zd; zy = zone.ax * zd; }   // out by the side; aimed right at the middle, the same way from left and right
       zd = Math.hypot(zx, zy);
       if (zd < 1) { zx = h.team ? 1 : -1; zy = 0; zd = 1; }
       out.x = zx / zd; out.y = zy / zd;

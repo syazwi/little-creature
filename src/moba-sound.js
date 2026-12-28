@@ -47,7 +47,13 @@ window.LC = window.LC || {};
     sapu: function (t) { A.noise(t, 0.22, 0.45, 'bandpass', 500, 2200); A.tone(t + 0.09, 'triangle', 300, 110, 0.1, 0.34); A.noise(t + 0.1, 0.08, 0.3, 'lowpass', 900, 300); },
     kunci: function (t) { A.noise(t, 0.07, 0.4, 'bandpass', 1100, 400); for (var i = 0; i < 4; i++) A.bell(near(1100 + i % 2 * 260), t + 0.05 + i * 0.06, 0.18, 0.16); A.tone(t, 'triangle', 260, 120, 0.12, 0.3); },
     tiupan: function (t) { A.noise(t, 0.36, 0.5, 'bandpass', 500, 2700); A.noise(t + 0.04, 0.26, 0.16, 'highpass', 2400, 5000); A.tone(t, 'sine', 300, 720, 0.24, 0.1); },
-    pusaran: function (t) { A.noise(t, 0.7, 0.34, 'bandpass', 700, 1900); A.tone(t, 'triangle', 340, 640, 0.5, 0.1); A.noise(t + 0.2, 0.4, 0.18, 'bandpass', 1700, 900); },
+    pusaran: function (t) {   // it rushes off, howls round and round as it sucks, and dies away
+      A.noise(t, 0.3, 0.4, 'bandpass', 420, 2600); A.tone(t, 'triangle', 240, 620, 0.36, 0.14);
+      for (var i = 0; i < 6; i++) { A.noise(t + 0.16 + i * 0.22, 0.26, 0.34 - i * 0.03, 'bandpass', i % 2 ? 1900 : 900, i % 2 ? 900 : 2100); A.tone(t + 0.16 + i * 0.22, 'sine', i % 2 ? 620 : 430, i % 2 ? 430 : 620, 0.24, 0.09); }
+      A.noise(t + 0.1, 1.3, 0.2, 'lowpass', 520, 260); A.noise(t + 1.4, 0.3, 0.24, 'bandpass', 1500, 380);
+    },
+    angkat: function (t) { A.noise(t, 0.26, 0.4, 'bandpass', near(600), 3200); A.tone(t, 'triangle', near(260), 980, 0.24, 0.3); A.tone(t + 0.02, 'sine', near(520), 1500, 0.2, 0.1); },   // up into the air
+    jatuh: function (t) { A.tone(t, 'sine', near(140), 46, 0.2, 0.42); A.tone(t, 'triangle', near(320), 84, 0.13, 0.42); A.noise(t, 0.13, 0.46, 'bandpass', near(900), 280); A.noise(t, 0.04, 0.5, 'bandpass', near(2100), 1100); },   // and down again
     ribut: function (t) { A.noise(t, 1, 0.36, 'lowpass', 1500, 380); A.tone(t + 0.12, 'sine', 90, 40, 0.6, 0.26); A.noise(t + 0.13, 0.14, 0.5, 'bandpass', 2400, 800); A.noise(t + 0.22, 0.4, 0.34, 'bandpass', 900, 300); },
     // v3.58: every weapon lands with its own sound
     kick: function (t) { A.noise(t, 0.015, 0.3, 'highpass', 2800, 4200); A.tone(t, 'triangle', near(430), 150, 0.08, 0.4); A.noise(t, 0.07, 0.42, 'bandpass', near(1300), 560); },
@@ -224,7 +230,7 @@ window.LC = window.LC || {};
     punch: 4.57, dart: 5.5, spell: 2.37, hit: 8.81, ouch: 6.99, last: 2.09, batu: 8.04, crash: 7.66, besi: 1.2, 
     bumi: 3.13, terbang: 3.2, daun: 4.2, sumpit: 5.56, undur: 3.09, hujan: 6.92, lada: 2.6, bulatan: 5.56, kawah: 6.03, slash: 3.63, 
     langkah: 4.12, libas: 1.8, janji: 2.29, percik: 5.62, suluh: 2.51, cahaya: 2, sergap: 6.2, padam: 2.3, lompat: 6.92, bayang: 8.9, 
-    buaya: 7.41, tumbuk: 5.44, sapu: 7.95, kunci: 2.63, tiupan: 2.51, pusaran: 4.46, ribut: 3.2, kick: 7.16, 
+    buaya: 7.41, tumbuk: 5.44, sapu: 7.95, kunci: 2.63, tiupan: 2.51, pusaran: 3.5, angkat: 2.9, jatuh: 2.5, ribut: 3.2, kick: 7.16, 
     stab: 6.38, zap: 3.79, puff: 9, bite: 5.89, sizzle: 3.3, kena: 5.31, tebuk: 6.38, ayun: 5.56, clash: 2.66, 
     tangkis: 2.14, pecah: 1.84, pulih: 1.14, degup: 4.57, kentung: 3.43, agung: 1.17, agungFoe: 1.05, pijar: 3.35, 
     stamp: 6.38, poof: 9, splash: 2.23, wailing: 3.8, roar: 4.43, gempa: 2.33, kecipak: 5.01, tread: 2.4, belantan: 5, hentam: 2.8, 
@@ -242,7 +248,7 @@ window.LC = window.LC || {};
     dentang: 1.45, runtuh: 1.2, keping: 1.4, gotong: 1.05, palu: 2.7, perisai: 1
   };
   // the music makes room for these. [how much of it stays, for how long]
-  var ROOM = { panggil: [0.5, 1], panggilFoe: [0.6, 0.6], titian: [0.4, 1], turun: [0.5, 0.6], rebah: [0.4, 1.1], rebahFoe: [0.45, 1], runtuh: [0.45, 0.8], gotong: [0.7, 0.4], perisai: [0.6, 0.5], pemutus: [0.6, 0.3], tiba: [0.6, 0.8], bedil: [0.6, 0.6], gugur: [0.6, 0.6], letup: [0.7, 0.3], buah: [0.7, 0.3], ouch: [0.75, 0.1], tower: [0.8, 0.12], pijar: [0.7, 0.14], manjanik: [0.75, 0.3], boulder: [0.5, 0.35], sinar: [0.7, 0.8], beam: [0.5, 0.4], tangkis: [0.75, 0.14], pecah: [0.6, 0.3], kentung: [0.45, 0.7],
+  var ROOM = { pusaran: [0.7, 0.5], panggil: [0.5, 1], panggilFoe: [0.6, 0.6], titian: [0.4, 1], turun: [0.5, 0.6], rebah: [0.4, 1.1], rebahFoe: [0.45, 1], runtuh: [0.45, 0.8], gotong: [0.7, 0.4], perisai: [0.6, 0.5], pemutus: [0.6, 0.3], tiba: [0.6, 0.8], bedil: [0.6, 0.6], gugur: [0.6, 0.6], letup: [0.7, 0.3], buah: [0.7, 0.3], ouch: [0.75, 0.1], tower: [0.8, 0.12], pijar: [0.7, 0.14], manjanik: [0.75, 0.3], boulder: [0.5, 0.35], sinar: [0.7, 0.8], beam: [0.5, 0.4], tangkis: [0.75, 0.14], pecah: [0.6, 0.3], kentung: [0.45, 0.7],
     agung: [0.4, 0.7], agungFoe: [0.4, 0.7], roar: [0.4, 0.8], auman: [0.45, 0.7], bongkar: [0.5, 0.7], deru: [0.45, 0.9], bangkit: [0.45, 1], belit: [0.75, 0.25], terkam: [0.7, 0.3], sepit: [0.7, 0.3], hempas: [0.75, 0.25], gempa: [0.35, 1.4], hentam: [0.6, 0.35], ko: [0.5, 0.5], down: [0.35, 0.9], fall: [0.4, 0.9], crack: [0.6, 0.3], rumble: [0.3, 1.4], collapse: [0.25, 1.6], begin: [0.5, 1], arenaGong: [0.5, 0.9], malam: [0.5, 1], fajar: [0.6, 0.8], levelup: [0.7, 0.4], gemilang: [0.5, 0.9], semangat: [0.7, 0.4], bangkitlah: [0.7, 0.4] };
   var desk = null;
   function out() {   // everything meets here: a soft limit keeps a team fight from becoming one loud crash

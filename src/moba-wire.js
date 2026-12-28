@@ -214,7 +214,7 @@ window.LC = window.LC || {};
   };
   function howOf(e) { return e.big ? 3 : e.hits > 1 ? e.hits - 1 : 0; }   // a blow of someone who taps: two or three quick hits, or the finishing blow
   function how(e, k) { if (k === 3) e.big = true; else if (k) e.hits = k + 1; return e; }
-  function plain(z) { var o = {}; ['id', 'kind', 'team', 'by', 'slot', 'shape', 'x', 'y', 'ax', 'ay', 'r', 'len', 'wait', 'full', 'left', 'bound', 'trap', 'copy', 'vx', 'vy', 'hp', 'level'].forEach(function (k) { if (z[k] !== undefined && z[k] !== false) o[k] = short(z[k]); }); return o; }
+  function plain(z) { var o = {}; ['id', 'kind', 'team', 'by', 'slot', 'shape', 'x', 'y', 'ax', 'ay', 'r', 'len', 'wait', 'full', 'left', 'bound', 'trap', 'copy', 'vx', 'vy', 'rest', 'hp', 'level'].forEach(function (k) { if (z[k] !== undefined && z[k] !== false) o[k] = short(z[k]); }); return o; }
 
   function upOf(r, camps) { for (var out = [], n = 0, bits; n < camps; n++) { if (n % 8 === 0) bits = r.u8(); out.push(!!(bits & 1 << n % 8)); } return out; }
   function readSnapshot(buffer, heroes, camps, towers) {
@@ -503,7 +503,7 @@ window.LC = window.LC || {};
           return (z.stay = (z.stay || 0) + STEP) < 4;
         }
         z.left -= STEP;
-        if (z.copy) M.move(z, z.vx * STEP, z.vy * STEP, 8); else if (z.vx || z.vy) { z.x += z.vx * STEP; z.y += z.vy * STEP; }
+        if (z.copy) M.move(z, z.vx * STEP, z.vy * STEP, 8); else S.drift(z, STEP);
         return z.left > -0.4;
       });
     },
@@ -584,6 +584,7 @@ window.LC = window.LC || {};
         case 'cast': if (!who || who.type !== 'hero' || !(e.slot >= 0 && e.slot <= 2)) return; break;
         case 'wave': m.waves = 1; break;
         case 'spell': if (!D.spells[e.spell]) return; break;
+        case 'whirled': if (!who || !who.effects || !(e.last > 0 && e.last < 3) || !Number.isFinite(e.x + e.y)) return; break;
         case 'finisher': case 'rose': if (!who || who.type !== 'hero') return; break;
         case 'trial': if (!who || who !== this.me || !Number.isInteger(e.game) || !Number.isFinite(e.seed) || !(e.stage >= 0 && e.stage < D.rise.most)) return; break;
         case 'buy': case 'sell': if (!D.items[e.item]) return; break;

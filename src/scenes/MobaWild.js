@@ -200,10 +200,10 @@ window.LC = window.LC || {};
         d.px = d.x; d.py = d.y; d.x = z.x; d.y = z.y; d.seen = m.n;
         if (d.ims.length) return;
         if (z.copy) d.ims.push(self.add.image(z.x, z.y, 'moba', 'kancil_walk0').setOrigin(0.5, LC.MobaArt.anchor.kancil_walk0));
-        else if (z.kind === 'pusaran') d.ims.push(self.add.image(z.x, z.y, 'moba', 'whirl0').setOrigin(0.5, 0.92));
+        else if (z.kind === 'pusaran') self.putingNew(d, z);
         else if (z.kind === 'buaya' && z.wait <= 0) for (var i = 0; i < 4; i++) d.ims.push(self.add.image(z.x + z.ax * (18 + i * 29), z.y + z.ay * (18 + i * 29) + 6, 'moba', 'croc').setOrigin(0.5, 0.8).setFlipX(z.ax < 0));
       });
-      this.decals.forEach(function (d, id) { if (d.seen === m.n) return; self.decals.delete(id); d.ims.forEach(function (im) { im.destroy(); }); });
+      this.decals.forEach(function (d, id) { if (d.seen === m.n) return; self.decals.delete(id); d.ims.forEach(function (im) { im.destroy(); }); if (d.z.kind === 'pusaran') self.putingEnds(d.z); });
     },
     drawDecals: function (g, a, time) {
       var self = this, m = this.m;
@@ -219,10 +219,8 @@ window.LC = window.LC || {};
           if (!ours) { g.fillStyle(T.color, 1).fillCircle(x, y + 7, 2.4); self.copies.push({ on: true, rx: x, ry: y, tag: 10, h: { id: 0, team: z.team, kind: 'kancil', hp: z.hp, max: owner.max, shield: 0, level: z.level, rises: owner.rises, name: owner.name } }); }
           return;
         }
-        d.ims.forEach(function (im, i) {
-          if (z.kind === 'pusaran') im.setPosition(x + Math.sin(time / 90) * 2, y + 4).setDepth(y + 6).setFrame('whirl' + Math.floor(time / 80) % 2).setAlpha(0.88 * k).setScale(1.15);
-          else { var up = part01((D.heroes.kancil.skills[2].track - z.left) * 7 - i * 0.7) * part01(z.left * 5); im.setDepth(im.y - 4).setAlpha(up * k).setScale(1, 0.4 + up * 0.6); }
-        });
+        if (z.kind === 'pusaran') { self.putingMove(d, x, y, k, time); return; }
+        d.ims.forEach(function (im, i) { var up = part01((D.heroes.kancil.skills[2].track - z.left) * 7 - i * 0.7) * part01(z.left * 5); im.setDepth(im.y - 4).setAlpha(up * k).setScale(1, 0.4 + up * 0.6); });
       });
     },
     drawLeft: function (g, z, k, foe, time) {   // what lies on the ground after a new skill has landed. true when it was one of these
@@ -232,11 +230,7 @@ window.LC = window.LC || {};
         g.fillStyle(0x2f7f92, 0.62 * k * part01(z.left * 4)).fillPoints(end, true); g.lineStyle(1.6, foe ? 0xff4a3c : 0xa8f0e8, 0.7 * k * part01(z.left * 4)).strokePoints(end, true);
         return true;
       }
-      if (z.kind === 'pusaran') {
-        g.fillStyle(0x6f9ad0, 0.32 * k).fillCircle(z.x, z.y, z.r); g.lineStyle(2, foe ? 0xff4a3c : 0xd8ecff, 0.95 * k).strokeCircle(z.x, z.y, z.r);
-        for (i = 0; i < 3; i++) { a = time / 130 + i * 2.1; g.lineStyle(1.6, 0xffffff, 0.6 * k).beginPath(); g.arc(z.x, z.y, z.r * (0.4 + i * 0.2), a, a + 1.4); g.strokePath(); }
-        return true;
-      }
+      if (z.kind === 'pusaran') { this.putingGround(g, z, k, foe, time); return true; }
       if (z.kind !== 'ribut') return false;
       g.fillStyle(0x2f3c6c, 0.42 * k).fillCircle(z.x, z.y, z.r); g.lineStyle(2.4, foe ? 0xff4a3c : 0x9fc4ff, 0.95 * k).strokeCircle(z.x, z.y, z.r);
       for (i = 0; i < 4; i++) this.over.fillStyle(i % 2 ? 0x7f8fbc : 0x56648f, 0.62 * k).fillEllipse(z.x - 30 + i * 20 + Math.sin(time / 300 + i) * 4, z.y - 62 + (i % 2) * 6, 40, 17);   // the cloud it falls from

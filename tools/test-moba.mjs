@@ -454,12 +454,27 @@ test('Kesuma: every third hit is harder, Tumbuk closes in, Kunci holds both, and
   b.x = a.x + 24; once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } }); const held = D.heroes.kesuma.skills[2].stun; assert.ok(S.effect(b, 'stun') && a.root > held - 0.1 && a.hold === 2);
   const at = [a.x, b.x]; run(m, held - 0.2, [{ x: -1 }, { x: 1 }]); assert.deepEqual([a.x, b.x], at); run(m, 0.4, [{ x: -1 }, { x: 1 }]); assert.ok(a.x < at[0] && b.x > at[1]);
 });
-test('Bualang: Tiupan pushes 25 px but not through walls, Pusaran drifts, friends walk faster', () => {
+test('Bualang: Tiupan pushes 25 px but not through walls, friends walk faster', () => {
   const m = match([['bualang', 0, 800, 480], ['badang', 1, 850, 480], ['badang', 0, 780, 500]]), [a, b, c] = m.heroes; level(m, a, 4); level(m, b, 4);
   once(m, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); run(m, 0.6); near(b.x, 875, 2);
-  run(m, 0.3); near(S.speed(m, c), 76 * 1.06, 0.01);
-  Object.assign(b, { x: 850, y: 485, vx: 0, vy: 0 }); once(m, 0, { cast: { slot: 1, ax: 1, ay: 0 } }); const z = m.zones[0]; run(m, 1); near(z.x, 850, 5); assert.ok(S.effect(b, 'slow')); run(m, 1.1); assert.equal(m.zones.length, 0);
+  run(m, 0.3); near(S.speed(m, c), 76 * (1 + D.heroes.bualang.passive.breeze), 0.01);
   Object.assign(a, { x: 560, y: 208 }); Object.assign(b, { x: 575, y: 215 }); a.cds = [0, 0, 0]; once(m, 0, { cast: { slot: 0, ax: 0, ay: 1 } }); run(m, 0.5); assert.ok(!M.blocked(b.x, b.y, 8));
+});
+test('Pusaran rushes 120 px in a second, stands there, sucks enemies in and throws each into the air once', () => {
+  const sk = D.heroes.bualang.skills[1], set = (more = []) => { const m = match([['bualang', 0, 800, 480], ['badang', 1, 850, 480], ['kancil', 1, 860, 540], ['badang', 0, 850, 500], ...more]); m.heroes.forEach((h) => level(m, h, 4)); return m; };
+  let m = set(), [a, b, c, d] = m.heroes, seen = []; const hp = b.hp, was = { x: c.x, y: c.y }, mine = { x: d.x, y: d.y };
+  once(m, 0, { cast: { slot: 1, ax: 1, ay: 0 } }); const z = m.zones[0];
+  for (let i = 0; i < 12; i++) { S.step(m, [], dt); seen.push(...m.events.filter((e) => e.type === 'whirled' && !seen.includes(e))); }
+  near(z.x, 800 + 120 * 0.43, 6); assert.ok(S.effect(b, 'air') && S.effect(b, 'stun')); assert.ok(b.hp < hp);
+  const after = b.hp, x = b.x; run(m, 0.3, [{}, { x: -1, attack: true, cast: { slot: 0, ax: -1, ay: 0 } }]); assert.ok(b.x > x + 5, 'drawn along, whatever he does'); assert.equal(b.cds[0], 0); assert.equal(b.hp, after, 'hurt once');
+  assert.ok(c.y < was.y - 12, 'sucked in from the side'); assert.deepEqual([d.x, d.y], [mine.x, mine.y], 'not a friend');
+  run(m, 0.35); near(z.x, 920, 6); const at = z.x; run(m, 0.3); assert.equal(z.x, at); assert.equal(m.zones.length, 1); run(m, 0.4); assert.equal(m.zones.length, 0); assert.ok(!S.effect(b, 'air') && !S.effect(b, 'stun'));
+  // someone who only stands near walks out of it, if they walk away
+  m = match([['bualang', 0, 760, 450], ['badang', 1, 820, 490]]); [a, b] = m.heroes; level(m, a, 4); level(m, b, 4); once(m, 0, { cast: { slot: 1, ax: 1, ay: 0 } }); run(m, 1.7, [{}, { y: 1 }]); assert.ok(b.y > 560 && b.hp === b.max);
+  // a leap goes over it, a wall holds you, a tower is hurt once and stays, the giant is not lifted
+  m = match([['bualang', 0, 560, 200], ['badang', 1, 575, 215]]); [a, b] = m.heroes; level(m, a, 4); once(m, 0, { cast: { slot: 1, ax: 0, ay: 1 } }); for (let i = 0; i < 50; i++) { S.step(m, [], dt); assert.ok(!M.blocked(b.x, b.y, 8)); }
+  m = match([['bualang', 0, 800, 480], ['badang', 1, 850, 480]]); [a, b] = m.heroes; level(m, a, 4); level(m, b, 6); b.effects.push({ kind: 'aloft', left: 9, amount: 0 }); once(m, 0, { cast: { slot: 1, ax: 1, ay: 0 } }); run(m, 0.8); assert.equal(b.hp, b.max); assert.ok(!S.effect(b, 'air')); near(b.x, 850, 0.01);
+  assert.ok(sk.draw > sk.r + 30 && sk.range / (sk.last - sk.rest) > 100);
 });
 test('nobody can remove a hero from full health in under 3 s before level 10', () => {
   const quick = [];

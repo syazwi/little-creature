@@ -116,6 +116,20 @@ test('a guest sees Pelita turn into the tiger and back, for a friend and for the
   }
   as.forEach((n) => assert.ok(Math.abs(n * STEP - 8) < 0.4, `${(n * STEP).toFixed(1)} s as a tiger`)); assert.ok(!S.tiger(c[0]) && !S.tiger(c[1])); assert.ok(casts.some((e) => e.skill === 'sergap') && casts.some((e) => e.skill === 'cahaya'));
 });
+test('Pusaran on a guest\'s screen: it goes as far and stands where the host has it, who flies is told, and nobody jumps', () => {
+  const heroes = [{ kind: 'bualang', team: 0 }, { kind: 'badang', team: 1 }, { kind: 'kancil', team: 1 }], m = S.create({ seed: 4, heroes }), f = new W.Feed(m), h = m.heroes; m.nextWave = 1e9; m.towers.forEach((t) => { t.cd = 1e9; }); h.forEach((q, i) => { q.level = 6; Object.assign(q, { x: 760 + [0, 45, 70][i], y: 480 + [0, 8, -44][i] }); }); S.step(m, [], STEP);
+  const g = f.join(1), M2 = new W.Mirror({ seed: 4, heroes, you: 1 }), c = M2.m, flew = new Set(), late = [], hand = new W.Hand(); let far = 0, step = 0, was = null, stunned = 0, zone = null, there = 0;
+  for (let i = 0; i < 150; i++) {
+    S.step(m, [{ cast: i === 40 ? { slot: 1, ax: 1, ay: 0 } : null }, hand.input(h[1], m.t), {}], STEP); f.look(); const now = 100 + i * STEP;
+    if (i % 2) late.push([i + 3, f.pack(g)]); const news = f.news(g); if (news.length) M2.news(JSON.parse(JSON.stringify(news))); while (late.length && late[0][0] <= i) M2.take(late.shift()[1], now);   // a tenth of a second late
+    const out = M2.step({ x: i > 40 && i < 90 ? -1 : 0, y: 0 }, now); if (out && out.packet) hand.take(W.readInput(out.packet), m.t, g);
+    c.events.forEach((e) => { if (e.type === 'whirled') flew.add(e.who); }); if (S.effect(c.heroes[1], 'stun')) stunned++;
+    const z = c.zones.find((q) => q.kind === 'pusaran'), o = m.zones.find((q) => q.kind === 'pusaran'); if (z) { zone = { x: z.x, y: z.y }; there = 1; } if (o && z) far = Math.max(far, Math.abs(o.x - z.x));
+    if (was && i > 20) step = Math.max(step, Math.hypot(c.heroes[1].x - was[0], c.heroes[1].y - was[1])); was = [c.heroes[1].x, c.heroes[1].y];
+  }
+  assert.ok(there && Math.abs(zone.x - 880) < 6 && Math.abs(zone.y - 480) < 1, `it stood at ${zone && zone.x}`); assert.ok(far < 45, `off by ${far.toFixed(0)}`); assert.deepEqual([...flew].sort(), [2, 3]); assert.ok(stunned > 18 && stunned < 30, `${stunned} steps in the air`);
+  assert.ok(step < 12, `a jump of ${step.toFixed(1)}`); assert.ok(Math.hypot(h[1].x - c.heroes[1].x, h[1].y - c.heroes[1].y) < 6); assert.equal(c.zones.length, 0);
+});
 test('a guest sees the strongman, the stones and the beams where the host has them', () => {
   const kinds = new Set(), host = new Map(); let blows = 0, was = new Map();
   play({ who: [1], delay: 0.04, seconds: 600, seed: 21, until: () => kinds.has('tank') && kinds.has('manjanik') && kinds.has('sinar') && blows > 20, watch: (g, m) => {

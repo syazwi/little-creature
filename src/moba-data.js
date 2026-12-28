@@ -221,7 +221,9 @@ window.LC = window.LC || {};
     //   hop: jump back `range` and leave a trap. self: on yourself. dash: run through, cutting everyone within `width`.
     //   step: step in `range`, then strike `reach` far. leap: over walls, out of reach on the way, hurting `r` round the landing.
     //   decoy: a running copy that bursts. line: `range` long and `r` each side; `track` seconds it stays to run on.
-    //   grab: the nearest hero within `range`. drift: a circle that travels `range`. heal, ward: for friends. `tiger`: seconds as the tiger.
+    //   grab: the nearest hero within `range`. drift: a circle that travels `range` and stands still for the
+    //   last `rest` seconds; it draws in everyone within `draw` at up to `pull` a second, throws whoever it touches into the air, and takes
+    //   them along at up to `carry` a second. heal, ward: for friends. `tiger`: seconds as the tiger.
     // parts: a skill of three moves, each on its own press. `again` seconds to press again, `gap` seconds between two. The cooldown counts
     //   from the first, and after each the next attack comes at once, so blows and moves run into each other.
     heroes: {
@@ -324,15 +326,15 @@ window.LC = window.LC || {};
       bualang: {
         name: 'Sang Bualang', short: 'Bualang', role: 'Mage', title: 'the wind that rides a kite', level: 'Medium', job: 'mid', phase: 2,
         build: ['kitab', 'gelang', 'keris', 'terompah', 'lembing'], spell: 'langkah',
-        hp: [655, 73], power: [58, 8], def: [15, 2], rate: 0.80, range: 88, speed: 80, shot: 270,
-        passive: { name: 'Angin Belakang', text: 'Friends near you walk faster.', aura: 80, breeze: 0.06 },
+        hp: [630, 70], power: [54, 7], def: [15, 2], rate: 0.80, range: 88, speed: 80, shot: 270,
+        passive: { name: 'Angin Belakang', text: 'Friends near you walk faster.', aura: 80, breeze: 0.05 },
         skills: [
           { id: 'tiupan', name: 'Tiupan', text: 'A gust that pushes everyone back.', cd: 7, shape: 'bolt', range: 110, width: 13, speed: 320, pierce: true,
-            dmg: [65, 10, 0.65], push: 25 },
-          { id: 'pusaran', name: 'Pusaran', text: 'A whirlwind drifts away from you and slows.', cd: 10, shape: 'drift', range: 100, r: 28, last: 2, ticks: 6,
-            dmg: [100, 12, 0.8], slow: 0.25, slowFor: 0.6 },
+            dmg: [55, 9, 0.55], push: 25 },
+          { id: 'pusaran', name: 'Pusaran', text: 'A fast whirlwind sucks enemies in and throws them into the air.', cd: 14, shape: 'drift', range: 120, r: 28, last: 1.6, rest: 0.6,
+            dmg: [40, 6, 0.3], stun: 0.7, draw: 78, pull: 95, carry: 110 },
           { id: 'ribut', name: 'Ribut', text: 'A storm that hurts and slows a wide circle.', cd: 55, shape: 'lob', range: 110, r: 55, wait: 0.25, last: 2, ticks: 6,
-            dmg: [140, 22, 0.85], slow: 0.4, slowFor: 0.6 }
+            dmg: [120, 19, 0.7], slow: 0.3, slowFor: 0.6 }
         ]
       }
     }

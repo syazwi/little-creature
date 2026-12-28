@@ -136,6 +136,7 @@ window.LC = window.LC || {};
       q = b.turn > 0 ? Math.max(0.5, Math.abs(1 - 2 * (1 - b.turn / TURN))) : 1;
       spr.setPosition(v.rx + h.fx * lean + b.kx, y + 2 - lift - (b.up || 0) + h.fy * lean * 0.6 + b.ky).setScale(b.sx * q, b.sy).setRotation(b.r).setFlipX(b.way < 0);
       v.over = (v.over || 0) + ((h.hp <= 0 ? 0 : RISES.test(v.key) ? 14 : lift > 4 ? lift + 7 : 0) - (v.over || 0)) * Math.min(1, dt * (lift > 4 ? 40 : 16));   // the health bar goes up with him
+      this.airborne(v, dt);
       this.cloth(g, v, dt);
     },
     // a hit pushes the body away from where it came from. hard: 0 to 1

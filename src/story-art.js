@@ -125,9 +125,5 @@
       });
     });
   };
-  LC.StoryArt = { cast: cast, keys: keys, pack: pack };
-  LC.NEWS = { id: 'v3.82-story-art', lines: [
-    { text: 'The story heroes now share their newer Lima Pendekar look. Badang walks and punches, and Nek Lampai steps and throws her pepper with new poses.' },
-    { text: 'Hutan Rimba has richer foliage and giant tualang trees with buttress roots, hanging honeycombs and bees. The canopy fades when you walk behind it. Timber walkways and water have more detail too.' }
-  ] };
+  LC.StoryArt = { cast: cast, keys: keys, pack: pack };   // its What's new note (v3.82) is in scenes/TitleLobby.js, with all the others
 })(window.LC);

@@ -133,6 +133,7 @@ window.LC = window.LC || {};
       this.m = this.mirror ? this.mirror.m : S.create({ seed: seed, heroes: heroes, leaders: leaders });
       this.me = this.watch = online ? online.me : 0; this.roam = null; this.myId = this.me + 1; this.orders = [null, null];
       if (this.room && !this.mirror) this.room.begin(this.m);
+      this.putingReady(this.m);
       if (lead >= 0) this.takeCommand(lead); else this.side = this.own().team;
       this.level = level || 'normal';
       this.inputs = []; this.acc = 0; this.eventId = 0; this.ui.newMurai(); this.mode = 'play'; this.paused = false; this.aiming = null; this.bornAt = this.time.now;
@@ -248,7 +249,7 @@ window.LC = window.LC || {};
         var v = self.laskarViews.get(l.id);
         if (!v) {
           v = self.laskarPool.pop() || { spr: self.add.image(0, 0, 'moba', 'laskar0_spear_walk0') };
-          v.l = l; v.x = l.x; v.y = l.y; v.reelT = v.tossT = 0; v.spr.setRotation(0); v.hurt = -99; v.hp = l.hp; v.key = ''; v.hurtT = 0;
+          v.l = l; v.x = l.x; v.y = l.y; v.reelT = v.tossT = 0; v.fly = null; v.spr.setRotation(0); v.hurt = -99; v.hp = l.hp; v.key = ''; v.hurtT = 0;
           v.giant = l.kind === 'giant'; v.tank = l.kind === 'tank'; v.fist = 0;
           v.spr.setTexture(v.giant ? 'dune_giant_0' : 'moba', v.giant ? undefined : 'laskar0_spear_walk0').setVisible(true).clearTint().setScale(v.giant ? 0.6 : 1).setAlpha(1);
           if (v.giant) v.spr.setOrigin(0.5, 0.97);
@@ -403,7 +404,7 @@ window.LC = window.LC || {};
         v.rx = ease(v.px, v.x, a); v.ry = ease(v.py, v.y, a);
         var on = self.sees(v.rx, v.ry, 40) && (h.seen || h.team === self.side || h.hp <= 0);   // an enemy in a bush is not there at all
         v.on = on;
-        spr.setVisible(on); v.mark.setVisible(on && !!S.effect(h, 'stun'));
+        spr.setVisible(on); v.mark.setVisible(on && !v.fly && !!S.effect(h, 'stun'));
         var tiger = !!S.tiger(h);
         if (!tiger) v.tigerAt = undefined; else if (v.tigerAt === undefined) v.tigerAt = self.m.t;   // since when
         if (!on) { v.cat = tiger; return; }
@@ -464,7 +465,7 @@ window.LC = window.LC || {};
     }
     fade(v, dt) {   // the white flash of a hit
       if (v.reelT > 0) this.reel(v, dt);
-      if (v.tossT > 0) this.tossing(v, dt);
+      if (!v.h) this.airborne(v, dt);   // a hero already is: see move
       if (v.hurtT > 0 && (v.hurtT -= dt) <= 0) v.spr.clearTint();
     }
     laneArrow(me, time) {   // for the first half minute, an arrow at your feet shows the way to your lane
@@ -521,6 +522,10 @@ window.LC = window.LC || {};
       g.fillStyle(c, 0.2);
       if (f.kind === 'line') {
         var pts = this.band(x, y, ux, uy, f.len, f.half, f.half * 0.8);
+        if (f.wide) {   // from here it sucks them in
+          var draw = this.band(x, y, ux, uy, f.len + f.wide * 0.5, f.wide * 0.8, f.wide * 0.5);
+          g.fillStyle(0xffffff, 0.13).fillPoints(draw, true); g.lineStyle(1.4, 0xffffff, 0.55).strokePoints(draw, true); g.fillStyle(c, 0.2);
+        }
         g.fillPoints(pts, true); line(); g.strokePoints(pts, true);
         var far = sk.shape === 'step' && sk.over ? S.landing(me, ux, uy, sk.range) : null;
         if (far && far.over) { g.fillStyle(c, 0.3).fillCircle(far.x, far.y, 13); g.strokeCircle(far.x, far.y, 13); }   // over the trees
@@ -679,6 +684,7 @@ window.LC = window.LC || {};
         case 'skin': this.ring(e.x, e.y - 12, 8, 20, 0.3, 0xc9c5cf, 3); break;
         case 'shot': if (e.who === me.id) { this.say('warn', 1, 0, 0, true); this.say('tower', 1, 0, 0, true); } else this.say('tower', 5, e.x, e.y); break;
         case 'finisher': this.finisher(e, who, mine); break;
+        case 'whirled': this.whirled(e); break;
         case 'home': if (mine) { this.homeT = D.times.recall; this.stopHome(); this.say('tiba', 0, 0, 0, true); this.look.x = who.x; this.look.y = who.y; this.ring(who.x, who.y, 6, 34, 0.5, 0xffd694, 3); ui.did('home'); } break;
         case 'back':
           if (mine) { this.grey(false); this.watch = this.me; this.roam = null; this.look.x = who.x; this.look.y = who.y; if (!this.calm) this.cameras.main.flash(180, 255, 240, 200); }

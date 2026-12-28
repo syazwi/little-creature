@@ -920,7 +920,7 @@ window.LC = window.LC || {};
       if (sk.tiger) dmg += 'A tiger for ' + sk.tiger + ' s: claws hit ' + Math.round((H.tiger.blow - 1) * 100) + '% harder, you run ' + Math.round(H.tiger.fast * 100) + '% faster, and ' + H.skills[0].name + ' becomes a leap.\nSlows and stuns on friends end.\n';
       if (sk.heal) dmg = 'Heals ' + sk.heal[0] + ', +' + sk.heal[1] + ' a level, +' + Math.round(sk.heal[2] * 100) + '% of Power.\n';
       if (sk.fury) dmg = 'Attacks ' + Math.round(sk.fury * 100) + '% faster and heals ' + Math.round(sk.drain * 100) + '% of the damage done, for ' + sk.last + ' s.\n';
-      return t + dmg + (sk.stun ? 'Stuns for ' + sk.stun + ' s.\n' : '') + (sk.slow ? 'Slows by ' + Math.round(sk.slow * 100) + '% for ' + sk.slowFor + ' s.\n' : '') + 'Ready again after ' + sk.cd + ' s.' + (D.unlock[i] > 1 ? '\nOpens at level ' + D.unlock[i] + '.' : '');
+      return t + dmg + (sk.stun ? (sk.draw ? 'In the air for ' : 'Stuns for ') + sk.stun + ' s.\n' : '') + (sk.slow ? 'Slows by ' + Math.round(sk.slow * 100) + '% for ' + sk.slowFor + ' s.\n' : '') + 'Ready again after ' + sk.cd + ' s.' + (D.unlock[i] > 1 ? '\nOpens at level ' + D.unlock[i] + '.' : '');
     }
     prepare() {   // a clean slate for the next match
       this.resetChief();
