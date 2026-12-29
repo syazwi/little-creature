@@ -10,7 +10,9 @@ window.LC = window.LC || {};
   function ease(a, b, k) { return a + (b - a) * k; }
   function part01(v) { return Math.max(0, Math.min(1, v)); }
   // the finishing blow where it lands: its colours
-  var LIGHT = { badang: [0xff9a3c, 0xffe0a0], belalang: [0x9be85a, 0xeafff2], lampai: [0x7ed957, 0xd9ffb0], semaun: [0xffb52e, 0xfff3c0], pelita: [0xffa53d, 0xffe9a8], kancil: [0xffd23f, 0xffffff], kesuma: [0xff6a3c, 0xffd0b0], bualang: [0x9ccfff, 0xffffff], rimau: [0xffc94a, 0xffffff] };
+  var LIGHT = { badang: [0xff9a3c, 0xffe0a0], belalang: [0x9be85a, 0xeafff2], lampai: [0x7ed957, 0xd9ffb0], semaun: [0xffb52e, 0xfff3c0], pelita: [0xffa53d, 0xffe9a8], kancil: [0xffd23f, 0xffffff], kesuma: [0xff6a3c, 0xffd0b0], bualang: [0x9ccfff, 0xffffff], rimau: [0xffc94a, 0xffffff],
+    wira_silat: [0xffc98a, 0xffffff], wira_keris: [0x9fd0ff, 0xffffff], wira_parang: [0xffb52e, 0xfff3c0], wira_tombak: [0xff8a5c, 0xffe0a0], wira_gada: [0xff9a3c, 0xffe0a0], wira_sumpit: [0x9be85a, 0xeafff2], wira_panah: [0xffd98a, 0xffffff], wira_lastik: [0xff8a7a, 0xffe0d8], wira_seligi: [0xffc46a, 0xffffff], wira_tongkat: [0xffd24a, 0xfffbe0] };
+  var LIKE = { wira_silat: 'kesuma', wira_keris: 'semaun', wira_parang: 'semaun', wira_tombak: 'kesuma', wira_gada: 'badang', wira_sumpit: 'belalang', wira_panah: 'belalang', wira_lastik: 'kancil', wira_seligi: 'badang', wira_tongkat: 'pelita' };   // the weapons of your own hero end it like this one
 
   Object.assign(LC.MobaScene.prototype, {
     // ------------------------------------------------------------------ two or three quick hits
@@ -38,7 +40,7 @@ window.LC = window.LC || {};
     },
     dart: function (s, by, n) {
       var v = this.shotPool.pop() || { spr: this.add.image(0, 0, 'moba', 'dart') }, view = this.heroViews[by.id - 1], first = this.shotViews.get(s.id);
-      v.kind = this.throwOf(by, s); v.rx = by.x; v.ry = by.y; v.high = 0; v.lift = by.kind === 'belalang' ? this.mouthOf(by, 'attack') : 14; v.drawn = false; v.tx = undefined; v.flown = 0; v.target = s.target; v.go = s.speed; v.age = 0;
+      v.kind = this.throwOf(by, s); v.rx = by.x; v.ry = by.y; v.high = 0; v.lift = by.kind === 'belalang' || by.mix ? this.mouthOf(by, 'attack') : 14; v.drawn = false; v.tx = undefined; v.flown = 0; v.target = s.target; v.go = s.speed; v.age = 0;
       v.toX = first ? first.x : s.tx; v.toY = first ? first.y : s.ty;
       v.spr.setFrame(v.kind).setOrigin(0.5).setScale(0.9).setAlpha(1).setVisible(true);
       this.darts.push(v);
@@ -66,12 +68,12 @@ window.LC = window.LC || {};
       if (who.act === 'attack' && !v.struck && v.was === 'attack') v.big = true; else v.nextBig = this.time.now;
       if (mine) this.ui.did('tap');
       if (!v.on) return;
-      var c = LIGHT[LC.MobaMoves.look(who, 0)] || LIGHT.badang;
+      var c = LIGHT[LC.MobaMoves.base(LC.MobaMoves.look(who, 0))] || LIGHT.badang;
       this.ring(who.x, who.y - 12, 30, 5, 0.2, c[0], 3); this.ring(who.x, who.y, 26, 10, 0.24, c[1], 2);   // drawn in
       this.say('himpun', mine ? 0 : who.team !== this.side ? 2 : 4, who.x, who.y);
     },
     bigLands: function (e, from, target, v, local) {
-      var kind = LC.MobaMoves.look(from, from.actT), c = LIGHT[kind] || LIGHT.badang, x = e.x, y = e.y - 12, dx = e.x - from.x, dy = e.y - from.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, n = local ? 1 : 0.4, face = Math.atan2(uy, ux), dim = local ? 1 : 0.6, i;
+      var like = LC.MobaMoves.base(LC.MobaMoves.look(from, from.actT)), kind = LIKE[like] || like, c = LIGHT[like] || LIGHT.badang, x = e.x, y = e.y - 12, dx = e.x - from.x, dy = e.y - from.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, n = local ? 1 : 0.4, face = Math.atan2(uy, ux), dim = local ? 1 : 0.6, i;
       this.ring(x, y, 4, local ? 36 : 24, 0.34, c[0], 5, local ? 0.3 : 0.12); this.ring(x, y, 2, 20, 0.24, c[1], 3);
       this.streaks(x, y, ux, uy, 14 * n, [c[1], c[0], 0xffffff], 260, 18); this.burst(x, y, 16 * n, [c[0], c[1], 0xffffff], 120);
       if (kind === 'badang') { this.crack(x, e.y, 18); this.puffsAt(x, e.y + 1, 6, 34, 8, 0.5, 0.5); }

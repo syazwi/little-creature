@@ -11,7 +11,7 @@ window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var D = LC.MobaData, W = LC.MobaWire;
-  var PREFIX = 'littlecreature-moba-', ALPHABET = 'ACDEFHJKLMNPRTUVWXY3469', VERSION = 22, MAX = 12, FIVE = 5, SEAT = 'littleCreature.mobaSeat';
+  var PREFIX = 'littlecreature-moba-', ALPHABET = 'ACDEFHJKLMNPRTUVWXY3469', VERSION = 23, MAX = 12, FIVE = 5, SEAT = 'littleCreature.mobaSeat';
   var SILENT = 5, AWAY = 90, WAIT = 60, FULL = 16384;   // seconds until a bot helps, until a place is given up, until everyone stops waiting for the host; bytes waiting before a snapshot is skipped
   function now() { return performance.now() / 1000; }
   // no pairs that look alike in the game's letters: 2 and Z, 5 and S, 8 and B, 6 and G, O and Q and 0, 7 and I and 1
@@ -24,7 +24,7 @@ window.LC = window.LC || {};
   // what one person chose, made safe
   function choice(q) {
     q = q && typeof q === 'object' ? q : {};
-    var mix = LC.MobaOwn.clean(q.mix), hero = mix ? mix.body : Object.prototype.hasOwnProperty.call(D.heroes, q.hero) && D.heroes[q.hero].hp ? q.hero : 'badang', H = mix ? LC.MobaOwn.spec(mix) : D.heroes[hero];
+    var mix = LC.MobaOwn.clean(q.mix), hero = mix ? LC.MobaOwn.kind(mix) : Object.prototype.hasOwnProperty.call(D.heroes, q.hero) && D.heroes[q.hero].hp ? q.hero : 'badang', H = mix ? LC.MobaOwn.spec(mix) : D.heroes[hero];
     return { hero: hero, mix: mix, aura: LC.MobaOwn.style(q.aura), job: D.jobOrder.indexOf(q.job) >= 0 ? q.job : H.job, spell: D.spellOrder.indexOf(q.spell) >= 0 ? q.spell : H.spell, lead: q.lead === true };   // mix: a hero of their own, and hero is then the one it looks like. aura: its look. lead: the team's Commander. The hero is kept, for when they change back
   }
 

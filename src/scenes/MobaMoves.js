@@ -8,14 +8,19 @@ window.LC = window.LC || {};
   var D = LC.MobaData, S = LC.Moba, MV = LC.MobaMoves, STEP = D.step, TURN = 0.1, MOST = 0.33, REEL = 0.28;
   function part01(v) { return Math.max(0, Math.min(1, v)); }
   function kindOf(h) { return MV.look(h, h.actT); }   // whose pictures: Pelita may be a tiger just now
+  function likeOf(h) { return MV.base(kindOf(h)); }   // the same without the look of your own hero: for the lists below
   function limit(v, m) { return Math.max(-m, Math.min(m, v)); }
   // for each blow in turn: the kind of ribbon, how far it reaches, which way it sweeps (0: takes turns), how far the body goes with it
   var GOLD = 0xffb52e, STROKES = {
     badang: [['heavy', 28, 1, 7], ['heavy', 28, -1, 7], ['heavy', 34, 1, 9]], semaun: [['cut', 32, 1, 6], ['cut', 33, -1, 6], ['thrust', 40, 1, 11]],
-    kesuma: [['thrust', 30, 1, 7], ['thrust', 32, 1, 8], ['cut', 32, -1, 5]], kancil: [['cut', 25, 1, 8], ['heavy', 22, 1, 5]], rimau: [['cut', 33, 1, 9], ['cut', 34, -1, 9]]
+    kesuma: [['thrust', 30, 1, 7], ['thrust', 32, 1, 8], ['cut', 32, -1, 5]], kancil: [['cut', 25, 1, 8], ['heavy', 22, 1, 5]], rimau: [['cut', 33, 1, 9], ['cut', 34, -1, 9]],
+    // the weapons of your own hero
+    wira_silat: [['thrust', 30, 1, 7], ['thrust', 32, 1, 8], ['heavy', 30, 1, 4]], wira_keris: [['thrust', 32, 1, 9], ['cut', 27, -1, 6], ['cut', 30, 1, 8]], wira_parang: [['cut', 32, 1, 6], ['cut', 33, -1, 6], ['cut', 36, 1, 9]],
+    wira_tombak: [['thrust', 46, 1, 9], ['cut', 41, 1, 6], ['cut', 41, -1, 6]], wira_gada: [['heavy', 32, 1, 7], ['heavy', 34, -1, 8], ['heavy', 32, -1, 5]]
   }, SHOOTS = ['release', 16, 1, -2.4], SUMPIT = [['release', 16, 1, -2.6], ['release', 16, 1, -1.8], ['release', 24, 1, -5]],   // Belalang's three shots: standing, on one knee, and the poisoned one out of a hop
     RISES = /^belalang_ult(0m|1|1m|2)$/,   // pictures in which he is far off the ground
-    COLOR = { badang: 0xff9a3c, semaun: GOLD, kesuma: 0xff7a5c, kancil: 0xffd23f, belalang: 0xeafff2, lampai: 0x9ae06c, pelita: 0xffa53d, bualang: 0x9ccfff, rimau: 0xffc94a };
+    COLOR = { badang: 0xff9a3c, semaun: GOLD, kesuma: 0xff7a5c, kancil: 0xffd23f, belalang: 0xeafff2, lampai: 0x9ae06c, pelita: 0xffa53d, bualang: 0x9ccfff, rimau: 0xffc94a,
+      wira_silat: 0xffe0b0, wira_keris: 0xbfe0ff, wira_parang: GOLD, wira_tombak: 0xff8a5c, wira_gada: 0xff9a3c, wira_sumpit: 0xeafff2, wira_panah: 0xfff0c8, wira_lastik: 0xff9a8a, wira_seligi: 0xffe0a0, wira_tongkat: 0xffd24a };
   // cloth: where it is tied (see knots in moba-moves.js), its two colours, how long, how wide
   var CLOTH = {
     kesuma: { c: 0xd2443a, d: 0x7a1e1a, long: 16, wide: 3.2, two: true },
@@ -29,18 +34,18 @@ window.LC = window.LC || {};
     // Which blow of the row this is. A new one begins when the time of the action starts again
     count: function (v) {
       var h = v.h, now = this.m.t;
-      if (h.act === 'attack' && (v.was !== 'attack' || h.actT < v.wasT - 0.02)) { v.turn = v.blowT !== undefined && now - v.blowT < 2.6 ? (v.turn || 0) + 1 : 0; v.blowT = now; v.struck = false; v.big = !!v.nextBig && this.time.now - v.nextBig < 500; v.nextBig = 0; if (h.count && D.heroes[h.kind].passive.every === MV.blows(h.kind)) v.turn = h.count % MV.blows(h.kind); }
+      if (h.act === 'attack' && (v.was !== 'attack' || h.actT < v.wasT - 0.02)) { v.turn = v.blowT !== undefined && now - v.blowT < 2.6 ? (v.turn || 0) + 1 : 0; v.blowT = now; v.struck = false; v.big = !!v.nextBig && this.time.now - v.nextBig < 500; v.nextBig = 0; if (h.count && S.spec(h).passive.every === MV.blows(h.kind)) v.turn = h.count % MV.blows(h.kind); }
       if (h.act !== v.was && h.act === 'cast') v.landed = false;
       v.was = h.act; v.wasT = h.actT;
     },
     // Belalang's third shot is the poisoned dart. The host knows which one is next, a guest follows the row of shots
-    venom: function (h) { return !!h && h.kind === 'belalang' && ((this.heroViews[h.id - 1] || {}).turn || 0) % 3 === 2; },
-    mouthOf: function (h, kind) { return kind === 'attack' ? [20, 16, 25][((this.heroViews[h.id - 1] || {}).turn || 0) % 3] : 17; },   // how high the blowpipe is
+    venom: function (h) { return !!h && /^(belalang|wira_sumpit)/.test(h.kind) && ((this.heroViews[h.id - 1] || {}).turn || 0) % 3 === 2; },
+    mouthOf: function (h, kind) { if (MV.own(h.kind)) return [19, 14, 24][((this.heroViews[h.id - 1] || {}).turn || 0) % 3]; return kind === 'attack' ? [20, 16, 25][((this.heroViews[h.id - 1] || {}).turn || 0) % 3] : 17; },   // how high the blowpipe is, or the bow
     landing: function (h) { return Math.min(0.26, 0.3 / S.rate(h)); },   // when the blow lands, counted from its beginning
     frameOf: function (h, v) {
       var k = h.act;
       if (this.finale && h.hp > 0) return MV.frame(kindOf(h), 'stand', this.time.now / 1000, { id: h.id });   // the match is over
-      if (h.hold && h.root > 0) return h.kind + (h.kind === 'kesuma' ? '_ult2' : '_ult1');   // Kunci: he does not let go
+      if (h.hold && h.root > 0) return h.kind + (h.kind === 'kesuma' || MV.own(h.kind) ? '_ult2' : '_ult1');   // Kunci: he does not let go
       if (h.hp > 0 && this.time.now - v.flinchAt < 160 && (k === 'stand' || k === 'walk')) return MV.frame(kindOf(h), 'hurt', 0);   // just hit. A blow or a skill of their own goes on
       return MV.frame(kindOf(h), k, k === 'stand' ? this.m.t : this.since(h.actT), { land: k === 'attack' ? this.landing(h) : 0, turn: v.turn, big: v.big, steep: MV.steep(kindOf(h), h.fy), slot: v.slot, part: v.part, far: v.far, id: h.id });
     },
@@ -53,20 +58,20 @@ window.LC = window.LC || {};
     },
 
     again: function (v, n) {   // the second and the third of quick hits: another fist or another cut, and its ribbon
-      var h = v.h, kind = kindOf(h), hi = MV.steep(kind, h.fy), list = STROKES[kind], face = Math.atan2(h.fy, h.fx), B, key;
+      var h = v.h, kind = kindOf(h), hi = MV.steep(kind, h.fy), like = MV.base(kind), list = STROKES[like], face = Math.atan2(h.fy, h.fx), B, key;
       if (h.hp <= 0 || h.act !== 'attack' && h.act !== 'stand') return;
       key = kind + '_attack' + (hi || MV.letter(kind, (v.turn || 0) + n)) + '1';
       v.key = key; v.spr.setFrame(key); v.hold = this.time.now + 62;
       if (v.body && !this.calm) { v.body.vkx += h.fx * 60; v.body.vky += h.fy * 36; v.body.vsx += 1.6; }
       if (!list) return;
       B = list[((v.turn || 0) + n) % list.length];
-      this.stroke(Math.cos(face) * 2, Math.sin(face) * 2 - (kind === 'kancil' ? 12 : 15), face, B[0], B[1] * 0.92, COLOR[kind], 0.22, h.team === this.side && h.id !== this.myId ? 0.6 : 0.9, v, n % 2 ? -B[2] : B[2]);
+      this.stroke(Math.cos(face) * 2, Math.sin(face) * 2 - (kind === 'kancil' ? 12 : 15), face, B[0], B[1] * 0.92, COLOR[like], 0.22, h.team === this.side && h.id !== this.myId ? 0.6 : 0.9, v, n % 2 ? -B[2] : B[2]);
     },
 
     // ------------------------------------------------------------------ the body
     // how a hero's blow looks, and how far the body goes with it
     blow: function (o, v) {
-      var h = v.h, kind = kindOf(h), at = this.since(h.actT), dim = h.team === this.side && h.id !== this.myId ? 0.75 : 1, list, B, land;
+      var h = v.h, kind = likeOf(h), at = this.since(h.actT), dim = h.team === this.side && h.id !== this.myId ? 0.75 : 1, list, B, land;
       if (h.act === 'cast') { if (S.skill(h, v.slot || 0, v.part).shape === 'dash') return 0; return at < 0.09 ? -2.5 : 5 * part01(1 - (at - 0.09) / 0.2); }
       if (h.act !== 'attack') return 0;
       list = STROKES[kind]; B = list ? list[(v.turn || 0) % list.length] : kind === 'belalang' ? SUMPIT[(v.turn || 0) % 3] : SHOOTS; land = this.landing(h);
@@ -84,7 +89,7 @@ window.LC = window.LC || {};
     },
     // Where the body wants to be now: turned by r, as wide as sx, as tall as sy
     stance: function (v, w) {
-      var h = v.h, kind = kindOf(h), at = this.since(h.actT), way = v.flip ? -1 : 1, speed = part01(Math.hypot(v.mx, v.my) / 90), side = v.mx > 0 ? 1 : -1, land, k, sk;
+      var h = v.h, kind = likeOf(h), at = this.since(h.actT), way = v.flip ? -1 : 1, speed = part01(Math.hypot(v.mx, v.my) / 90), side = v.mx > 0 ? 1 : -1, land, k, sk;
       w.r = 0; w.sx = 1; w.sy = 1; w.up = 0;
       if (h.hp <= 0) return w;
       if (S.effect(h, 'stun')) { w.r = Math.sin(this.time.now / 70 + h.id) * 0.06; return w; }
@@ -109,7 +114,7 @@ window.LC = window.LC || {};
       }
       if (h.act === 'ult') { k = 0.15; if (at < k) { w.sx = 1.08; w.sy = 0.88; } else if (at < k + 0.2) { w.sx = 0.92; w.sy = 1.12; } return w; }
       if (speed > 0.15) {   // running: leaning in, up and down with every step
-        k = Math.sin((v.far || 0) / MV.step[kind] * Math.PI * 4);
+        k = Math.sin((v.far || 0) / MV.stride(kindOf(h)) * Math.PI * 4);
         w.r = 0.13 * speed * side * part01(Math.abs(v.mx) / 50); w.sy = 1 + 0.035 * k * speed; w.sx = 1 - 0.025 * k * speed; w.up = Math.max(0, k) * 1.6 * speed;
         return w;
       }

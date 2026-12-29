@@ -228,6 +228,11 @@ LC.TitleScene = class extends Phaser.Scene {
     this.showAvatar(e.preview, LC.Avatar.encode(e.draft));
   }
 
+  wear(id) {   // the pictures of you on this screen. Also called by the 5v5, where the look can be changed too
+    if (this.avatar && this.avatar.active) this.showAvatar(this.avatar, id);
+    if (this.islandMe && this.islandMe.active) this.showAvatar(this.islandMe, id);
+  }
+
   changeLook(row, by) {
     var e = this.editor, length = LC.Avatar.labels[row].length;
     e.row = row;
@@ -239,8 +244,7 @@ LC.TitleScene = class extends Phaser.Scene {
     if (save) {
       var id = LC.Avatar.encode(this.editor.draft);
       LC.Avatar.save(id);
-      this.showAvatar(this.avatar, id);
-      if (this.islandMe) this.showAvatar(this.islandMe, id);
+      this.wear(id);
     }
     this.editor.modal.destroy();
     this.editor = null;

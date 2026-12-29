@@ -141,7 +141,7 @@ window.LC = window.LC || {};
       heroes: [], laskar: [], towers: [], posts: [], leaders: [], guards: [], crews: [], camps: [], shots: [], zones: [], pings: [], events: [] };
     var count = [0, 0];
     (o.heroes || []).slice(0, 10).forEach(function (p, i) {
-      var mix = LC.MobaOwn.clean(p.mix), kind = mix ? mix.body : D.heroes[p.kind] && D.heroes[p.kind].hp ? p.kind : 'badang', team = p.team ? 1 : 0, H = mix ? LC.MobaOwn.spec(mix) : D.heroes[kind];
+      var mix = LC.MobaOwn.clean(p.mix), kind = mix ? LC.MobaOwn.kind(mix) : D.heroes[p.kind] && D.heroes[p.kind].hp ? p.kind : 'badang', team = p.team ? 1 : 0, H = mix ? LC.MobaOwn.spec(mix) : D.heroes[kind];
       m.heroes.push({ id: i + 1, type: 'hero', team: team, kind: kind, mix: mix, look: LC.MobaOwn.style(p.aura), name: String(p.name || H.short).slice(0, 12),   // look: of the aura
         job: D.jobs[p.job] ? p.job : 'mid', bot: !!p.bot, seat: count[team]++, x: 0, y: 0, vx: 0, vy: 0, fx: team ? -1 : 1, fy: 0,
         hp: Math.round(H.hp[0]), max: Math.round(H.hp[0]), shield: 0, shieldLeft: 0, level: 1, xp: 0, manik: D.start,
@@ -1320,7 +1320,7 @@ window.LC = window.LC || {};
       var falls = Math.max(5, list.reduce(function (n, h) { return n + h.falls; }, 0));
       list.forEach(function (h) {
         var parts = WORK.map(function (w, i) { return { what: w[0], share: all[i] ? got(h, w[0]) / all[i] : 0, points: w[1] * got(h, w[0]) / Math.max(w[2], all[i]) }; });
-        var sum = parts.reduce(function (n, p) { return n + p.points; }, 0) - 16 * h.falls / falls - (USUAL[h.kind] || 15);
+        var sum = parts.reduce(function (n, p) { return n + p.points; }, 0) - 16 * h.falls / falls - (h.mix ? D.own.weapons[h.mix.weapon].usual : USUAL[h.kind] || 15);
         if (!best || sum > best.sum + 1e-9) best = { id: h.id, sum: sum, why: parts };
       });
       best.why = best.why.filter(function (p) { return p.points > 0; }).sort(function (a, b) { return b.points - a.points; });

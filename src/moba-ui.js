@@ -21,9 +21,10 @@ window.LC = window.LC || {};
       var s = null;
       try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* unreadable: start again */ }
       s = s && s.v === 1 ? s : {};
+      var same = s.lookSame !== false, look5 = LC.Avatar.valid(s.look5, LC.Avatar.saved()), own = LC.MobaOwn.clean(s.own) || LC.MobaOwn.clean(LC.MobaOwn.first); own.look = same ? LC.Avatar.saved() : look5;
       return { v: 1, hero: D.heroes[s.hero] && D.heroes[s.hero].hp ? s.hero : 'badang', job: D.jobs[s.job] ? s.job : 'top', controls: ['auto', 'touch', 'keys'].includes(s.controls) ? s.controls : 'auto',
         spell: D.spells[s.spell] ? s.spell : '', bots: ['easy', 'normal', 'hard'].includes(s.bots) ? s.bots : 'normal', aim: ['both', 'tap', 'drag'].includes(s.aim) ? s.aim : 'both', left: s.left === true, deadFold: s.deadFold === true, numbers: s.numbers !== false, talk: ['on', 'words', 'off'].includes(s.talk) ? s.talk : 'on',
-        keys: s.keys && typeof s.keys === 'object' ? s.keys : {}, sound: s.sound !== false, shake: s.shake !== false, role: ['lead', 'own'].includes(s.role) ? s.role : 'hero', own: LC.MobaOwn.clean(s.own) || LC.MobaOwn.clean(LC.MobaOwn.first), aura: LC.MobaOwn.style(s.aura), lead: s.lead === 'panglima' ? 'panglima' : 'nakhoda', hints: s.hints && typeof s.hints === 'object' ? s.hints : {}, played: s.played | 0, won: s.won | 0 };
+        keys: s.keys && typeof s.keys === 'object' ? s.keys : {}, sound: s.sound !== false, shake: s.shake !== false, role: ['lead', 'own'].includes(s.role) ? s.role : 'hero', own: own, lookSame: same, look5: look5, aura: LC.MobaOwn.style(s.aura), lead: s.lead === 'panglima' ? 'panglima' : 'nakhoda', hints: s.hints && typeof s.hints === 'object' ? s.hints : {}, played: s.played | 0, won: s.won | 0 };
     },
     save: function (s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* this session only */ } }
   };
@@ -696,7 +697,7 @@ window.LC = window.LC || {};
         L.disc(x, y, r + wide, 0x181425, 0.62 * f); L.pie(x, y, r + wide - 1, this.fill, full >= 1 ? (Math.floor(time / 90) % 2 ? 0xfff6cf : 0xffd166) : gold, f);
       }
       L.disc(x, y, r, this.pop > 0.4 ? 0x7a4c3c : fill, (this.fill > 0.02 || T > 0 ? 1 : 0.9) * f); L.ring(x, y, r - 1, full >= 1 ? 0xffe27a : gold, f, T > 0.45 ? 5 : 3);
-      b.icon.setFrame('ic_hit_' + (S.tiger(h) ? 'rimau' : h.kind)).setPosition(x, y).setScale(b.scale * (1 + 0.14 * this.pop)).setAlpha(f * (stun ? 0.45 : 1));
+      b.icon.setFrame('ic_hit_' + (S.tiger(h) ? 'rimau' : LC.MobaMoves.base(h.kind))).setPosition(x, y).setScale(b.scale * (1 + 0.14 * this.pop)).setAlpha(f * (stun ? 0.45 : 1));
       hits = T >= TAP.three ? 3 : T >= TAP.two ? 2 : 0;
       if (hits && !stun) self.put(b.label, '\u00d7' + hits, big ? 32 : 22, hits > 2 ? '#ffe27a' : '#ffd694').setVisible(true);
     }
@@ -803,7 +804,7 @@ window.LC = window.LC || {};
     appear() { this.screen.setAlpha(0); this.tweens.add({ targets: this.screen, alpha: 1, duration: 160 }); }   // a panel opens in 160 ms, and closes in 100
     closePanel() { this.panel = null; if (this.screen) { var old = this.screen; this.tweens.add({ targets: old, alpha: 0, duration: 100, onComplete: function () { old.destroy(); } }); this.screen = null; } this.zones = []; this.hover = this.focus = -1; this.screenTick = null; this.focusG.clear(); this.hideTip(); }
     label(x, y, s, size, color, o) { var t = this.text(x, y, s, size, color, o); this.screen.add(t); return t; }
-    pic(x, y, frame, scale) { var i = this.add.image(x, y, 'moba', frame).setScale(scale); this.screen.add(i); return i; }
+    pic(x, y, frame, scale) { if (frame.lastIndexOf('wira_', 0) === 0) LC.MobaArt.wira.ensure(this, frame.split('_', 3).join('_')); var i = this.add.image(x, y, 'moba', frame).setScale(scale); this.screen.add(i); return i; }
     zone(x, y, w, h, fn, o) { this.zones.push(Object.assign({ x: x, y: y, w: w, h: h, fn: fn }, o || {})); }
     zoneAt(x, y) { for (var i = this.zones.length - 1; i >= 0; i--) { var z = this.zones[i]; if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) return i; } return -1; }
     drawFocus() {
@@ -844,13 +845,13 @@ window.LC = window.LC || {};
     drawPick() {
       var self = this, w = this.W, h = this.H, s = this.safe, L = 20 + s.l, R = w - 20 - s.r, T = 14 + s.t, Bt = h - 16 - s.b, wide = R - L, focus = this.focus;
       this.clearScreen(); this.focus = focus;
-      var g = LC.MobaArt.quick(this.add.graphics()), mix = this.mix, body = mix ? mix.body : this.kind, H = mix ? LC.MobaOwn.spec(mix) : D.heroes[body], narrow = w < 1000; this.screen.add(g);
+      var g = LC.MobaArt.quick(this.add.graphics()), mix = this.mix, body = mix ? LC.MobaOwn.kind(mix) : this.kind, H = mix ? LC.MobaOwn.spec(mix) : D.heroes[body], narrow = w < 1000; this.screen.add(g);
       g.fillStyle(0x0f0b16, 0.5).fillRect(0, 0, w, h);
       var room = this.room, back = function () { if (room) self.toRoom(false); else self.world.leave(); }, go = function () { if (!room) self.startMatch(); else if (!mix && room.takenBy(self.kind)) LC.MobaSound.play('no'); else self.toRoom(true); };
       this.button(g, L, T, 54, 48, '<', back, { size: 30, back: 1 });
       this.roleTabs(g, L, T, mix ? 'own' : 'hero');
       // the team that comes with this choice
-      this.team = room ? room.people.filter(function (p) { return room.mine() && p.team === room.mine().team && (!p.lead || p.id === room.me); }).map(function (p) { return { kind: p.id === room.me ? body : p.hero, team: 0, bot: p.id !== room.me }; }) : LC.MobaBots.lineup(body, this.job, this.seed, mix);
+      this.team = room ? room.people.filter(function (p) { return room.mine() && p.team === room.mine().team && (!p.lead || p.id === room.me); }).map(function (p) { return { kind: p.id === room.me ? body : p.hero, team: 0, bot: p.id !== room.me }; }) : LC.MobaBots.lineup(this.kind, this.job, this.seed, mix);
       var x = R - 8;
       var bots = this.store.bots, bw = narrow ? 106 : 158;
       if (!room) this.button(g, x - bw + 8, T, bw, 48, { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[bots] + (narrow ? '' : ' bots'), function () { self.store.bots = { easy: 'normal', normal: 'hard', hard: 'easy' }[bots]; LC.MobaStore.save(self.store); self.drawPick(); }, { size: 22, bots: 1 });
@@ -876,7 +877,7 @@ window.LC = window.LC || {};
       // the chosen one
       var dx = L + wide * 0.58, dw = R - dx, dh = Bt - foot - 12 - top;
       this.frame(g, { x: dx, y: top, w: dw, h: dh });
-      var tall = Math.max(96, dh - (narrow ? 330 : 300)), roomy = dw > 400 || tall > 200, px = dx + (body === 'belalang' ? 62 : 76), py = top + tall - 12;   // a long blowpipe needs room
+      var tall = mix ? Math.max(144, dh - (narrow ? 330 : 280)) : Math.max(96, dh - (narrow ? 330 : 300)), roomy = dw > 400 || tall > 200, px = dx + (body === 'belalang' ? 62 : 76), py = top + tall - 12;   // a long blowpipe needs room
       g.fillStyle(0x2f4a34, 1).fillRoundedRect(dx + 12, top + 12, 150, tall - 8, 10); g.fillStyle(0x181425, 0.4).fillEllipse(px, py, 84, 18);
       var show = this.pic(px, py, body + '_stand0', 3); show.setOrigin(0.5, LC.MobaArt.anchor[body + '_stand0']);
       this.screenTick = function (time) {   // the hero stands, walks, and then shows the blows and the skills
@@ -884,10 +885,10 @@ window.LC = window.LC || {};
         var f = LC.MobaMoves.preview(body, (time - self.previewAt) / 1000, H), cat = f.indexOf('rimau') === 0;
         show.setFrame(f).setScale(cat ? 2 : 3).setX(cat ? dx + 87 : px);   // the tiger is long: smaller, to fit its box
       };
-      this.label(dx + 176, top + 32, H.name, 30, GOLD);
-      if (mix) { if (roomy) this.label(dx + 176, top + 50, H.title, 22, QUIET, { oy: 0, wrap: dw - 186 }); }   // what comes with the body
+      this.label(dx + 176, top + (mix ? 27 : 32), H.name, 30, GOLD);
+      if (mix) { var comes = this.label(dx + 176, top + 43, H.title, 22, QUIET, { oy: 0, wrap: dw - 186 }); if (43 + comes.height > tall - 93) comes.destroy(); }   // what comes with the weapon, if there is room
       else { this.label(dx + 176, top + 62, H.role + ', ' + H.level.toLowerCase(), 22, TXT); if (roomy) this.label(dx + 176, top + 76, H.title.charAt(0).toUpperCase() + H.title.slice(1), 22, QUIET, { oy: 0, wrap: dw - 186 }); }
-      this.auraButton(g, dx + 176, top + tall - 46, dw - 188);
+      this.auraButton(g, dx + 176, top + tall - (mix ? 42 : 46), dw - 188); if (mix) this.lookButton(g, dx + 176, top + tall - 93, dw - 188);
       H.skills.forEach(function (sk, i) {
         var y = top + tall + 10 + i * ((dh - tall - 20) / 3), rh = (dh - tall - 20) / 3 - 6;
         g.fillStyle(C.row, 1).fillRoundedRect(dx + 12, y, dw - 24, rh, 10); g.lineStyle(i === 2 ? 3 : 2, i === 2 ? 0xffc94a : C.edge, 1).strokeCircle(dx + 48, y + rh / 2, 28); self.pic(dx + 48, y + rh / 2, 'ic_' + sk.id, 2);
@@ -909,6 +910,7 @@ window.LC = window.LC || {};
       this.panelKeys = function (c) {
         if (c === 'Tab') { LC.Audio.sfx('click'); self.nextTab(); return true; }
         if (c === 'KeyR') { LC.Audio.sfx('click'); self.openAuras(); return true; }
+        if (mix && c === 'KeyL') { LC.Audio.sfx('click'); self.openLook(); return true; }
         if (mix && self.ownKey(c)) return true;
         var ready = D.order.filter(function (k) { return D.heroes[k].hp && (k === self.kind || !(room && room.takenBy(k))); }), at = ready.indexOf(self.kind), n = /^(Digit|Numpad)[1-7]$/.test(c) ? +c.slice(-1) : 0;
         if (n > 4) { self.spell = D.spellOrder[n - 5]; LC.Audio.sfx('click'); self.drawPick(); return true; }
@@ -938,7 +940,7 @@ window.LC = window.LC || {};
     startMatch() {
       this.store.hero = this.kind; this.store.job = this.job; this.store.spell = this.spell; LC.MobaStore.save(this.store);
       this.prepare();
-      var lead = this.store.role === 'lead' ? this.store.lead === 'panglima' ? 1 : 0 : -1, mix = this.mix, heroes = lead < 0 ? LC.MobaBots.lineup(mix ? mix.body : this.kind, this.job, this.seed, mix) : LC.MobaBots.roster([], this.seed), seed = this.seed;   // a Commander has five bots, and so have the others
+      var lead = this.store.role === 'lead' ? this.store.lead === 'panglima' ? 1 : 0 : -1, mix = this.mix, heroes = lead < 0 ? LC.MobaBots.lineup(this.kind, this.job, this.seed, mix) : LC.MobaBots.roster([], this.seed), seed = this.seed;   // a Commander has five bots, and so have the others
       this.seed = 1 + Math.floor(Math.random() * 1e6);
       if (lead < 0) { heroes[0].spell = this.spell; heroes[0].aura = this.store.aura; }
       this.world.startMatch(heroes, seed, this.store.bots, null, [0, 1].map(function (t) { return { bot: t !== lead }; }), lead);

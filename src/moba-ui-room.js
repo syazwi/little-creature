@@ -74,6 +74,7 @@ window.LC = window.LC || {};
       else if (!r.hosting) tip = r.phase === 'play' ? 'The match is on' : 'Waiting for ' + (host ? host.name : 'the host') + ' to start';
       var ty = T + 78;
       this.label(L + 2, ty, tip, 22, loud ? '#ffd166' : TXT, { stroke: 3 });
+      LC.MobaArt.wira.keep(this, 'room', r.people.filter(function (p) { return p.mix && !p.lead; }).map(function (p) { return p.hero; }));
       // the two teams
       var top = ty + 20, foot = 66, gap = 14, cw = (wide - gap) / 2, ch = Bt - foot - 10 - top, rh = Math.min(74, (ch - 46) / 6), open = r.phase === 'open';
       [0, 1].forEach(function (team) {
@@ -94,7 +95,7 @@ window.LC = window.LC || {};
           self.pic(x + 40, y + bh / 2, lead ? boss + '_face' : p.hero + '_face', face);
           self.label(x + 66, y + bh * 0.29, p.name + (p.id === r.me ? ', you' : ''), 24, p.id === r.me ? '#fff2d2' : TXT);
           var what = self.label(x + 66, y + bh * 0.73, lead ? 'Commander' : (p.mix ? D.own.short : D.heroes[p.hero].short) + ', ' + JOB[p.job], 22, QUIET);
-          if (p.mix && !lead) LC.MobaOwn.spec(p.mix).skills.forEach(function (sk, n) { self.pic(what.x + what.width + 22 + n * 26, y + bh * 0.71, 'ic_' + sk.id, 1); });   // what their own hero can do
+          if (p.mix && !lead) ['w_' + p.mix.weapon].concat(LC.MobaOwn.spec(p.mix).skills.map(function (sk) { return sk.id; })).forEach(function (id, n) { self.pic(what.x + what.width + 22 + n * 26, y + bh * 0.71, 'ic_' + id, 1); });   // the weapon and the skills of their own hero
           self.label(x + cw - 24, y + bh * 0.29, p.ready ? p.id === 1 ? 'Host' : p.phone ? 'Phone' : 'Computer' : 'Joining', 22, p.ready ? QUIET : '#ffd166', { ox: 1 });
           if (r.hosting && r.mode === 'split') { self.label(x + cw - 24, y + bh * 0.73, team ? '< Move' : 'Move >', 22, GOLD, { ox: 1 }); self.zone(x + 10, y, cw - 20, bh, function () { if (!r.move(p.id)) LC.MobaSound.play('no'); }); }
         })(i < 5 ? people[i] : chief, i);

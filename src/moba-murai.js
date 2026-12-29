@@ -19,6 +19,7 @@ window.LC = window.LC || {};
     hero_kancil: ['Sang Kancil!|Bijak sungguh, jangan leka!', 'Sang Kancil!|So clever. Don\'t look away!', 'glad'],
     hero_kesuma: ['Kesuma!|Lihat langkah silatnya!', 'Kesuma!|Watch that silat footwork!', 'glad'],
     hero_bualang: ['Sang Bualang!|Angin pun ikut katanya!', 'Sang Bualang!|Even the wind obeys!', 'glad'],
+    hero_wira: ['Wira kampung kita!|Tunjukkan gayamu!', 'The hero of our village!|Show us your style!', 'glad'],   // your own hero
     chief_nakhoda: ['Nakhoda sudah di haluan!|Meriam pun sedia!', 'The Nakhoda is at the bow!|The guns are ready!', 'glad'],
     chief_panglima: ['Panglima sudah di atas pokok!|Dari sana semuanya nampak!', 'The Panglima is up in the tree!|You can see it all from there!', 'glad'],
     built_1: ['Menara baru sudah tegak!', 'A new tower stands!', 'glad'],
@@ -148,7 +149,7 @@ window.LC = window.LC || {};
     hear: function (e, m, me) {
       var ours = me.team, who, by, run;
       switch (e.type) {
-        case 'start': this.say('start'); this.say((me.type === 'leader' ? 'chief_' : 'hero_') + me.kind, { after: 'start', rest: 0.5 }); break;
+        case 'start': this.say('start'); this.say((me.type === 'leader' ? 'chief_' : 'hero_') + (me.mix ? 'wira' : me.kind), { after: 'start', rest: 0.5 }); break;
         case 'wave': this.say(e.tank ? 'tank' : 'wave', { old: 6 }); break;
         case 'hit': if (e.target === me.id || e.from === me.id) this.fightT = this.t; break;
         case 'ko':

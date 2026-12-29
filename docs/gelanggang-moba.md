@@ -530,17 +530,37 @@ Upgrades come in between: the first two items, the first to level 2, the third i
 
 ### Your own hero (v3.84, asked by the owner)
 
-The tab **My Hero** builds a hero out of the eight. One is kept on the device. It has five choices:
+The tab **My Hero** builds a hero of your own. One is kept on the device. Since v3.85 it is you, as you look in the story, with a weapon instead of the body of one of the eight (asked by the owner: "the hero should be replicated from how the player look like in story mode ... There should be selection of melee or range basic attack ... more option on weapon type styles"). Its choices:
 
 | Choice | From | What it brings |
 |---|---|---|
-| Look and attack | one of the eight heroes | the pictures, the attack (close up or from afar, how fast), and the passive |
+| Look | hair, outfit and skin of the story | only the pictures. Either the same as in the story, and then saving it here changes it there, or a second look only for the 5v5 |
+| Weapon | five for melee, five for ranged | the attack (how far, how fast, how hard), and the passive |
 | First skill, second skill, ultimate | one of the eight heroes each | the skill, on its usual button, open from the usual level |
 | Category | Health, Defence, Power, Speed, Range | health, Power, defence and speed, which Bangkit game comes, what grows with each win, the colour of the aura, and what the shop suggests |
 
-- That makes 20,480 heroes. Nothing is left out: Sang Kancil can become the tiger of light, and Pelita can leap like Badang.
-- Several people in a team may bring an own hero, with the same look too. Bots never bring one, and in a team they leave the look of an own hero alone.
-- **No mix may be a sure winner.** Skills and bodies that win more than the others have other numbers in a mix (`other` and `body` in `src/moba-own.js`). The page shows the numbers as they are there. The eight heroes themselves stay as they were.
+The weapons. Reach in px, and attacks a second, before the category and items:
+
+| Melee | Reach | Attacks | Passive |
+|---|---|---|---|
+| Silat (fists and feet) | 20 | 1.05 | Each hit on a hero makes the next one come faster |
+| Keris (a quick, wavy blade) | 22 | 1.10 | Every third hit in a row does more |
+| Parang (a broad blade) | 24 | 0.95 | Faster for 2 s after a skill |
+| Tombak (a long spear) | 34 | 0.85 | Every third hit slows |
+| Gada (a heavy mace) | 24 | 0.75 | After 6 s unhurt, the next hit does half damage |
+
+| Ranged | Reach | Attacks | Passive |
+|---|---|---|---|
+| Sumpit (a blowpipe) | 94 | 0.90 | Every third dart slows |
+| Panah (a bow) | 100 | 0.80 | Every third arrow in a row does more |
+| Lastik (a quick slingshot) | 88 | 1.15 | Friends near you walk faster |
+| Seligi (heavy throwing spears) | 82 | 0.62 | Skills leave pepper that burns heroes |
+| Tongkat Cahaya (a staff of light) | 86 | 0.80 | Friends near you slowly heal |
+
+- **Melee is stronger face to face.** It has more health, more defence and harder blows, and it walks 3 px a second faster, so with attacks alone each of the five beats each of the five ranged weapons when both stand still (`tools/test-moba.mjs` plays all 25 duels). Ranged pays for its reach with that. All in all both should win about as often.
+- That makes 25,600 heroes, in 64 looks. Nothing is left out: a keris fighter can become the tiger of light, and an archer can leap like Badang.
+- Several people in a team may bring an own hero, with the same look and weapon too. Bots never bring one.
+- **No mix may be a sure winner.** Skills that win more than the others have other numbers in a mix (`other` in `src/moba-own.js`), and the weapons are tuned against each other (`weapons`). The page shows the numbers as they are there. The eight heroes themselves stay as they were.
 - No attack reaches further than 105 px, so no mix can stand where a tower does not reach.
 
 ### Bots
@@ -670,9 +690,11 @@ Home > GELANGGANG RIMBA > [ Duel 1v1 ]  [ Lima Pendekar 5v5 ]
 - Phase 1 shows three heroes, and the other five as "Coming soon".
 - **Aura** (v3.84), beside the hero: opens a page with the six looks on your own hero, growing from one win to three. A tap chooses, Done goes back. Keys: `R` opens it, the arrows or 1 to 6 choose, Enter goes back.
 
-**My Hero** (v3.84, `moba-ui-own.js`), a tab between Hero and Commander. The cards make room for four rows of eight pictures (look, first skill, second skill, ultimate), always in the same order of heroes, and the five categories, each with a bar that shows how much of it your hero has now. What you have chosen stands in gold over each row. The box on the right plays your hero and shows its three skills. Job, battle spell and START stay where they were. Keys: up and down choose the row, left and right the choice, `Tab` goes to the next tab. Point at a picture, or hold it, to read what it does.
+**My Hero** (v3.84, `moba-ui-own.js`), a tab between Hero and Commander. The cards make room for a row with **Melee**, **Ranged** and the five weapons of that kind, three rows of eight pictures (first skill, second skill, ultimate), always in the same order of heroes, and the five categories, each with a bar that shows how much of it your hero has now. What you have chosen stands in gold over each row. The box on the right plays your hero and shows its three skills. Job, battle spell and START stay where they were. Keys: up and down choose the row, left and right the choice, `Tab` goes to the next tab. Point at a picture, or hold it, to read what it does. Melee and Ranged remember the weapon you had last.
 
-**Room** (`moba-ui-room.js`). The code in large letters, both teams with five rows each (name, hero or "Own hero" with the pictures of its three skills, job, and Host, Phone, Computer or Joining), and "Bot" in the empty rows. Everyone has Change hero: heroes a teammate has are faded and show that person's name. The host also has the bot level, Together or Two teams, a tap on a person to move them, and START MATCH, which waits until everyone is connected. Codes leave out letters and digits that look alike in the game's font.
+**Your look** (v3.85, `drawLook` in `moba-ui-own.js`), a button beside your own hero, key `L`. On the left you see yourself as in the 5v5, moving, and beside it as in the story. On the right are rows of four for hair, outfit and skin, and the choice **Same as in the story** or **Only for the 5v5**. Nothing changes until **Save look**. Cancel, `<` and Escape leave everything as it was.
+
+**Room** (`moba-ui-room.js`). The code in large letters, both teams with five rows each (name, hero or "Own hero" with the pictures of its weapon and its three skills, job, and Host, Phone, Computer or Joining), and "Bot" in the empty rows. Everyone has Change hero: heroes a teammate has are faded and show that person's name. The host also has the bot level, Together or Two teams, a tap on a person to move them, and START MATCH, which waits until everyone is connected. Codes leave out letters and digits that look alike in the game's font.
 
 ### Match screen
 
@@ -825,7 +847,8 @@ src/moba-ui-more.js  more of the same scene: quick buy, shop, pings, battle spel
 src/moba-ui-rise.js  more of the MobaUI scene: the small game on the screen, and the fighting bar
 src/moba-ui-aura.js  more of the MobaUI scene (v3.79): how to get your aura (the page before a small game, the strip after a knockout) and what you got (the page after a win)
 src/moba-own.js      your own hero (v3.84): what a mix is, its numbers, and the six looks of the aura. No Phaser. Loaded right after moba-data.js
-src/moba-ui-own.js   more of the MobaUI scene (v3.84): the tabs before a match, the page that builds your own hero, and the page that chooses the aura
+src/moba-ui-own.js   more of the MobaUI scene (v3.84): the tabs before a match, the page that builds your own hero, the page for your look (v3.85), and the page that chooses the aura
+src/moba-art-wira.js your own hero, drawn (v3.85): your look from the story with each of the ten weapons, their shots and icons. A sheet is painted when somebody first wears it. Loaded right after moba-moves.js
 src/moba-ui-run.js   more of the MobaUI scene (v3.80): the ribbon for a run of knockouts
 src/moba-ui-bridge.js  more of the MobaUI scene (v3.81): Accept or Decline, the way through the light, and the Commander's button and faces
 src/scenes/MobaBridge.js  more of the Moba scene (v3.81): the column of light, the hero in it, the bow over the field, the pattern on the ground

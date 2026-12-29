@@ -373,6 +373,10 @@ window.LC = window.LC || {};
     }
 
     // ================================================================ player
+    wear(id) {   // the look was changed somewhere else (the 5v5) while this place waited
+      if (!this.player || !this.player.active) return;
+      this.pc = id; LC.Art.ensurePlayer(this, id); this.plKey = LC.Art.plKey(id); this.walkKey = LC.Art.walkKey(id);
+    }
     createPlayer(spawn, dir) {
       this.pc = LC.Avatar.saved(LC.Net.myColor);
       LC.Art.ensurePlayer(this, this.pc);

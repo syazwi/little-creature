@@ -1135,45 +1135,59 @@ test('teams: five different heroes on each side, whatever the player picks', () 
   }
 });
 // ------------------------------------------------------------------ your own hero, and the look of the aura
-const MIX = { body: 'belalang', skills: ['kesuma', 'bualang', 'badang'], cat: 'defence' };
-const everyMix = (each) => { for (const body of D.order) for (const a of D.order) for (const b of D.order) for (const c of D.order) for (const cat of D.own.catOrder) each({ body, skills: [a, b, c], cat }); };
-test('own hero: only a mix of the eight heroes and the five categories is taken', () => {
+const MIX = { look: 7, weapon: 'panah', skills: ['kesuma', 'bualang', 'badang'], cat: 'defence' }, WEAPONS = [...D.own.near, ...D.own.far];
+const everyMix = (each) => { for (const weapon of WEAPONS) for (const a of D.order) for (const b of D.order) for (const c of D.order) for (const cat of D.own.catOrder) each({ look: 0, weapon, skills: [a, b, c], cat }); };
+test('own hero: only the ten weapons, the skills of the eight heroes and the five categories are taken', () => {
   assert.deepEqual(plain(Own.clean(MIX)), MIX); assert.notEqual(Own.clean(MIX).skills, MIX.skills, 'a copy'); assert.ok(Own.clean(Own.first));
-  for (const bad of [null, 7, 'badang', {}, { ...MIX, body: 'gergasi' }, { ...MIX, body: '__proto__' }, { ...MIX, body: ['badang'] }, { ...MIX, skills: ['kesuma', 'bualang'] }, { ...MIX, skills: 'abc' }, { ...MIX, skills: ['kesuma', 'constructor', 'badang'] }, { ...MIX, skills: ['kesuma', null, 'badang'] }, { ...MIX, cat: 'toString' }, { ...MIX, cat: undefined }]) assert.equal(Own.clean(bad), null, JSON.stringify(bad));
-  assert.deepEqual(Object.keys(Own.clean({ ...MIX, hp: 9999, spec: {} })), ['body', 'skills', 'cat'], 'nothing else comes along');
+  for (const bad of [null, 7, 'badang', {}, { ...MIX, weapon: 'meriam' }, { ...MIX, weapon: '__proto__' }, { ...MIX, weapon: ['panah'] }, { ...MIX, skills: ['kesuma', 'bualang'] }, { ...MIX, skills: 'abc' }, { ...MIX, skills: ['kesuma', 'constructor', 'badang'] }, { ...MIX, skills: ['kesuma', null, 'badang'] }, { ...MIX, cat: 'toString' }, { ...MIX, cat: undefined }]) assert.equal(Own.clean(bad), null, JSON.stringify(bad));
+  assert.deepEqual(Object.keys(Own.clean({ ...MIX, hp: 9999, spec: {} })), ['look', 'weapon', 'skills', 'cat'], 'nothing else comes along');
+  for (const look of [-1, 68, 1.5, '3', null, undefined, NaN]) assert.equal(Own.clean({ ...MIX, look }).look, 0, 'a look that does not exist'); assert.equal(Own.clean({ ...MIX, look: 67 }).look, 67);
   for (const v of [undefined, null, 'x', 'toString', 5]) assert.equal(Own.style(v), 'crown'); for (const v of D.rise.styleOrder) assert.equal(Own.style(v), v);
 });
-test('own hero: attack and passive come from the body, skills from their owners, health and speed from the category', () => {
-  const s = Own.spec(MIX), H = D.heroes;
-  assert.equal(s.range, D.own.body.belalang.range); assert.ok(s.range > H.bualang.range && s.range < H.belalang.range, 'still far, a little less than Belalang himself'); assert.equal(s.passive, H.belalang.passive); assert.equal(s.shot, H.belalang.shot); assert.deepEqual(s.skills.map((k) => k.id), ['kesuma', 'bualang', 'badang'].map((k, i) => H[k].skills[i].id));
-  assert.equal(s.speed, D.own.cats.defence.speed); assert.ok(!s.tiger); assert.ok(Own.spec({ ...MIX, skills: ['kesuma', 'bualang', 'pelita'] }).tiger);
-  assert.ok(Own.spec({ ...MIX, cat: 'health' }).hp[0] > Own.spec({ ...MIX, cat: 'range' }).hp[0]); assert.ok(Own.spec({ ...MIX, cat: 'power' }).power[0] > s.power[0]);
+test('own hero: a mix saved before v3.85 had the body of a hero, and gets a weapon that fights like it', () => {
+  const now = D.order.map((body) => Own.clean({ body, skills: MIX.skills, cat: 'power' })); now.forEach((mix, i) => { const H = D.heroes[D.order[i]]; assert.ok(mix, D.order[i]); assert.equal(!!D.own.weapons[mix.weapon].near, H.range < 40, D.order[i]); assert.equal(D.own.weapons[mix.weapon].passive.name === H.passive.name || H.range < 40, true); });
+  assert.equal(new Set(now.map((m) => m.weapon)).size, 8); assert.equal(Own.clean({ body: 'gergasi', skills: MIX.skills, cat: 'power' }), null);
 });
-test('own hero: none of the 20,480 mixes reaches further than a tower, and none is far stronger or weaker on paper', () => {
+test('own hero: attack and passive come from the weapon, skills from their owners, health and speed from the category. The look changes nothing', () => {
+  const s = Own.spec(MIX), H = D.heroes, W = D.own.weapons;
+  assert.equal(s.range, W.panah.range); assert.equal(s.passive, W.panah.passive); assert.equal(s.shot, W.panah.shot); assert.deepEqual(s.skills.map((k) => k.id), ['kesuma', 'bualang', 'badang'].map((k, i) => H[k].skills[i].id));
+  assert.equal(s.speed, D.own.cats.defence.speed); assert.ok(!s.tiger); assert.ok(Own.spec({ ...MIX, skills: ['kesuma', 'bualang', 'pelita'] }).tiger); assert.equal(Own.spec({ ...MIX, look: 30 }), s);
+  assert.ok(Own.spec({ ...MIX, cat: 'health' }).hp[0] > Own.spec({ ...MIX, cat: 'range' }).hp[0]); assert.ok(Own.spec({ ...MIX, cat: 'power' }).power[0] > s.power[0]);
+  assert.equal(WEAPONS.length, 10); assert.equal(Object.keys(W).length, 10); for (const list of [D.own.near, D.own.far]) { assert.equal(new Set(list.map((k) => JSON.stringify({ ...W[k].passive, name: 0, text: 0 }))).size, 5, 'five different ones'); list.forEach((k) => { assert.equal(!!W[k].near, list === D.own.near); assert.equal(!!W[k].shot, !W[k].near); }); }
+});
+test('own hero: melee is stronger face to face, whatever the two weapons, and whoever shoots reaches much further', () => {
+  for (const lv of [1, 7]) for (const near of D.own.near) for (const far of D.own.far) {
+    const mix = (weapon) => ({ ...MIX, weapon, cat: 'power' }), m = S.create({ seed: 3, heroes: [{ mix: mix(near), team: 0, job: 'top', name: 'A' }, { mix: mix(far), team: 1, job: 'top', name: 'B' }] }), [a, b] = m.heroes; m.nextWave = 1e9; m.towers.forEach((t) => { t.cd = 1e9; });
+    [a, b].forEach((h, i) => { level(m, h, lv); Object.assign(h, { x: 760 + i * 20, y: 480, hp: h.max }); }); S.fill(m); assert.ok(S.range(b) > S.range(a) + 40);
+    for (let i = 0; i < 40 / dt && a.hp > 0 && b.hp > 0; i++) S.step(m, [{ x: 0, y: 0, attack: true, target: b.id }, { x: 0, y: 0, attack: true, target: a.id }], dt);
+    assert.ok(b.hp <= 0 && a.hp > a.max * 0.15, `${near} against ${far}, level ${lv}: ${Math.round(a.hp)} and ${Math.round(b.hp)}`);
+  }
+});
+test('own hero: none of the 25,600 mixes reaches further than a tower, and none is far stronger or weaker on paper', () => {
   let n = 0, low = 9e9, high = 0;
   everyMix((mix) => { const s = Own.spec(mix); n++; assert.ok(s.range <= 105, Own.id(mix)); assert.ok([...s.hp, ...s.power, ...s.def, s.speed, s.rate].every((v) => Number.isFinite(v) && v > 0)); low = Math.min(low, s.hp[0]); high = Math.max(high, s.hp[0]); Object.values(Own.bars(mix)).forEach((v) => assert.ok(v > 0 && v <= 1)); });
-  assert.equal(n, 20480); assert.ok(low > 420, 'least health ' + low); assert.ok(high < 1120, 'most health ' + high);
+  assert.equal(n, 25600); assert.ok(low > 420, 'least health ' + low); assert.ok(high < 1180, 'most health ' + high);
 });
 test('own hero: in a match it has its own skills, and Bangkit makes its category grow', () => {
   const m = S.create({ seed: 5, heroes: [{ kind: 'pelita', mix: MIX, team: 0, job: 'top', name: 'A', aura: 'flame' }, { kind: 'badang', team: 1, job: 'top', name: 'B', aura: 'nonsense' }] }), h = m.heroes[0]; m.nextWave = 1e9; m.towers.forEach((t) => { t.cd = 1e9; });
-  assert.equal(h.kind, 'belalang', 'the body of the mix, whatever else was said'); assert.equal(h.look, 'flame'); assert.equal(m.heroes[1].look, 'crown'); assert.ok(!m.heroes[1].mix);
+  assert.equal(h.kind, 'wira_panah_7', 'its own pictures, whatever else was said'); assert.equal(h.look, 'flame'); assert.equal(m.heroes[1].look, 'crown'); assert.ok(!m.heroes[1].mix);
   assert.equal(LC.MobaRise.cat(h), 'defence'); const was = S.defence(m, h), hp = h.max; h.rises = 2; near(S.defence(m, h) - was, D.rise.gifts.defence.gives.def * 2, 1e-6); assert.equal(h.max, hp); h.rises = 0;
   level(m, h, 6); Object.assign(h, { x: 700, y: 480, fx: 1, fy: 0 }); Object.assign(m.heroes[1], { x: 740, y: 480 }); S.fill(m);
   const used = seen(m, 0.4, [{ x: 0, y: 0, cast: { slot: 2, ax: 0.3, ay: 0 } }]); assert.ok(h.cds[2] > 0, 'Badang\'s ultimate'); near(h.cds[2], S.spec(h).skills[2].cd, 1.5); assert.ok(used.length);
 });
-test('own hero: bots leave its body alone, every team still has five people, and every bot has a look', () => {
+test('own hero: every team still has five people, nobody else looks like it, and every bot has an aura', () => {
   const looks = new Set();
   for (let seed = 1; seed < 200; seed++) {
-    const mix = { ...MIX, body: D.order[seed % 8] }, l = MobaBots.lineup(mix.body, D.jobOrder[seed % 5], seed, mix), mine = l.filter((h) => h.team === 0);
-    assert.equal(l.length, 10); assert.deepEqual(plain(l[0].mix), mix); assert.equal(mine.filter((h) => h.kind === mix.body).length, 1); assert.ok(l.slice(1).every((h) => !h.mix && D.rise.styleOrder.includes(h.aura))); l.slice(1).forEach((h) => looks.add(h.aura));
+    const mix = { ...MIX, weapon: WEAPONS[seed % 10], look: seed % 68 }, l = MobaBots.lineup('badang', D.jobOrder[seed % 5], seed, mix), mine = l.filter((h) => h.team === 0);
+    assert.equal(l.length, 10); assert.deepEqual(plain(l[0].mix), mix); assert.equal(new Set(mine.map((h) => h.kind)).size, 5); assert.equal(l[0].kind, Own.kind(mix)); assert.ok(l.slice(1).every((h) => !h.mix && D.rise.styleOrder.includes(h.aura))); l.slice(1).forEach((h) => looks.add(h.aura));
   }
   assert.equal(looks.size, 6);
-  const five = MobaBots.roster([0, 1, 2, 3, 4].map((i) => ({ kind: 'badang', mix: { ...MIX, body: 'badang' }, team: 0, job: D.jobOrder[i], name: 'P' + i })), 9); assert.equal(five.filter((h) => h.team === 0 && h.mix).length, 5, 'five of the same are allowed');
+  const five = MobaBots.roster([0, 1, 2, 3, 4].map((i) => ({ kind: 'badang', mix: MIX, team: 0, job: D.jobOrder[i], name: 'P' + i })), 9); assert.equal(five.filter((h) => h.team === 0 && h.mix).length, 5, 'five of the same are allowed');
 });
 test('own hero: fights with sixty random mixes break nothing', () => {
   let kos = 0;
   for (let seed = 1; seed <= 6; seed++) {
-    const q = { rng: seed * 991 }, any = () => D.order[Math.floor(S.random(q) * 8)], mixes = Array.from({ length: 10 }, () => ({ body: any(), skills: [any(), any(), any()], cat: D.own.catOrder[Math.floor(S.random(q) * 5)] }));
+    const q = { rng: seed * 991 }, any = () => D.order[Math.floor(S.random(q) * 8)], mixes = Array.from({ length: 10 }, (_, i) => ({ look: i, weapon: WEAPONS[(seed + i) % 10], skills: [any(), any(), any()], cat: D.own.catOrder[Math.floor(S.random(q) * 5)] }));
     const m = S.create({ seed, heroes: mixes.map((mix, i) => ({ mix, team: i % 2, job: D.jobOrder[i >> 1], name: 'P' + i, bot: true })) }), inputs = []; m.heroes.forEach((h) => level(m, h, 6));
     for (let i = 0; i < 150 / dt && m.phase === 'play'; i++) { MobaBots.fill(m, inputs, 'hard'); S.step(m, inputs, dt); }
     assert.ok(m.heroes.every((h) => Number.isFinite(h.x + h.y + h.hp + h.manik + h.xp) && h.hp <= h.max + 1), 'seed ' + seed); kos += m.heroes.reduce((n, h) => n + (h.kos || 0), 0);

@@ -82,8 +82,9 @@ window.LC = window.LC || {};
         if (k > 0 && size > 0.4) g.fillStyle(0xffd694, 0.75 * Math.sin(k * Math.PI)).fillRect(x - size / 2, top + 190 - k * 172, size, size);
       }
       if (far && v.spr.active) {
-        var q = Math.max(0, t) % 3.4;
-        v.spr.setFrame(LC.MobaMoves.frame(v.kind, q > 1.7 && q < 2.4 ? 'ult' : 'stand', q > 1.7 && q < 2.4 ? q - 1.7 : t));
+        var M = LC.MobaMoves, own = M.own(v.kind), q = Math.max(0, t) % (own ? 4.4 : 3.4), n = Math.floor((q - 1.7) / 0.62);
+        if (own) v.spr.setFrame(n >= 0 && n < 3 ? M.frame(v.kind, 'attack', (q - 1.7) % 0.62, { turn: n, big: n === 2 }) : M.frame(v.kind, 'stand', t));   // your own hero: three blows with the weapon
+        else v.spr.setFrame(LC.MobaMoves.frame(v.kind, q > 1.7 && q < 2.4 ? 'ult' : 'stand', q > 1.7 && q < 2.4 ? q - 1.7 : t));
       }
     }
   });

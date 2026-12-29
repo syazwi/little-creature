@@ -1,12 +1,12 @@
 /* Lima Pendekar, before the match: three tabs (one of the eight heroes, your own, or a Commander), the page where you
- * build your own hero, and the page where you choose how your aura looks. Added to the scene in moba-ui.js.
- * The numbers of an own hero are in moba-own.js, the auras in moba-art-aura.js. */
+ * build your own hero, the page where you change your look, and the page where you choose how your aura looks. Added to the
+ * scene in moba-ui.js. The numbers of an own hero are in moba-own.js, its pictures in moba-art-wira.js, the auras in moba-art-aura.js. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var D = LC.MobaData, O = D.own, R = D.rise;
   var C = { panel: 0x211a2c, row: 0x2d2339, pick: 0x55394b, edge: 0xa47a62, inner: 0x6b4c5a, gold: 0xffd694, dark: 0x181425 };
-  var TXT = '#fbecc8', QUIET = '#c9b48e', GOLD = '#ffd694', BRIGHT = '#fff2d2', TABS = [['hero', 'Hero', 112, 84], ['own', 'My Hero', 140, 118], ['lead', 'Commander', 178, 148]], ROWS = 5, GROW = 1900;   // GROW: how long the aura page shows one, two or three wins
+  var TXT = '#fbecc8', QUIET = '#c9b48e', GOLD = '#ffd694', BRIGHT = '#fff2d2', TABS = [['hero', 'Hero', 112, 84], ['own', 'My Hero', 140, 118], ['lead', 'Commander', 178, 148]], ROWS = 5, ALL = O.near.concat(O.far), GROW = 1900;   // GROW: how long the aura page shows one, two or three wins
   function real(k) { return !!D.heroes[k].hp; }
 
   Object.assign(LC.MobaUIScene.prototype, {
@@ -35,6 +35,11 @@ window.LC = window.LC || {};
       if (change.cat && change.cat !== this.mix.cat) this.job = O.cats[change.cat].job;
       this.mix = this.store.own = mix; LC.MobaStore.save(this.store); this.previewAt = this.time.now; this.drawPick();
     },
+    setStyle: function (near) {   // the weapon of that kind that you had last
+      var W = O.weapons[this.mix.weapon], had = this.hadWeapon || (this.hadWeapon = {});
+      if (!!W.near === near) return;
+      had[W.near ? 'near' : 'far'] = this.mix.weapon; this.setOwn({ weapon: had[near ? 'near' : 'far'] || (near ? 'keris' : 'panah') });
+    },
     setSkill: function (slot, k) { var s = this.mix.skills.slice(); s[slot] = k; this.setOwn({ skills: s }); },
     drawOwn: function (g, x, y, w, h) {
       var self = this, mix = this.mix, spec = LC.MobaOwn.spec(mix), bars = LC.MobaOwn.bars(mix), keys = this.device === 'keys', pad = 14, gap = w < 520 ? 4 : 7, cw = (w - pad * 2 - gap * 7) / 8, last = 98, step = (h - 20 - last) / 4, ch = Math.min(58, step - 34), row = this.ownRow || 0;
@@ -49,9 +54,20 @@ window.LC = window.LC || {};
         self.pic(cx + cw / 2, cy + ch / 2, frame, scale).setAlpha(on ? 1 : 0.72);
         self.zone(cx, cy, cw, ch, function () { self.ownRow = n; fn(); }, { tip: tip, row: n, own: i });
       }
-      head(0, y + 10, 'Look and attack', D.heroes[mix.body].short + (spec.near ? ', close up' : ', from afar'));
-      D.order.filter(real).forEach(function (k, i) {
-        cell(0, y + 10, i, k === mix.body, k + '_face', Math.min(1.75, (ch - 6) / 28, (cw - 4) / 28), false, function () { self.setOwn({ body: k }); }, function () { return D.heroes[k].short + '\n' + D.heroes[k].passive.text; });
+      // the weapon: melee or ranged, and the five styles of it
+      var W = O.weapons[mix.weapon], group = W.near ? O.near : O.far, sw = w < 520 ? [82, 94] : [100, 112], from = pad + sw[0] + sw[1] + gap * 2 + 4, ww = (w - from - pad - gap * 4) / 5;
+      head(0, y + 10, 'Weapon', W.name + (w < 520 ? '' : ', ' + W.say.charAt(0).toLowerCase() + W.say.slice(1)));
+      [['Melee', true], ['Ranged', false]].forEach(function (q, i) {
+        var on = !!W.near === q[1], cx = x + pad + i * (sw[0] + gap), cy = y + 37;
+        g.fillStyle(on ? 0x8a5c3e : C.dark, 1).fillRoundedRect(cx, cy, sw[i], ch, 10); g.lineStyle(on ? 3 : 2, on ? C.gold : C.inner, 1).strokeRoundedRect(cx + 1, cy + 1, sw[i] - 2, ch - 2, 10);
+        self.label(cx + sw[i] / 2, cy + ch / 2, q[0], 22, on ? BRIGHT : TXT, { ox: 0.5 });
+        self.zone(cx, cy, sw[i], ch, function () { self.ownRow = 0; self.setStyle(q[1]); }, { near: q[1], tip: function () { return q[1] ? 'Melee\nClose up. Stronger face to face: more health and defence, harder blows, quicker feet.' : 'Ranged\nFrom afar. Safer, but weaker when they reach you.'; } });
+      });
+      group.forEach(function (k, i) {
+        var q = O.weapons[k], on = k === mix.weapon, cx = x + from + i * (ww + gap), cy = y + 37;
+        g.fillStyle(on ? C.pick : C.row, 1).fillRoundedRect(cx, cy, ww, ch, 10); g.lineStyle(on ? 3 : 2, on ? C.gold : C.inner, 1).strokeRoundedRect(cx + 1, cy + 1, ww - 2, ch - 2, 10);
+        self.pic(cx + ww / 2, cy + ch / 2, 'ic_w_' + k, 2).setAlpha(on ? 1 : 0.8);
+        self.zone(cx, cy, ww, ch, function () { self.ownRow = 0; self.setOwn({ weapon: k }); }, { tip: function () { return q.name + '\n' + q.say + '.\n' + q.passive.text; }, row: 0, weapon: k });
       });
       O.slots.forEach(function (name, slot) {
         var top = y + 10 + step * (slot + 1);
@@ -73,21 +89,108 @@ window.LC = window.LC || {};
       });
     },
     ownKey: function (c) {   // up and down: the row. Left and right: the choice in it
-      var row = this.ownRow || 0, mix = this.mix, by = /^(ArrowRight|KeyD)$/.test(c) ? 1 : /^(ArrowLeft|KeyA)$/.test(c) ? -1 : 0, down = /^(ArrowDown|KeyS)$/.test(c) ? 1 : /^(ArrowUp|KeyW)$/.test(c) ? -1 : 0, list = row === 4 ? O.catOrder : D.order.filter(real);
+      var row = this.ownRow || 0, mix = this.mix, by = /^(ArrowRight|KeyD)$/.test(c) ? 1 : /^(ArrowLeft|KeyA)$/.test(c) ? -1 : 0, down = /^(ArrowDown|KeyS)$/.test(c) ? 1 : /^(ArrowUp|KeyW)$/.test(c) ? -1 : 0, list = row === 4 ? O.catOrder : row ? D.order.filter(real) : ALL;
       if (!by && !down) return false;
       LC.Audio.sfx('click');
       if (down) { this.ownRow = (row + down + ROWS) % ROWS; this.drawPick(); return true; }
       function next(v) { return list[(list.indexOf(v) + by + list.length) % list.length]; }
-      if (row === 4) this.setOwn({ cat: next(mix.cat) }); else if (row) this.setSkill(row - 1, next(mix.skills[row - 1])); else this.setOwn({ body: next(mix.body) });
+      if (row === 4) this.setOwn({ cat: next(mix.cat) }); else if (row) this.setSkill(row - 1, next(mix.skills[row - 1])); else this.setOwn({ weapon: next(mix.weapon) });
       return true;
+    },
+
+    // ------------------------------------------------------------------ your look: hair, outfit and skin, as in the story
+    // Same as in the story: saving changes it there as well. Only for the 5v5: the story keeps its own
+    lookButton: function (g, x, y, w) {
+      var self = this, h = 46;
+      g.fillStyle(C.row, 1).fillRoundedRect(x, y, w, h, 12); g.lineStyle(2, C.edge, 1).strokeRoundedRect(x + 1, y + 1, w - 2, h - 2, 12);
+      this.pic(x + 28, y + h / 2 - 1, LC.MobaOwn.kind(this.mix) + '_face', 1.6);
+      if (w < 215) this.label(x + 54, y + h / 2, 'Look', 22, TXT); else { this.label(x + 54, y + 13, 'Your look', 22, QUIET); this.label(x + 54, y + 33, this.store.lookSame ? 'As in the story' : 'Only for the 5v5', 22, TXT); }
+      g.fillStyle(C.gold, 1).fillTriangle(x + w - 20, y + h / 2 - 7, x + w - 20, y + h / 2 + 7, x + w - 11, y + h / 2);
+      this.zone(x, y, w, h, function () { self.openLook(); }, { look: 1 });
+    },
+    openLook: function () {
+      var s = this.store;
+      this.lookD = { same: s.lookSame, story: LC.Avatar.decode(LC.Avatar.saved()), five: LC.Avatar.decode(s.lookSame ? LC.Avatar.saved() : s.look5), own: !s.lookSame, row: 0 };   // own: it has a look of its own already. Without one it starts from the story's
+      this.focus = -1; this.looksAt = this.time.now; this.panel = this.drawLook; this.drawLook(); this.appear();
+    },
+    closeLook: function (save) {
+      var d = this.lookD, s = this.store, id = LC.Avatar.encode(d.same ? d.story : d.five);
+      if (save) {
+        s.lookSame = d.same; if (d.same) { LC.Avatar.save(id); this.world.returnTo.forEach(function (key) { var place = LC.game.scene.getScene(key); if (place && place.wear) place.wear(id); }); } else s.look5 = id;
+        this.mix = s.own = LC.MobaOwn.clean(Object.assign({}, this.mix, { look: id })); LC.MobaStore.save(s);
+      }
+      this.lookD = null; this.focus = -1; this.previewAt = this.time.now; this.panel = this.drawPick; this.drawPick();
+    },
+    setLook: function (row, v) {
+      var d = this.lookD, q; d.row = row;
+      if (row === 3) { if (d.same !== !v) { d.same = !v; if (v && !d.own) { d.five = d.story.slice(); d.own = true; } } } else { q = d.same ? d.story : d.five; q[row] = v; }
+      this.drawLook();
+    },
+    drawLook: function () {
+      var self = this, d = this.lookD, w = this.W, h = this.H, s = this.safe, L = 20 + s.l, R1 = w - 20 - s.r, T = 14 + s.t, Bt = h - 16 - s.b, wide = R1 - L, now = d.same ? d.story : d.five, id = LC.Avatar.encode(now), A = LC.MobaArt.wira, mix = Object.assign({}, this.mix, { look: id }), kind = LC.MobaOwn.kind(mix), spec = LC.MobaOwn.spec(mix), focus = this.focus;
+      this.clearScreen(); this.panel = this.drawLook; this.focus = focus;
+      var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);
+      g.fillStyle(0x0f0b16, 0.66).fillRect(0, 0, w, h);
+      this.button(g, L, T, 54, 48, '<', function () { self.closeLook(false); }, { size: 30, back: 1 });
+      this.label(L + 72, T + 25, 'Your look', 32, GOLD, { stroke: 4 });
+      // you, as you are in the 5v5, and beside it as you are in the story
+      var top = T + 62, foot = 60, ph = Bt - foot - 12 - top, pw = Math.min(400, wide * 0.36), k = ph > 440 ? 6 : 4, floor = top + ph - (ph > 440 ? 120 : 82);
+      this.frame(g, { x: L, y: top, w: pw, h: ph });
+      g.fillStyle(0x2f4a34, 1).fillRoundedRect(L + 12, top + 12, pw - 24, ph - 66, 10); g.fillStyle(C.dark, 0.4).fillEllipse(L + pw * 0.4, floor, 28 * k, 6 * k); g.fillStyle(C.dark, 0.4).fillEllipse(L + pw - 62, floor, 66, 16);
+      var show = this.pic(L + pw * 0.4, floor, kind + '_stand0', k); show.setOrigin(0.5, LC.MobaArt.anchor[kind + '_stand0']);
+      var tale = LC.Avatar.encode(d.story); LC.Art.ensurePlayer(this, tale, true);
+      this.screen.add(this.add.image(L + pw - 62, floor + 3, LC.Art.plKey(tale) + '_down_0').setOrigin(0.5, 1).setScale(4));
+      this.label(L + pw * 0.4, top + ph - 28, '5v5', 22, TXT, { ox: 0.5 }); this.label(L + pw - 62, top + ph - 28, 'Story', 22, d.same ? TXT : QUIET, { ox: 0.5 });
+      this.screenTick = function (time) { if (show.active) show.setFrame(LC.MobaMoves.preview(kind, (time - self.looksAt) / 1000, spec)); };
+      // a row each for hair, outfit and skin
+      var x0 = L + pw + 14, rw = R1 - x0, gap = 8, rh = (ph - 20) / 4, cw = (rw - 28 - gap * 3) / 4, keys = this.device === 'keys', N = LC.Avatar.labels;
+      this.frame(g, { x: x0, y: top, w: rw, h: ph });
+      function cell(row, i, n, on, fn, extra) {
+        var each = (rw - 28 - gap * (n - 1)) / n, cx = x0 + 14 + i * (each + gap), cy = top + 10 + rh * row + 28, ch = rh - 38;
+        g.fillStyle(on ? C.pick : C.row, 1).fillRoundedRect(cx, cy, each, ch, 10); g.lineStyle(on ? 3 : 2, on ? C.gold : C.inner, 1).strokeRoundedRect(cx + 1, cy + 1, each - 2, ch - 2, 10);
+        self.zone(cx, cy, each, ch, fn, extra); return { x: cx, y: cy, w: each, h: ch };
+      }
+      ['Hair', 'Outfit', 'Skin'].forEach(function (name, row) {
+        var ty = top + 10 + rh * row + 13;
+        if (keys && d.row === row) g.fillStyle(C.gold, 1).fillTriangle(x0 + 14, ty - 7, x0 + 14, ty + 7, x0 + 23, ty);
+        var t = self.label(x0 + (keys ? 30 : 16), ty, name, 22, QUIET); self.label(t.x + t.width + 10, ty, N[row][now[row]], 22, GOLD);
+        N[row].forEach(function (what, i) {
+          var b = cell(row, i, 4, now[row] === i, function () { self.setLook(row, i); }, { hair: row === 0 ? i : undefined, outfit: row === 1 ? i : undefined, skin: row === 2 ? i : undefined }), q = now.slice(); q[row] = i;
+          var z = Math.min(3, Math.floor(Math.min((b.h - 6) / 25, (b.w - 6) / 25) * 2) / 2), im;
+          if (row !== 1) im = self.add.image(b.x + b.w / 2, b.y + b.h / 2, A.small(self, LC.Avatar.encode(q)));
+          else { z = Math.min(2.5, Math.floor(b.h / 19 * 2) / 2); im = self.add.image(b.x + b.w / 2, b.y + b.h / 2, A.small(self, LC.Avatar.encode(q), 'silat')).setOrigin(0.5, 0.79); }   // the clothes: from the shoulders down
+          im.setScale(z); if (row === 1) { var c = Math.floor((b.h - 6) / z / 2); im.setCrop(20, Math.round(70 * 0.79) - c, 84, c * 2); }
+          self.screen.add(im);
+        });
+      });
+      // where it counts
+      var ty = top + 10 + rh * 3 + 13;
+      if (keys && d.row === 3) g.fillStyle(C.gold, 1).fillTriangle(x0 + 14, ty - 7, x0 + 14, ty + 7, x0 + 23, ty);
+      this.label(x0 + (keys ? 30 : 16), ty, rw < 540 ? d.same ? 'It changes in the story too' : 'Your story look stays as it is' : d.same ? 'What you save here also changes in the story' : 'Your look in the story stays as it is', 22, QUIET);
+      [['Same as in the story', true], ['Only for the 5v5', false]].forEach(function (q, i) {
+        var on = d.same === q[1], b = cell(3, i, 2, on, function () { self.setLook(3, i); }, { same: q[1] });
+        self.label(b.x + b.w / 2, b.y + b.h / 2, rw < 540 && !i ? 'Same as story' : q[0], 22, on ? BRIGHT : TXT, { ox: 0.5 });
+      });
+      var by = Bt - foot, bw = Math.min(200, wide * 0.24);
+      this.button(g, L, by, bw, foot, 'Cancel', function () { self.closeLook(false); }, { size: 24 });
+      this.button(g, L + bw + 12, by, wide - bw - 12, foot, 'Save look', function () { self.closeLook(true); LC.Audio.sfx('chime'); }, { main: 1, size: 30, start: 1 });
+      this.panelKeys = function (c) {
+        var by = /^(ArrowRight|KeyD)$/.test(c) ? 1 : /^(ArrowLeft|KeyA)$/.test(c) ? -1 : 0, down = /^(ArrowDown|KeyS)$/.test(c) ? 1 : /^(ArrowUp|KeyW)$/.test(c) ? -1 : 0;
+        if (down) { LC.Audio.sfx('click'); d.row = (d.row + down + 4) % 4; self.drawLook(); return true; }
+        if (by) { LC.Audio.sfx('click'); self.setLook(d.row, d.row === 3 ? d.same ? 1 : 0 : (now[d.row] + by + 4) % 4); return true; }
+        if (/^(Enter|NumpadEnter|Space)$/.test(c)) { self.closeLook(true); LC.Audio.sfx('chime'); return true; }
+        if (c === 'Escape') { LC.Audio.sfx('click'); self.closeLook(false); return true; }
+        return true;
+      };
+      this.drawFocus();
     },
 
     // ------------------------------------------------------------------ the aura: the button beside your hero, and the page
     auraButton: function (g, x, y, w) {
-      var self = this, S = R.styles[this.store.aura], kind = LC.MobaRise.cat({ kind: this.kind, mix: this.mix }), G = R.gifts[kind], h = 50;
+      var self = this, S = R.styles[this.store.aura], kind = LC.MobaRise.cat({ kind: this.kind, mix: this.mix }), G = R.gifts[kind], h = this.mix ? 46 : 50;
       g.fillStyle(C.row, 1).fillRoundedRect(x, y, w, h, 12); g.lineStyle(2, G.color, 1).strokeRoundedRect(x + 1, y + 1, w - 2, h - 2, 12);
       this.pic(x + 28, y + h / 2, 'ic_aura_' + kind + '_' + this.store.aura, 1.6);
-      if (w < 215) this.label(x + 54, y + h / 2, 'Aura', 22, TXT); else { this.label(x + 54, y + 14, 'Aura', 22, QUIET); this.label(x + 54, y + 35, S.name, 22, TXT); }
+      if (w < 215) this.label(x + 54, y + h / 2, 'Aura', 22, TXT); else { this.label(x + 54, y + 14 * h / 50, 'Aura', 22, QUIET); this.label(x + 54, y + 36 * h / 50, S.name, 22, TXT); }
       g.fillStyle(C.gold, 1).fillTriangle(x + w - 20, y + h / 2 - 7, x + w - 20, y + h / 2 + 7, x + w - 11, y + h / 2);
       this.zone(x, y, w, h, function () { self.openAuras(); }, { aura: 1 });
     },
@@ -103,9 +206,9 @@ window.LC = window.LC || {};
       this.drawAuras();
     },
     drawAuras: function () {
-      var self = this, w = this.W, h = this.H, s = this.safe, L = 20 + s.l, R1 = w - 20 - s.r, T = 14 + s.t, Bt = h - 16 - s.b, wide = R1 - L, who = { kind: this.mix ? this.mix.body : this.kind, mix: this.mix }, kind = LC.MobaRise.cat(who), G = R.gifts[kind], calm = this.world.calm, views = [], had = 0;
+      var self = this, w = this.W, h = this.H, s = this.safe, L = 20 + s.l, R1 = w - 20 - s.r, T = 14 + s.t, Bt = h - 16 - s.b, wide = R1 - L, who = { kind: this.mix ? LC.MobaOwn.kind(this.mix) : this.kind, mix: this.mix }, kind = LC.MobaRise.cat(who), G = R.gifts[kind], calm = this.world.calm, views = [], had = 0;
       function done() { self.closeAuras(); }
-      this.clearScreen(); this.panel = this.drawAuras;
+      this.clearScreen(); this.panel = this.drawAuras; LC.MobaArt.wira.ensure(this, who.kind);
       var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);
       g.fillStyle(0x0f0b16, 0.66).fillRect(0, 0, w, h);
       this.button(g, L, T, 54, 48, '<', done, { size: 30, back: 1 });

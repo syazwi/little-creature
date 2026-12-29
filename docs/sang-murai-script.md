@@ -58,6 +58,7 @@ Only the hero you chose is called.
 | `hero_kancil` | Sang Kancil | Sang Kancil! Bijak sungguh, jangan leka! | Sang Kancil! So clever. Don't look away! | Sly, with a smile |
 | `hero_kesuma` | Kesuma | Kesuma! Lihat langkah silatnya! | Kesuma! Watch that silat footwork! | Proud and respectful |
 | `hero_bualang` | Sang Bualang | Sang Bualang! Angin pun ikut katanya! | Sang Bualang! Even the wind obeys! | Airy, in wonder |
+| `hero_wira` | Your own hero | Wira kampung kita! Tunjukkan gayamu! | The hero of our village! Show us your style! | Warm and proud |
 
 ### The Commanders
 

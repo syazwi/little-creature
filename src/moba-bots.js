@@ -727,11 +727,7 @@ window.LC = window.LC || {};
     function random() { return S.random(pick); }
     [0, 1].forEach(function (team) {
       var pool = ready.slice(), open = D.jobOrder.slice(), mine = people.filter(function (p) { return p.team === team; }).slice(0, 5);
-      var given = mine.map(function (p) {   // first those who play one of the eight, then the looks of the mixed heroes, so that no bot looks like one of them
-        if (p.mix) return p.mix.body;
-        return pool.splice(Math.max(0, pool.indexOf(p.kind)), 1)[0];
-      });
-      mine.forEach(function (p) { if (p.mix && pool.indexOf(p.mix.body) >= 0) pool.splice(pool.indexOf(p.mix.body), 1); });
+      var given = mine.map(function (p) { return p.mix ? LC.MobaOwn.kind(p.mix) : pool.splice(Math.max(0, pool.indexOf(p.kind)), 1)[0]; });   // nobody else has the look of their own hero, so all eight stay free for the bots
       mine.forEach(function (p, i) {
         var kind = given[i], j = open.indexOf(p.job) < 0 && p.job === 'bottom' && open.indexOf('bottom2') >= 0 ? 'bottom2' : p.job;
         if (open.indexOf(j) >= 0) open.splice(open.indexOf(j), 1);

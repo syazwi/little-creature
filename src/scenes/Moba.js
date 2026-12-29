@@ -7,10 +7,13 @@ window.LC = window.LC || {};
   'use strict';
   var D = LC.MobaData, M = LC.MobaMap, S = LC.Moba, B = LC.MobaBots, STEP = D.step, ZOOM = 2.5;
   // what flies: by the skill's name, or by who is attacking
-  var FLY = { lela: 'ball', rentaka: 'pellet', jaring: 'net', batu: 'rock', sumpit: 'bigdart', percik: 'percik', tiupan: 'gust', wail: 'wail', laskar: 'dart' }, THROW = { belalang: 'damak', lampai: 'spell', pelita: 'spark', bualang: 'wind' };
+  var FLY = { lela: 'ball', rentaka: 'pellet', jaring: 'net', batu: 'rock', sumpit: 'bigdart', percik: 'percik', tiupan: 'gust', wail: 'wail', laskar: 'dart' }, THROW = { belalang: 'damak', lampai: 'spell', pelita: 'spark', bualang: 'wind',
+    wira_sumpit: 'damak', wira_panah: 'anakpanah', wira_lastik: 'guli', wira_seligi: 'seligi', wira_tongkat: 'cahaya' };   // 'wira_': the weapons of your own hero
   // what a blow sounds like where it lands: by the hero's weapon, by skill, and by everything else that hits
-  var BLOW = { badang: 'punch', kesuma: 'punch', semaun: 'slash', kancil: 'kick', belalang: 'stab', lampai: 'zap', pelita: 'zap', bualang: 'puff', rimau: 'slash' }, CLOSE = { badang: 1, kesuma: 1, semaun: 1, kancil: 1, rimau: 1 };
-  function kindOf(h) { return h.type === 'hero' ? LC.MobaMoves.look(h, h.actT) : h.kind; }
+  var BLOW = { badang: 'punch', kesuma: 'punch', semaun: 'slash', kancil: 'kick', belalang: 'stab', lampai: 'zap', pelita: 'zap', bualang: 'puff', rimau: 'slash',
+    wira_silat: 'punch', wira_keris: 'stab', wira_parang: 'slash', wira_tombak: 'stab', wira_gada: 'punch', wira_sumpit: 'stab', wira_panah: 'stab', wira_lastik: 'hit', wira_seligi: 'stab', wira_tongkat: 'zap' },
+    CLOSE = { badang: 1, kesuma: 1, semaun: 1, kancil: 1, rimau: 1, wira_silat: 1, wira_keris: 1, wira_parang: 1, wira_tombak: 1, wira_gada: 1 }, HEAVY = { badang: 1, wira_gada: 1 };
+  function kindOf(h) { return h.type === 'hero' ? LC.MobaMoves.base(LC.MobaMoves.look(h, h.actT)) : h.kind; }
   var LAND = { malam: 'dingin', batu: 'crash', bumi: 'punch', sumpit: 'stab', undur: 'stab', hujan: 'stab', lada: 'sizzle', bulatan: 'sizzle', kawah: 'sizzle', langkah: 'slash', libas: 'slash', percik: 'zap', sergap: 'slash', lompat: 'kick', bayang: 'puff', buaya: 'bite',
     tumbuk: 'punch', sapu: 'kick', kunci: 'punch', tiupan: 'puff', pusaran: 'puff', ribut: 'puff', tower: 'pijar', damak: 'stab', lela: 'letup', jaring: 'ayun', rentaka: 'pantul', bedil: 'thump', claw: 'bite', wail: 'zap',
     cakar: 'slash', terkam: 'punch', sepit: 'punch', pusing: 'kick', semburan: 'puff', libasan: 'kick', sengat: 'stab', kapit: 'kick' };
@@ -133,7 +136,7 @@ window.LC = window.LC || {};
       this.m = this.mirror ? this.mirror.m : S.create({ seed: seed, heroes: heroes, leaders: leaders });
       this.me = this.watch = online ? online.me : 0; this.roam = null; this.myId = this.me + 1; this.orders = [null, null];
       if (this.room && !this.mirror) this.room.begin(this.m);
-      this.putingReady(this.m);
+      this.putingReady(this.m); LC.MobaArt.wira.keep(this, 'match', this.m.heroes.map(function (h) { return h.kind; }));
       LC.MobaArt.auraClear(this, this.auraIms.concat(this.ui.auraP || []));
       if (lead >= 0) this.takeCommand(lead); else this.side = this.own().team;
       this.level = level || 'normal';
@@ -273,8 +276,8 @@ window.LC = window.LC || {};
         if (!v) {
           v = self.shotPool.pop() || { spr: self.add.image(0, 0, 'moba', 'dart') };
           var by = S.find(m, s.by), k = s.kind === 'attack' ? self.throwOf(by, s) : s.kind === 'tower' ? 'bolt' + s.team : FLY[s.kind] || 'dart';
-          if (s.kind === 'attack') self.say(k === 'damak' || k === 'racun' ? 'dart' : 'spell', s.by === self.myId ? 1 : 4, s.x, s.y); else if (s.kind === 'wail') self.say('wailing', 4, s.x, s.y);
-          v.lift = by && by.type === 'tower' ? self.lampOf(by) : k === 'rock' ? 16 : 14; v.high = by && by.kind === 'belalang' ? self.mouthOf(by, s.kind) : 0; if (v.high) { v.lift = v.high; v.x0 = s.x; v.y0 = s.y; } v.lift0 = v.lift; v.drawn = false; v.tx = undefined; v.flown = 0;
+          if (s.kind === 'attack') self.say(by && by.type === 'hero' && /^(damak|racun|anakpanah|guli|seligi)$/.test(k) ? 'dart' : 'spell', s.by === self.myId ? 1 : 4, s.x, s.y); else if (s.kind === 'wail') self.say('wailing', 4, s.x, s.y);
+          v.lift = by && by.type === 'tower' ? self.lampOf(by) : k === 'rock' ? 16 : 14; v.high = by && (by.kind === 'belalang' || s.kind === 'attack' && by.type === 'hero' && by.mix) ? self.mouthOf(by, s.kind) : 0; if (v.high) { v.lift = v.high; v.x0 = s.x; v.y0 = s.y; } v.lift0 = v.lift; v.drawn = false; v.tx = undefined; v.flown = 0;
           v.x = s.x; v.y = s.y; v.kind = k; v.spin = k === 'rock' || k === 'net';
           self.postShot(s, v);
           v.spr.setFrame(k).setOrigin(0.5).setScale(s.big ? 1.9 : s.kind === 'laskar' ? 0.6 : s.kind === 'damak' ? 0.8 : 1).setRotation(0).setVisible(true)
@@ -301,7 +304,7 @@ window.LC = window.LC || {};
       });
     }
 
-    throwOf(by, s) { var k = s.big && by.kind === 'belalang' ? 'bigdart' : THROW[by.kind] || 'dart'; return k === 'damak' && this.venom(by) ? 'racun' : k; }
+    throwOf(by, s) { var like = LC.MobaMoves.base(by.kind), k = s.big && /^(belalang|wira_sumpit)$/.test(like) ? 'bigdart' : THROW[like] || 'dart'; return k === 'damak' && this.venom(by) ? 'racun' : k; }
 
     // ------------------------------------------------------------------ camera
     moveCamera(dt, time) {
@@ -708,7 +711,7 @@ window.LC = window.LC || {};
       var from = e.from ? S.find(m, e.from) : null, hv = target.type === 'hero' ? v : null;
       // how hard it looks and feels. The small spears of the laskar come all the time: they only spark
       var local = byMe || onMe, now = this.time.now, byHero = !!from && from.type === 'hero', small = !!from && from.type === 'laskar' && from.kind !== 'tank' && from.kind !== 'giant';
-      var melee = byHero && !!CLOSE[kindOf(from)], heavy = !!from && (byHero ? kindOf(from) === 'badang' || e.what === 'bumi' || e.big : from.type === 'tower' || from.kind === 'tank' || from.kind === 'giant' || from.type === 'beast' && D.camps[from.kind].court !== undefined), impact = LC.HitFeel.impact(melee, heavy);
+      var melee = byHero && !!CLOSE[kindOf(from)], heavy = !!from && (byHero ? HEAVY[kindOf(from)] || e.what === 'bumi' || e.big : from.type === 'tower' || from.kind === 'tank' || from.kind === 'giant' || from.type === 'beast' && D.camps[from.kind].court !== undefined), impact = LC.HitFeel.impact(melee, heavy);
       var dx = from ? e.x - from.x : 0, dy = from ? e.y - from.y : 0, shown = this.sees(e.x, e.y, 20) && (!hv || target.seen || target.team === this.side);
       if (shown && (hv || byMe) && e.what !== 'bumi') {   // his landing breaks the ground instead: a star on each of them would hide them all
         this.impactBurst(e.x - dx / (Math.hypot(dx, dy) || 1) * 5, e.y - 14, Math.atan2(dy, dx), heavy, local && !small);   // on the side the blow comes from

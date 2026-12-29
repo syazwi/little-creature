@@ -198,8 +198,8 @@ test('the count of taps goes round after 16, an old packet adds nothing, and a l
   const m = S.create({ seed: 1, heroes: B.lineup('badang', 'top', 1) }), h = m.heroes[0], hand = new W.Hand(), at = (n, taps) => { hand.take(W.readInput(W.packInput({ n, x: 0, y: 0, attack: false, taps, target: 0, watch: 0, cast: null, spell: 0, recall: 0 })), 0); return hand.input(h, 0).taps; };
   assert.deepEqual([at(1, 0), at(2, 1), at(3, 1), at(4, 15), at(5, 16), at(6, 18), at(7, 18)], [0, 1, 0, 0, 1, 2, 0]); assert.equal(at(4, 17), 0, 'an old one'); assert.equal(at(8, 25), 3, 'three at most in one step'); assert.equal(at(9, 25), 0);
 });
-test('a hero of your own on a guest\'s screen: the same body, skills, health and aura as at the host, with the tiger, the whirlwind and the great leap', () => {
-  const one = { body: 'kesuma', skills: ['semaun', 'bualang', 'pelita'], cat: 'speed' }, two = { body: 'belalang', skills: ['kancil', 'lampai', 'badang'], cat: 'health' };
+test('a hero of your own on a guest\'s screen: the same look, weapon, skills, health and aura as at the host, with the tiger, the whirlwind and the great leap', () => {
+  const one = { look: 21, weapon: 'silat', skills: ['semaun', 'bualang', 'pelita'], cat: 'speed' }, two = { look: 3, weapon: 'sumpit', skills: ['kancil', 'lampai', 'badang'], cat: 'health' };
   const heroes = [{ mix: one, aura: 'flame', team: 0 }, { mix: two, aura: 'halo', team: 1 }, { kind: 'badang', aura: 'rings', team: 1 }], m = S.create({ seed: 4, heroes: plain(heroes) }), f = new W.Feed(m), h = m.heroes; m.nextWave = 1e9; m.towers.forEach((t) => { t.cd = 1e9; });
   h.forEach((q, i) => { S.gain(m, q, 1500, 0); q.rises = i; Object.assign(q, { x: 760 + i * 30, y: 480 }); }); S.step(m, [], STEP);
   const g = f.join(1), M2 = new W.Mirror({ seed: 4, heroes: plain(heroes), you: 1 }), c = M2.m.heroes; let tiger = 0, zone = 0, leap = 0;
