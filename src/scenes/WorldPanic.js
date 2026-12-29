@@ -1,5 +1,5 @@
 /* World (v3.32): chickens that fly, and a kampung that panics at Maya's laugh.
- * - The Sunnyside chicken (and duck) face left, the other animals right: LC.FACES_LEFT keeps them walking forwards.
+ * - The Sunnyside chicken faces left; the redrawn duck and other animals face right.
  * - Now and then a chicken flutters up and flies to its next spot instead of walking (wings up, wings down, its
  *   shadow left on the ground), and every chicken near you takes off when Hilai Maya rings out.
  * - Hilai Maya (H) in a place with people: everyone there screams, leaves their post and runs about in a fright
@@ -19,7 +19,7 @@ window.LC = window.LC || {};
       { text: 'Laugh Hilai Maya (H) where people live and the whole place screams and runs about in a fright, then everyone calms down and goes back to work. Chickens now face the way they walk, and sometimes they flap up and fly.' }
     ].concat(seen === LC.NEWS.id || seen === 'v3.32-silat' ? [] : LC.NEWS.lines)
   };
-  LC.FACES_LEFT = { chicken: 1, itik: 1 };
+  LC.FACES_LEFT = { chicken: 1 };
   var SHOUTS = ['Hantu!!', 'Lari!!', 'Tolong!!', 'Pontianak!!', 'Mak!!', 'Aaaah!!'];
 
   // ------------------------------------------------------------------ pictures, made the first time they are needed

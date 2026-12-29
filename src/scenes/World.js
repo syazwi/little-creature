@@ -850,7 +850,7 @@ window.LC = window.LC || {};
         var near = Math.hypot(nx - self.player.x, ny - self.player.y) < D.near;
         if (self.solidPx(nx - D.w, ny - 2) || self.solidPx(nx + D.w, ny - 2) || near) { c.wait = 0.6 + Math.random(); return; }
         s.x = nx; s.y = ny;
-        s.setFlipX(LC.FACES_LEFT && LC.FACES_LEFT[c.kind] ? dx > 0 : dx < 0);   // (v3.32: the Sunnyside chicken and duck face left)
+        s.setFlipX(LC.FACES_LEFT && LC.FACES_LEFT[c.kind] ? dx > 0 : dx < 0);   // Match each animal's native artwork direction.
         if (c.anim !== D.walk) { s.play(D.walk); c.anim = D.walk; }
         s.setDepth(s.y);
       });

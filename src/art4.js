@@ -523,7 +523,14 @@ window.LC = window.LC || {};
     // animals
     for (var f = 0; f < 3; f++) (function (f) {
       make(scene, 'serama_' + f, 13, 13, function (p) { drawSerama(p, f); });
-      make(scene, 'itik_' + f, 24, 20, function (p) { drawItik(p, f); });
+      make(scene, 'itik_' + f, 18, 15, function (p) {
+        // Keep all poses at the same small farm-animal size, with crisp pixels.
+        var c = document.createElement('canvas'); c.width = 24; c.height = 20;
+        drawItik(new Art.Painter(c.getContext('2d'), 24, 20), f);
+        p.ctx.imageSmoothingEnabled = false;
+        p.ctx.drawImage(c, 0, 0, 18, 15);
+        p.px(f === 1 ? 14 : 13, f === 1 ? 8 : f === 2 ? 2 : 3, '#263038');
+      });
     })(f);
     for (f = 0; f < 2; f++) (function (f) {
       make(scene, 'kambing_' + f, 20, 16, function (p) { drawKambing(p, f); });

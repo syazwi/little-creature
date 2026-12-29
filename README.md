@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.88.1:** Itik are smaller and face the way they walk, both on the farm and in the wild.
+
 **v3.88.0:** Commanders in Lima Pendekar hit harder: a **strike** (the ship's guns, or a rain of durians) knocks out any enemy hero under 25% health at once, and pays **60 bekal**. Your own towers and strikes also earn more for every laskar they stop. Two villagers, **Pak Mat** and **Jah**, now run to any hurt tower and hammer it whole.
 
 **v3.87.0:** After a match in Lima Pendekar comes the **replay**: the last 10 seconds before the Tiang Seri falls, then the highlights: the first knockout and the best Rebah Dua, Rebah Tiga, Rebah Empat and Sapu Gelanggang. Skip it, or press **Replay** to see it again.
