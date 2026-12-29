@@ -21,9 +21,8 @@ window.LC = window.LC || {};
   function sum(kind, n, short) { var s = R.gifts[kind].text.replace(/\d+/g, function (d) { return d * n; }); return short ? s.split(/,| and/)[0] : s; }
   function worth(m, h, n) {
     var kind = cat(h), S = LC.Moba, was = h.rises, v;
-    if (kind === 'health') return Math.round(h.max / (1 + R.gifts.health.gives.hp * was) * (1 + R.gifts.health.gives.hp * n));
     h.rises = n;
-    v = kind === 'defence' ? S.defence(m, h) : kind === 'power' ? S.power(h) : kind === 'range' ? S.range(h) : (S.spec(h).speed + h.gear.speed) * (1 + up(h, 'speed'));
+    v = kind === 'health' ? S.maxOf(h) : kind === 'defence' ? S.defence(m, h) : kind === 'power' ? S.power(h) : kind === 'range' ? S.range(h) : (S.spec(h).speed + h.gear.speed) * (1 + up(h, 'speed'));
     h.rises = was; return Math.round(v);
   }
 

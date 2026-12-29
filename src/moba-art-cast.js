@@ -121,8 +121,9 @@ window.LC = window.LC || {};
   function extra(tex) {   // the page that is always there
     var w = 1024, list = [], x = 1, y = 1, row = 0, narrow = A.tools.w, c, ctx;
     function put(name, s, sw, sh, foot) { if (x + sw + 1 > w) { x = 1; y += row + 1; row = 0; } list.push([name, s, x, y, sw, sh]); if (foot) A.anchor[name] = foot / sh; x += sw + 1; row = Math.max(row, sh); }
-    Object.keys(heroes).forEach(function (k) { put(k + '_card', heroes[k].draw(heroes[k].poses.stand[0]), W, H, FLOOR); });
-    Object.keys(heroes).forEach(function (k) { put(k + '_face', heroes[k].face(), 24, 24); });
+    var drawn = Object.keys(heroes).filter(function (k) { return !(LC.HeroArt && LC.HeroArt.has(k)); });   // the others have a painted sheet: hero-art.js
+    drawn.forEach(function (k) { put(k + '_card', heroes[k].draw(heroes[k].poses.stand[0]), W, H, FLOOR); });
+    drawn.forEach(function (k) { put(k + '_face', heroes[k].face(), 24, 24); });
     Object.keys(icons).forEach(function (k) { var s = P.sheet(22, 22, '#241a2c'); s.layer(icons[k]); put('ic_' + k, s, 22, 22); });
     Object.keys(props).forEach(function (k) { var q = props[k], s = P.sheet(q[0], q[1]); s.layer(q[2], q[3] === false ? false : undefined); put(k, s, q[0], q[1], q[1] - 2); });
     c = document.createElement('canvas'); c.width = w; c.height = y + row + 1; ctx = c.getContext('2d');

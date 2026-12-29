@@ -30,7 +30,7 @@ window.LC = window.LC || {};
     // speed: walks this much faster, or nobody close up would ever reach those who shoot and step back
     // pace: how much of the fight it is in (see D.rise.pace). usual: what the MVP expects of it (moba-sim.js)
     weapons: {
-      silat: { name: 'Silat', say: 'Fists and feet', near: true, range: 20, rate: 1.05, hp: 1.34, def: 7, power: 1.06, speed: 3, pace: 0.78, usual: 12,
+      silat: { name: 'Silat', say: 'Fists and feet', near: true, range: 20, rate: 1.05, hp: 1.34, def: 7, power: 1.1, speed: 3, pace: 0.78, usual: 12,
         passive: { name: 'Semangat', text: 'Each hit on a hero makes the next one come faster.', zeal: 0.05, most: 0.25, last: 4 } },
       keris: { name: 'Keris', say: 'A quick, wavy blade', near: true, range: 22, rate: 1.1, hp: 1.32, def: 7, power: 1.05, speed: 3, pace: 0.85, usual: 14,
         passive: { name: 'Tikam', text: 'Every third hit in a row does more.', every: 3, more: 0.3 } },
@@ -44,7 +44,7 @@ window.LC = window.LC || {};
         passive: { name: 'Damak Berbisa', text: 'Every third dart slows.', every: 3, slow: 0.25, last: 1 } },
       panah: { name: 'Panah', say: 'A bow', range: 100, rate: 0.8, shot: 330, hp: 0.73, power: 0.98, pace: 1.2, usual: 18,
         passive: { name: 'Anak Panah Tajam', text: 'Every third arrow in a row does more.', every: 3, more: 0.3 } },
-      lastik: { name: 'Lastik', say: 'A quick slingshot', range: 88, rate: 1.15, shot: 320, hp: 0.78, power: 0.73, pace: 1.15, usual: 17,
+      lastik: { name: 'Lastik', say: 'A quick slingshot', range: 88, rate: 1.15, shot: 320, hp: 0.77, power: 0.7, pace: 1.15, usual: 17,
         passive: { name: 'Angin Belakang', text: 'Friends near you walk faster.', aura: 80, breeze: 0.05 } },
       seligi: { name: 'Seligi', say: 'Heavy throwing spears', range: 82, rate: 0.62, shot: 290, hp: 0.77, power: 1.18, pace: 1.2, usual: 18,
         passive: { name: 'Pedas', text: 'Skills leave pepper that burns heroes.', part: 0.04, last: 3 } },

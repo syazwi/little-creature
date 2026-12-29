@@ -179,7 +179,7 @@ window.LC = window.LC || {};
 
     // ------------------------------------------------------------------ knocked out: three stars go round
     dizzy: function (o, v, time) {
-      var h = v.h, at = STAR[h.kind] || [1, LC.MobaArt.height[h.kind] - 2], cx = v.spr.x + (v.flip ? -at[0] : at[0]), cy = v.ry - at[1], a = v.spr.alpha;
+      var h = v.h, top = LC.HeroArt && LC.HeroArt.head(h.kind), at = top ? [top[0], top[1] - 2] : STAR[h.kind] || [1, LC.MobaArt.height[h.kind] - 2], cx = v.spr.x + (v.flip ? -at[0] : at[0]), cy = v.ry - at[1], a = v.spr.alpha;
       for (var i = 0; i < 3; i++) {
         var q = i * 2.094 + (this.calm ? 0.5 : time / 260), x = Math.round(cx + Math.cos(q) * 10), y = Math.round(cy + Math.sin(q) * 3.4), s = Math.sin(q) > -0.2 ? 1 : 0;   // the one behind is smaller
         o.fillStyle(0x3a2430, 0.8 * a).fillRect(x - 2 - s, y - 1, 5 + s * 2, 3).fillRect(x - 1, y - 2 - s, 3, 5 + s * 2);

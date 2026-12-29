@@ -94,7 +94,7 @@ window.LC = window.LC || {};
   // ------------------------------------------------------------------ which picture when: [name, until this many seconds]
   var CAST = [['_in', 0.03], ['0', 0.07], ['0m', 0.1], ['1', 0.25], ['_out', 9]], SLOW = [['_in', 0.04], ['0', 0.13], ['0m', 0.17], ['1', 0.38], ['1m', 0.43], ['2', 0.6], ['_out', 9]];
   var LINES = {
-    cast: CAST, castb: CAST, castc: CAST, casthi: CAST, castlo: CAST, attackb: CAST, ult: SLOW,
+    cast: CAST, castb: CAST, castc: CAST, casthi: CAST, castlo: CAST, attackb: CAST, attackc: CAST, ult: SLOW,
     big: [['_in', 0.03], ['0', 0.16], ['0m', 0.21], ['1', 0.4], ['_out', 9]],
     castd: [['_in', 0.03], ['0', 0.22], ['0m', 0.27], ['1', 0.46], ['_out', 9]],
     kesuma_castd: [['_in', 0.02], ['0', 0.05], ['0m', 0.07], ['1', 0.3], ['_out', 9]],
@@ -112,15 +112,16 @@ window.LC = window.LC || {};
       var L = o.land || 0.26, a = o.big && !o.steep ? 'big' : 'attack' + (o.steep || letter(kind, o.turn));
       return kind + '_' + a + (t < L * 0.2 ? '_in' : t < L * 0.58 ? '0' : t < L - 0.05 ? '0m' : t < L + 0.075 ? '1' : t < L + 0.105 ? '1m' : t < L + 0.145 ? '2' : '_out');
     }
-    if (act === 'cast') act = o.part ? THREE[kind] || full(kind) ? o.part === 1 ? 'castc' : 'castd' : o.part === 1 ? 'attackb' : 'big' : o.slot === 1 && (TWO[kind] || full(kind)) ? 'castb' : 'cast' + (o.steep || '');
+    if (act === 'cast') act = o.part ? THREE[kind] || own(kind) ? o.part === 1 ? 'castc' : 'castd' : o.part === 1 ? 'attackb' : full(kind) ? 'attackc' : 'big' : o.slot === 1 && (TWO[kind] || full(kind)) ? 'castb' : 'cast' + (o.steep || '');
     if (act === 'hurt') return kind + '_hurt0';
     if (LINES[act]) return kind + '_' + act + at(LINES[kind + '_' + act] || LINES[act], t);
+    if (LC.HeroArt && LC.HeroArt.has(kind)) { var beat = turns(t * 5.5 + (o.id || 0) * 5, 24); return kind + '_stand' + (beat === 22 ? '1' : beat % 6 > 2 ? '0m' : '0'); }   // they breathe, and blink now and then
     return kind + '_stand' + ['0', '0m', '1', '0m'][turns(t * 5.5 + (o.id || 0), 4)];
   }
   function steep(kind, fy) { return kind === 'belalang' && Math.abs(fy) > 0.62 ? fy < 0 ? 'hi' : 'lo' : ''; }   // the blowpipe points where the dart goes
   var STEP = { badang: 40, belalang: 36, lampai: 36, semaun: 38, pelita: 44, kancil: 46, kesuma: 36, bualang: 44, rimau: 62 };   // rimau: Pelita as the tiger. px on the ground for one round of the walk
   function stride(kind) { return own(kind) ? 37 : STYLES[kind] ? STYLES[kind].stride : STEP[kind] || 37; }
-  var THREE = { semaun: 1, kesuma: 1 };   // who has pictures of their own for a skill of three moves. The others use their blows (a mixed hero)
+  var THREE = { semaun: 1, kesuma: 1 };   // who has pictures of their own for a skill of three moves. The others use their blows
   var TWO = { badang: 1, belalang: 1, semaun: 1, pelita: 1, kancil: 1, kesuma: 1, bualang: 1, rimau: 1 };   // the first three have one picture for both skills
 
   // whose pictures a hero has now. at: how long the action has run. Pelita first rises in light, and out of the light comes the tiger

@@ -135,7 +135,7 @@ window.LC = window.LC || {};
         P[i].setTexture('moba', f).setOrigin(0.5, A.anchor[f]).setFlipX(!i).setPosition(x + (i ? 1 : -1) * (body + 4) * k, floor - tall * 0.95 * k).setScale(k).setAlpha((u < 0.5 ? 1 : 1 - (u - 0.5) * 2) * part01(since * 3)).setVisible(true);
       }
       f = aura + '_crown' + n;
-      P[3].setTexture('moba', f).setFlipX(false).setOrigin(0.5, A.anchor[f]).setPosition(x + (Rise.head[kind] || 0) * k, floor - (tall + 1.5 + (1 - down) * (1 - down) * 26 - (calm ? 0 : Math.sin(time * 0.0034) * 0.8)) * k).setScale(k).setAlpha(part01(down * 3)).setVisible(true);
+      P[3].setTexture('moba', f).setFlipX(false).setOrigin(0.5, A.anchor[f]).setPosition(x + Rise.head(kind)[0] * k, floor - (Rise.head(kind)[1] + 1.5 + (1 - down) * (1 - down) * 26 - (calm ? 0 : Math.sin(time * 0.0034) * 0.8)) * k).setScale(k).setAlpha(part01(down * 3)).setVisible(true);
     },
 
     auraOther: function (P, h, x, floor, k, n, time, since) {   // the same, with one of the other looks

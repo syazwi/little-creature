@@ -62,6 +62,14 @@ Only the hero you chose is called.
 | `hero_taruna` | Kebo Taruna | Laksamana Kebo Taruna! Ombak pun memberi laluan! | Admiral Kebo Taruna! Even the waves make way! | Grand, like a herald |
 | `hero_damit` | Pak Damit | Pak Damit! Tutup telinga, meriam berbunyi! | Pak Damit! Cover your ears, here comes the cannon! | Loud and laughing |
 | `hero_santubong` | Puteri Santubong | Puteri Santubong! Halus benangnya, kukuh ikatannya! | Puteri Santubong! Such fine thread, such strong knots! | Gentle, in admiration |
+| `hero_sejinjang` | Puteri Sejinjang | Puteri Sejinjang! Antannya lebih berat daripada amarah! | Puteri Sejinjang! Her pestle weighs more than her temper! | Hearty, with a chuckle |
+| `hero_ledang` | Puteri Gunung Ledang | Puteri Gunung Ledang! Kabus gunung pun turun bersamanya! | Puteri Gunung Ledang! The mountain mist comes down with her! | Hushed, in wonder |
+| `hero_naga` | Naga Kecil | Naga Kecil! Tasik di belakang, ombak di depan! | Naga Kecil! The lake behind, the waves in front! | Bright and splashing |
+| `hero_tanggang` | Si Tanggang | Si Tanggang! Hatinya sudah lembut, tangannya masih batu! | Si Tanggang! His heart is soft now, his fists are still stone! | Warm, with respect |
+| `hero_bongsu` | Puteri Bongsu | Puteri Bongsu! Dengar, laut pun menyanyi! | Puteri Bongsu! Listen, the sea is singing! | Gentle, almost singing |
+| `hero_maya` | Maya | Maya! Kalau dengar dia ketawa, lari! | Maya! If you hear her laugh, run! | Whispered, then quick |
+| `hero_sekawan` | Kudin, Leman and Sani | Kudin, Leman dan Sani! Tiga sekawan, satu hati! | Kudin, Leman and Sani! Three friends, one heart! | Merry, like a cheer |
+| `hero_kelam` | Si Kelam | Si Kelam! Jaga-jaga, simpan pelita kamu! | Si Kelam! Careful, hide your lanterns! | Low and playful |
 | `hero_wira` | Your own hero | Wira kampung kita! Tunjukkan gayamu! | The hero of our village! Show us your style! | Warm and proud |
 
 ### The Commanders

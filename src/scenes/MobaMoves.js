@@ -41,7 +41,7 @@ window.LC = window.LC || {};
     },
     // Belalang's third shot is the poisoned dart. The host knows which one is next, a guest follows the row of shots
     venom: function (h) { return !!h && /^(belalang|wira_sumpit)/.test(h.kind) && ((this.heroViews[h.id - 1] || {}).turn || 0) % 3 === 2; },
-    mouthOf: function (h, kind) { if (MV.own(h.kind)) return [19, 14, 24][((this.heroViews[h.id - 1] || {}).turn || 0) % 3]; return kind === 'attack' ? [20, 16, 25][((this.heroViews[h.id - 1] || {}).turn || 0) % 3] : 17; },   // how high the blowpipe is, or the bow
+    mouthOf: function (h, kind) { if (h.kind === 'belalang' && LC.HeroArt && LC.HeroArt.has('belalang')) return 23; if (MV.own(h.kind)) return [19, 14, 24][((this.heroViews[h.id - 1] || {}).turn || 0) % 3]; return kind === 'attack' ? [20, 16, 25][((this.heroViews[h.id - 1] || {}).turn || 0) % 3] : 17; },   // how high the blowpipe is, or the bow
     landing: function (h) { return Math.min(0.26, 0.3 / S.rate(h)); },   // when the blow lands, counted from its beginning
     frameOf: function (h, v) {
       var k = h.act;

@@ -308,6 +308,7 @@ window.LC = window.LC || {};
   var MORE = [], HEIGHT = { lampai: 33 };   // more heroes, props and icons: see moba-art-more.js, -belalang.js, -badang.js and -tiger.js
   function more(m) { MORE.push(m); Object.assign(HEIGHT, m.height); }
   var ANCHOR = {};   // frame name: where its foot is, as a share of its size
+  function painted(kind) { return !!LC.HeroArt && LC.HeroArt.has(kind); }   // this hero comes from a painted sheet: hero-art.js
   function ensure(scene) {
     if (scene.textures.exists('moba')) return;
     var W = 2048, H = 2496, c = canvas(W, H), ctx = c.getContext('2d'), x = 1, y = 1, row = 0, spots = [];
@@ -320,6 +321,7 @@ window.LC = window.LC || {};
     }
     MORE.forEach(function (m) {
       Object.keys(m.poses).forEach(function (kind) {
+        if (painted(kind)) return;
         LC.MobaMoves.frames(kind, m.poses[kind]).forEach(function (q) { add(q[0], m.draw(kind, q[1]), FLOOR); });
         add(kind + '_face', m.portrait(kind));
       });
@@ -328,6 +330,7 @@ window.LC = window.LC || {};
       if (m.paint) m.paint(add);
     });
     Object.keys(POSES).forEach(function (kind) {
+      if (painted(kind)) return;
       LC.MobaMoves.frames(kind, POSES[kind]).forEach(function (q) { add(q[0], drawHero(kind, q[1]), FLOOR); });
       var f = sheet(24, 24); f.layer(function (p) { head(kind, p, 12, 13, false); }); add(kind + '_face', f.c);
     });
@@ -345,6 +348,7 @@ window.LC = window.LC || {};
     var t = scene.textures.addCanvas('moba', c);
     spots.forEach(function (s) { t.add(s[0], 0, s[1], s[2], s[3], s[4]); });
     if (LC.MobaCast) LC.MobaCast.extra(t);
+    if (LC.HeroArt) LC.HeroArt.dress(t, ANCHOR, HEIGHT);
   }
   var BACKS = [['#9c584b', '#33252e', ''], ['#488677', '#d9b36a', 'hat'], ['#7a5a86', '#c98a9a', 'shawl'], ['#b98a4a', '#4a3430', ''], ['#4f6a9a', '#a5763f', 'hat'], ['#8a4a5a', '#e2d3b0', 'shawl'], ['#5f7f4a', '#2f2830', 'tanjak'], ['#a86a42', '#6a4a7a', 'shawl']];
   function back(p, b, pose) {

@@ -8,13 +8,14 @@ window.LC = window.LC || {};
   var R = LC.MobaData.rise, PI = Math.PI, DROP = 0.5;   // DROP: how long a new crown takes to come down
   var HEAD = { kancil: 9, rimau: 17 };   // whose head is in front of the feet, and by how much
   var ROOM = { crown: [10, 1.6], flame: [4, 2.4], ribbon: [3, 1], halo: [9, 2.6], sparks: [3, 1.5], rings: [2, 0] };
-  LC.MobaRise.head = HEAD;
+  function headOf(look) { return LC.HeroArt && LC.HeroArt.head(look) || [HEAD[look] || 0, LC.MobaArt.height[look]]; }   // [in front of the feet, over the ground]
+  LC.MobaRise.head = headOf;
   function part01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function grown(since) { var k = part01(since / DROP); return 1 + 0.16 * Math.sin(k * PI) - (1 - k) * (1 - k); }   // a new aura shoots up, a little too far, and settles
   // which sheet and which picture of its loop. look: whose pictures the hero has now. still: it does not move
   LC.MobaRise.sheet = function (scene, style, kind, n, look, t, still) {
     var L = LC.MobaArt.auraLoop, count = L.frames[style], f = still ? 0 : Math.floor(t / 1000 / L.seconds[style] * count / (style === 'rings' ? 1 / (n + 1) : style === 'ribbon' && n > 1 ? 0.5 : 1)) % count;
-    return { key: LC.MobaArt.auraSheet(scene, style, kind, n, LC.MobaArt.height[look], look === 'rimau' ? 13 : 0, Math.round((HEAD[look] || 0) * 0.7)), f: f, foot: L.foot };
+    return { key: LC.MobaArt.auraSheet(scene, style, kind, n, LC.MobaArt.height[look], look === 'rimau' ? 13 : 0, Math.round(headOf(look)[0] * 0.7)), f: f, foot: L.foot };
   };
 
   Object.assign(LC.MobaScene.prototype, {
@@ -58,7 +59,7 @@ window.LC = window.LC || {};
         if (!still && u < 0.16) im.setCrop(0, 0, im.frame.width, Math.max(1, im.frame.height * u / 0.16));
       }
       // the crown comes down on the head, and then floats over it
-      var k = calm ? 1 : part01(since / DROP), fall = (1 - k) * (1 - k) * 34 - (k < 1 ? Math.sin(k * PI) * 3 : 0), cx = x + (HEAD[look] || 0) * (way || 1) - Phaser.Math.Clamp((vx || 0) * 0.02, -2, 2), cy = y - up - tall - 1.5 - fall + (calm ? 0 : Math.sin(t * 0.0034) * 0.8);
+      var k = calm ? 1 : part01(since / DROP), fall = (1 - k) * (1 - k) * 34 - (k < 1 ? Math.sin(k * PI) * 3 : 0), cx = x + headOf(look)[0] * (way || 1) - Phaser.Math.Clamp((vx || 0) * 0.02, -2, 2), cy = y - up - headOf(look)[1] - 1.5 - fall + (calm ? 0 : Math.sin(t * 0.0034) * 0.8);
       this.auraPic('aura_' + kind + '_crown' + n, cx, cy, y + 0.9 + (up > 6 ? 80 : 0), dim * part01(k * 3));
       if (!calm && since < 0.3) this.strikeDown(o, cx, y - up - tall - 3, G, dim * (1 - since / 0.3), Math.floor(since / 0.075));
       this.auraMotes(o, x, y, n, G, dim, t, body, tall);

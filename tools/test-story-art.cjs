@@ -41,8 +41,11 @@ const server = http.createServer((req, res) => {
       const x = c.getContext('2d'); x.fillStyle = '#192f25'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingEnabled = false;
       x.fillStyle = '#eff0d9'; x.font = 'bold 26px sans-serif'; x.fillText('STORY / SHARED CAST & RAINFOREST', 24, 38);
       ['npc_badangK_0', 'npc_belalang_0', 'npc_lampir_0', 'npc_semaun_0', 'npc_kesuma_0', 'npc_bualang_0', 'kancil20_0'].forEach((key, i) => {
-        const im = LC.game.textures.get(key).getSourceImage(), cx = 65 + i * 140;
-        x.drawImage(im, cx - im.width * 1.5, 175 - im.height * 3, im.width * 3, im.height * 3);
+        // a painted picture has more pixels than the size the game gives it, and may stand out of its box
+        const f = LC.game.textures.getFrame(key), im = f.source.image, cx = 65 + i * 140;
+        x.imageSmoothingEnabled = im.width > f.cutWidth + 1;
+        x.drawImage(im, cx - f.realWidth * 1.5 + f.x * 3, 175 - f.realHeight * 3 + f.y * 3, f.cutWidth * 3, f.cutHeight * 3);
+        x.imageSmoothingEnabled = false;
         x.font = '15px sans-serif'; x.textAlign = 'center'; x.fillText(key.replace('npc_', '').replace('_0', ''), cx, 200);
       });
       ['jtree', 'jtree2', 'beringin', 'tualang', 'fg_honey', 'fg_honey_e'].forEach((key, i) => {
@@ -112,6 +115,19 @@ const server = http.createServer((req, res) => {
       return ['badang_stand0', 'belalang_stand0', 'lampai_stand0'].map(key => scene.textures.get('moba').has(key));
     });
     assert.deepEqual(atlas, [true, true, true]);
+    // every move of every hero in the 5v5 has a picture
+    const bare = await page.evaluate(() => {
+      const D = LC.MobaData, M = LC.MobaMoves, tex = LC.game.scene.getScene('World').textures.get('moba'), out = new Set();
+      D.order.forEach(kind => {
+        const cast = !(LC.HeroArt && LC.HeroArt.has(kind)) && LC.MobaCast.heroes[kind], own = cast && new Set(M.frames(kind, cast.poses).map(f => f[0])), has = f => own ? own.has(f) : tex.has(f);
+        const see = (act, o) => { for (let t = 0; t < 1.2; t += 0.01) { const f = M.frame(kind, act, t, o); if (!has(f)) out.add(f); } };
+        ['stand', 'walk', 'hurt', 'ko', 'ult'].forEach(act => see(act, {}));
+        for (let turn = 0; turn < M.blows(kind); turn++) see('attack', { turn }); see('attack', { big: 1 });
+        D.heroes[kind].skills.forEach((s, slot) => { if (slot < 2) (s.parts || [0]).forEach((q, part) => see('cast', { slot, part })); });
+      });
+      return [...out];
+    });
+    assert.deepEqual(bare, [], 'moves without a picture');
     await page.setViewportSize({ width: 844, height: 390 });
     await page.evaluate(() => { LC.State.s.minutes = 720; LC.game.scene.getScene('World').scene.restart({ area: 'forest', spawn: { x: 112, y: 345 } }); });
     await page.waitForTimeout(1100);

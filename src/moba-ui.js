@@ -878,14 +878,14 @@ window.LC = window.LC || {};
         x -= 48; g.fillStyle(p.bot ? C.row : C.pick, 0.95).fillRoundedRect(x, T + 2, 44, 44, 10); g.lineStyle(2, p.bot ? D.teams[0].color : C.gold, 1).strokeRoundedRect(x + 1, T + 3, 42, 42, 10); self.pic(x + 22, T + 24, p.kind + '_face', 1.5);
       });
       // a card for each hero, role by role: three rows, and one more when there are many
-      var top = T + 62, foot = 62, cw = wide * (wide < 1000 ? 0.565 : 0.54), gap = wide < 1000 ? 7 : 10, cols = this.gridCols(), rows = Math.ceil(D.order.length / cols), cardW = (cw - gap * (cols - 1)) / cols, cardH = Math.min(210, (Bt - foot - 12 - top - gap * (rows - 1)) / rows), colX = L, says = cardH >= 140, big = cardH >= 172 && cardW >= 146 ? 3 : 2;   // says: there is room for the role under the name
+      var top = T + 62, foot = 62, cols = this.gridCols(), snug = cols > 4 && wide < 1200, cw = wide * (snug ? 0.57 : wide < 1000 ? 0.565 : 0.54), gap = snug ? 5 : wide < 1000 ? 7 : 10, rows = Math.ceil(D.order.length / cols), cardW = (cw - gap * (cols - 1)) / cols, cardH = Math.min(210, (Bt - foot - 12 - top - gap * (rows - 1)) / rows), colX = L, says = cardH >= 140, big = cardH >= 172 && cardW >= 146 ? 3 : 2;   // says: there is room for the role under the name
       if (mix) this.drawOwn(g, L, top, cw, Bt - foot - 12 - top);
       else D.order.forEach(function (k, i) {
         var q = D.heroes[k], open = !!q.hp, by = room && room.takenBy(k), cx = colX + (i % cols) * (cardW + gap), cy = top + Math.floor(i / cols) * (cardH + gap), on = k === self.kind, floor = cy + cardH - (says ? 54 : 32), G = D.rise.gifts[LC.MobaRise.cat({ kind: k })];
         g.fillStyle(on ? C.pick : C.panel, open ? 0.95 : 0.72).fillRoundedRect(cx, cy, cardW, cardH, 12); g.lineStyle(on ? 3 : 2, on ? C.gold : open ? C.edge : C.inner, 1).strokeRoundedRect(cx + 1, cy + 1, cardW - 2, cardH - 2, 12);
         if (open) {
           g.fillStyle(0x181425, 0.35).fillEllipse(cx + cardW / 2, floor - 1, 23 * big, 5 * big);
-          var im = self.figure(cx + cardW / 2 - (big > 2 ? 4 : 2), floor, k, big), name = by && !says ? by.name : q.short;
+          var im = self.figure(cx + cardW / 2 - (big > 2 ? 4 : 2), floor, k, big, floor - cy - 4), name = by && !says ? by.name : q.short;
           self.label(cx + cardW / 2, cy + cardH - (says ? 37 : 15), name, says && cardW > 134 ? 24 : 22, by && !says ? '#79e6da' : on ? '#fff2d2' : TXT, { ox: 0.5 }); if (says) self.label(cx + cardW / 2, cy + cardH - 14, by ? by.name : q.role, 22, by ? '#79e6da' : QUIET, { ox: 0.5 });
           g.fillStyle(0x181425, 1).fillCircle(cx + 14, cy + 14, 7.5).fillStyle(G.color, 1).fillCircle(cx + 14, cy + 14, 5.5);   // the colour of the aura this hero can win
           if (by) im.setAlpha(0.35);   // a teammate has this one
@@ -896,13 +896,13 @@ window.LC = window.LC || {};
       // the chosen one
       var dx = L + wide * 0.58, dw = R - dx, dh = Bt - foot - 12 - top;
       this.frame(g, { x: dx, y: top, w: dw, h: dh });
-      var tall = mix ? Math.max(144, dh - (narrow ? 330 : 280)) : Math.max(96, dh - (narrow ? 330 : 300)), roomy = dw > 400 || tall > 200, px = dx + (body === 'belalang' ? 62 : 76), py = top + tall - 12;   // a long blowpipe needs room
+      var tall = mix ? Math.max(144, dh - (narrow ? 330 : 280)) : Math.max(96, dh - (narrow ? 330 : 300)), roomy = dw > 400 || tall > 200, px = dx + (body === 'belalang' ? 62 : body === 'bualang' ? 94 : 76), py = top + tall - 12;   // a long blowpipe needs room
       g.fillStyle(0x2f4a34, 1).fillRoundedRect(dx + 12, top + 12, 150, tall - 8, 10); g.fillStyle(0x181425, 0.4).fillEllipse(px, py, 84, 18);
-      var show = this.pic(px, py, body + '_stand0', 3); show.setOrigin(0.5, LC.MobaArt.anchor[body + '_stand0']);
+      var trio = body === 'sekawan', show = this.pic(trio ? dx + 87 : px, py, body + '_stand0', trio ? 2 : 3); show.setOrigin(0.5, LC.MobaArt.anchor[body + '_stand0']);
       this.screenTick = function (time) {   // the hero stands, walks, and then shows the blows and the skills
         if (!show.active) return;
         var f = LC.MobaMoves.preview(body, (time - self.previewAt) / 1000, H), cat = f.indexOf('rimau') === 0;
-        show.setFrame(f).setScale(cat ? 2 : 3).setX(cat ? dx + 87 : px);   // the tiger is long: smaller, to fit its box
+        show.setFrame(f).setScale(cat || trio ? 2 : 3).setX(cat || trio ? dx + 87 : px);   // the tiger is long: smaller, to fit its box
       };
       this.label(dx + 176, top + (mix ? 27 : 32), H.name, 30, GOLD);
       if (mix) { var comes = this.label(dx + 176, top + 43, H.title, 22, QUIET, { oy: 0, wrap: dw - 186 }); if (43 + comes.height > tall - 93) comes.destroy(); }   // what comes with the weapon, if there is room
@@ -944,16 +944,25 @@ window.LC = window.LC || {};
       this.drawFocus();
     }
     gridCols() { return D.order.length > 12 && this.W >= 1000 ? 5 : 4; }
-    figure(x, y, k, scale) {   // a hero who stands there, for a card. The later ones have a picture for it, so that nobody has to paint their whole page
-      var f = k + (LC.MobaCast.heroes[k] ? '_card' : '_stand0'), im = this.pic(x, y, f, scale); return im.setOrigin(0.5, LC.MobaArt.anchor[f]);
+    figure(x, y, k, scale, room) {   // a hero who stands there, for a card. room: px over the feet. The later ones have a picture for it, so that nobody has to paint their whole page
+      var f = k + (LC.MobaCast.heroes[k] ? '_card' : '_stand0'), im = this.pic(x, y, f, Math.min(scale, room / (LC.MobaArt.height[k] + 2))); return im.setOrigin(0.5, LC.MobaArt.anchor[f]);
     }
     numbersOf(H, sk, i) {
       var t = sk.name + '\n', dmg = sk.dmg ? 'Damage ' + sk.dmg[0] + ', +' + sk.dmg[1] + ' a level, +' + Math.round(sk.dmg[2] * 100) + '% of Power.\n' : '';
       if (sk.shield) dmg = 'Shield ' + sk.shield[0] + ', +' + sk.shield[1] + ' a level, for ' + sk.last + ' s.\n';
       if (sk.tiger) dmg += 'A tiger for ' + sk.tiger + ' s: claws hit ' + Math.round((H.tiger.blow - 1) * 100) + '% harder, you run ' + Math.round(H.tiger.fast * 100) + '% faster, and ' + H.skills[0].name + ' becomes a leap.\nSlows and stuns on friends end.\n';
-      if (sk.heal) dmg = 'Heals ' + sk.heal[0] + ', +' + sk.heal[1] + ' a level, +' + Math.round(sk.heal[2] * 100) + '% of Power.\n';
+      if (sk.fear) dmg += 'They run from you for ' + sk.fear + ' s and can do nothing else.\n';
+      if (sk.charm) dmg += 'They walk to you for ' + sk.charm + ' s and can do nothing else.\n';
+      if (sk.sip) dmg += 'Heals you by ' + Math.round(sk.sip * 100) + '% of the harm to heroes.\n';
+      if (sk.hide) dmg += 'Unseen for ' + sk.hide + ' s' + (sk.ambush ? ', ' + Math.round(sk.fast * 100) + '% faster, and your next blow does ' + Math.round(sk.ambush * 100) + '% more' : '') + '.\n';
+      if (sk.guard) dmg += 'A shield for you: ' + sk.guard[0] + ', +' + sk.guard[1] + ' a level, for ' + sk.last + ' s.\n';
+      if (sk.pound) dmg += 'All that in ' + sk.ticks + ' blows. Each stuns for ' + sk.pound + ' s.\n';
+      if (sk.stone) dmg += 'Nothing hurts you for ' + sk.wait + ' s, but you cannot move.\n';
+      if (sk.heal) dmg = 'Heals ' + (sk.all ? 'each of you ' : '') + sk.heal[0] + ', +' + sk.heal[1] + ' a level, +' + Math.round(sk.heal[2] * 100) + '% of Power.\n';
       if (sk.veil) dmg = 'Shield ' + sk.veil[0] + ', +' + sk.veil[1] + ' a level, +' + Math.round(sk.veil[2] * 100) + '% of Power, for ' + sk.last + ' s. ' + Math.round(sk.haste * 100) + '% faster for ' + sk.hasteFor + ' s.\n';
       if (sk.parry) dmg = 'Blocks for ' + sk.wait + ' s. After a block: damage ' + sk.back.dmg[0] + ', +' + sk.back.dmg[1] + ' a level, +' + Math.round(sk.back.dmg[2] * 100) + '% of Power, and a stun of ' + sk.back.stun + ' s.\n';
+      if (sk.mist) dmg += 'Hidden until you strike, or an enemy comes very near.\n';
+      if (sk.fast) dmg += 'Friends run ' + Math.round(sk.fast * 100) + '% faster on it.\n';
       if (sk.mend) dmg += 'Friends in it heal ' + sk.mend[0] + ', +' + sk.mend[1] + ' a level, in ' + sk.last + ' s.\n';
       if (sk.bind) dmg += 'Tied for ' + sk.bind + ' s: no walking, no leaping.\n';
       if (sk.refund) dmg += 'If it hits a hero, ready again after ' + (sk.cd * sk.refund).toFixed(0) + ' s.\n';

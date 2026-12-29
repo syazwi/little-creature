@@ -294,10 +294,10 @@ window.LC = window.LC || {};
   // ------------------------------------------------------------------ the pages: one for each look with its weapon
   var HOLD = 4, pages = [], tick = 0, KEEP = {};   // HOLD: so many that nobody needs just now. KEEP: who is in the match, and who is in the room
   // Other heroes with a page of their own: LC.MobaCast.heroes (moba-art-cast.js)
-  function part(kind) { if (LC.MobaCast && LC.MobaCast.heroes[kind]) return { cast: LC.MobaCast.heroes[kind] }; var q = /^wira_([a-z]+)_(\d+)$/.exec(kind || ''); return q && POSES[q[1]] ? { weapon: q[1], look: +q[2] } : null; }
+  function part(kind) { if (LC.HeroArt && LC.HeroArt.has(kind)) return null; if (LC.MobaCast && LC.MobaCast.heroes[kind]) return { cast: LC.MobaCast.heroes[kind] }; var q = /^wira_([a-z]+)_(\d+)$/.exec(kind || ''); return q && POSES[q[1]] ? { weapon: q[1], look: +q[2] } : null; }
   function whose(frame) {   // the hero whose page a picture is on, or nothing
     if (frame.lastIndexOf('wira_', 0) === 0) return frame.split('_', 3).join('_');
-    var k = frame.split('_', 1)[0]; return LC.MobaCast.heroes[k] && !/_(face|card)$/.test(frame) ? k : null;
+    var k = frame.split('_', 1)[0]; return LC.MobaCast.heroes[k] && !(LC.HeroArt && LC.HeroArt.has(k)) && !/_(face|card)$/.test(frame) ? k : null;
   }
   function kept(kind) { for (var who in KEEP) if (KEEP[who].indexOf(kind) >= 0) return true; return false; }
   function ensure(scene, kind) {   // paints it if it is not there. Any other hero: nothing to do

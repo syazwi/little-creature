@@ -113,8 +113,9 @@ window.LC = window.LC || {};
       this.chains.length = n; n = 0;
       for (i = 0; i < this.movers.length; i++) { q = this.movers[i]; q.t += dt; if (q.t >= q.life) { q.im.destroy(); continue; } q.step(q.t / q.life); this.movers[n++] = q; }
       this.movers.length = n;
+      if (this.glares.length) this.glareFrame(o, dt); if (this.rays.length) this.rayFrame(o, dt);
     },
-    clearCast: function () { this.movers.forEach(function (q) { q.im.destroy(); }); this.movers.length = this.chains.length = 0; },
+    clearCast: function () { this.movers.forEach(function (q) { q.im.destroy(); }); this.movers.length = this.chains.length = this.glares.length = this.rays.length = 0; this.heroViews.forEach(function (v) { v.under = 0; if (v.stony) { v.stony = false; v.spr.clearTint(); } }); },
     // what is seen on a hero. g: under them, o: over them
     castMarks: function (g, o, v, time) {
       var h = v.h, x = v.rx, y = v.ry, i, a, k, mine = h.id === this.myId, quiet = h.team === this.side && !mine, tall = LC.MobaMoves.tall(h);
@@ -141,6 +142,16 @@ window.LC = window.LC || {};
     playCastEvent: function (e, who, mine) {   // true when it was one of these
       if (e.type === 'tied') { if (this.sees(e.x, e.y, 20)) { this.say('jerat', mine ? 0 : 3, e.x, e.y); this.ring(e.x, e.y - 10, 24, 9, 0.24, 0xffd24a, 4); if (mine) this.ui.number('tied', e.x, e.y - 48, 'Tied!', 'foe'); } return true; }
       if (e.type === 'gift') { if (this.sees(e.x, e.y, 20)) { this.ring(e.x, e.y - 12, 6, 20, 0.34, 0xffd24a, 3, 0.2); for (var i = 0; i < 5; i++) this.part(e.x + some(-10, 10), e.y - some(2, 22), 0, -30, 0, 0.45, i % 2 ? 0xffd24a : 0xfffbe0, 1); } return true; }
+      if (e.type === 'spooked') { if (this.sees(e.x, e.y, 20)) { var sing = e.how === 'charm'; this.say(sing ? 'terpikat' : 'takut', mine ? 0 : 3, e.x, e.y); this.ring(e.x, e.y - 14, 26, 9, 0.26, sing ? 0x8fe4f0 : 0xc9a8ff, 4); if (mine) this.ui.number('spooked', e.x, e.y - 48, sing ? 'Charmed!' : 'Frightened!', 'foe'); } return true; }
+      if (e.type === 'rescued') {   // Setia Kawan
+        if (this.sees(e.x, e.y, 20)) { this.say('kawan', mine ? 0 : 3, e.x, e.y); this.ring(e.x, e.y - 10, 6, 34, 0.4, 0xffd166, 5, 0.3); this.burst(e.x, e.y - 14, 18, [0xc9a8ff, 0x8aa83e, 0x8fe4ff, 0xffd166], 110); if (mine) this.ui.number('rescued', e.x, e.y - 48, 'Setia Kawan!', 'gold'); }
+        return true;
+      }
+      if (e.type === 'dazed') { if (this.sees(e.x, e.y, 20)) { this.ring(e.x, e.y - 12, 5, 24, 0.24, 0xffc46a, 4, 0.4); this.burst(e.x, e.y - 14, 8, [0xffffff, 0xffc46a], 100); } return true; }   // Lesung Berat
+      if (e.type === 'bloom') {   // Bunga Ledang
+        if (this.sees(e.x, e.y, 20)) { this.say('bunga', mine ? 1 : 4, e.x, e.y); for (var j = 0; j < 7; j++) { var b = j * 0.898; this.part(e.x + Math.cos(b) * 12, e.y - 12 + Math.sin(b) * 9, Math.cos(b + 1.2) * 30, -28 + Math.sin(b) * 14, 0, 0.6, j % 2 ? 0xff9ac8 : 0xffffff, 2); } this.ring(e.x, e.y - 10, 5, 17, 0.3, 0xffb8dc, 3, 0.2); }
+        return true;
+      }
       if (e.type !== 'parried') return false;
       if (!this.sees(e.x, e.y, 20)) return true;
       var from = S.find(this.m, e.from), a = from ? Math.atan2(from.y - e.y, from.x - e.x) : 0, x = e.x + Math.cos(a) * 15, y = e.y - 15 + Math.sin(a) * 13;

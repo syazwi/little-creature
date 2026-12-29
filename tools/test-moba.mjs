@@ -352,7 +352,7 @@ test('Semaun: the dash cuts everyone passed, hits come faster, and Janji Pendeka
   const m = match([['semaun', 0, 800, 480], ['badang', 1, 832, 484]]), [a, b] = m.heroes; level(m, a, 4); b.hurtT = 0;
   const l = laskar(m, 1, 820, 474);
   once(m, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); run(m, 0.3);
-  near(a.x, 840, 3); assert.ok(b.hp < b.max && l.hp < l.max, 'both were cut'); run(m, 4); assert.ok(a.cds[0] > 4 && a.step === 0);
+  near(a.x, 840, 3); assert.ok(b.hp < b.max && l.hp < l.max, 'both were cut'); run(m, 4); assert.ok(a.cds[0] > D.heroes.semaun.skills[0].cd - 5 && a.step === 0);
   Object.assign(a, { x: b.x - 20, y: b.y }); l.hp = 0;
   const slow = S.rate(a); run(m, 5, [{ attack: true }], () => { b.hp = b.max; }); near(S.rate(a) / slow, 1.25, 0.01, '25% at most');
   a.hp = 200; a.fightT = m.t; once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } }); near(S.rate(a) / slow, 1.25 + D.heroes.semaun.skills[2].fury, 0.01);
@@ -372,7 +372,7 @@ test('a skill of three moves: three presses, a stun on the last, and one cooldow
 test('blows and skills run into each other: a fighter may strike at once after a skill', () => {
   const m = match([['semaun', 0, 800, 480], ['badang', 1, 818, 480]]), [a, b] = m.heroes; level(m, a, 3); const list = [];
   for (let i = 0; i < 48; i++) { S.step(m, [{ attack: true, cast: !a.wind && a.step < 3 && a.cds[0] <= 0 && a.atkCd > 0 ? { slot: 0, ax: b.x > a.x ? 1 : -1, ay: 0 } : null }], dt); b.hp = b.max; list.push(...m.events.filter((e) => e.t === m.t && (e.type === 'cast' || e.type === 'hit' && e.what === 'attack')).map((e) => e.type)); }
-  assert.equal(list.slice(0, 6).join(), 'hit,cast,hit,cast,hit,cast', 'blow, move, blow, move, blow, move'); assert.equal(D.order.filter((k) => D.heroes[k].skills.some((s) => s.parts)).length, 2);
+  assert.equal(list.slice(0, 6).join(), 'hit,cast,hit,cast,hit,cast', 'blow, move, blow, move, blow, move'); assert.equal(D.order.filter((k) => D.heroes[k].skills.some((s) => s.parts)).length, 3, "Semaun, Kesuma and the three friends");
 });
 test('Pelita: Percik shows a hidden enemy, Suluh heals who needs it most, the ultimate shields and frees friends', () => {
   const m = match([['pelita', 0, 520, 300], ['badang', 0, 540, 300], ['lampai', 0, 520, 320], ['kancil', 1, 606, 300]]), [p, b, l, k] = m.heroes, [, { heal }, { shield }] = D.heroes.pelita.skills, ward = shield[0] + 3 * shield[1]; level(m, p, 4);
@@ -777,7 +777,8 @@ test('Sang Murai: one line at a time, with rests, and never the same version twi
   for (const { said } of ears) {
     assert.ok(said.length > m.t / 60 * 1.5 && said.length < m.t / 60 * 6, `${said.length} lines in ${m.t.toFixed()} s`); const before = {}, times = {};
     said.forEach((l, i) => {
-      const b = said[i - 1], r = Murai.RULES[l.group] || [6]; if (b && l.rank >= 4 && l.group.slice(0, 5) !== 'hero_') assert.ok(l.from - b.end >= (/^run\d/.test(l.group) ? 0.7 : l.rank < 6 ? 1.9 : 3.9), `${l.id} came ${(l.from - b.end).toFixed(1)} s after ${b.id}`);
+      const b = said[i - 1], r = Murai.RULES[l.group] || [6]; if (b && l.rank >= 4 && l.group.slice(0, 5) !== 'hero_') assert.ok(/^run\d/.test(l.group) && b.rank > 2 && l.from - b.from > 0.6 ||   // (the next of a run may break in)
+        l.from - b.end >= (/^run\d/.test(l.group) ? 0.7 : l.rank < 6 ? 1.9 : 3.9), `${l.id} came ${(l.from - b.end).toFixed(1)} s after ${b.id}`);
       if (Murai.GROUPS[l.group].length > 1 && l.group !== 'quiet') assert.notEqual(l.id, before[l.group]); before[l.group] = l.id; times[l.group] = (times[l.group] || 0) + 1; if (r[2]) assert.ok(times[l.group] <= r[2], `${l.group} ${times[l.group]} times`);
     });
     assert.ok(said[0].group === 'start' && /^hero_/.test(said[1].group), 'a welcome, then your hero');
@@ -1189,6 +1190,62 @@ test('Puteri Santubong: a small shield for the nearest friend, a cloth for the o
   weak.hp = weak.max * 0.3; once(m, 0, cast(1)); assert.ok(weak.shield > 90, 'the cloth: ' + weak.shield); assert.ok(S.effect(weak, 'haste')); assert.ok(near1.shield > 15 && near1.shield < 60, 'the gift: ' + near1.shield); assert.ok(m.events.some((e) => e.type === 'gift' && e.who === near1.id)); assert.equal(h.shield, 0);
   Object.assign(weak, { x: 760, y: 470 }); weak.shield = 0; const was = weak.hp; once(m, 0, cast(2, 0.7, 0)); run(m, 0.6); assert.ok(foe.hp < foe.max && S.effect(foe, 'tied')); const hit = foe.hp; run(m, 3.2); near(foe.hp, hit, 12, 'it hurts only once'); assert.ok(weak.hp - was > 110, 'and heals friends: ' + (weak.hp - was));
   assert.ok(!m.zones.length);
+});
+// ------------------------------------------------------------------ v3.90: Puteri Sejinjang, Puteri Gunung Ledang, the little Naga, Si Tanggang
+test('Puteri Sejinjang: every fourth hit stuns, the tray blows them away and shields her, the pestle comes down three times', () => {
+  const m = match([['sejinjang', 0, 780, 480], ['badang', 1, 803, 480]]), [h, foe] = m.heroes; ups(m, 4); let blows = 0, was = foe.hp = foe.max; const stuns = [];
+  for (let i = 0; i < 400 && blows < 8; i++) { S.step(m, [{ x: 0, y: 0, attack: true, target: foe.id }], dt); if (foe.hp < was) { blows++; if (S.effect(foe, 'stun') && m.events.some((e) => e.t === m.t && e.type === 'dazed')) stuns.push(blows); foe.hp = foe.max; } was = foe.hp; }
+  assert.deepEqual(stuns, [4, 8]);
+  const n = match([['sejinjang', 0, 780, 480], ['badang', 1, 815, 480], ['kesuma', 1, 745, 480]]), [a, front, behind] = n.heroes; ups(n, 4); once(n, 0, cast(1)); assert.ok(a.shield > 100, 'shield ' + a.shield); run(n, 0.3); assert.ok(front.x > 840 && front.hp < front.max, 'blown away: ' + front.x); near(behind.x, 745, 0.5, 'nobody behind her'); assert.equal(behind.hp, behind.max);
+  const q = match([['sejinjang', 0, 700, 480], ['kesuma', 1, 780, 480]]), [b, t] = q.heroes; ups(q, 4); once(q, 0, cast(2, 0.8)); const list = seen(q, 2, []).filter((e) => e.type === 'burst' && e.kind === 'lesung'); assert.equal(list.length, 3); near(t.max - t.hp, S.damage(b, S.skill(b, 2)) * 100 / (100 + S.defence(q, t)), 12, 'all of it in three blows'); assert.ok(!q.zones.length);
+  const r = match([['sejinjang', 0, 700, 480], ['badang', 1, 770, 480]]); once(r, 0, cast(0)); run(r, 0.4); assert.ok(S.effect(r.heroes[1], 'stun'), 'the crack in the ground');
+});
+test('Puteri Gunung Ledang: every third flower heals, dew heals all, the bridge carries friends and slows enemies', () => {
+  const m = match([['ledang', 0, 700, 480], ['kesuma', 0, 680, 520], ['semaun', 0, 650, 450], ['badang', 1, 770, 480]]), [h, weak, other, foe] = m.heroes; ups(m, 4); weak.hp = weak.max * 0.5;
+  const got = []; for (let i = 0; i < 400 && got.length < 1; i++) { const n = h.count; S.step(m, [{ x: 0, y: 0, attack: true, target: foe.id }], dt); if (m.events.some((e) => e.t === m.t && e.type === 'bloom' && e.who === weak.id)) got.push(h.count); foe.hp = foe.max; weak.hurtT = m.t; } assert.deepEqual(got, [3]);
+  weak.hp = weak.max * 0.5; other.hp = other.max * 0.8; h.hp = h.max * 0.9; const was = [h, weak, other].map((o) => o.hp); once(m, 0, cast(1, 0)); [h, weak, other].forEach((o, i) => assert.ok(o.hp > was[i] + 50, 'dew for ' + o.kind));
+  Object.assign(weak, { x: 740, y: 480 }); weak.hp = weak.max * 0.5; const low = weak.hp; once(m, 0, cast(0)); run(m, 0.4); assert.ok(foe.hp < foe.max && S.effect(foe, 'slow')); near(S.effect(weak, 'haste').amount, 0.3, 1e-6); const once1 = foe.hp; run(m, 2); assert.ok(weak.hp > low + 30, 'and heals ' + (weak.hp - low)); near(foe.hp, once1, 15, 'it hurts once'); run(m, 0.6); assert.ok(!m.zones.length);
+});
+test('Kabus Gunung: friends in it cannot be seen until they strike or somebody comes near; enemies in it are slow', () => {
+  const m = match([['ledang', 0, 700, 480], ['kesuma', 0, 720, 500], ['badang', 1, 770, 480], ['kancil', 1, 900, 480]]), [h, friend, foe, far] = m.heroes; ups(m, 4); assert.ok(friend.seen); friend.hp = friend.max * 0.5; const low = friend.hp; once(m, 0, cast(2, 0)); run(m, 1.6);
+  assert.ok(!friend.seen && !h.seen, 'hidden'); assert.ok(friend.hp > low + 25, 'healed'); assert.ok(S.effect(foe, 'slow') && !S.effect(far, 'slow')); assert.ok(foe.seen);
+  Object.assign(foe, { x: 740, y: 510 }); run(m, 0.1); assert.ok(friend.seen, 'very near'); Object.assign(foe, { x: 860, y: 480 }); run(m, 0.2); assert.ok(!friend.seen); friend.loud = m.t; run(m, 0.1); assert.ok(friend.seen, 'whoever strikes'); run(m, 4); assert.ok(friend.seen && h.seen && !m.zones.length, 'and it lifts');
+});
+test('the little Naga: more harm to slowed ones, a dive that nothing hits, a wave that carries everyone along', () => {
+  const m = match([['naga', 0, 700, 480], ['badang', 1, 780, 480]]), [h, foe] = m.heroes; ups(m, 4); foe.hurtT = m.t; const plainHit = S.hurt(m, foe, 100, h, 'attack'); foe.effects.push({ kind: 'slow', left: 1, amount: 0.2 }); foe.hurtT = m.t; near(S.hurt(m, foe, 100, h, 'attack') / plainHit, 1.15, 1e-6);
+  foe.effects = []; foe.hp = foe.max; h.hp = h.max; once(m, 0, cast(1, 0, 1)); run(m, 0.15); assert.equal(S.hurt(m, h, 100, foe, 'attack'), 0, 'under water'); run(m, 0.4); assert.ok(h.y > 540, 'and up again at ' + h.y); assert.ok(S.hurt(m, h, 100, foe, 'attack') > 0);
+  const n = match([['naga', 0, 700, 480], ['badang', 1, 760, 470], ['kesuma', 1, 770, 505]]), [a, one, two] = n.heroes; ups(n, 4); once(n, 0, cast(2)); run(n, 0.9); assert.ok(one.x > 795 && two.x > 805, 'carried to ' + one.x + ' and ' + two.x); assert.ok(one.hp < one.max && two.hp < two.max);
+});
+test('Si Tanggang: whoever he hits takes more from everyone; as stone nothing hurts him, and then it bursts', () => {
+  const m = match([['tanggang', 0, 700, 480], ['kesuma', 0, 690, 500], ['badang', 1, 770, 480]]), [h, friend, foe] = m.heroes; ups(m, 4); foe.hurtT = m.t; const before = S.hurt(m, foe, 100, friend, 'attack'); once(m, 0, cast(0, 0.67)); run(m, 0.5); assert.ok(S.effect(foe, 'stun') && S.effect(foe, 'cursed')); near(S.hurt(m, foe, 100, friend, 'attack') / before, 1.1, 1e-6); run(m, 3.2); assert.ok(!S.effect(foe, 'cursed'));
+  Object.assign(foe, { x: 725, y: 480 }); foe.hp = foe.max; h.hp = h.max; once(m, 0, cast(1, 0)); assert.ok(S.effect(h, 'stoned')); const x = h.x; run(m, 0.8, [{ x: 1, y: 0 }, undefined, { x: 0, y: 0, attack: true }]); assert.equal(h.hp, h.max, 'a stone'); near(h.x, x, 0.5, 'he cannot move'); assert.equal(foe.hp, foe.max); run(m, 0.35); assert.ok(foe.hp < foe.max && S.effect(foe, 'slow'), 'it bursts'); assert.ok(!S.effect(h, 'stoned')); assert.ok(S.hurt(m, h, 50, foe, 'attack') > 0);
+  const n = match([['tanggang', 0, 700, 480], ['badang', 1, 770, 480]]), t = n.heroes[1]; ups(n, 4); once(n, 0, cast(2)); run(n, 0.5); assert.ok(S.effect(t, 'stun') && S.effect(t, 'stoned')); run(n, 1.1); assert.ok(!S.effect(t, 'stun') && !S.effect(t, 'stoned'));
+});
+// ------------------------------------------------------------------ v3.91: Puteri Bongsu, Maya, the three friends, Si Kelam
+test('Puteri Bongsu: skills of friends come back sooner, a pool for friends, a song they walk to, and sisters who go with her', () => {
+  const m = match([['bongsu', 0, 700, 480], ['kesuma', 0, 680, 520], ['badang', 1, 780, 480]]), [h, friend, foe] = m.heroes; ups(m, 4); friend.cds[0] = 10; h.cds[0] = 10; run(m, 5); near(10 - friend.cds[0], 5.4, 0.15, 'a friend'); near(10 - h.cds[0], 5, 0.05, 'not she herself'); h.cds = [0, 0, 0];
+  Object.assign(foe, { x: 780, y: 480 }); once(m, 0, cast(1)); run(m, 0.35); assert.ok(S.effect(foe, 'charm')); const x = foe.x, by = foe.hp; run(m, 0.5, [undefined, undefined, { x: 1, y: 0, attack: true, cast: { slot: 0, ax: -1, ay: 0 } }]); assert.ok(foe.x < x - 10, 'walks to her: ' + (x - foe.x)); assert.equal(foe.cds[0], 0, 'and does nothing else'); assert.ok(by > 0); run(m, 1); assert.ok(!S.effect(foe, 'charm'));
+  Object.assign(friend, { x: 770, y: 470 }); Object.assign(foe, { x: 780, y: 490 }); friend.hp = friend.max * 0.5; const low = friend.hp; once(m, 0, cast(0, 0.75)); run(m, 3.2); assert.ok(friend.hp > low + 50, 'the pool: ' + (friend.hp - low)); assert.ok(foe.hp < foe.max);
+  const n = match([['bongsu', 0, 700, 480], ['kesuma', 0, 720, 500], ['badang', 1, 1000, 480]]), [a, f, far] = n.heroes; ups(n, 4); f.hp = f.max * 0.4; const was = f.hp; once(n, 0, cast(2, 0)); run(n, 1.2); assert.ok(f.hp > was + 20); run(n, 2.4, [{ x: 1, y: 0 }]); near(n.zones[0].x, a.x, 3, 'they go with her'); Object.assign(far, { x: a.x + 30, y: a.y }); run(n, 0.7); assert.ok(far.hp < far.max && S.effect(far, 'slow')); run(n, 2); assert.ok(!n.zones.length);
+});
+test('Maya: enemies near her are slower; her laugh makes them run and nothing else; she is gone in a moment', () => {
+  const m = match([['maya', 0, 700, 480], ['badang', 1, 750, 480]]), [h, foe] = m.heroes; ups(m, 4); const v = S.speed(m, foe); run(m, 0.4); near(S.speed(m, foe) / v, 0.92, 1e-6); once(m, 0, cast(0)); assert.ok(S.effect(foe, 'fear')); const x = foe.x; run(m, 0.6, [undefined, { x: -1, y: 0, attack: true }]); assert.ok(foe.x > x + 14, 'away from her: ' + (foe.x - x)); assert.equal(h.hp, h.max); run(m, 0.4); assert.ok(!S.effect(foe, 'fear'));
+  const y = h.y; once(m, 0, cast(1, 0, 1)); run(m, 0.25); near(h.y, y + 80, 12, 'gone'); const n = match([['maya', 0, 700, 480], ['badang', 1, 740, 480], ['kesuma', 1, 660, 480]]), [a, l, r] = n.heroes; ups(n, 4); once(n, 0, cast(2, 0)); run(n, 1); assert.ok(l.x > 748 && r.x < 652, 'to both sides'); assert.ok(l.hp < l.max && r.hp < r.max && a.x === 700);
+  const w = match([['maya', 0, 700, 480], ['santubong', 1, 760, 480]]); once(w, 0, cast(0)); assert.ok(S.effect(w.heroes[1], 'fear') && w.heroes[1].held === 0); S.fill(w); const l2 = laskar(w, 1, 740, 470); w.heroes[0].cds = [0, 0, 0]; once(w, 0, cast(0)); assert.ok(S.effect(l2, 'stun') && !S.effect(l2, 'fear'), 'a laskar only stands still');
+});
+test('Kudin, Leman and Sani: smoke, durian and song in one skill; the push; and they pull each other up once in 40 s', () => {
+  const m = match([['sekawan', 0, 700, 480], ['kesuma', 0, 690, 510], ['badang', 1, 775, 480]]), [h, friend, foe] = m.heroes; ups(m, 4); h.hp = h.max * 0.6; friend.hp = friend.max * 0.6; const ids = [];
+  for (let i = 0; i < 3; i++) { once(m, 0, cast(0, i === 1 ? 0.75 : 0.8)); ids.push(m.events.filter((e) => e.type === 'cast').at(-1).skill); run(m, 0.5); if (i === 0) assert.ok(S.effect(foe, 'slow'), 'smoke'); if (i === 1) assert.ok(S.effect(foe, 'stun') || foe.held > 0 || h.held > 0, 'durian'); } assert.deepEqual(ids, ['asap', 'durian', 'sorak']);
+  assert.ok(friend.hp > friend.max * 0.6 + 40 && h.hp > h.max * 0.6 + 40, 'song'); assert.ok(h.cds[0] > 7 && h.step === 0); assert.ok(!m.zones.length);
+  Object.assign(foe, { x: 740, y: 480 }); foe.effects = []; once(m, 0, cast(1)); run(m, 0.5); assert.ok(foe.x > 764, 'pushed: ' + foe.x);
+  const n = match([['sekawan', 0, 700, 480], ['badang', 1, 900, 480]]), [a, b] = n.heroes; ups(n, 4); a.hp = a.max * 0.4; S.hurt(n, a, a.max * 0.1, b, 'attack'); assert.ok(a.shield > 90 && S.effect(a, 'haste')); assert.ok(n.events.some((e) => e.type === 'rescued')); a.shield = 0; a.hp = a.max * 0.36; S.hurt(n, a, a.max * 0.1, b, 'attack'); assert.equal(a.shield, 0, 'not again so soon'); n.t += 41; a.hp = a.max * 0.36; S.hurt(n, a, a.max * 0.1, b, 'attack'); assert.ok(a.shield > 0);
+  const q = match([['sekawan', 0, 700, 480], ['badang', 1, 800, 485]]); ups(q, 4); once(q, 0, cast(2)); run(q, 0.55); assert.ok(S.effect(q.heroes[1], 'stun'), 'the beam');
+});
+test('Si Kelam: stronger at night, drinks light, melts away and strikes hard, and nobody uses a skill in his dark', () => {
+  const m = match([['kelam', 0, 700, 480], ['badang', 1, 735, 480]]), [h, foe] = m.heroes; ups(m, 4); m.night = false; run(m, 0.05); const day = S.power(h), v = S.speed(m, h); m.night = true; h.dark = D.heroes.kelam.passive.night; near(S.power(h) / day, 1.08, 1e-6); assert.ok(S.speed(m, h) > v); h.dark = 0; m.night = false;
+  foe.hurtT = m.t; h.hp = h.max * 0.5; const low = h.hp; once(m, 0, cast(0)); assert.ok(h.hp > low + 15, 'light: ' + (h.hp - low)); assert.ok(foe.hp < foe.max);
+  Object.assign(foe, { x: 900, y: 480 }); once(m, 0, cast(1, 0)); run(m, 0.3); assert.ok(!h.seen, 'melted away'); assert.ok(S.effect(h, 'haste')); Object.assign(foe, { x: 722, y: 480 }); foe.hp = foe.max; foe.hurtT = m.t; const seenAt = []; run(m, 0.7, [{ x: 0, y: 0, attack: true, target: 2 }], () => { if (foe.hp < foe.max && !seenAt.length) seenAt.push(foe.max - foe.hp); }); assert.ok(seenAt[0] > S.power(h) * 1.6 * 100 / (100 + S.defence(m, foe)) - 2, 'out of the shadow: ' + seenAt[0]); assert.ok(!S.effect(h, 'hidden') && !S.effect(h, 'ambush'));
+  const n = match([['kelam', 0, 700, 480], ['lampai', 1, 740, 480]]), [a, b] = n.heroes; ups(n, 4); once(n, 0, cast(2, 0)); run(n, 0.6); assert.ok(S.effect(b, 'mute') && S.bound(b, 0) && S.bound(b, 2) && !S.bound(b, 3)); once(n, 1, cast(0, -1)); assert.equal(b.cds[0], 0, 'no skill'); a.hp = a.max; run(n, 1.2, [undefined, { x: 0, y: 0, attack: true, target: 1 }]); assert.ok(a.hp < a.max, 'but blows'); Object.assign(b, { x: 900, y: 480 }); run(n, 0.8); once(n, 1, cast(0, -1)); assert.ok(b.cds[0] > 0, 'outside it is over');
 });
 test('bots use every skill of every hero', () => {
   const used = {};

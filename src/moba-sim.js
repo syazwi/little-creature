@@ -23,7 +23,7 @@ window.LC = window.LC || {};
   }
   function at(pair, level) { return pair[0] + pair[1] * (level - 1); }
   function spec(h) { return h.mix ? LC.MobaOwn.spec(h.mix) : D.heroes[h.kind]; }   // a hero of your own has numbers of its own
-  function powerOf(e) { return e.type === 'hero' ? (at(spec(e).power, e.level) + e.gear.power) * (1 + Rise.up(e, 'power')) * brave(e) : e.power; }
+  function powerOf(e) { return e.type === 'hero' ? (at(spec(e).power, e.level) + e.gear.power) * (1 + Rise.up(e, 'power')) * brave(e) * (e.dark ? 1 + e.dark : 1) : e.power; }
   function brave(h) { var p = spec(h).passive.brave; return p && h.max ? 1 + p * (1 - clamp(h.hp / h.max, 0, 1)) : 1; }   // Hang Tuah hits harder the less health he has
   function maxOf(h) { return Math.round((at(spec(h).hp, h.level) + h.gear.hp) * (1 + Rise.up(h, 'hp'))); }   // full health
   function defenceOf(m, e) {
@@ -41,8 +41,8 @@ window.LC = window.LC || {};
   function afflict(m, e, kind, left, amount, extra) {
     if (!e.effects || e.hp <= 0) return;
     if (kind === 'slow' && effect(e, 'steady')) return;
-    if (kind === 'tied' && e.type !== 'hero') kind = 'stun';   // for a laskar or a monster it is all the same
-    if ((kind === 'slow' || kind === 'stun' || kind === 'tied') && (heavy(e) || effect(e, 'aloft'))) return;
+    if (/^(tied|fear|charm)$/.test(kind) && e.type !== 'hero') kind = 'stun';   // for a laskar or a monster it is all the same
+    if (/^(slow|stun|tied|fear|charm|mute)$/.test(kind) && (heavy(e) || effect(e, 'aloft'))) return;
     var f = effect(e, kind);
     if (!f) e.effects.push(f = { kind: kind, left: 0, amount: 0 });
     f.left = Math.max(f.left, left);
@@ -52,6 +52,7 @@ window.LC = window.LC || {};
       e.wind = 0; e.recall = 0; e.dash = null;
       if (e.type === 'hero') emit(m, 'stun', { who: e.id, x: e.x, y: e.y });
     }
+    if (kind === 'fear' || kind === 'charm') { e.wind = 0; e.recall = 0; e.dash = null; if (e.hold) e.hold = e.root = 0; emit(m, 'spooked', { who: e.id, how: kind, x: Math.round(e.x), y: Math.round(e.y) }); }
     if (kind === 'tied') { e.recall = 0; e.dash = null; emit(m, 'tied', { who: e.id, x: Math.round(e.x), y: Math.round(e.y), last: left }); }
   }
   function heavy(e) { return e.type === 'beast' && !!D.camps[e.kind].heavy || e.kind === 'giant'; }   // too big to stop or push
@@ -61,7 +62,7 @@ window.LC = window.LC || {};
   function rangeOf(h, u) { var T = tigerOf(h); return T ? T.range : spec(h).range + (u && (u.type === 'tower' || u.type === 'post') ? 0 : Rise.up(h, 'range')); }
   function blowOf(h) { var T = tigerOf(h); return powerOf(h) * (T ? T.blow : 1); }   // what an attack does
   var FEET = /^(dash|leap|hop|step)$/;   // skills that need free feet
-  function bound(h, slot) { return !!effect(h, 'tied') && (slot === 3 ? !!D.spells[h.spell].dash : slot >= 0 && FEET.test(skillOf(h, slot).shape)); }   // slot 3: the battle spell
+  function bound(h, slot) { return slot < 3 && !!effect(h, 'mute') || !!effect(h, 'tied') && (slot === 3 ? !!D.spells[h.spell].dash : slot >= 0 && FEET.test(skillOf(h, slot).shape)); }   // slot 3: the battle spell
   var LEAP = 4;   // the tiger's leap has a place of its own, so that a spark already on its way stays a spark
   // the skill a button has now
   function skillOf(h, slot, part) { return keptSkill(h, slot === 0 && tigerOf(h) ? LEAP : slot, part); }
@@ -265,6 +266,8 @@ window.LC = window.LC || {};
     }
     var doom = hero && from && from.type === 'leader' && e.hp <= e.max * D.command.strike.finish;   // a Commander's strike on someone who is nearly beaten: neither shield nor armour helps
     if (byHero) amount *= 1 + (boonOf(m, from.team).hit || 0);
+    if (byHero && what !== 'burn' && spec(from).passive.tide && effect(e, 'slow')) amount *= 1 + spec(from).passive.tide;   // Air Pasang: slowed ones feel more of the little naga
+    var curse = hero && effect(e, 'cursed'); if (curse) amount *= 1 + curse.amount;   // and a cursed one more of everybody
     if (hero) amount *= 1 - (boonOf(m, e.team).guard || 0);
     if (e.type === 'beast' && byHero) rouse(m, e, from);
     if (e.type === 'tower') {
@@ -303,6 +306,8 @@ window.LC = window.LC || {};
     }
     if (hero) {
       e.taken += full;
+      var kin = spec(e).passive.rescue;   // Setia Kawan: the other two pull whoever is down back up
+      if (kin && e.hp > 0 && e.hp < e.max * kin.below && m.t >= (e.kinT || 0)) { e.kinT = m.t + kin.every; cover(m, e, kin.shield[0] + kin.shield[1] * (e.level - 1), kin.last, e); afflict(m, e, 'haste', kin.last, kin.haste); emit(m, 'rescued', { who: e.id, x: Math.round(e.x), y: Math.round(e.y) }); }
       var gi = e.items.length && e.hp > 0 && m.t >= e.guardT ? e.items.findIndex(function (id) { return D.items[id].guard; }) : -1, guard = gi >= 0 && D.items[e.items[gi]].guard;
       if (guard && e.hp < e.max * guard.below) {
         e.guardT = m.t + guard.every; e.shield = Math.max(e.shield, guard.shield[e.tiers[gi] - 1]); e.shieldLeft = Math.max(e.shieldLeft, guard.last);
@@ -483,16 +488,23 @@ window.LC = window.LC || {};
     h.woven = false;
     if (big) { power *= TAP.big; h.big = false; h.charge = 0; } else h.charge = Math.min(TAP.need, h.charge + tempoOf(h));
     if (p.more && m.t - h.loud > 4) h.count = 0;
+    var lurk = effect(h, 'ambush'); if (lurk) { power *= 1 + lurk.amount; h.effects = h.effects.filter(function (f) { return f.kind !== 'ambush' && f.kind !== 'hidden'; }); }   // Larut: the blow out of the shadow
     h.count++; h.loud = m.t;
-    if (p.every && h.count % p.every === 0) { if (p.more) power *= 1 + p.more; else if (p.splash) extra = { splash: p.splash, spread: p.spread }; else extra = { slow: p.slow, slowFor: p.last }; }
+    if (p.every && h.count % p.every === 0) { if (p.more) power *= 1 + p.more; else if (p.splash) extra = { splash: p.splash, spread: p.spread }; else if (p.daze) extra = { stun: p.daze }; else if (p.bloom) bloom(m, h, p); else extra = { slow: p.slow, slowFor: p.last }; }
     if (hits > 1 || big) { extra = extra || {}; extra.hits = hits; extra.big = big; }
     if (H.shot && !T) shoot(m, h, target, 'attack', H.shot, power, extra);
     else if (dist(h, target) <= reach(rangeOf(h, target), target) + 14 && hurt(m, target, power, h, 'attack', hits, big)) {
       if (extra && extra.slow) afflict(m, target, 'slow', extra.slowFor, extra.slow);   // a spear hooks: a shot does the same when it lands
+      if (extra && extra.stun && target.type !== 'tower' && target.type !== 'post') { afflict(m, target, 'stun', extra.stun); if (target.type === 'hero') h.held += extra.stun; emit(m, 'dazed', { who: target.id, by: h.id, x: Math.round(target.x), y: Math.round(target.y) }); }
       if (!p.zeal || target.type !== 'hero') return;
       var zeal = effect(h, 'zeal');
       afflict(m, h, 'zeal', p.last, Math.min(p.most, (zeal ? zeal.amount : 0) + p.zeal));
     }
+  }
+  function bloom(m, h, p) {   // Bunga Ledang: a flower for the friend near her who needs it most, or for herself
+    var to = h; friends(m, h, p.near).forEach(function (o) { if (o.hp / o.max < to.hp / to.max) to = o; });
+    if (to.hp >= to.max) return;
+    mend(m, to, p.bloom[0] + p.bloom[1] * (h.level - 1), h); emit(m, 'bloom', { who: to.id, by: h.id, x: Math.round(to.x), y: Math.round(to.y) });
   }
   function quickness(h) { var zeal = effect(h, 'zeal'), fury = effect(h, 'fury'); return 1 + (zeal ? zeal.amount : 0) + (fury ? fury.amount : 0) + h.gear.rate + Rise.up(h, 'rate'); }
   function edge(h) { var q = quickness(h); return (1 + Rise.up(h, 'power')) * q / (q - Rise.up(h, 'rate')); }   // how much more a hero does for having risen: a tower does not feel it
@@ -503,11 +515,14 @@ window.LC = window.LC || {};
   function harm(m, h, sk, target) {   // what a landed skill does to one enemy
     if (h.type === 'leader' && target.type === 'beast') return;   // monsters are for the heroes
     if (target.type === 'hero' && effect(target, 'parry')) { hurt(m, target, 1, h, sk.id); return; }   // turned away, with everything that comes with it
-    hurt(m, target, damage(h, sk, m) * (sk.laskar && target.type === 'laskar' ? sk.laskar : 1) * (sk.heroes && target.type === 'hero' ? sk.heroes : 1), h, sk.id);
+    var did = hurt(m, target, damage(h, sk, m) * (sk.laskar && target.type === 'laskar' ? sk.laskar : 1) * (sk.heroes && target.type === 'hero' ? sk.heroes : 1), h, sk.id);
     if (sk.stun) { afflict(m, target, 'stun', sk.stun); if (target.type === 'hero' && h.type === 'hero') h.held += sk.stun; }
+    if (sk.sip && target.type === 'hero') mend(m, h, did * sk.sip, null);   // Telan Cahaya
+    if (sk.fear || sk.charm) { afflict(m, target, sk.fear ? 'fear' : 'charm', sk.fear || sk.charm, 0, { by: h.id }); if (target.type === 'hero' && h.type === 'hero') h.held += (sk.fear || sk.charm) * 0.8; }
     if (sk.bind) { afflict(m, target, 'tied', sk.bind); if (target.type === 'hero' && h.type === 'hero') h.held += sk.bind * 0.6; }
     if (sk.slow) afflict(m, target, 'slow', sk.slowFor, sk.slow);
     if (sk.show) afflict(m, target, 'shown', sk.show);
+    if (sk.petrify && target.type === 'hero' && !effect(target, 'aloft')) afflict(m, target, 'stoned', sk.stun);   // how it looks. The stun is what holds them
     if (sk.venom && target.type === 'hero') afflict(m, target, 'burn', sk.venom[1], target.max * sk.venom[0], { by: h.id });
     pepper(m, h, target);
   }
@@ -525,6 +540,7 @@ window.LC = window.LC || {};
   function pepper(m, h, target) {
     var p = h.type === 'hero' ? spec(h).passive : {};
     if (p.part && p.last && target.type === 'hero' && target.hp > 0) afflict(m, target, 'burn', p.last, target.max * p.part / p.last, { by: h.id });
+    if (p.curse && target.type === 'hero' && target.hp > 0) afflict(m, target, 'cursed', p.curse[1], p.curse[0]);
   }
   function inCone(h, ax, ay, sk, u) {
     var dx = u.x - h.x, dy = u.y - h.y, d = Math.hypot(dx, dy);
@@ -601,8 +617,8 @@ window.LC = window.LC || {};
     h.wind = 0; h.big = false; h.recall = 0;
     if (sk.parry) { h.parried = 0; afflict(m, h, 'parry', sk.wait + 0.02); }
     if (tempoOf(h)) h.heat = Math.min(TAP.most, h.heat + TAP.skill);   // a skill in between does not cool you down
-    if (whole.parts) { h.atkCd = part < 2 ? 0.13 : sk.time + 0.17; h.woven = part < 2; }   // a blow may follow each at once, so that they run into each other. After the last he needs a moment
-    h.act = slot === 2 ? 'ult' : 'cast'; h.actT = 0; h.aimX = ux; h.aimY = uy; h.airy = part === 2;
+    if (whole.parts && whole.parts[0].id === whole.id) { h.atkCd = part < 2 ? 0.13 : (sk.time || 0.1) + 0.17; h.woven = part < 2; }   // a blow may follow each at once, so that they run into each other. After the last he needs a moment. Three spells in a row (parts with ids of their own) are no blows
+    h.act = slot === 2 ? 'ult' : 'cast'; h.actT = 0; h.aimX = ux; h.aimY = uy; h.airy = part === 2 && !!sk.time;
     if (sk.shape !== 'decoy') h.loud = m.t;
     if (!/self|slam|heal|ward/.test(sk.shape)) { h.fx = ux; h.fy = uy; }
     var e = emit(m, 'cast', { who: h.id, skill: sk.id, slot: slot, x: Math.round(h.x), y: Math.round(h.y), ax: ux, ay: uy });
@@ -610,16 +626,21 @@ window.LC = window.LC || {};
     if (sk.shape === 'bolt') {
       m.shots.push({ id: ++m.lastId, kind: sk.id, team: h.team, by: h.id, slot: slot, x: h.x, y: h.y, tx: ux, ty: uy, line: true, left: sk.range, speed: sk.speed, hit: [] });
     } else if (sk.shape === 'cone') {
-      near(h.x, h.y, sk.range + 8, h.team, true).slice().forEach(function (u) { if (inCone(h, ux, uy, sk, u)) harm(m, h, sk, u); });
+      near(h.x, h.y, sk.range + 8, h.team, true).slice().forEach(function (u) { if (inCone(h, ux, uy, sk, u)) { harm(m, h, sk, u); if (sk.push) { var far = dist(u, h) || 1; shove(m, u, (u.x - h.x) / far, (u.y - h.y) / far, sk.push); } } });
+      if (sk.guard) cover(m, h, sk.guard[0] + sk.guard[1] * (h.level - 1), sk.last, h);   // Tampi: and a shield for herself
     } else if (sk.shape === 'lob' || sk.shape === 'slam') {
       var x = sk.shape === 'lob' ? h.x + ax * sk.range : h.x, y = sk.shape === 'lob' ? h.y + ay * sk.range : h.y;
       zone(m, h, sk, slot, x, y).trap = !!sk.trap;
       if (sk.shape === 'slam' && !sk.free) h.root = sk.wait;
+      if (sk.stone) { h.effects = h.effects.filter(function (f) { return f.kind !== 'slow' && f.kind !== 'burn' && f.kind !== 'tied'; }); afflict(m, h, 'stoned', sk.wait + 0.02); afflict(m, h, 'aloft', sk.wait + 0.02); }   // Jadi Batu: nobody can hurt a stone
       e.tx = Math.round(x); e.ty = Math.round(y);
     } else if (sk.shape === 'self') {
       if (sk.shield) { h.shield = Math.max(h.shield, sk.shield[0] + sk.shield[1] * (h.level - 1)); h.shieldLeft = sk.last; }
       if (sk.fury) { afflict(m, h, 'fury', sk.last, sk.fury); afflict(m, h, 'drain', sk.last, sk.drain); }
       if (sk.stand) afflict(m, h, 'setia', sk.last);
+      if (sk.hide) { afflict(m, h, 'hidden', sk.hide); h.lock = 0; h.loud = m.t - 9; }
+      if (sk.fast) afflict(m, h, 'haste', sk.last, sk.fast);
+      if (sk.ambush) afflict(m, h, 'ambush', sk.last, sk.ambush);
       if (sk.steady) { h.effects = h.effects.filter(function (f) { return f.kind !== 'slow'; }); afflict(m, h, 'steady', sk.last); }
     } else if (sk.shape === 'hop') {   // away from the way you aim; the trap stays where you stood
       zone(m, h, sk, slot, h.x, h.y).trap = true;
@@ -637,7 +658,7 @@ window.LC = window.LC || {};
     } else if (sk.shape === 'line' || sk.shape === 'drift') {
       var l = zone(m, h, sk, slot, h.x, h.y);
       l.ax = ux; l.ay = uy;
-      if (sk.shape === 'line') { l.shape = 'line'; l.len = sk.range; l.left = sk.track; }
+      if (sk.shape === 'line') { l.shape = 'line'; l.len = sk.range; l.left = sk.track || sk.last || 0; }
       else { l.rest = sk.rest; l.vx = ux * sk.range / (sk.last - sk.rest); l.vy = uy * sk.range / (sk.last - sk.rest); l.hit = []; }
     } else if (sk.shape === 'decoy') {
       var copy = zone(m, h, sk, slot, h.x, h.y);
@@ -651,13 +672,14 @@ window.LC = window.LC || {};
     } else if (sk.shape === 'heal') {
       var hurtOne = h;
       friends(m, h, sk.range).forEach(function (o) { if (o.hp / o.max < hurtOne.hp / hurtOne.max) hurtOne = o; });
-      if (sk.heal) mend(m, hurtOne, share(h, sk.heal), h);
+      if (sk.heal) (sk.all ? friends(m, h, sk.range) : [hurtOne]).forEach(function (o) { mend(m, o, share(h, sk.heal), h); });
+      if (sk.all) hurtOne = h;
       if (sk.veil) { cover(m, hurtOne, share(h, sk.veil), sk.last, h); afflict(m, hurtOne, 'haste', sk.hasteFor, sk.haste); }
       e.on = hurtOne.id;
     } else if (sk.shape === 'ward') {
       friends(m, h, sk.r).forEach(function (o) {
         cover(m, o, sk.shield[0] + sk.shield[1] * (h.level - 1), sk.last, h);
-        o.effects = o.effects.filter(function (f) { return f.kind !== 'slow' && f.kind !== 'stun' && f.kind !== 'air' && f.kind !== 'tied'; });
+        o.effects = o.effects.filter(function (f) { return !/^(slow|stun|air|tied|fear|charm|mute)$/.test(f.kind); });
       });
       if (sk.tiger) { afflict(m, h, 'tiger', sk.tiger); h.cds[0] = 0; }   // the leap is ready at once
     }
@@ -691,7 +713,7 @@ window.LC = window.LC || {};
   }
   function zone(m, h, sk, slot, x, y) {
     var z = { id: ++m.lastId, kind: sk.id, team: h.team, by: h.id, slot: slot, shape: 'circle', x: x, y: y, ax: 0, ay: 0, r: sk.r, len: 0,
-      wait: sk.wait || 0, full: sk.wait || 0, left: sk.last || 0, ticks: sk.ticks || 0, next: 0, bound: sk.shape === 'slam' };
+      wait: sk.wait || 0, full: sk.wait || 0, left: sk.last || 0, ticks: sk.ticks || 0, next: 0, bound: sk.shape === 'slam', part: sk.part };
     m.zones.push(z);
     return z;
   }
@@ -731,7 +753,8 @@ window.LC = window.LC || {};
     if (z.left < z.rest) z.vx = z.vy = 0; else { z.x += z.vx * dt; z.y += z.vy * dt; }
   }
   function stepZone(m, z, dt) {   // false when it is over
-    var h = find(m, z.by), sk = keptSkill(h, z.slot);
+    var h = find(m, z.by), sk = keptSkill(h, z.slot, z.part);
+    if (sk.follow && z.wait <= 0) { if (h.hp <= 0) return false; z.x = h.x; z.y = h.y; }   // the sisters dance round her
     if (h.type === 'tower' && h.hp <= 0 && z.shape === 'line') return false;   // no lantern, no beam. A stone already in the air still lands
     if (z.wait > 0) {
       if (z.held && h.hp <= 0) return false;   // the Gergasi is beaten with his club in the air
@@ -777,9 +800,20 @@ window.LC = window.LC || {};
     z.next -= dt;
     if (z.next <= 0 && z.ticks > 0) {
       z.next += sk.last / sk.ticks; z.ticks--;
-      if (sk.lay) { m.heroes.forEach(function (o) { if (o.team === z.team && o.hp > 0 && inZone(z, o.x, o.y, 4)) mend(m, o, share(h, sk.mend) / sk.ticks, h); }); return z.left > 0; }   // it lies there for friends
+      if (sk.lay) {   // it lies there for friends
+        m.heroes.forEach(function (o) {
+          if (o.hp <= 0 || !inZone(z, o.x, o.y, 4)) return;
+          if (o.team !== z.team) { if (sk.mist) afflict(m, o, 'slow', sk.slowFor, sk.slow); return; }
+          mend(m, o, share(h, sk.mend) / sk.ticks, h);
+          if (sk.fast) afflict(m, o, 'haste', sk.last / sk.ticks + 0.15, sk.fast);
+          if (sk.mist) afflict(m, o, 'mist', sk.last / sk.ticks + 0.1);
+        });
+        return z.left > 0;
+      }
       var part = damage(h, sk) / sk.ticks;
-      caught(z).forEach(function (u) { hurt(m, u, part, h, sk.id); if (sk.slow) afflict(m, u, 'slow', sk.slowFor, sk.slow); pepper(m, h, u); });
+      if (sk.follow) friends(m, h, z.r).forEach(function (o) { mend(m, o, share(h, sk.mend) / sk.ticks, h); });
+      if (sk.pound) emit(m, 'burst', { kind: z.kind, by: z.by, x: Math.round(z.x), y: Math.round(z.y), r: z.r });   // the pestle comes down
+      caught(z).forEach(function (u) { hurt(m, u, part, h, sk.id); if (sk.slow) afflict(m, u, 'slow', sk.slowFor, sk.slow); if (sk.pound) { afflict(m, u, 'stun', sk.pound); if (u.type === 'hero') h.held += sk.pound; } if (sk.mute && u.type === 'hero') { afflict(m, u, 'mute', sk.last / sk.ticks + 0.15); h.held += 0.1; } pepper(m, h, u); });
     }
     return z.left > 0;
   }
@@ -820,8 +854,8 @@ window.LC = window.LC || {};
   // ------------------------------------------------------------------ one hero, one step
   function speedOf(m, h) {
     var slow = effect(h, 'slow'), fast = effect(h, 'haste'), wind = effect(h, 'breeze'), run = effect(h, 'run'), T = tigerOf(h);
-    var up = Rise.up(h, 'speed') + (T ? T.fast : 0) + (fast ? fast.amount : 0) + (run ? run.amount : 0) + (wind ? wind.amount : 0) + (m.t - h.fightT > D.times.fight ? boonOf(m, h.team).fast || 0 : 0);
-    return (spec(h).speed + h.gear.speed) * (1 + up) * (1 - (slow ? slow.amount : 0));
+    var up = Rise.up(h, 'speed') + (T ? T.fast : 0) + (fast ? fast.amount : 0) + (run ? run.amount : 0) + (wind ? wind.amount : 0) + (m.t - h.fightT > D.times.fight ? boonOf(m, h.team).fast || 0 : 0) + (h.dark ? spec(h).passive.swift : 0), dread = effect(h, 'dread');
+    return (spec(h).speed + h.gear.speed) * (1 + up) * (1 - (slow ? slow.amount : 0)) * (1 - (dread ? dread.amount : 0));
   }
   // who can be seen by the other team. A bush hides you from anyone outside it who is not very close
   function sight(m) {
@@ -830,19 +864,22 @@ window.LC = window.LC || {};
     for (i = 0; i < n; i++) {
       var h = m.heroes[i], open = h.hp <= 0 || !!effect(h, 'shown');
       if (!open && !effect(h, 'hidden')) {
-        open = !h.bush || m.t - h.loud <= 1;
-        for (j = 0; j < n && !open; j++) { var o = m.heroes[j]; open = o.team !== h.team && o.hp > 0 && (o.bush === h.bush || dist(o, h) <= 40); }
+        open = !h.bush && !effect(h, 'mist') || m.t - h.loud <= 1;
+        for (j = 0; j < n && !open; j++) { var o = m.heroes[j]; open = o.team !== h.team && o.hp > 0 && (h.bush && o.bush === h.bush || dist(o, h) <= 40); }
       }
       h.seen = open;
     }
   }
   function aura(m, h) {   // passives that reach friends, looked at five times a second
     var p = spec(h).passive;
-    if (!p.aura && !p.crowd || (m.n + h.id) % 6) return;
+    if (p.night) h.dark = m.night ? p.night : 0;   // Anak Malam
+    if (!p.aura && !p.crowd && !p.dread || (m.n + h.id) % 6) return;
+    if (p.dread) { m.heroes.forEach(function (o) { if (o.team !== h.team && o.hp > 0 && dist(o, h) <= p.near) afflict(m, o, 'dread', 0.3, p.dread); }); return; }   // Gema Tawa
     if (p.crowd) { h.brace = p.crowd * m.heroes.filter(function (o) { return o.team !== h.team && o.hp > 0 && dist(o, h) <= p.near; }).length; return; }   // Benteng Jong
     m.heroes.forEach(function (o) {
       if (o === h || o.team !== h.team || o.hp <= 0 || dist(o, h) > p.aura) return;
       if (p.breeze) afflict(m, o, 'breeze', 0.3, p.breeze);
+      if (p.quick) afflict(m, o, 'calm', 0.3, p.quick);   // Arus Tenang
       if (p.mend && o.hp < o.max) { var got = Math.min(o.max - o.hp, o.max * p.mend * 6 * D.step); o.hp += got; h.mended += got; }
     });
   }
@@ -853,9 +890,16 @@ window.LC = window.LC || {};
       var dx = h.x - t.x, dy = h.y - t.y, d = Math.hypot(dx, dy);
       if (d >= min) continue;
       if (d < 0.5) { dx = 0; dy = h.y < 480 ? 1 : -1; d = 1; }
-      var side = h.vx * -dy + h.vy * dx >= 0 ? 1 : -1;   // slip round it, so nobody gets stuck head on
+      var turn = h.vx * -dy + h.vy * dx, side = Math.abs(turn) < 1e-6 ? (h.team ? -1 : 1) : turn > 0 ? 1 : -1;   // slip round it, so nobody gets stuck head on. Straight at it, each team has its own way round, one the mirror image of the other
       M.move(h, t.x + dx / d * min - h.x - side * dy / d * 1.2, t.y + dy / d * min - h.y + side * dx / d * 1.2, HR);
     }
+  }
+  function astray(m, h, lost, dt) {   // away from who frightened them, or to who sings. By the way there is, not against a wall
+    var by = find(m, lost.by), d = by ? dist(h, by) : 0, to = lost.kind === 'charm', v = speedOf(m, h) * D.astray * dt, x, y, way;
+    if (!by || to && d < 24) return;
+    x = d > 0.5 ? (by.x - h.x) / d : 1; y = d > 0.5 ? (by.y - h.y) / d : 0; if (!to) { x = -x; y = -y; }
+    if (!to && M.blocked(h.x + x * 14, h.y + y * 14, HR)) { way = h.team ? -1 : 1; if (!M.clear(h.x, h.y, h.x - y * 24 * way, h.y + x * 24 * way, HR)) way = -way; d = x; x = -y * way; y = d * way; }
+    M.move(h, x * v, y * v, HR); h.fx = x; h.fy = y;
   }
   function stepHero(m, h, raw, dt) {
     var i, input = clean(raw);
@@ -872,11 +916,11 @@ window.LC = window.LC || {};
       }
       return;
     }
-    var stun = effect(h, 'stun'), wasX = h.x, wasY = h.y;
+    var hard = effect(h, 'stun'), lost = effect(h, 'fear') || effect(h, 'charm'), stun = hard || lost, wasX = h.x, wasY = h.y;
     h.actT += dt;
     tapping(h, input.taps, dt);
     h.atkCd = Math.max(0, h.atkCd - dt * rateOf(h) / calmRate(h));   // faster taps, and the next blow is nearer at once
-    var cool = dt * (1 + (boonOf(m, h.team).quick || 0));
+    var calm = effect(h, 'calm'), cool = dt * (1 + (boonOf(m, h.team).quick || 0) + (calm ? calm.amount : 0));
     for (i = 0; i < 3; i++) h.cds[i] = Math.max(0, h.cds[i] - cool);
     if (h.stepCd > 0) { h.stepCd = Math.max(0.01, h.stepCd - cool); if ((h.stepT -= dt) <= 0) endSteps(h); }
     if (h.shieldLeft > 0 && (h.shieldLeft -= dt) <= 0) h.shield = h.shieldLeft = 0;
@@ -909,7 +953,7 @@ window.LC = window.LC || {};
     if (h.dash) {
       var run = h.dash, part = Math.min(dt, run.left), dsk = run.slot === undefined ? null : keptSkill(h, run.slot, run.part);
       if (run.over) { h.x += run.x * part; h.y += run.y * part; } else M.move(h, run.x * part, run.y * part, HR);
-      if (dsk && dsk.shape === 'dash') near(h.x, h.y, dsk.width + 8, h.team, true).slice().forEach(function (u) { if (run.hit.includes(u.id)) return; run.hit.push(u.id); harm(m, h, dsk, u); if (dsk.refund && u.type === 'hero' && !run.won) { run.won = true; h.cds[run.slot] *= dsk.refund; } });
+      if (dsk && dsk.shape === 'dash') near(h.x, h.y, dsk.width + 8, h.team, true).slice().forEach(function (u) { if (run.hit.includes(u.id)) return; run.hit.push(u.id); harm(m, h, dsk, u); if (dsk.push) shove(m, u, run.ux, run.uy, dsk.push); if (dsk.refund && u.type === 'hero' && !run.won) { run.won = true; h.cds[run.slot] *= dsk.refund; } });
       if (dsk && dsk.shape === 'step' && !run.over && near(h.x, h.y, 16, h.team, true).some(function (u) { return u.type === 'hero'; })) run.left = 0;   // close enough
       if ((run.left -= dt) <= 1e-9) {
         h.dash = null;
@@ -917,6 +961,7 @@ window.LC = window.LC || {};
         if (dsk) dashed(m, h, run);
       }
     }
+    if (lost && !hard && !tied && !h.root && !h.dash) astray(m, h, lost, dt);
     if (input.cast && !stun && !h.root && opened(h, input.cast.slot) && h.cds[input.cast.slot] <= 0 && !bound(h, input.cast.slot)) {
       cast(m, h, input.cast.slot, input.cast.ax, input.cast.ay);
       moving = moving && !h.root && !h.dash;
@@ -965,7 +1010,8 @@ window.LC = window.LC || {};
       else if ((h.recall += dt) >= D.times.recall) { h.recall = 0; home(h); emit(m, 'home', { who: h.id }); }
     } else if (input.recall && !moving && !stun && !athome && !h.wind && !h.root) { h.recall = dt; emit(m, 'recall', { who: h.id }); }
     var busy = h.act === 'attack' && h.actT < 0.45 || h.act === 'cast' && h.actT < (h.airy ? 0.5 : 0.32) || h.act === 'ult' && h.actT < 0.7;
-    if (stun) { if (h.act !== 'hurt') { h.act = 'hurt'; h.actT = 0; } }
+    if (lost && !hard) { if (h.act !== 'walk') { h.act = 'walk'; h.actT = 0; } }
+    else if (stun) { if (h.act !== 'hurt') { h.act = 'hurt'; h.actT = 0; } }
     else if (!busy) { var now = moving && Math.abs(h.vx) + Math.abs(h.vy) > 12 ? 'walk' : 'stand'; if (h.act !== now) { h.act = now; h.actT = 0; } }
   }
 
@@ -1352,7 +1398,7 @@ window.LC = window.LC || {};
   // best of the team that lost. [what, points for all of it, how much there must be at least before the share is full]
   var WORK = [['kos', 26, 4], ['helps', 26, 4], ['dealt', 22, 3000], ['taken', 24, 3000], ['mended', 9, 2500], ['razed', 8, 3], ['held', 8, 12], ['camps', 6, 6], ['lasts', 4, 40]];
   // some heroes collect more of this than others in every match, so that much is expected of them (tools/sim-moba.mjs: mvp)
-  var USUAL = { tuah: 12, taruna: 15, damit: 20, santubong: 15, badang: 15, pelita: 17, bualang: 16, belalang: 20, kancil: 16, lampai: 21, kesuma: 11, semaun: 11 };
+  var USUAL = { bongsu: 16, maya: 20, sekawan: 18, kelam: 15, sejinjang: 15, ledang: 16, naga: 20, tanggang: 20, tuah: 12, taruna: 15, damit: 20, santubong: 15, badang: 15, pelita: 17, bualang: 16, belalang: 20, kancil: 16, lampai: 21, kesuma: 11, semaun: 11 };
   function mvp(m) {
     return [0, 1].map(function (team) {
       var list = m.heroes.filter(function (h) { return h.team === team; }), best = null;
@@ -1373,7 +1419,7 @@ window.LC = window.LC || {};
   C.wire({ emit: emit, near: near, effect: effect, afflict: afflict, zone: zone, shoot: shoot, ping: ping });
   Night.wire({ emit: emit, near: near, find: find, effect: effect, dist: dist, hurt: hurt, gain: gain, walk: walk });
   LC.Moba = { create: create, spec: spec, life: life, kos: kos, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill, drift: drift,
-    guarded: guarded, standing: standing, targetable: targetable, power: powerOf, defence: defenceOf, damage: damage, speed: speedOf,
+    guarded: guarded, standing: standing, targetable: targetable, maxOf: maxOf, power: powerOf, defence: defenceOf, damage: damage, speed: speedOf,
     skill: skillOf, kept: keptSkill, castOf: castOf, tiger: tigerOf, range: rangeOf, boon: boonOf, become: become, opened: opened, bound: bound, effect: effect, form: form, inZone: inZone, sight: sight, rate: rateOf, tempo: tempoOf, reach: reach, blow: function (h) { return blowOf(h) * lightness(h); }, mend: mend, heavy: heavy, landing: landing, dist: dist, clean: clean, hurt: hurt, gain: gain, random: random,
     xpPart: function (h) { return h.level >= 10 ? 1 : (h.xp - D.xp[h.level - 1]) / (D.xp[h.level] - D.xp[h.level - 1]); } };
 })(window.LC);

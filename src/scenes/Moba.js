@@ -53,7 +53,7 @@ window.LC = window.LC || {};
       this.buildWind();
       this.buildLand();
       this.buildNight();
-      this.pingIms = []; this.signs = []; this.beastViews = []; this.copies = []; this.decals = new Map(); this.echoes = []; this.echoPool = []; this.movers = []; this.chains = [];
+      this.pingIms = []; this.signs = []; this.beastViews = []; this.copies = []; this.decals = new Map(); this.echoes = []; this.echoPool = []; this.movers = []; this.chains = []; this.glares = []; this.rays = [];
       this.heroViews = []; this.towerViews = []; this.laskarViews = new Map(); this.laskarPool = [];
       this.darts = []; this.homeward = null; this.homeT = 0;   // see MobaTap.js
       this.impacts = []; this.combatFocus = null; this.focusOffset = { x: 0, y: 0 }; this.hitShakeAt = -Infinity;
@@ -70,7 +70,7 @@ window.LC = window.LC || {};
         self.scene.stop('MobaUI');
         self.stopHome(); self.darts = [];
         self.shotViews.clear(); self.laskarViews.clear(); self.decals.clear();
-        self.bushes = []; self.beastViews = []; self.copies = []; self.echoes = []; self.echoPool = []; self.movers = []; self.chains = [];
+        self.bushes = []; self.beastViews = []; self.copies = []; self.echoes = []; self.echoPool = []; self.movers = []; self.chains = []; self.glares = []; self.rays = [];
         self.heroViews = []; self.towerViews = []; self.laskarPool = []; self.shotPool = []; self.fans = []; self.fires = []; self.parts = []; self.rings = []; self.splats = []; self.motifs = []; self.strokes = []; self.beams = []; self.flags = []; self.tufts = []; self.crownPool = []; self.pieces = []; self.puffs = []; self.quakes = []; self.finale = null;
         self.hfSparks = self.hfSquash = self.arrow = self.greyFx = null;
         self.m = null; self.room = self.mirror = null; self.replay = self.tape = self.clips = null;
@@ -291,7 +291,7 @@ window.LC = window.LC || {};
           var by = S.find(m, s.by), art = castOf(s.kind), k = s.kind === 'attack' ? self.throwOf(by, s) : s.kind === 'tower' ? 'bolt' + s.team : art && art.fly || FLY[s.kind] || 'dart', gun = by && by.type === 'hero' && CAST.heroes[by.kind] && CAST.heroes[by.kind].muzzle && (s.kind === 'attack' || art && art.gun);
           if (s.kind === 'attack') self.say(by && by.type === 'hero' && /^(damak|racun|anakpanah|guli|seligi)$/.test(k) ? 'dart' : k === 'peluru' ? 'das' : 'spell', s.by === self.myId ? 1 : 4, s.x, s.y); else if (s.kind === 'wail') self.say('wailing', 4, s.x, s.y);
           v.lift = by && by.type === 'tower' ? self.lampOf(by) : k === 'rock' ? 16 : 14; v.high = gun ? 12 : by && (by.kind === 'belalang' || s.kind === 'attack' && by.type === 'hero' && by.mix) ? self.mouthOf(by, s.kind) : 0; if (v.high) { v.lift = v.high; v.x0 = s.x; v.y0 = s.y; } v.lift0 = v.lift; v.drawn = false; v.tx = undefined; v.flown = 0;
-          v.x = s.x; v.y = s.y; v.kind = k; v.spin = k === 'rock' || k === 'net' ? 11 : art && art.spin || 0; v.chain = !!(art && art.chain); v.by = s.by;
+          v.x = s.x; v.y = s.y; v.kind = k; v.spin = k === 'rock' || k === 'net' ? 11 : art && art.spin || 0; v.chain = !!(art && art.chain); v.by = s.by; v.wake = art && art.wake; v.upright = !!(art && art.upright); v.spr.setFlipX(false);
           self.postShot(s, v);
           v.spr.setFrame(k).setOrigin(0.5).setScale(s.big ? 1.9 : s.kind === 'laskar' ? 0.6 : s.kind === 'damak' ? 0.8 : 1).setRotation(0).setVisible(true)
             .setAlpha(s.team === self.side && s.by !== self.myId && s.kind !== 'attack' && s.kind !== 'tower' && !LC.MobaCommand.isPost(s.by) && !LC.MobaCommand.isGuard(s.by) ? 0.55 : 1);
@@ -302,7 +302,8 @@ window.LC = window.LC || {};
         var tx = s.line ? s.tx : s.tx - s.x, ty = s.line ? s.ty : s.ty - s.y, left = s.line ? 99 : Math.hypot(tx, ty);
         if (v.kind.slice(0, 4) === 'bolt' || v.kind === 'pellet') v.lift = Math.max(12, Math.min(v.lift, 12 + left * 0.5));
         if (v.high && !s.line) v.lift = 14 + (v.high - 14) * Math.min(1, left / 60);   // from his mouth down to where it hits
-        if (!v.spin) v.spr.setRotation(Math.atan2(ty, tx));
+        if (v.upright) v.spr.setFlipX(tx < 0).setOrigin(0.5, 0.6); else if (!v.spin) v.spr.setRotation(Math.atan2(ty, tx));   // a wave stands, wherever it goes
+        if (v.wake && self.sees(s.x, s.y, 30)) v.wake.call(self, v, s);
       });
       this.shotViews.forEach(function (v, id) { if (v.seen === m.n) return; self.shotViews.delete(id); v.spr.setVisible(false); self.shotPool.push(v); });
       this.syncPosts();
@@ -453,7 +454,7 @@ window.LC = window.LC || {};
           .setAlpha(h.hp <= 0 ? h.actT > 2.4 ? Math.max(0, 1 - (h.actT - 2.4) * 2) : 1 : h.team === self.side && !h.seen ? 0.55 : 1);   // see-through while the enemy cannot see you
         self.move(g, o, v, y, v.lift, lean, dt);
         if (v.bridge) self.bridgeBody(v);
-        self.marks(g, o, v, time, dt); self.castMarks(g, o, v, time);
+        self.marks(g, o, v, time, dt); self.castMarks(g, o, v, time); self.moreMarks(g, o, v, time); self.lastMarks(g, o, v, time);
         if (mine && !self.finale && !self.replay) self.ringAtFeet(o, v, time, dt);
         if (h.hp > 0) v.sat = false;
         else if (h.actT > 0.22) { if (!v.sat) { v.sat = true; if (h.actT < 0.6) self.puffsAt(v.rx, y + 1, 5, 26, 7, 0.5, 0.5); } if (spr.alpha > 0) self.dizzy(o, v, time); }

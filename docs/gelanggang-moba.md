@@ -452,17 +452,25 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 | Hero | Role | Health | Power | Defence | Attacks per second | Range | Speed | Difficulty | Phase |
 |---|---|---|---|---|---|---|---|---|---|
 | Badang | Tank | 900 +110 | 48 +5 | 30 +4 | 0.80 | 22 | 76 | Easy | 1 |
-| Belalang | Marksman | 565 +67 | 57 +5.9 | 14 +2 | 1.00 | 105 | 78 | Easy | 1 |
+| Belalang | Marksman | 562 +66.5 | 53.5 +5.5 | 14 +2 | 1.00 | 105 | 78 | Easy | 1 |
 | Nek Lampai | Mage | 590 +65 | 56 +8 | 14 +2 | 0.75 | 90 | 76 | Medium | 1 |
-| Awang Semaun | Fighter | 820 +98 | 61 +7.3 | 24 +3 | 0.95 | 22 | 82 | Easy | 2A |
+| Awang Semaun | Fighter | 885 +107 | 61.5 +7.4 | 24 +3 | 0.95 | 22 | 82 | Easy | 2A |
 | Pelita | Support | 620 +68 | 44 +5 | 18 +2 | 0.80 | 85 | 79 | Medium | 2A |
-| Sang Kancil | Trickster | 690 +79 | 60 +8 | 16 +2 | 1.05 | 20 | 90 | Hard | 2A |
-| Kesuma | Fighter | 772 +94 | 60 +7.2 | 22 +3 | 1.00 | 20 | 85 | Medium | 2A |
-| Sang Bualang | Mage | 615 +68 | 53 +6.9 | 15 +2 | 0.80 | 88 | 80 | Medium | 2A |
-| Hang Tuah | Fighter | 795 +96 | 61 +7.3 | 23 +3 | 0.98 | 22 | 84 | Medium | v3.89 |
+| Sang Kancil | Trickster | 704 +81 | 60.5 +8.1 | 16 +2 | 1.05 | 20 | 90 | Hard | 2A |
+| Kesuma | Fighter | 800 +98.5 | 62 +7.55 | 22 +3 | 1.00 | 20 | 85 | Medium | 2A |
+| Sang Bualang | Mage | 600 +65.5 | 49 +6.2 | 15 +2 | 0.80 | 88 | 80 | Medium | 2A |
+| Hang Tuah | Fighter | 804 +97 | 61.5 +7.35 | 23 +3 | 0.98 | 22 | 84 | Medium | v3.89 |
 | Laksamana Kebo Taruna | Tank | 880 +107 | 47 +5 | 29 +4 | 0.78 | 24 | 76 | Medium | v3.89 |
-| Pak Damit | Marksman | 580 +69 | 61 +6.4 | 15 +2 | 0.86 | 103 | 76 | Medium | v3.89 |
+| Pak Damit | Marksman | 575 +68 | 60 +6.25 | 15 +2 | 0.86 | 103 | 76 | Medium | v3.89 |
 | Puteri Santubong | Support | 610 +67 | 46 +5.4 | 17 +2 | 0.80 | 88 | 79 | Medium | v3.89 |
+| Puteri Sejinjang | Tank | 860 +104 | 48 +5.2 | 27 +4 | 0.80 | 26 | 76 | Easy | v3.90 |
+| Puteri Gunung Ledang | Support | 600 +66 | 46 +5.4 | 16 +2 | 0.82 | 90 | 80 | Medium | v3.90 |
+| Naga Kecil | Marksman | 575 +67 | 57 +6.1 | 14 +2 | 0.95 | 100 | 78 | Medium | v3.90 |
+| Si Tanggang | Mage | 628 +70 | 55 +7.5 | 14 +2 | 0.76 | 90 | 77 | Medium | v3.90 |
+| Puteri Bongsu | Support | 605 +66 | 46 +5.3 | 16 +2 | 0.82 | 90 | 80 | Medium | v3.91 |
+| Maya | Mage | 655 +73 | 63.5 +8.8 | 14 +2 | 0.76 | 90 | 77 | Hard | v3.91 |
+| Kudin, Leman & Sani | Trickster | 608 +68.5 | 49.5 +6.2 | 17 +2 | 0.86 | 80 | 83 | Hard | v3.91 |
+| Si Kelam | Trickster | 705 +81 | 59 +7.8 | 17 +2 | 1.00 | 22 | 88 | Hard | v3.91 |
 
 **Badang**, the strongman of the river
 - Passive, *Kulit Batu:* after 6 s without being hit, the next hit does half damage.
@@ -484,7 +492,7 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 
 **Awang Semaun**, the swift warrior
 - Passive, *Semangat:* each hit on a hero gives 5% attack speed for 4 s, up to 25%.
-- Skill 1, *Langkah Semaun* (9 s, three moves, v3.62): press it three times. Twice a dash of 40 px that cuts everyone passed: 26 + 5/lv + 26%. Then a leap of 46 px that lands on a circle of 38 px: 40 + 7/lv + 40% and a 0.6 s stun.
+- Skill 1, *Langkah Semaun* (8.2 s, three moves, v3.62): press it three times. Twice a dash of 40 px that cuts everyone passed: 26 + 5/lv + 26%. Then a leap of 46 px that lands on a circle of 38 px: 40 + 7/lv + 40% and a 0.6 s stun.
 - Skill 2, *Libas* (7 s): a spin 43 px around him: 70 + 10/lv + 70%.
 - Ultimate, *Janji Pendekar* (50 s): for 7 s, 30% attack speed and he heals for 20% of the damage he deals.
 
@@ -510,12 +518,12 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 
 **Sang Bualang**, the wind that rides a kite
 - Passive, *Angin Belakang:* allies within 80 px move 5% faster.
-- Skill 1, *Tiupan* (7 s): a gust 110 px long: 55 + 9/lv + 55%, and pushes everyone 25 px.
-- Skill 2, *Pusaran* (14 s, v3.83): a whirlwind rushes 120 px in 1 s, stands there for 0.6 s more, and is gone.
+- Skill 1, *Tiupan* (7.5 s): a gust 110 px long: 50 + 8.5/lv + 50%, and pushes everyone 25 px.
+- Skill 2, *Pusaran* (16.5 s, v3.83): a whirlwind rushes 120 px in 1 s, stands there for 0.6 s more, and is gone.
   - **It sucks in** every enemy within 78 px, more the nearer they are: up to 95 px a second at the middle, half of that at the rim. A hero who walks straight away from its path gets out of it, a hero who stands still does not. Walls and trees hold people back.
   - **Whoever it touches** (28 px) takes 40 + 6/lv + 30% and flies round in the air for 0.7 s, along with the whirlwind, once each. They cannot act and can still be hit. They come down where it has got to.
   - Towers and the big ones (the Gergasi, the bosses) are only hurt. Someone in the middle of a leap is not touched.
-- Ultimate, *Ribut* (55 s): a storm of radius 55 within 110 px for 2 s: 120 + 19/lv + 70% in total and a 30% slow. Best where the whirlwind has put them.
+- Ultimate, *Ribut* (55 s): a storm of radius 55 within 110 px for 2 s: 110 + 17/lv + 65% in total and a 30% slow. Best where the whirlwind has put them.
 
 **Hang Tuah**, the guardian of Gunung Ledang (v3.89)
 - Passive, *Semangat Waja:* the less health he has, the more he does, up to 30%.
@@ -541,6 +549,54 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 - Skill 2, *Kain Pelindung* (11 s): the friend within 105 px with the least health gets a shield of 60 + 12/lv + 38% for 3.5 s and walks 20% faster for 2 s.
 - Ultimate, *Tenunan Agung* (55 s): a web of radius 54 within 110 px: 110 + 18/lv + 70%, tied for 1.3 s. It lies there for 3 s and heals friends in it by 55 + 11/lv + 42% in all.
 
+**Puteri Sejinjang**, the princess who pounds rice (v3.90)
+- Passive, *Lesung Berat:* every fourth hit stuns for 0.4 s.
+- Skill 1, *Hentak Antan* (9 s): after 0.3 s the ground cracks 84 px ahead: 65 + 10/lv + 55% and a 0.5 s stun.
+- Skill 2, *Tampi* (13 s): a cone of 72 px: 45 + 7/lv + 35%, pushed back 34 px. She gets a shield of 80 + 16/lv for 3 s.
+- Ultimate, *Lesung Gergasi* (54 s): a mortar of radius 48 within 100 px. The pestle comes down 3 times in 1.2 s: 165 + 27/lv + 80% in all, and each blow stuns for 0.35 s.
+
+**Puteri Gunung Ledang**, the princess of the mountain (v3.90)
+- Passive, *Bunga Ledang:* every third attack heals the friend within 110 px who needs it most, or herself, by 12 + 3.5/lv.
+- Skill 1, *Jambatan Emas* (10 s): a bridge 115 px long for 2.5 s: 60 + 9/lv + 50% and a 30% slow where it lands. Friends on it run 30% faster and heal by 25 + 5/lv + 15% in all.
+- Skill 2, *Embun Pagi* (12 s): she and every friend within 95 px heal by 45 + 9/lv + 30%.
+- Ultimate, *Kabus Gunung* (58 s): mist of radius 78 for 4 s. 60 + 10/lv + 40% as it falls. Friends in it cannot be seen until they strike or an enemy hero is within 40 px, and heal by 120 + 22/lv + 70% in all. Enemies in it are 35% slower.
+
+**Naga Kecil**, the little dragon of the lake (v3.90)
+- Passive, *Air Pasang:* 15% more harm to whoever is slowed.
+- Skill 1, *Pancutan Air* (8 s): a jet 118 px long through everyone: 65 + 10/lv + 65%, a push and a 35% slow for 1.5 s.
+- Skill 2, *Selam* (13 s): dive up to 70 px, also under trees. Nothing hits him. Where he comes up: 45 + 8/lv + 40% and a 30% slow for 1.2 s.
+- Ultimate, *Ombak Besar* (52 s): a wave 68 px wide goes 120 px: 140 + 23/lv + 85%, carried 48 px along and stunned for 0.35 s.
+
+**Si Tanggang**, the captain who became stone (v3.90)
+- Passive, *Sumpahan:* a hero whom his skills hit takes 10% more harm from everyone for 3 s.
+- Skill 1, *Karang Tajam* (7.5 s): coral of radius 27 within 105 px: 80 + 12/lv + 70% and a 0.45 s stun.
+- Skill 2, *Jadi Batu* (16 s): stone for 1 s: he cannot move and nothing can hurt him. Then it bursts over 50 px: 60 + 10/lv + 55% and a 35% slow for 1.5 s.
+- Ultimate, *Sumpah Batu* (54 s): 110 px ahead and 60 px wide: 114 + 17/lv + 68%, and everyone is stone for 1 s.
+
+**Puteri Bongsu**, the youngest of the seven sisters (v3.91)
+- Passive, *Arus Tenang:* skills of friends within 90 px are ready again 8% sooner.
+- Skill 1, *Kolam Mayang* (10 s): a pool of radius 36 within 105 px for 2.5 s: 54 + 8/lv + 45% to enemies and 38 + 7.5/lv + 30% of healing to friends, both in all.
+- Skill 2, *Lagu Laut* (12 s): a song 112 px long. The first enemy it reaches takes 50 + 8/lv + 45% and walks to her for 1 s.
+- Ultimate, *Tujuh Beradik* (58 s): for 5 s her sisters dance 62 px round her, wherever she goes: 130 + 21/lv + 70%, a 25% slow, and 95 + 17/lv + 50% of healing, both in all.
+
+**Maya**, the laugh in the dark (v3.91)
+- Passive, *Gema Tawa:* enemy heroes within 75 px walk 8% slower.
+- Skill 1, *Hilai Tawa* (8.5 s): a cone of 78 px: 72 + 11/lv + 65%, and they run from her for 0.95 s.
+- Skill 2, *Hilang Sekejap* (11 s): up to 80 px, also over trees: 45 + 8/lv + 40% where she comes out.
+- Ultimate, *Jeritan Malam* (54 s): a scream over 78 px: 138 + 22/lv + 85%, and they run for 1.3 s.
+
+**Kudin, Leman & Sani**, three friends as one hero (v3.91)
+- Passive, *Setia Kawan:* below 35% health they get a shield of 60 + 13/lv for 3 s and run 20% faster, once every 40 s.
+- Skill 1, *Tiga Mantera* (13 s, three presses): Kudin's smoke, 24 + 4/lv + 20% and a 35% slow for 1.4 s; Sani's durian, 34 + 5.5/lv + 28% and a 0.35 s stun; Leman's song, 28 + 6/lv + 20% for every friend within 90 px.
+- Skill 2, *Tolak Ramai-ramai* (12.5 s): a rush of 60 px: 46 + 7/lv + 35%, pushed 30 px.
+- Ultimate, *Empat Sekawan* (55 s): a beam 120 px long: 120 + 18/lv + 60% and a 0.5 s stun.
+
+**Si Kelam**, the shadow that eats light (v3.91)
+- Passive, *Anak Malam:* at night 8% more harm and 6% faster on foot.
+- Skill 1, *Telan Cahaya* (7.5 s): a bite of 58 px: 72 + 11/lv + 65%. It heals him by 40% of the harm.
+- Skill 2, *Larut* (13 s): unseen for 1.6 s and 30% faster for 2.4 s. The next blow does 60% more.
+- Ultimate, *Gelap Gelita* (52 s): darkness of radius 70 for 3.5 s: 140 + 23/lv + 80% in all, and enemies in it cannot use skills.
+
 **How long fights should last** (one hero against one, all skills landing, equal level): one light hero (Belalang, Nek Lampai, Sang Kancil, Sang Bualang) beats another in 7 to 13 s at level 1 and 4 to 9 s from level 5. Badang lasts 11 to 24 s against anyone. If a single hero can remove another from full health in under 3 s before level 10, lower the damage.
 
 **Bots choose items in this order**
@@ -557,6 +613,14 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 - Kebo Taruna: Perisai Belulang, Gelang Rotan, Baju Landak, Loket Fajar, Mangkuk Jamu
 - Pak Damit: Busur Nibong, Keris Pusaka, Lembing Buluh, Rantai Mutiara, Kitab Mantera
 - Puteri Santubong: Kitab Mantera, Loket Fajar, Mangkuk Jamu, Gelang Rotan, Terompah Kayu
+- Puteri Sejinjang: Gelang Rotan, Perisai Belulang, Baju Landak, Loket Fajar, Mangkuk Jamu
+- Puteri Gunung Ledang: Kitab Mantera, Mangkuk Jamu, Loket Fajar, Gelang Rotan, Terompah Kayu
+- Naga Kecil: Busur Nibong, Keris Pusaka, Rantai Mutiara, Lembing Buluh, Selendang Angin
+- Si Tanggang: Kitab Mantera, Keris Pusaka, Loket Fajar, Lembing Buluh, Mangkuk Jamu
+- Puteri Bongsu: Kitab Mantera, Gelang Rotan, Mangkuk Jamu, Loket Fajar, Terompah Kayu
+- Maya: Kitab Mantera, Keris Pusaka, Loket Fajar, Lembing Buluh, Terompah Kayu
+- Kudin, Leman & Sani: Keris Pusaka, Gelang Rotan, Kitab Mantera, Selendang Angin, Lembing Buluh
+- Si Kelam: Keris Pusaka, Selendang Angin, Gelang Rotan, Rantai Mutiara, Lembing Buluh
 
 Upgrades come in between: the first two items, the first to level 2, the third item, then the rest by turns (`wishes` in `moba-data.js`). The same order is the suggestion shown to the player.
 
@@ -609,10 +673,10 @@ Every empty place is filled by a bot, so a match is always 5v5. Offline you play
 
 | Job | Suits | What the bot does |
 |---|---|---|
-| Top | Badang, Awang Semaun, Kesuma, Hang Tuah, Kebo Taruna | Holds the lane alone, joins fights after level 4 |
-| Middle | Nek Lampai, Sang Bualang | Clears waves, helps the nearest lane |
-| Bottom (2) | Belalang or Pak Damit with Pelita, Puteri Santubong, Badang or Kebo Taruna | Farms safely, then pushes together |
-| Roam | Sang Kancil, Kesuma, Hang Tuah | Phase 1: helps whichever lane is losing. From Phase 2A: clears the jungle and leads the team to the giant |
+| Top | Badang, Awang Semaun, Kesuma, Hang Tuah, Kebo Taruna, Puteri Sejinjang | Holds the lane alone, joins fights after level 4 |
+| Middle | Nek Lampai, Sang Bualang, Si Tanggang, Maya | Clears waves, helps the nearest lane |
+| Bottom (2) | Belalang, Pak Damit or Naga Kecil with Pelita, Puteri Santubong, Puteri Gunung Ledang, Puteri Bongsu, Badang, Kebo Taruna or Puteri Sejinjang | Farms safely, then pushes together |
+| Roam | Sang Kancil, Kesuma, Hang Tuah, Kudin with Leman and Sani, Si Kelam | Phase 1: helps whichever lane is losing. From Phase 2A: clears the jungle and leads the team to the giant |
 
 The player picks a job before the match and the bots take the rest. After the first two outer towers fall, or at 6:00, bots stop holding lanes and group up in threes to fives. Teammate bots follow pings.
 
@@ -904,6 +968,10 @@ src/scenes/MobaPerisai.js  more of the same scene (v3.78): the armour of the Tia
 src/scenes/MobaTukang.js  more of the same scene (v3.88): Pak Mat and Jah run to a hurt tower, hammer and run home, and the knockout by a Commander's strike
 src/moba-art-tukang.js  their pictures: running, hammering, glad and ducking, for each side. Loaded right after moba-art-perisai.js
 src/moba-art-cast.js  the heroes who came after the first eight (v3.89): how a person is drawn, their clothes, and the page with all faces, icons and thrown things
+src/moba-art-heroes3.js  Puteri Bongsu, Maya, Kudin with Leman and Sani, and Si Kelam (v3.91)
+src/scenes/MobaCast3.js  and their skills on screen
+src/moba-art-heroes2.js  Puteri Sejinjang, Puteri Gunung Ledang, Naga Kecil and Si Tanggang (v3.90)
+src/scenes/MobaCast2.js  and their skills on screen
 src/moba-art-heroes1.js  Hang Tuah, Kebo Taruna, Pak Damit and Puteri Santubong: poses and drawing
 src/scenes/MobaCast.js  their skills on screen, one entry each, and what is seen on a hero (tied, blocking, the oath)
 src/moba-art-perisai.js  its pictures: the plates whole, dented and nearly through, three villagers for each side, their house, the bamboo, three kinds of smoke, scraps and splinters

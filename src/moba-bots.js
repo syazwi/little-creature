@@ -198,7 +198,7 @@ window.LC = window.LC || {};
     var base = M.mirror(M.spots.fountain, h.team), best = null, score = 25;
     if (!foes.length || M.clear(h.x - 60, h.y - 60, h.x + 60, h.y + 60, 8) && M.clear(h.x - 60, h.y + 60, h.x + 60, h.y - 60, 8) && M.clear(h.x - 60, h.y, h.x + 60, h.y, 8) && M.clear(h.x, h.y - 60, h.x, h.y + 60, 8)) return null;
     for (var i = 0; i < 16; i++) {
-      var a = i * Math.PI / 8, ux = Math.cos(a), uy = Math.sin(a), to = S.landing(h, ux, uy, sk.range), near = 999;
+      var a = i * Math.PI / 8, ux = Math.cos(a) * (h.team ? -1 : 1), uy = Math.sin(a), to = S.landing(h, ux, uy, sk.range), near = 999;
       if (!to.over || Math.hypot(to.x - base.x, to.y - base.y) > S.dist(h, base) + 30 || enemyTower(m, { team: h.team, x: to.x, y: to.y }, 6)) continue;
       foes.forEach(function (f) { near = Math.min(near, Math.hypot(to.x - f.x, to.y - f.y) - S.dist(h, f)); });
       near += (S.dist(h, base) - Math.hypot(to.x - base.x, to.y - base.y)) * 0.5;
@@ -220,6 +220,38 @@ window.LC = window.LC || {};
       if (sk.stand) { if ((mode === 'fight' || mode === 'flee') && hp < 0.32 && m.t - h.hurtT < 1 && foes.some(function (f) { return S.dist(f, h) < 120; })) return { slot: slot, ax: 0, ay: 0 }; continue; }   // Sumpah Setia: when the end is near
       if (sk.parry) {   // Patah Serangan: someone is striking, and near enough to get it back
         if (mode !== 'wave' && m.t - h.hurtT < 0.7 && (foes.some(function (f) { return S.dist(f, h) < sk.r + 12; }) || mode === 'camp' && hp < 0.85)) return { slot: slot, ax: 0, ay: 0 };
+        continue;
+      }
+      if (sk.follow) {   // Tujuh Beradik: when it is worth it, for friends or against two
+        if (mode === 'fight' && (foes.filter(function (f) { return S.dist(f, h) < 95; }).length > 1 || foes.some(function (f) { return S.dist(f, h) < 80; }) && m.heroes.some(function (o) { return o.team === h.team && o.hp > 0 && o.hp < o.max * 0.5 && S.dist(o, h) < sk.r; }))) return { slot: slot, ax: 0, ay: 0 };
+        continue;
+      }
+      if (sk.ambush) {   // Larut: to come close, or to get away
+        if (mode === 'flee' && foes.some(function (f) { return S.dist(f, h) < 110; }) || mode === 'fight' && target && target.type === 'hero' && d > 30 && d < 105 && hp > 0.35) return { slot: slot, ax: 0, ay: 0 };
+        continue;
+      }
+      if (sk.mute) {   // Gelap Gelita: on two of them, or on one who is half beaten
+        hit = foes.filter(function (f) { return S.dist(f, h) < sk.r * 0.85; });
+        if (mode === 'fight' && (hit.length > 1 || hit.length && (hit[0].hp < hit[0].max * 0.65 || hp < 0.5))) return { slot: slot, ax: 0, ay: 0 };
+        continue;
+      }
+      if (sk.stone) {   // Jadi Batu: when it gets too hot, or with two of them round him
+        hit = foes.filter(function (f) { return S.dist(f, h) < sk.r * 0.9; }).length;
+        if ((mode === 'fight' || mode === 'flee') && (hp < 0.4 && m.t - h.hurtT < 0.8 && foes.length || hit > 1)) return { slot: slot, ax: 0, ay: 0 };
+        continue;
+      }
+      if (sk.mist) {   // Kabus Gunung: for two who fight together, or to get away
+        hit = foes.filter(function (f) { return S.dist(f, h) < 115; }).length;
+        if (hit && mode === 'flee' && hp < 0.4 || mode === 'fight' && hit > 1 && m.heroes.some(function (o) { return o !== h && o.team === h.team && o.hp > 0 && S.dist(o, h) < sk.r && (o.hp < o.max * 0.7 || hp < 0.6); })) return { slot: slot, ax: 0, ay: 0 };
+        continue;
+      }
+      if (sk.away) {   // Selam: away from whoever is too close, or after someone who is nearly beaten
+        if (mode === 'flee') { hit = overTrees(m, h, sk, foes) || way; if (hit && (hit.x || hit.y)) return { slot: slot, ax: hit.x, ay: hit.y }; }
+        else if (mode === 'fight') {
+          hit = foes.find(function (f) { return S.dist(f, h) < 42; });
+          if (hit && hp < 0.75) return { slot: slot, ax: (h.x - hit.x) / S.dist(hit, h), ay: (h.y - hit.y) / S.dist(hit, h) };
+          if (target && target.type === 'hero' && target.hp < target.max * 0.25 && d > S.range(h) && d < S.range(h) + sk.range && hp > 0.4) return { slot: slot, ax: tx, ay: ty };
+        }
         continue;
       }
       if (sk.trap) {   // a barrel where the enemy must pass: before them in a fight, behind when running
@@ -268,7 +300,7 @@ window.LC = window.LC || {};
         continue;
       }
       if (mode === 'flee' && slot === 2 && (hp > 0.15 || sk.shape === 'leap')) continue;
-      var a = S.aim(m, h, slot, { x: (chance(ai) - 0.5) * 2 * L.miss, y: (chance(ai) - 0.5) * 2 * L.miss });
+      var a = S.aim(m, h, slot, { x: (chance(ai) - 0.5) * 2 * L.miss * (h.team ? -1 : 1), y: (chance(ai) - 0.5) * 2 * L.miss });
       if (mode === 'camp') { if (a.any && !a.hero && d < (S.form(sk).len || 100)) return { slot: slot, ax: a.ax, ay: a.ay }; continue; }
       if (mode === 'wave') {
         if (slot === 2 || a.hero || !a.any || h.level < 2) continue;
@@ -283,7 +315,7 @@ window.LC = window.LC || {};
       }
       if (!a.hero) continue;
       if (slot === 2) {
-        var on = S.find(m, a.on), around = foes.filter(function (f) { return S.dist(f, on) < Math.max(40, sk.r); }).length;
+        var on = S.find(m, a.on), wide = sk.r || (sk.width > 20 ? 60 : 0), around = wide ? foes.filter(function (f) { return S.dist(f, on) < Math.max(40, wide); }).length : 0;
         if (around < 2 && on.hp > S.damage(h, sk) * 1.5 && !(hp < 0.45) || chance(ai) > L.ult) continue;
       }
       return { slot: slot, ax: a.ax, ay: a.ay };
@@ -298,7 +330,7 @@ window.LC = window.LC || {};
       if (sk.shape !== 'heal' && sk.shape !== 'ward' || !S.opened(h, slot) || h.cds[slot] > 0) continue;
       var r = S.form(sk).r, list = m.heroes.filter(function (o) { return o.team === h.team && o.hp > 0 && S.dist(o, h) <= r; });
       if (sk.veil) { if (list.some(function (o) { return o.hp < o.max * 0.85 && m.t - o.hurtT < 1.2 && m.t - (o.hitHeroT || -9) < 4 || o.hp < o.max * 0.45 && m.t - o.hurtT < 2; })) return { slot: slot, ax: 0, ay: 0 }; continue; }
-      if (sk.shape === 'heal') { if (list.some(function (o) { return o.hp < o.max * 0.7; })) return { slot: slot, ax: 0, ay: 0 }; continue; }
+      if (sk.shape === 'heal') { if (list.some(function (o) { return o.hp < o.max * (sk.all ? 0.6 : 0.7); }) || sk.all && list.filter(function (o) { return o.hp < o.max * 0.8; }).length > 1) return { slot: slot, ax: 0, ay: 0 }; continue; }
       var busy = list.filter(function (o) { return m.t - o.hurtT < 1.5 && m.t - o.fightT < 1.5; });
       if (!sk.tiger && sk.cd < 30 && (busy.length > 1 || busy.some(function (o) { return o.hp < o.max * 0.7; })) && m.heroes.some(function (o) { return o.team !== h.team && o.hp > 0 && o.seen && S.dist(o, h) < 170; })) return { slot: slot, ax: 0, ay: 0 };   // a small shield that is soon ready again
       if (busy.length >= 2 && busy.some(function (o) { return o.hp < o.max * 0.65; }) || busy.some(function (o) { return o.hp < o.max * 0.35 || S.effect(o, 'stun') && busy.length > 1; })) return { slot: slot, ax: 0, ay: 0 };
@@ -528,7 +560,7 @@ window.LC = window.LC || {};
       var zx = h.x - zone.x, zy = h.y - zone.y, zd;
       if (zone.shape === 'line' || zone.vx || zone.vy) { zd = zy * zone.ax - zx * zone.ay; if (Math.abs(zd) < 1) zd = (zone.ax < 0 ? -1 : 1) * (h.seat % 2 ? 1 : -1); zd = zd < 0 ? -1 : 1; zx = -zone.ay * zd; zy = zone.ax * zd; }   // out by the side; aimed right at the middle, the same way from left and right
       zd = Math.hypot(zx, zy);
-      if (zd < 1) { zx = h.team ? 1 : -1; zy = 0; zd = 1; }
+      if (zd < 0.5) { zx = h.team ? 1 : -1; zy = 0; zd = 1; }   // (a way out by the side has the length 1, give or take a hair)
       out.x = zx / zd; out.y = zy / zd;
       return out;
     }
@@ -658,9 +690,9 @@ window.LC = window.LC || {};
   }
   // clear a camp, or wait for it at the edge of its ring
   function take(m, h, ai, L, out, camp, foes, friends, ranged) {
-    var home = camp[0], big = D.camps[home.kind], court = big.court !== undefined, go, beast = null;
-    camp.forEach(function (b) { if (b.hp > 0 && !b.homeward && (!beast || b.hp < beast.hp)) beast = b; });
-    var cx = court ? 800 : home.hx, side = h.team ? 1 : -1, need = home.kind === 'gergasi' ? 3 : court ? 2 : 1;
+    var home = camp[0], big = D.camps[home.kind], court = big.court !== undefined, go, beast = null, side = h.team ? 1 : -1;
+    camp.forEach(function (b) { if (b.hp > 0 && !b.homeward && (!beast || b.hp < beast.hp || b.hp === beast.hp && (b.x - beast.x) * side > 0)) beast = b; });   // of two alike, the one on our side: neither team has a shorter way
+    var cx = court ? 800 : home.hx, need = home.kind === 'gergasi' ? 3 : court ? 2 : 1;
     var here = 1 + friends.filter(function (f) { return Math.hypot(f.x - cx, f.y - home.hy) < 170; }).length;
     out.cast = support(m, h);
     if (!beast || here < need && beast.hp > beast.max * 0.25) {   // not here yet, or too few of us
@@ -724,7 +756,7 @@ window.LC = window.LC || {};
     ai.x = h.x; ai.y = h.y;
     if (ai.stuck >= 4) {
       var a = chance(ai) * Math.PI * 2;
-      ai.nudge = m.t + 0.5; ai.nx = Math.cos(a); ai.ny = Math.sin(a); ai.stuck = 0;
+      ai.nudge = m.t + 0.5; ai.nx = Math.cos(a) * (h.team ? -1 : 1); ai.ny = Math.sin(a); ai.stuck = 0;
     }
     if (m.t < ai.nudge) { out.x = ai.nx; out.y = ai.ny; }
     return ai.input = out;

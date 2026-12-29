@@ -377,6 +377,31 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Painted heroes, for the story and Lima Pendekar (v3.91)
+The owner approved painted designs for sixteen heroes. Codex drew the pose sheets of thirteen of them. Maya, the three friends and Si Kelam were cut from the approved design page and posed from there. All of it is in the game now.
+- **The sheets:** `docs/art-source/heroes/*.webp`, one for each hero, 16 poses in rows of four (the three friends have 20 together, and four each for the story). `node tools/bake-hero-art.cjs docs/art-source/heroes` packs them into `src/hero-sheets.js` (needs Playwright, like the story test). It cuts away what is empty and keeps three painted pixels for one of the game.
+- **In the game:** `src/hero-art.js`. The game goes on counting in its own small pixels. Only the pictures have more, so nothing else had to change: names, sizes, feet, timing and what blows reach are the same. It says which pose serves which move, for each hero.
+- **The story:** `repaint` in `src/story-art.js` swaps the pictures of the companions, the princesses, Si Tanggang, Maya, the three friends, Naga Kecil, Si Kelam and Pelita, under the keys they had. It must keep the texture and only change what is on it, because the animations already point there. Wild and human forms stay as they were, and so do Pelita's first two stages.
+- **Fallback:** without WebGL, or if a sheet cannot be read, the older drawings are used. They also stay for Hang Tuah, Kebo Taruna, Pak Damit and Puteri Santubong, who have no painted design yet.
+- **Backup of the old art:** `docs/art-backups/pre-hero-redesign/`.
+
+### Lima Pendekar: the last four heroes from the story (v3.91)
+Puteri Bongsu, Maya, the three friends Kudin, Leman and Sani as one hero, and Si Kelam. Twenty heroes in all, and the twelve from the story are done.
+- **New kinds of skill, usable by anyone:** `fear` (they run from whoever cast it), `charm` (they walk to whoever cast it), `mute` (no skills in this zone), `follow` (a zone that goes where its owner goes), `sip` (heals by a part of the harm), `ambush` (the next blow is harder), and three presses whose parts are different skills with ids of their own. New passives: `quick` (skills of friends come back sooner), `dread`, `rescue`, `night`.
+- **The way out:** a shield for the whole team (*Harimau Cahaya*, *Layar Perisai*) clears fear, charm and silence as it clears a stun. Trees and walls still stop whoever is running.
+- **Pictures and effects:** `src/moba-art-heroes3.js` and `src/scenes/MobaCast3.js`.
+- **Friends:** `VERSION` 27. All 16 marks that fit on a hero in a snapshot are now taken.
+- **Balance:** With all twenty, 1,100 matches of Normal bots: everyone won between 42 and 58%, where chance alone moves a hero by about 3 points, and the River side won 50%. Matches take 11:10 on average, and one in four goes to 13:00.
+- **Found while testing:** a mirror image of a fight must go the same way for both teams. It did not always, because of six small things in the bots and the rules: the aim error and the way out when stuck were not mirrored, of two animals alike both teams took the left one, bodies slipped round a tower and ran from a fright the same way round, and a bot who had to step out of a line of fire ran straight back half of the time. All six are mended, so the bots dodge lines better now. Three spells in a row (the three friends) no longer give a free blow after each press, as the blows of Semaun and Kesuma do.
+- **Left out on purpose:** Nakhoda Idris (he is a Commander), Bakunawa and the Kraken (bosses), Kanjeng Ratu Kidul (many people respect her), and Seri Putih (her goodbye ends Season 1).
+
+### Lima Pendekar: four more heroes from the story (v3.90)
+The second four of twelve: Puteri Sejinjang, Puteri Gunung Ledang, the little Naga and Si Tanggang.
+- **New kinds of skill, usable by anyone:** `pound` (a zone that stuns at every tick), `guard` (a cone or a blow that also shields whoever casts it), `all` (a heal for every friend in reach), `fast` (friends on it run faster), `mist` (friends in it are hidden like in a bush, enemies are slowed), `stone` (nothing can hurt him while it waits), `petrify` (those it stuns look like stone), `away` (the bots use it to get out). New passives: `daze`, `bloom`, `tide`, `curse`.
+- **Pictures and effects:** `src/moba-art-heroes2.js` and `src/scenes/MobaCast2.js`, in the same form as the first four. A shot with `upright` stands as it flies (the wave), one with `wake` leaves something behind. 20 new sounds.
+- **Friends:** `VERSION` 26. Two more marks on a hero: `cursed` and `stoned`.
+- **Balance:** With sixteen heroes, 396 matches of Normal bots: everyone won between 43 and 55%, and the River side 48%.
+
 ### Lima Pendekar: four heroes from the story (v3.89)
 The owner asked how many heroes of the story could join the 5v5, and then to build them: twelve, in three releases of four. This is the first.
 - **Numbers and rules:** `moba-data.js` has them in the same form as the others. New kinds of skill, usable by anyone: `bind` (effect `tied`: no walking, no leaping, everything else goes on), `reel` (drawn to the thrower), `refund` (sooner ready after hitting a hero), `parry` with `back` (turns everything away, then strikes back harder), `stand` (effect `setia`: always 1 health left, also against a Commander's strike), `veil` (a shield for whoever needs it most), `lay` with `mend` (it stays on the ground for friends), and a `lob` with `trap`. New passives: `brave`, `crowd`, `splash`, `gift`.

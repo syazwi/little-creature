@@ -4,6 +4,7 @@ LC.BootScene = class extends Phaser.Scene {
   constructor() { super('Boot'); }
 
   preload() {
+    if (LC.HeroArt) LC.HeroArt.preload(this);
     this.load.image('farm_atlas', LC.Art.farmAtlas);
     this.load.image('world_landmarks', LC.Art.landmarkImage);
   }
@@ -19,6 +20,7 @@ LC.BootScene = class extends Phaser.Scene {
   }
 
   prepareArt(t, sheet) {
+    if (LC.HeroArt) LC.HeroArt.prepare(this);
     LC.Art.generate(this, sheet);
     this.createAnims();
 

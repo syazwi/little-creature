@@ -11,7 +11,7 @@ window.LC = window.LC || {};
   // what flies leaves a trail: its length, width and colour. Bolts take the colour of their side
   var TRAILS = { dart: [13, 2, 0xa4cdd1], damak: [16, 2, 0xd9f2e4], racun: [24, 3, 0x9be85a], bigdart: [30, 3, 0x8fe388], spell: [15, 3, 0x91cb69], spark: [15, 3, 0xffa945], wind: [17, 3, 0xa5d0ff], anakpanah: [22, 2.4, 0xfff0c8], guli: [12, 2.6, 0xffb09a], seligi: [26, 3.4, 0xffd98a], cahaya: [16, 4, 0xffd24a], percik: [20, 3, 0xffb347], gust: [22, 3, 0xa5e9e4],
     rock: [17, 4, 0xc9a877], pellet: [15, 2.4, 0xffc46a], wail: [15, 3, 0x5aa8c8], bolt0: [18, 3, 0x79e6da], bolt1: [18, 3, 0xff9276] };
-  Object.assign(TRAILS, { sauh: [14, 4, 0x8fdbe0], rantai2: [20, 4, 0xffc46a], peluru_besar: [40, 8, 0xff9a3c], ikat: [26, 3, 0xffd24a] });   // the skills of MobaCast.js
+  Object.assign(TRAILS, { sauh: [14, 4, 0x8fdbe0], rantai2: [20, 4, 0xffc46a], peluru_besar: [40, 8, 0xff9a3c], ikat: [26, 3, 0xffd24a], pancut: [34, 6, 0x9fe8ff] });   // the skills of MobaCast.js
   Object.keys(LC.MobaCast.heroes).forEach(function (k) { var q = LC.MobaCast.heroes[k]; if (q.trail) TRAILS[q.shot] = q.trail; });
   var LAMP = { outer: 40, inner: 52, core: 66 }, PIVOT = { outer: 37, core: 44 }, CUP = 30, RELEASE = 0.16;
 
