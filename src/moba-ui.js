@@ -413,7 +413,7 @@ window.LC = window.LC || {};
     }
     pressable(code) { return { skill1: 0, skill2: 1, ult: 2 }[this.actOf(code)]; }
     keyDown(e) {
-      if (e.ctrlKey || e.metaKey || e.altKey || LC.FriendsUI && LC.FriendsUI.isOpen) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || LC.FriendsUI && LC.FriendsUI.isOpen || LC.Profile.isOpen) return;
       var c = e.code;
       if (/^(Tab|Space|Arrow|Backspace|Quote|Slash)/.test(c)) e.preventDefault();
       if (e.repeat) return;
@@ -942,7 +942,7 @@ window.LC = window.LC || {};
       this.prepare();
       var lead = this.store.role === 'lead' ? this.store.lead === 'panglima' ? 1 : 0 : -1, mix = this.mix, heroes = lead < 0 ? LC.MobaBots.lineup(this.kind, this.job, this.seed, mix) : LC.MobaBots.roster([], this.seed), seed = this.seed;   // a Commander has five bots, and so have the others
       this.seed = 1 + Math.floor(Math.random() * 1e6);
-      if (lead < 0) { heroes[0].spell = this.spell; heroes[0].aura = this.store.aura; }
+      if (lead < 0) { heroes[0].spell = this.spell; heroes[0].aura = this.store.aura; LC.MobaBadges.begin(); }
       this.world.startMatch(heroes, seed, this.store.bots, null, [0, 1].map(function (t) { return { bot: t !== lead }; }), lead);
       this.layout();
     }
@@ -1071,7 +1071,7 @@ window.LC = window.LC || {};
       if (show) { this.closePanel(); this.panelKeys = null; }
       this.letGo(); this.closeTrial(); this.closeShop(); this.hideHint(); this.dead = null; this.says = []; this.closeRun(); this.hideSay();
       s.played++; if (this.world.m.winner === this.world.side) s.won++;
-      LC.MobaStore.save(s);
+      LC.MobaStore.save(s); this.countMvp();   // moba-ui-badges.js
       if (!show) { this.time.delayedCall(s.talk === 'off' ? 500 : 3400, function () { self.openResult(); }); return; }   // Sang Murai has the last word
       this.bands = 0; this.showMatchParts();
       this.says = [{ text: this.world.m.winner === this.world.side ? 'The enemy Tiang Seri falls!' : 'Your Tiang Seri falls!', tone: this.world.m.winner < 0 ? 2 : this.world.m.winner }];

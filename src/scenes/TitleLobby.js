@@ -162,7 +162,12 @@ window.LC = window.LC || {};
       box.add([g, me, lv, name, sub]);
       var w = 66 + Math.max(bw, name.width, sub.width);
       this.lobZone(box, x, y, w, 64, function () { self.openCharacter(); });
-      return x + w;
+      // v3.86: your MVP medal from the 5v5, beside your name. Tap it for your badges
+      var my = LC.MobaBadges.card(), mx = x + w + 12, n;
+      box.add(this.add.image(mx + 19, y + 25, LC.MobaBadgeArt.tex(this, 'rank' + LC.MobaBadges.rank(my.n))));
+      box.add(n = this.lobText(mx + 19, y + 54, my.n ? 'MVP ' + my.n : 'MVP', 12, my.n ? '#ffe6a2' : '#a891a6'));
+      this.lobZone(box, mx - 5, y - 4, 48, 70, function () { self.openBadges(); });
+      return mx + 40;
     },
 
     // top right: kepeng and places, then the round buttons (right to left)
@@ -195,6 +200,7 @@ window.LC = window.LC || {};
       if (card) { x -= 4; pill('ic_map', String(card.places)); pill('ic_coin', comma(card.kepeng)); }
       return x;
     },
+    openBadges: function () { if (!this.starting && !this.editor) LC.Profile.open(); },
     toggleMusic: function () {
       LC.Audio.init();
       if (LC.Audio.toggleMusic) LC.Audio.toggleMusic();
@@ -653,15 +659,19 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi', 'v3.82-story-art', 'v3.83-pusaran', 'v3.84-own-hero', 'v3.85-this-is-you'], seen;   // oldest first
+  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi', 'v3.82-story-art', 'v3.83-pusaran', 'v3.84-own-hero', 'v3.85-this-is-you', 'v3.86-mvp-badges'], seen;   // oldest first
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   var at = NOTES.indexOf(seen), caughtUp = at >= 0;
   function read(id) { return at >= NOTES.indexOf(id); }   // this note, or a later one, has been read
   LC.NEWS = { id: NOTES[NOTES.length - 1], newest: 3, lines: [   // newest: how many lines are about this version
+    { text: '✦ New in Lima Pendekar: MVP badges! ✦  Be the best of your team and your medal grows: Bronze, Silver, Gold, Ruby, Diamond. There are six special badges too. Tap the medal beside your name to see them.' },
+    { text: 'Show them off! Friends see your medal beside your name in the room and in the Friends list. Tap a name there to open their profile.' },
+    { text: 'Bot Commanders now call you home sooner, when the enemy comes to the door of your Tiang Seri. Press Accept and ride the rainbow!' }
+  ].concat(read('v3.85-this-is-you') ? [] : [
     { text: '✦ New in Lima Pendekar: My Hero is YOU! ✦  Your own hero now looks like you do in the story. Press Your look to change hair, outfit and skin, in both or only in Lima Pendekar.' },
     { text: 'Choose your weapon! Melee: silat, keris, parang, tombak or gada. Ranged: sumpit, panah, lastik, seligi or a staff of light. Melee is stronger face to face, ranged is safer.' },
     { text: 'Playing with friends? Everyone needs this new version.' }
-  ].concat(read('v3.84-own-hero') ? [] : [
+  ]).concat(read('v3.84-own-hero') ? [] : [
     { text: '✦ New in Lima Pendekar: build your own hero! ✦  Open the My Hero tab, mix three skills from all eight heroes, and pick Health, Defence, Power, Speed or Range.' },
     { text: 'Choose your aura too! Press Aura beside your hero: a crown, fire, ribbons, a halo, stars or rings. Win the small game in a match to wear it.' },
     { text: 'No time to read? Press Skip all, or Esc, and every notice is closed.' }

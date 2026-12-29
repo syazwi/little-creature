@@ -123,6 +123,30 @@
       background: #1e1510ee; border: 2px solid #d9a94e; border-radius: 20px; color: #ffe6a2; font: 16px 'Pixelify Sans', monospace; text-align: center; opacity: 0; transition: opacity .3s; pointer-events: none; }
     #friend-toast.show { opacity: 1; }
     .font-modern :is(#friend-ask, #friend-toast) { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    /* v3.86 the profile card with MVP badges (moba-ui-badges.js), and the medal beside a friend's name */
+    .mvp-pic { image-rendering: pixelated; flex-shrink: 0; }
+    .mvp-chips { display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; } .mvp-chips b { color: #ffe6a2 !important; font-weight: normal; }
+    #profile { display: none; position: fixed; inset: 0; z-index: 24; background: rgba(10, 7, 18, 0.72); align-items: center; justify-content: center; font-family: 'LC Digits', 'Pixelify Sans', monospace; color: #fbecc8; }
+    #profile.open { display: flex; } .font-modern #profile { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    #profile .card { width: min(94vw, 660px); max-height: 95vh; overflow: auto; box-sizing: border-box; padding: 14px 18px; background: #211a2c; border: 3px solid #ffd694; border-radius: 12px; box-shadow: 0 8px 30px #000a; }
+    #profile .top { display: flex; align-items: center; gap: 16px; }
+    #profile .stage { width: 104px; height: 128px; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; box-sizing: border-box; border-radius: 10px; border: 2px solid #6b4c5a; background: radial-gradient(ellipse 44px 11px at 50% 112px, #0006 98%, #0000), linear-gradient(#2f4a5a, #2f4a34 72%, #4a6a3c 73%); }
+    #profile .unknown .mvp-pic { filter: brightness(0) opacity(0.55); }
+    #profile .rank1 { border-color: #c27a42; } #profile .rank2 { border-color: #a9b9cb; } #profile .rank3 { border-color: #ffd166; } #profile .rank4 { border-color: #f0506a; } #profile .rank5 { border-color: #a5f0ff; }
+    #profile .medal { position: relative; display: flex; } #profile .medal.shine { filter: drop-shadow(0 0 8px #ffd16699); }
+    #profile .who { flex: 1; min-width: 0; } #profile h2 { margin: 0; font-size: 26px; font-weight: normal; color: #fff2d2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #profile p { margin: 3px 0; font-size: 15px; line-height: 1.3; color: #e2cfae; } #profile p.rank { font-size: 21px; color: #c9b48e; } #profile small { font-size: 13px; color: #c9b48e; }
+    #profile .bar { height: 10px; margin: 7px 0 3px; border-radius: 5px; background: #120c1a; overflow: hidden; } #profile .bar i { display: block; height: 100%; border-radius: 5px; background: #ffd166; }
+    #profile .facts { display: flex; gap: 8px; margin-top: 12px; } #profile .fact { flex: 1 1 0; background: #2d2339; border-radius: 8px; padding: 5px 6px; text-align: center; min-width: 0; } #profile .fact:nth-child(4) { flex-grow: 1.8; }
+    #profile .fact b { display: block; font-size: 20px; font-weight: normal; color: #fff2d2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #profile .fact small { display: block; }
+    #profile .coins { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 10px; }
+    #profile .coin { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 8px 2px 6px; font: inherit; font-size: 13px; line-height: 1.1; color: #fbecc8; background: #2d2339; border: 2px solid #6b4c5a; border-radius: 10px; cursor: pointer; }
+    #profile .coin.no { color: #9a8a94; background: #241c30; border-color: #3f3148; } #profile .coin.on { border-color: #ffd166; background: #55394b; } #profile .coin:hover, #profile .coin:focus-visible { border-color: #ffd694; outline: none; }
+    #profile .say { text-align: center; min-height: 20px; margin: 9px 0 0; }
+    #profile .shut { display: block; margin: 10px auto 0; min-width: 200px; min-height: 44px; font: inherit; font-size: 19px; color: #fffdf2; background: #5a4024; border: 2px solid #d9a94e; border-radius: 8px; cursor: pointer; } #profile .shut:hover { background: #6e4e2c; }
+    #friends .fr .who.can { cursor: pointer; } #friends .fr .who.can:hover b { color: #ffe6a2; } #friends .fr .who .line { display: flex; align-items: center; gap: 8px; min-width: 0; } #friends .fr .who .line b { min-width: 0; }
+    #friends .fr .who { background: none; border: 0; padding: 0; margin: 0; text-align: left; font: inherit; color: inherit; } #friends #fr-badges { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; min-height: 44px; font-size: 16px; padding: 3px 12px; }
+    @media (max-height: 470px) { #profile .card { padding: 8px 14px; } #profile .stage { height: 104px; width: 92px; } #profile .stage .mvp-pic { height: 84px !important; } #profile .medal .mvp-pic { width: 76px !important; height: 84px !important; } #profile .facts { margin-top: 7px; } #profile .fact { padding: 2px 6px; } #profile .fact b { font-size: 17px; } #profile .coins { margin-top: 7px; gap: 6px; } #profile .coin { padding: 4px 2px; } #profile .coin .mvp-pic { width: 45px !important; height: 45px !important; } #profile .say { margin-top: 5px; } #profile .shut { margin-top: 6px; font-size: 17px; } }
     @media (max-height: 470px) { #friends .sub { display: none; } #friends h3 { margin-top: 6px; } #friend-ask { padding: 8px 12px; } #friend-ask .btns { margin-top: 6px; } }
   </style>
 </head>
@@ -148,7 +172,7 @@
   <script>/* src/version.js */
 /* Generated by tools/build-web.mjs when the game is built: this version, and where to look for a newer one. Do not edit. */
 window.LC = window.LC || {};
-LC.VERSION = {"code":186,"name":"3.85.0","built":"2026-12-29T06:15:58.703Z"};
+LC.VERSION = {"code":187,"name":"3.86.0","built":"2026-12-29T09:33:46.689Z"};
 LC.UPDATE_URLS = {"check":"https://raw.githubusercontent.com/syazwi/little-creature/main/dist/version.json","apk":"https://github.com/syazwi/little-creature/raw/main/dist/LittleCreature.apk","page":"https://github.com/syazwi/little-creature/blob/main/dist/LittleCreature.html","full":"https://github.com/syazwi/little-creature/blob/main/dist/LittleCreature_full.html"};
 
 </script>
@@ -8273,7 +8297,7 @@ window.LC = window.LC || {};
  * friend's address while they are away cannot pretend to be them.
  *
  * Messages: hi{v,code,name,nonce} · proof{p} · add{name} · added{name,secret} · no · remove · invite{kind,room,name} ·
- * answer{ok,why}. hi also says which newer kinds of invite the game knows (can), so nobody sends one that the other
+ * answer{ok,why} · card{c}: MVP badges to show (v3.86, moba-badges.js; an older version ignores it). hi also says which newer kinds of invite the game knows (can), so nobody sends one that the other
  * version would silently drop. The core only talks; friends-ui.js asks the player, shows toasts and starts the duel or the farm. */
 window.LC = window.LC || {};
 (function (LC) {
@@ -8512,6 +8536,11 @@ window.LC = window.LC || {};
         if (!h) { send(c, { t: 'answer', ok: false, why: 'busy' }); return; }
         h({ from: f2.name, code: code, kind: kind, room: room }, function (ok, why) { send(c, { t: 'answer', ok: !!ok, why: why || '' }); });
         return;
+      case 'card':   // their MVP badges. Kept, so that you can look at them while they are away
+        var card = LC.MobaBadges ? LC.MobaBadges.clean(m.c) : null;
+        if (!card || JSON.stringify(card) === JSON.stringify(f2.card)) return;
+        f2.card = card; save(); changed();
+        return;
       case 'answer':
         toast(m.ok ? f2.name + ' is on the way!' : m.why === 'busy' ? f2.name + ' is busy right now.' : m.why === 'version' ? f2.name + ' needs the latest version of the game first.' : f2.name + ' can\'t come right now.');
         return;
@@ -8531,6 +8560,7 @@ window.LC = window.LC || {};
     var news = !had && wasOffline[code];
     live[code] = { conn: c, since: Date.now() };
     delete wasOffline[code];
+    if (LC.MobaBadges) send(c, { t: 'card', c: LC.MobaBadges.card() });
     changed();
     if (news) toast(f.name + ' is online.');
   }
@@ -8583,7 +8613,7 @@ window.LC = window.LC || {};
     setOnline: function (on) { data.online = !!on; save(); sync(); changed(); },
     panelOpen: function (open) { panel = !!open; sync(); if (open && peerOk) check(true); },
     friends: function () {
-      return data.list.map(function (f) { return { code: f.code, name: f.name, online: !!live[f.code], since: f.since }; })
+      return data.list.map(function (f) { return { code: f.code, name: f.name, online: !!live[f.code], since: f.since, card: LC.MobaBadges ? LC.MobaBadges.clean(f.card) : null }; })
         .sort(function (a, b) { return (b.online - a.online) || a.name.localeCompare(b.name); });
     },
     pending: function () { return data.pending.map(function (p) { return { code: p.code, name: p.name || '', at: p.at }; }); },
@@ -8623,6 +8653,7 @@ window.LC = window.LC || {};
       send(l.conn, { t: 'invite', kind: kind, room: room, name: myName() });
       return true;
     },
+    share: function () { var c = LC.MobaBadges.card(); Object.keys(live).forEach(function (code) { send(live[code].conn, { t: 'card', c: c }); }); },   // my badges changed
     // co-op and duels tell us who you played with, so you can add them afterwards
     met: function (code, name) {
       code = F.parse(code);
@@ -53167,6 +53198,7 @@ LC.FriendsUI = (function (LC) {
       '    <div><label for="fr-name">Your name</label><input id="fr-name" maxlength="12" autocomplete="off" spellcheck="false" placeholder="e.g. Ali"></div>' +
       '    <div><label>Your friend code</label><div class="mycode"><span id="fr-code"></span><button id="fr-copy" class="small">Copy</button></div></div>' +
       '  </div>' +
+      '  <button id="fr-badges" class="alt"></button>' +
       '  <label for="fr-add">Add a friend</label>' +
       '  <div class="row"><input id="fr-add" class="code" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="FRIEND CODE"><button id="fr-send" class="small">Send request</button></div>' +
       '  <p id="fr-status" class="status"></p>' +
@@ -53175,11 +53207,12 @@ LC.FriendsUI = (function (LC) {
       '  <div id="fr-recent-box"><h3>Played with recently</h3><div id="fr-recent" class="list"></div></div>' +
       '  <label class="check"><input type="checkbox" id="fr-online"><span>Show me online to friends</span></label>' +
       '  <p class="tiny" id="fr-net"></p>' +
-      '  <p class="tiny">Friends see when your game is open and can invite you. There is no chat. Needs internet.</p>' +
+      '  <p class="tiny">Friends see when your game is open, your look and your 5v5 badges, and can invite you. There is no chat. Needs internet.</p>' +
       '  <button id="fr-close" class="alt">Close</button>' +
       '</div>';
     document.body.appendChild(el);
     $('fr-close').onclick = close;
+    $('fr-badges').onclick = function () { var n = LC.Net.cleanName($('fr-name').value); if (n) LC.Net.saveName(n); LC.Profile.open(); };
     $('fr-send').onclick = sendRequest;
     $('fr-add').addEventListener('input', function () {
       var v = F.parse(this.value).slice(0, 8);
@@ -53213,10 +53246,12 @@ LC.FriendsUI = (function (LC) {
     status('Request sent to ' + F.pretty(F.parse(input.value)) + '. Your friend says yes on their screen while their game is open.');
     input.value = '';
   }
-  function row(dot, name, sub, buttons) {
-    var r = make('div', 'fr'), who = make('div', 'who'), acts = make('div', 'acts');
+  function row(dot, name, sub, buttons, see) {   // see: { card, fn } for a friend, whose badges you can look at
+    var r = make('div', 'fr'), who = make(see ? 'button' : 'div', 'who' + (see ? ' can' : '')), acts = make('div', 'acts'), line = make('span', 'line'), chips = see && LC.Profile.chips(see.card);
     r.appendChild(make('span', 'dot ' + dot));
-    who.appendChild(make('b', '', name));
+    line.appendChild(make('b', '', name)); if (chips) line.appendChild(chips);
+    who.appendChild(line);
+    if (see) { who.title = 'See the profile of ' + name; who.onclick = see.fn; }
     who.appendChild(make('small', '', sub));
     r.appendChild(who);
     buttons.forEach(function (b) {
@@ -53237,6 +53272,7 @@ LC.FriendsUI = (function (LC) {
   function render() {
     if (!el || !isOpen) return;
     $('fr-code').textContent = F.pretty();
+    var mine = LC.MobaBadges.card(); $('fr-badges').replaceChildren(LC.MobaBadgeArt.img('rank' + LC.MobaBadges.rank(mine.n), 1), document.createTextNode(mine.n ? 'My MVP badges' : 'MVP badges: how to get them'));
     var friends = F.friends(), pend = F.pending(), on = F.onlineCount(), list = $('fr-list'), w = world();
     $('fr-head').textContent = 'Your friends' + (friends.length ? ' (' + on + ' of ' + friends.length + ' online)' : '');
     var rows = [], guest = LC.Net.isGuest();
@@ -53247,7 +53283,7 @@ LC.FriendsUI = (function (LC) {
         { label: '5v5', off: gone, tip: 'Invite to Lima Pendekar in Gelanggang Rimba', fn: function () { inviteFive(f); } },
         { label: 'Farm', off: gone || guest, tip: w ? 'Invite to this farm' : 'Invite to the farm picked on the home screen', fn: function () { inviteFarm(f); } },
         { label: '✕', alt: true, tip: 'Remove friend', fn: function (btn) { btn.dataset.label = '✕'; confirmThen(btn, function () { F.remove(f.code); status(f.name + ' is no longer on your list.'); }); } }
-      ]));
+      ], { card: f.card, fn: function () { LC.Profile.open({ name: f.name, card: f.card }); } }));
     });
     pend.forEach(function (p) {
       rows.push(row('wait', p.name || F.pretty(p.code), F.pretty(p.code) + ' · Request sent', [
@@ -53307,7 +53343,7 @@ LC.FriendsUI = (function (LC) {
   // the pause menu's Friends tile
   LC.friendsRow = function () {
     var n = F.onlineCount();
-    return { icon: 'ic_joy', label: 'Friends' + (n ? ': ' + n + ' online' : ''), sub: 'Your friend code, your friends, and invites to a duel, to 5v5, or to this farm. Needs internet.',
+    return { icon: 'ic_joy', label: 'Friends' + (n ? ': ' + n + ' online' : ''), sub: 'Your friend code, your friends and their MVP badges, and invites to a duel, to 5v5, or to this farm. Needs internet.',
       action: function () { open(); return 'close'; } };
   };
 
@@ -54792,6 +54828,80 @@ window.LC = window.LC || {};
   };
   R.styleOrder = ['crown', 'flame', 'ribbon', 'halo', 'sparks', 'rings'];
   LC.MobaOwn.style = function (v) { return R.styleOrder.indexOf(v) >= 0 ? v : 'crown'; };
+})(window.LC);
+
+</script>
+  <script>/* src/moba-badges.js */
+/* Lima Pendekar: MVP badges (asked by the owner: something to show off to friends). Whoever is the best of their team when a match ends
+ * (mvp() in moba-sim.js) gets one more on their medal. The medal has five ranks, and six special badges can be earned beside it.
+ * Counted on this device, under a key of its own. What friends see is a card(): a few numbers and names, sent to friends
+ * (friends.js) and to a room (moba-net.js), and made safe by clean() on the other side. The pictures: moba-badge-art.js.
+ * What they look like on the screen: moba-ui-badges.js. */
+window.LC = window.LC || {};
+(function (LC) {
+  'use strict';
+  var KEY = 'littleCreature.mvp', MOST = 99999;
+  var RANKS = [{ at: 1, name: 'Bronze', css: '#f0b07c' }, { at: 5, name: 'Silver', css: '#d5e1ec' }, { at: 15, name: 'Gold', css: '#ffd86a' }, { at: 35, name: 'Ruby', css: '#ff8a98' }, { at: 75, name: 'Diamond', css: '#a5f0ff' }];
+  var SPECIAL = {   // how: what to do for it, always as an MVP. test: did this match do it? s: what is kept, this match included
+    friends: { name: 'Among friends', how: 'Be the MVP in a match with friends', test: function (q) { return q.friends; } },
+    hard: { name: 'Hard won', how: 'Be the MVP with Hard bots', test: function (q) { return q.level === 'hard'; } },
+    safe: { name: 'Untouched', how: 'Be the MVP and never be knocked out', test: function (q) { return q.falls === 0; } },
+    run: { name: 'Three in a row', how: 'Be the MVP in three matches in a row', test: function (q, s) { return s.run >= 3; } },
+    sweep: { name: 'Sapu Gelanggang', how: 'Knock out all five in one go, and be the MVP', test: function (q) { return q.most >= 5; } },
+    eight: { name: 'All eight', how: 'Be the MVP with each of the eight heroes', test: function (q, s) { return heroes().every(function (k) { return s.by[k] > 0; }); } }
+  }, ORDER = Object.keys(SPECIAL), listeners = [];
+
+  function heroes() { return LC.MobaData.order.filter(function (k) { return LC.MobaData.heroes[k].hp; }); }
+  function whole(v) { v = Math.floor(Number(v)); return v > 0 ? Math.min(MOST, v) : 0; }   // anything that is not a number is 0
+  function known(list) { return Array.isArray(list) ? ORDER.filter(function (id) { return list.indexOf(id) >= 0; }) : []; }
+  function hero(k) { return k === 'own' || heroes().indexOf(k) >= 0 ? k : ''; }
+
+  // ------------------------------------------------------------------ what is kept. open: a match is on, so that leaving one breaks a run
+  function read() {
+    var s = null, by = {};
+    try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* unreadable: start again */ }
+    s = s && typeof s === 'object' && s.v === 1 ? s : {};
+    if (s.by && typeof s.by === 'object') heroes().concat('own').forEach(function (k) { if (whole(s.by[k])) by[k] = whole(s.by[k]); });
+    var got = known(s.got);
+    return { v: 1, n: whole(s.n), friends: Math.min(whole(s.n), whole(s.friends)), run: whole(s.run), best: whole(s.best), by: by, got: got, wear: got.indexOf(s.wear) >= 0 ? s.wear : got[0] || '', open: s.open === true };
+  }
+  function write(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* this session only */ } listeners.forEach(function (f) { try { f(); } catch (e) { console.error(e); } }); }
+
+  function rank(n) { return RANKS.filter(function (r) { return n >= r.at; }).length; }   // 0: none yet, 5: Diamond
+  function next(n) { var r = RANKS[rank(n)]; return r ? { name: r.name, need: r.at - n, at: r.at, from: rank(n) ? RANKS[rank(n) - 1].at : 0 } : null; }
+
+  // ------------------------------------------------------------------ a match. A Commander is no hero, so their matches count for nothing here, and break nothing
+  function begin() { var s = read(); if (s.open) s.run = 0; s.open = true; write(s); }
+  function drop() { var s = read(); if (s.open) { s.open = false; write(s); } }   // it ended without a result, and nobody is to blame
+  // q: { mvp, kind, falls, most, level, friends }. What is new: { n, rank, up: a new rank, fresh: [special badges] }, or null for whoever is not the MVP
+  function end(q) {
+    var s = read(), was = rank(s.n), k = hero(String(q.kind).lastIndexOf('wira_', 0) === 0 ? 'own' : q.kind);
+    s.open = false;
+    if (!q.mvp) { s.run = 0; write(s); return null; }
+    s.n = Math.min(MOST, s.n + 1); s.run++; s.best = Math.max(s.best, s.run);
+    if (q.friends) s.friends++;
+    if (k) s.by[k] = (s.by[k] || 0) + 1;
+    var fresh = ORDER.filter(function (id) { return s.got.indexOf(id) < 0 && SPECIAL[id].test(q, s); });
+    s.got = known(s.got.concat(fresh)); if (!s.wear && fresh.length) s.wear = fresh[0];
+    write(s);
+    return { n: s.n, rank: rank(s.n), up: rank(s.n) > was, fresh: fresh };
+  }
+  function wear(id) { var s = read(); if (s.got.indexOf(id) < 0) return false; s.wear = id; write(s); return true; }
+
+  // ------------------------------------------------------------------ what others see
+  // n: times MVP, f: of those with friends, p and w: matches played and won, r: the longest run, b: special badges, s: the one worn beside the medal, h and k: the best hero and how often, l: the look
+  function card() {
+    var s = read(), t = LC.MobaStore ? LC.MobaStore.load() : { played: 0, won: 0 }, top = Object.keys(s.by).sort(function (a, b) { return s.by[b] - s.by[a]; })[0] || '';
+    return clean({ n: s.n, f: s.friends, p: t.played, w: t.won, r: s.best, b: s.got, s: s.wear, h: top, k: s.by[top], l: LC.Avatar ? LC.Avatar.saved() : 0 });
+  }
+  function clean(q) {   // made safe, whoever sent it. null: they have an older version
+    if (!q || typeof q !== 'object') return null;
+    var n = whole(q.n), p = Math.max(n, whole(q.p)), b = known(q.b), h = hero(q.h);
+    if (!n) b = [];
+    return { n: n, f: Math.min(n, whole(q.f)), p: p, w: Math.min(p, whole(q.w)), r: Math.min(n, whole(q.r)), b: b, s: b.indexOf(q.s) >= 0 ? q.s : '', h: n ? h : '', k: n && h ? Math.min(n, whole(q.k)) : 0, l: LC.Avatar ? LC.Avatar.valid(q.l) : 0 };
+  }
+
+  LC.MobaBadges = { ranks: RANKS, special: SPECIAL, order: ORDER, rank: rank, next: next, read: read, begin: begin, drop: drop, end: end, wear: wear, card: card, clean: clean, onChange: function (f) { listeners.push(f); } };
 })(window.LC);
 
 </script>
@@ -57618,11 +57728,11 @@ window.LC = window.LC || {};
   var D = LC.MobaData, M = LC.MobaMap, S = LC.Moba, C = LC.MobaCommand, Q = D.command;
   // every: seconds between looks. wild: chance to buy anything at all instead of the best. strike: how many must stand together.
   // mend: repair below this share of health. save: how much bekal it may still lack for what it wants and wait for it.
-  // call: everyone home over the rainbow bridge when the Tiang Seri and its armour have less than this share left
+  // call: everyone home over the rainbow bridge when attackers are at the door and the Tiang Seri with its armour has less than this share left
   var LEVELS = {
-    easy: { every: 28, wild: 0.6, strike: 8, mend: 0.25, save: 0, send: 0.1, call: 0.35 },
-    normal: { every: 1, wild: 0.12, strike: 4.5, mend: 0.6, save: 130, send: 0.5, call: 0.62 },
-    hard: { every: 0.5, wild: 0, strike: 4, mend: 0.7, save: 170, send: 0.7, call: 0.75 }
+    easy: { every: 28, wild: 0.6, strike: 8, mend: 0.25, save: 0, send: 0.1, call: 0.6 },
+    normal: { every: 1, wild: 0.12, strike: 4.5, mend: 0.6, save: 130, send: 0.5, call: 0.85 },
+    hard: { every: 0.5, wild: 0, strike: 4, mend: 0.7, save: 170, send: 0.7, call: 0.95 }
   };
   function chance(ai) {
     var a = ai.rng = ai.rng + 0x6D2B79F5 | 0, t = Math.imul(a ^ a >>> 15, 1 | a);
@@ -57696,14 +57806,15 @@ window.LC = window.LC || {};
     if (core && !S.guarded(m, core) && core.betterN < 2) out.push({ do: 'better', id: core.id, kind: core.better || 'kukuh', level: core.betterN + 1, lane: 1, good: 1.6 });
     return out;
   }
-  // Once a match, so only when it counts: the Tiang Seri is being hit, those at home cannot hold it, and two or more are too far away to walk
+  // Once a match, so only when it counts: attackers come to the door of the Tiang Seri, those at home cannot hold them, and two or more are too far away
+  // to walk. A person who is away counts for two: bots walk home by themselves when they hear the alarm, and a person may not have seen it (v3.86)
   function rescue(m, L, T, sos) {
     var c = C.heart(m, L.team), far = 0, home = 0, men = 0;
-    if (L.called || !sos.on || m.t - sos.hit > 2 || S.life(c) > (c.max + c.armourMax) * T.call) return null;
+    if (L.called || !sos.on || S.life(c) > (c.max + c.armourMax) * T.call) return null;
     m.heroes.forEach(function (h) {
       if (h.hp <= 0) return;
       var d = S.dist(h, c);
-      if (h.team !== L.team) { if (h.seen && d < 270) men++; } else if (d < 270) home++; else if (d > S.speed(m, h) * 5) far++;
+      if (h.team !== L.team) { if (h.seen && d < 270) men++; } else if (d < 270) home++; else if (d > S.speed(m, h) * 4) far += h.bot ? 1 : 2;
     });
     if (m.laskar.some(function (l) { return l.team !== L.team && l.kind === 'giant' && l.hp > 0 && S.dist(l, c) < 270; })) men += 2;
     return far > 1 && men && home <= men && !C.refuse(m, L, { do: 'call' }) ? { do: 'call' } : null;
@@ -58669,7 +58780,7 @@ window.LC = window.LC || {};
  * Every guest has two connections to the host: one for words (JSON, in order: the room, news, purchases) and one for
  * the match itself (bytes, in any order: see moba-wire.js). The host's game runs the match for everyone.
  *
- *   guest -> host : hello{v,name,hero,mix,aura,job,spell,lead,phone,fc,token} · pick{hero,mix,aura,job,spell,lead} · do{a} · bye         and input packets
+ *   guest -> host : hello{v,name,hero,mix,aura,job,spell,lead,phone,fc,token,mvp} · pick{hero,mix,aura,job,spell,lead} · mvp{c} · do{a} · bye         and input packets
  *   host -> guest : no{why} · room{you,token,code,mode,level,phase,people} · start{seed,heroes,leaders,you,lead,level,resume} · e{l} · end{r}
  *                   say{text} · wait{on} · stop{why} · bye{why}                                              and snapshots  */
 window.LC = window.LC || {};
@@ -58686,6 +58797,8 @@ window.LC = window.LC || {};
   function shut(c) { try { if (c) c.close(); } catch (e) { /* closed already */ } }
   function lastSeat() { try { var s = JSON.parse(sessionStorage.getItem(SEAT)); return s && Date.now() - s.at < 15 * 60e3 && typeof s.code === 'string' && typeof s.token === 'string' ? s : null; } catch (e) { return null; } }   // for coming back after the page was closed by accident
   function forget() { try { sessionStorage.removeItem(SEAT); } catch (e) { /* nothing kept */ } }
+  function badges(q) { return LC.MobaBadges ? LC.MobaBadges.clean(q) : null; }   // the MVP badges that somebody shows, made safe. null: an older version
+  function myBadges() { return LC.MobaBadges ? LC.MobaBadges.card() : null; }
   // what one person chose, made safe
   function choice(q) {
     q = q && typeof q === 'object' ? q : {};
@@ -58748,7 +58861,7 @@ window.LC = window.LC || {};
       });
     }
     function take(p, c) { Object.assign(p, c); p.asked = c.lead; }
-    function card(p) { return { id: p.id, name: p.name, hero: p.hero, mix: p.mix, aura: p.aura, job: p.job, spell: p.spell, lead: p.lead, team: p.team, phone: p.phone, ready: p.ready }; }
+    function card(p) { return { id: p.id, name: p.name, hero: p.hero, mix: p.mix, aura: p.aura, job: p.job, spell: p.spell, lead: p.lead, team: p.team, phone: p.phone, ready: p.ready, mvp: p.mvp }; }
     function tell() {   // everyone sees the same room
       settle();
       var people = room.people.map(card);
@@ -58760,6 +58873,11 @@ window.LC = window.LC || {};
       var c = choice(q), my = room.mine(), why = my ? trouble(my, c) : '';
       if (why) ui('say', why); else if (my) take(my, c);
       if (hosting) tell(); else { if (!why) send(conn, { t: 'pick', hero: c.hero, mix: c.mix, aura: c.aura, job: c.job, spell: c.spell, lead: c.lead }); ui('changed'); }
+    };
+    room.show = function (c) {   // my badges changed: everyone in the room sees it
+      var my = room.mine(); if (closed || !my) return;
+      my.mvp = badges(c);
+      if (hosting) tell(); else { send(conn, { t: 'mvp', c: c }); ui('changed'); }
     };
     room.setMode = function (mode) {
       if (!hosting || room.phase !== 'open' || room.mode === mode) return;
@@ -58795,7 +58913,7 @@ window.LC = window.LC || {};
     room.begin = function (m) { match = m; feed = new W.Feed(m); guests.forEach(seat); };
     function seat(g) {
       g.feed = feed.join(g.i, g.lead);
-      if (g.i >= 0) g.feed.team = function (i) { return !!match.heroes[i] && match.heroes[i].team === match.heroes[g.i].team; };
+      if (g.i >= 0) g.feed.team = function (i) { return !!match && !!match.heroes[i] && match.heroes[i].team === match.heroes[g.i].team; };
     }
     function name(g) { var p = person(g.id); return p ? p.name : 'A friend'; }
     function announce(text) { all({ t: 'say', text: text }); ui('say', text); }
@@ -58859,7 +58977,7 @@ window.LC = window.LC || {};
           }
           g = { id: nextId++, token: letters(16), conn: c, raw: null, heard: now(), hand: new W.Hand(), gone: 0, left: false };
           guests.push(g);
-          var p = Object.assign({ id: g.id, name: LC.Net.cleanName(q.name) || 'Friend', team: 0, phone: q.phone === true, ready: false }, choice(q));
+          var p = Object.assign({ id: g.id, name: LC.Net.cleanName(q.name) || 'Friend', team: 0, phone: q.phone === true, ready: false, mvp: badges(q.mvp) }, choice(q));
           if (p.lead) p.lead = p.asked = !room.chief(0) || room.mode === 'split' && !room.chief(1);   // a Commander the last time, and now too, if that place is free
           if (room.mode === 'split') {
             var few = room.people.filter(function (o) { return o.team === 0; }).length <= room.people.filter(function (o) { return o.team === 1; }).length ? 0 : 1;
@@ -58876,7 +58994,8 @@ window.LC = window.LC || {};
           var no = me ? trouble(me, w) : '';
           if (no) send(c, { t: 'say', text: no }); else if (me) take(me, w);
           tell();
-        } else if (q.t === 'do' && room.phase === 'play') g.hand.ask(q.a);
+        } else if (q.t === 'mvp') { var it = person(g.id), c0 = badges(q.c); if (it && c0 && JSON.stringify(c0) !== JSON.stringify(it.mvp)) { it.mvp = c0; tell(); } }
+        else if (q.t === 'do' && room.phase === 'play') g.hand.ask(q.a);
         else if (q.t === 'bye') {
           var who = name(g);
           if (room.phase === 'play') { g.left = true; g.gone = now(); announce(who + ' left. A bot takes over'); shut(c); } else { drop(g); tell(); ui('say', who + ' left'); }
@@ -58896,7 +59015,7 @@ window.LC = window.LC || {};
     }
 
     // ------------------------------------------------------------------ the guest
-    function hello(c) { send(c, { t: 'hello', v: VERSION, name: me.name, hero: me.hero, mix: me.mix, aura: me.aura, job: me.job, spell: me.spell, lead: !!me.lead, phone: !!me.phone, fc: LC.Friends ? LC.Friends.code() : '', token: token }); }
+    function hello(c) { send(c, { t: 'hello', v: VERSION, name: me.name, hero: me.hero, mix: me.mix, aura: me.aura, job: me.job, spell: me.spell, lead: !!me.lead, phone: !!me.phone, fc: LC.Friends ? LC.Friends.code() : '', token: token, mvp: myBadges() }); }
     function reach() {   // to the host, for the first time or again
       var c;
       try { c = peer.connect(PREFIX + room.code, { reliable: true, serialization: 'json' }); } catch (e) { return; }
@@ -58921,7 +59040,7 @@ window.LC = window.LC || {};
         case 'no': if (!opened) fail(text(q.why, 120) || 'The room said no.'); else over('Your place in the match went to a bot.'); return;
         case 'room': {
           if (!Array.isArray(q.people)) return;
-          room.people = q.people.slice(0, MAX).filter(function (p) { return p && typeof p === 'object'; }).map(function (p) { return Object.assign({ id: p.id | 0, name: LC.Net.cleanName(p.name) || 'Friend', team: p.team ? 1 : 0, phone: !!p.phone, ready: !!p.ready }, choice(p)); });
+          room.people = q.people.slice(0, MAX).filter(function (p) { return p && typeof p === 'object'; }).map(function (p) { return Object.assign({ id: p.id | 0, name: LC.Net.cleanName(p.name) || 'Friend', team: p.team ? 1 : 0, phone: !!p.phone, ready: !!p.ready, mvp: badges(p.mvp) }, choice(p)); });
           room.me = q.you | 0; room.mode = q.mode === 'split' ? 'split' : 'together'; room.level = LC.MobaBots.levels.indexOf(q.level) >= 0 ? q.level : 'normal';
           if (typeof q.token === 'string' && q.token !== token) { token = q.token.slice(0, 32); keep(); }
           if (!opened) stopTimers();
@@ -59020,7 +59139,7 @@ window.LC = window.LC || {};
     document.addEventListener('visibilitychange', onHide); window.addEventListener('pagehide', onLeave);
     if (!LC.Net.available()) { setTimeout(function () { fail('The multiplayer library could not load.'); }, 0); return room; }
     if (hosting) {
-      room.people = [{ id: 1, name: me.name, team: 0, phone: !!me.phone, ready: true }]; take(room.people[0], choice(me));
+      room.people = [{ id: 1, name: me.name, team: 0, phone: !!me.phone, ready: true, mvp: myBadges() }]; take(room.people[0], choice(me));
       listen(0);
     } else {
       var last = lastSeat(); token = last && last.code === room.code ? last.token : '';
@@ -61820,6 +61939,106 @@ window.LC = window.LC || {};
 })(window.LC);
 
 </script>
+  <script>/* src/moba-badge-art.js */
+/* Lima Pendekar: the pictures of the MVP badges (rules and counting: moba-badges.js). A medal for the rank, richer each time:
+ * a flower with eight petals and a star, then pearls, then two sprigs of padi, then a ruby and a crown, then a diamond. And one small
+ * coin for each special badge. Each is a small canvas painted when somebody first needs it, so the same picture serves the
+ * game's screens (tex) and the pages over them (img). */
+window.LC = window.LC || {};
+(function (LC) {
+  'use strict';
+  var W = 38, H = 42, CX = 19, CY = 18, COIN = 30, made = {};
+  // [darkest, dark, middle, light, shine], the ribbon's [dark, light], and what the medal has
+  var RANKS = [
+    { c: ['#3a3444', '#4d4658', '#635b6e', '#7a7285', '#8d8597'], r: ['#3a3444', '#4d4658'] },                                        // not yet: grey
+    { c: ['#6b3420', '#93502c', '#c27a42', '#e3a868', '#ffd9a4'], r: ['#8e2f34', '#c94f4a'] },                                        // Bronze
+    { c: ['#4c5a72', '#76879f', '#a9b9cb', '#d5e1ec', '#ffffff'], r: ['#2f5f8c', '#4f93c4'], pearls: 1 },                              // Silver
+    { c: ['#8a5416', '#bf7f22', '#eeb23a', '#ffd86a', '#fff6c8'], r: ['#1f6f62', '#3fae93'], pearls: 1, padi: 1 },                     // Gold
+    { c: ['#8a5416', '#c98a26', '#f4bd48', '#ffe07a', '#fff8d4'], r: ['#7c1734', '#cf3352'], padi: 1, crown: 1, gem: ['#7a0f2c', '#c81f46', '#f0506a', '#ffb4bc'] },   // Ruby
+    { c: ['#3a6f9e', '#5aa6cf', '#8fdcf0', '#c9f6ff', '#ffffff'], r: ['#5b2f9a', '#9a5fe0'], padi: 1, crown: 1, spark: 1, gem: ['#3f86c0', '#7fd0f2', '#c8f4ff', '#ffffff'] }   // Diamond
+  ];
+  function star(p, x, y, r, c, turn) { for (var pts = [], i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5 + (turn || 0), q = i % 2 ? r * 0.46 : r; pts.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); } p.poly(pts, c); }
+  function petals(p, r, size, c) { for (var i = 0; i < 8; i++) { var a = i * Math.PI / 4 + Math.PI / 8; p.ell(CX + Math.cos(a) * r, CY + Math.sin(a) * r, size, size, c); } }
+
+  function medal(rank) {
+    var s = LC.MobaArt.tools.sheet(W, H), q = RANKS[rank], c = q.c;
+    if (q.padi) s.layer(function (p) {   // two sprigs of padi, heavy with rice
+      [-1, 1].forEach(function (d) {
+        for (var i = 0; i < 7; i++) { var a = 1.15 - i * 0.36, x = CX + d * Math.cos(a) * 16.2, y = CY + 1 + Math.sin(a) * 15; p.ell(x, y, 2.1, 2.1, i % 2 ? '#e9b13a' : '#ffd977'); p.px(x - d, y - 1, '#fff6d0'); }
+        p.line(CX + d * 9, CY + 15, CX + d * 14, CY + 11, '#6f9a45', 2);
+      });
+    });
+    s.layer(function (p) {   // the ribbon: two tails, with a notch cut out, and a line of light
+      p.poly([[10, 24], [18, 26], [14, 41], [11, 38], [6, 39]], q.r[0]); p.poly([[28, 24], [20, 26], [24, 41], [27, 38], [32, 39]], q.r[0]);
+      p.poly([[12, 25], [16, 26], [12, 38], [9, 37]], q.r[1]); p.poly([[26, 25], [22, 26], [26, 38], [29, 37]], q.r[1]);
+    });
+    s.layer(function (p) { petals(p, 9.4, 4.3, c[1]); p.ell(CX, CY, 11, 11, c[1]); });
+    s.layer(function (p) {
+      petals(p, 9.2, 3, c[2]); p.ell(CX, CY, 10, 10, c[2]);
+      for (var i = 0; i < 8; i++) { var a = i * Math.PI / 4 + Math.PI / 8; p.px(CX + Math.cos(a) * 10.2 - 1, CY + Math.sin(a) * 10.2 - 1, i > 3 ? c[4] : c[3]); }
+      p.ell(CX, CY, 8.2, 8.2, c[3]); p.ell(CX, CY, 7.2, 7.2, c[0]); p.ell(CX, CY + 0.7, 6.3, 6, c[1]);
+    }, false);
+    if (q.pearls) s.layer(function (p) { for (var i = 0; i < 12; i++) { var a = i * Math.PI / 6; p.px(CX + Math.cos(a) * 7.7 - 0.5, CY + Math.sin(a) * 7.7 - 0.5, c[4]); } }, false);
+    if (q.gem) s.layer(function (p) {
+      var g = q.gem; p.poly([[CX - 4, CY - 5], [CX + 4, CY - 5], [CX + 7, CY - 1], [CX, CY + 7], [CX - 7, CY - 1]], g[1]);
+      p.poly([[CX - 4, CY - 5], [CX, CY - 5], [CX - 3, CY - 1], [CX - 7, CY - 1]], g[2]); p.poly([[CX - 3, CY - 1], [CX + 3, CY - 1], [CX, CY + 7]], g[2]); p.poly([[CX + 3, CY - 1], [CX + 7, CY - 1], [CX, CY + 7]], g[0]);
+      p.poly([[CX - 1, CY - 5], [CX + 2, CY - 5], [CX + 2, CY - 1], [CX - 2, CY - 1]], g[3]); p.px(CX - 4, CY - 3, '#ffffff'); p.px(CX - 3, CY - 4, '#ffffff');
+    });
+    else s.layer(function (p) { star(p, CX + 0.2, CY + 0.6, 7, rank ? c[3] : c[2]); star(p, CX, CY, 5, rank ? c[4] : c[3]); }, c[0]);
+    if (q.crown) s.layer(function (p) {   // a crown with three points
+      p.poly([[CX - 7, 8], [CX - 8, 1], [CX - 4, 4], [CX, 0], [CX + 4, 4], [CX + 8, 1], [CX + 7, 8]], '#f4bd48'); p.rect(CX - 7, 6, 14, 2, '#c98a26'); p.line(CX - 6, 5, CX + 5, 5, '#fff0ac');
+      p.px(CX - 1, 6, q.gem[2]); p.px(CX, 6, q.gem[2]); p.px(CX - 5, 6, '#fff0ac'); p.px(CX + 4, 6, '#fff0ac');
+    });
+    if (q.spark) s.layer(function (p) { [[4, 6, 2], [33, 9, 2], [35, 27, 1], [3, 28, 1]].forEach(function (k) { p.line(k[0] - k[2], k[1], k[0] + k[2], k[1], '#ffffff'); p.line(k[0], k[1] - k[2], k[0], k[1] + k[2], '#ffffff'); }); }, false);
+    return s.c;
+  }
+
+  // ------------------------------------------------------------------ the special ones: [dark, middle, light] of the coin, and what is on it
+  var M = COIN / 2, COINS = {
+    friends: [['#14595a', '#2b9a94', '#7ce6d6'], function (p) {   // two of you, side by side
+      [[10, '#ffd694', '#e2714f'], [19, '#c98455', '#f4bd48']].forEach(function (q) { p.ell(q[0] + 0.5, 11, 3, 3.2, q[1]); p.poly([[q[0] - 4, 22], [q[0] - 3, 16], [q[0], 14.5], [q[0] + 1, 14.5], [q[0] + 4, 16], [q[0] + 5, 22]], q[2]); p.rect(q[0] - 2, 8, 6, 2, '#33222a'); });
+    }],
+    hard: [['#6b1526', '#b52c3a', '#ff8a72'], function (p) {   // two keris crossed
+      [-1, 1].forEach(function (d) { p.line(M - d * 7, 7, M + d * 5, 19, '#8d9aac', 3); p.line(M - d * 7, 7, M + d * 4, 18, '#ffffff', 1); p.line(M + d * 2, 21, M + d * 7, 16, '#ffd166', 2); p.line(M + d * 5, 19, M + d * 8, 22, '#8a5f3f', 3); });
+    }],
+    safe: [['#1c3f7a', '#3a77c8', '#9cd0ff'], function (p) {   // a shield without a scratch
+      p.poly([[8, 8], [15, 5.5], [22, 8], [22, 15], [15, 24], [8, 15]], '#d5e1ec'); p.poly([[10, 9.5], [15, 7.5], [20, 9.5], [20, 14.5], [15, 21], [10, 14.5]], '#4f93d8'); p.line(12, 14, 14, 16, '#ffffff', 2); p.line(14, 16, 18, 11, '#ffffff', 2);
+    }],
+    run: [['#43246e', '#7a48b8', '#d0a6ff'], function (p) { [[8.5, 18, '#ffd166'], [21.5, 18, '#ffd166'], [15, 10, '#fff0ac']].forEach(function (q) { star(p, q[0], q[1], 5, q[2]); }); }],   // three stars
+    eight: [['#1f5a2c', '#3f9a4c', '#a8e88a'], function (p) {   // eight petals, a colour for each hero
+      ['#e8456a', '#f58a3c', '#ffd24a', '#c8f07a', '#6fe0a2', '#4fd0e0', '#7a9cff', '#c98aff'].forEach(function (c, i) { var a = i * Math.PI / 4 - Math.PI / 2; p.ell(M + Math.cos(a) * 6.4, M + Math.sin(a) * 6.4, 2.7, 2.7, c); }); p.ell(M, M, 3.2, 3.2, '#fff6d6');
+    }],
+    sweep: [['#8a5416', '#d99a2e', '#ffe58a'], function (p) {   // the broom of Sapu Gelanggang
+      p.line(21, 5, 13, 15, '#6a4632', 3); p.line(21, 5, 13, 15, '#a8743c', 1); p.poly([[11, 13], [16, 17], [13, 24], [5, 21]], '#fff0ac'); p.line(11, 14, 15, 17, '#c33a32', 2); p.line(12, 18, 9, 22, '#c98a26'); p.line(14, 19, 12, 23, '#c98a26'); p.line(10, 16, 7, 20, '#c98a26');
+      [[19, 21], [22, 18], [23, 23]].forEach(function (q) { p.rect(q[0], q[1], 2, 2, '#ffffff'); });
+    }]
+  };
+  function coin(id, dull) {
+    var s = LC.MobaArt.tools.sheet(COIN, COIN), q = COINS[id], c = q[0];
+    s.layer(function (p) { p.ell(M, M, 13.5, 13.5, c[0]); });
+    s.layer(function (p) { p.ell(M, M, 13, 13, c[2]); p.ell(M, M + 0.6, 12.4, 12.2, c[1]); p.ell(M, M, 11, 11, c[0]); }, false);
+    s.layer(function (p) { q[1](p); });
+    if (dull) {   // not earned yet: the same, without its colour
+      var x = s.ctx, d = x.getImageData(0, 0, COIN, COIN), i, v;
+      for (i = 0; i < d.data.length; i += 4) { v = (d.data[i] * 0.3 + d.data[i + 1] * 0.59 + d.data[i + 2] * 0.11) * 0.34 + 34; d.data[i] = v * 1.02; d.data[i + 1] = v * 0.92; d.data[i + 2] = v * 1.14; }
+      x.putImageData(d, 0, 0);
+    }
+    return s.c;
+  }
+
+  // ------------------------------------------------------------------ id: 'rank0' to 'rank5', or the name of a special badge. A '-' behind it: not earned yet
+  function pic(id) { return made[id] || (made[id] = id.indexOf('rank') === 0 ? medal(+id.slice(4)) : coin(id.replace('-', ''), id.slice(-1) === '-')); }
+  LC.MobaBadgeArt = {
+    pic: pic,
+    tex: function (scene, id) { var k = 'mvp_' + id; if (!scene.textures.exists(k)) scene.textures.addCanvas(k, pic(id)); return k; },   // for a screen of the game
+    img: function (id, zoom) {   // for a page over it
+      var from = pic(id), c = document.createElement('canvas'); c.width = from.width; c.height = from.height; c.getContext('2d').drawImage(from, 0, 0);
+      c.className = 'mvp-pic'; c.style.width = from.width * zoom + 'px'; c.style.height = from.height * zoom + 'px'; return c;
+    }
+  };
+})(window.LC);
+
+</script>
   <script>/* src/moba-art-pusaran.js */
 /* Lima Pendekar: the picture of Pusaran, the whirlwind of Sang Bualang: a funnel of wind that turns, drawn pixel by pixel in
  * eight frames. Each frame has a far side and a near side, so that whoever is caught flies between the two.
@@ -63055,7 +63274,7 @@ window.LC = window.LC || {};
     }
     pressable(code) { return { skill1: 0, skill2: 1, ult: 2 }[this.actOf(code)]; }
     keyDown(e) {
-      if (e.ctrlKey || e.metaKey || e.altKey || LC.FriendsUI && LC.FriendsUI.isOpen) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || LC.FriendsUI && LC.FriendsUI.isOpen || LC.Profile.isOpen) return;
       var c = e.code;
       if (/^(Tab|Space|Arrow|Backspace|Quote|Slash)/.test(c)) e.preventDefault();
       if (e.repeat) return;
@@ -63584,7 +63803,7 @@ window.LC = window.LC || {};
       this.prepare();
       var lead = this.store.role === 'lead' ? this.store.lead === 'panglima' ? 1 : 0 : -1, mix = this.mix, heroes = lead < 0 ? LC.MobaBots.lineup(this.kind, this.job, this.seed, mix) : LC.MobaBots.roster([], this.seed), seed = this.seed;   // a Commander has five bots, and so have the others
       this.seed = 1 + Math.floor(Math.random() * 1e6);
-      if (lead < 0) { heroes[0].spell = this.spell; heroes[0].aura = this.store.aura; }
+      if (lead < 0) { heroes[0].spell = this.spell; heroes[0].aura = this.store.aura; LC.MobaBadges.begin(); }
       this.world.startMatch(heroes, seed, this.store.bots, null, [0, 1].map(function (t) { return { bot: t !== lead }; }), lead);
       this.layout();
     }
@@ -63713,7 +63932,7 @@ window.LC = window.LC || {};
       if (show) { this.closePanel(); this.panelKeys = null; }
       this.letGo(); this.closeTrial(); this.closeShop(); this.hideHint(); this.dead = null; this.says = []; this.closeRun(); this.hideSay();
       s.played++; if (this.world.m.winner === this.world.side) s.won++;
-      LC.MobaStore.save(s);
+      LC.MobaStore.save(s); this.countMvp();   // moba-ui-badges.js
       if (!show) { this.time.delayedCall(s.talk === 'off' ? 500 : 3400, function () { self.openResult(); }); return; }   // Sang Murai has the last word
       this.bands = 0; this.showMatchParts();
       this.says = [{ text: this.world.m.winner === this.world.side ? 'The enemy Tiang Seri falls!' : 'Your Tiang Seri falls!', tone: this.world.m.winner < 0 ? 2 : this.world.m.winner }];
@@ -64157,7 +64376,7 @@ window.LC = window.LC || {};
     },
     startOnline: function (info) {
       if (LC.FriendsUI && LC.FriendsUI.isOpen) LC.FriendsUI.close();
-      this.prepare();
+      this.prepare(); if (!info.resume && !(info.lead >= 0)) LC.MobaBadges.begin();
       this.world.startMatch(info.heroes, info.seed, info.level, { me: info.you, mirror: info.mirror }, info.leaders, info.lead);
       this.layout();
     },
@@ -64202,11 +64421,14 @@ window.LC = window.LC || {};
           }
           if (!p) { self.label(x + 66, y + bh / 2, 'Bot', 22, '#8a7a72'); return; }
           self.pic(x + 40, y + bh / 2, lead ? boss + '_face' : p.hero + '_face', face);
-          self.label(x + 66, y + bh * 0.29, p.name + (p.id === r.me ? ', you' : ''), 24, p.id === r.me ? '#fff2d2' : TXT);
+          var nm = self.label(x + 66, y + bh * 0.29, p.name + (p.id === r.me ? ', you' : ''), 24, p.id === r.me ? '#fff2d2' : TXT), end = x + cw - 24, move = r.hosting && r.mode === 'split';
           var what = self.label(x + 66, y + bh * 0.73, lead ? 'Commander' : (p.mix ? D.own.short : D.heroes[p.hero].short) + ', ' + JOB[p.job], 22, QUIET);
           if (p.mix && !lead) ['w_' + p.mix.weapon].concat(LC.MobaOwn.spec(p.mix).skills.map(function (sk) { return sk.id; })).forEach(function (id, n) { self.pic(what.x + what.width + 22 + n * 26, y + bh * 0.71, 'ic_' + id, 1); });   // the weapon and the skills of their own hero
-          self.label(x + cw - 24, y + bh * 0.29, p.ready ? p.id === 1 ? 'Host' : p.phone ? 'Phone' : 'Computer' : 'Joining', 22, p.ready ? QUIET : '#ffd166', { ox: 1 });
-          if (r.hosting && r.mode === 'split') { self.label(x + cw - 24, y + bh * 0.73, team ? '< Move' : 'Move >', 22, GOLD, { ox: 1 }); self.zone(x + 10, y, cw - 20, bh, function () { if (!r.move(p.id)) LC.MobaSound.play('no'); }); }
+          end -= self.label(end, y + bh * 0.29, p.ready ? p.id === 1 ? 'Host' : p.phone ? 'Phone' : 'Computer' : 'Joining', 22, p.ready ? QUIET : '#ffd166', { ox: 1 }).width;
+          self.badgeLine(nm.x + nm.width + 10, y + bh * 0.29 + 2, p.mvp, end - nm.x - nm.width - 20);   // the MVP medal: moba-ui-badges.js. Tap somebody to see their profile
+          var part = move ? Math.round((cw - 20) * 0.68) : cw - 20;
+          self.zone(x + 10, y, part, bh, function () { self.openBadges(p.id === r.me ? null : { name: p.name, card: p.mvp }); }, { who: p.id });
+          if (move) { self.label(x + cw - 24, y + bh * 0.73, team ? '< Move' : 'Move >', 22, GOLD, { ox: 1 }); self.zone(x + 10 + part, y, cw - 20 - part, bh, function () { if (!r.move(p.id)) LC.MobaSound.play('no'); }, { move: p.id }); }
         })(i < 5 ? people[i] : chief, i);
       });
       // along the bottom
@@ -64237,6 +64459,7 @@ window.LC = window.LC || {};
     showOver: function (why) {
       var W = this.world, self = this;
       if (W.leaving) return;
+      LC.MobaBadges.drop();
       if (W.m && W.m.phase === 'done' && W.mode === 'done') { this.setNotice(''); this.roomGone = true; if (this.panel === this.drawResult) this.drawResult(); return; }   // the result stays on screen
       this.letGo(); this.closeShop(); this.hideHint(); this.dead = null; this.says = []; this.closeRun(); this.hideSay(); this.setNotice('');
       if (W.mode === 'play') { W.mode = 'done'; W.grey(false); LC.Audio.setBattle(false); }
@@ -64298,7 +64521,7 @@ window.LC = window.LC || {};
       var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);
       g.fillStyle(0x0f0b16, 0.74).fillRect(0, 0, W, this.H);
       this.label(W / 2, top + 30, m.winner < 0 ? 'A draw' : won ? 'Victory' : 'Defeat', 46, m.winner < 0 ? TXT : won ? '#ffd166' : '#ff9276', { ox: 0.5, stroke: 5 });
-      this.label(W / 2, top + 72, mine ? 'You are the best of your team!' : 'The best player of each team', 26, mine ? '#ffd166' : TXT, { ox: 0.5, stroke: 4 });
+      this.label(W / 2, top + 72, mine ? this.mvpNews ? this.mvpSay() : 'You are the best of your team!' : 'The best player of each team', 26, mine ? '#ffd166' : TXT, { ox: 0.5, stroke: 4 });
       [0, 1].forEach(function (t) {
         var x = Math.round(W / 2 + (t ? gap / 2 : -gap / 2 - cw)), mid = x + cw / 2, h = S.find(m, best[t].id), H = S.spec(h), first = m.winner === t, floor = y + 216;
         self.frame(g, { x: x, y: y, w: cw, h: CARD }, 0x211a2c, first ? 0xffd694 : 0xa47a62);
@@ -64316,13 +64539,15 @@ window.LC = window.LC || {};
         [-1, 1].forEach(function (d) { r.fillStyle(0xb9812f, 1).fillTriangle(mid + d * 62, ry + 7, mid + d * 104, ry + 7, mid + d * 62, ry + 43).fillTriangle(mid + d * 104, ry + 43, mid + d * 62, ry + 43, mid + d * 62, ry + 7).fillTriangle(mid + d * 62, ry + 7, mid + d * 104, ry + 7, mid + d * 90, ry + 25).fillTriangle(mid + d * 62, ry + 43, mid + d * 104, ry + 43, mid + d * 90, ry + 25); });
         r.fillStyle(0x181425, 0.4).fillRoundedRect(mid - 74, ry + 3, 148, 40, 8); r.fillStyle(0xffd166, 1).fillRoundedRect(mid - 74, ry, 148, 40, 8); r.lineStyle(2, 0xfff2d2, 0.9).strokeRoundedRect(mid - 71, ry + 3, 142, 34, 6);
         self.label(mid, ry + 20, 'MVP', 34, '#3b2433', { ox: 0.5 });
+        var medal = h.id === me.id ? self.mvpNews : self.friendMedal(h); if (medal) self.mvpBadges(mid, y + 46, cw / 2 - 12, medal);   // moba-ui-badges.js
         // who, and why
         self.label(mid, y + 288, h.name, 30, h.id === me.id ? '#ffd166' : '#fff2d2', { ox: 0.5 });
         self.label(mid, y + 315, H.short + ', level ' + h.level + '.  ' + h.kos + ' / ' + h.falls + ' / ' + h.helps, 22, QUIET, { ox: 0.5 });
         best[t].why.slice(0, 2).forEach(function (p, i) { self.label(mid, y + 348 + i * 28, WHY[p.what](h, p), 24, TXT, { ox: 0.5 }); });
         views.push({ spr: spr, rays: rays, kind: h.kind, x: mid, y: y + 148, w: cw / 2 - 12, t: t });
       });
-      this.button(g, W / 2 - 140, y + CARD + 16, 280, 58, 'Next', function () { self.toTable(); }, { main: 1, size: 28 });
+      this.button(g, W / 2 - 60, y + CARD + 16, 280, 58, 'Next', function () { self.toTable(); }, { main: 1, size: 28, next: 1 });
+      this.button(g, W / 2 - 220, y + CARD + 16, 150, 58, 'My badges', function () { self.openBadges(); }, { size: 22, badges: 1 });
       this.panelKeys = function (c) { if (c === 'Escape') { self.toTable(); return true; } return false; };
       this.screenTick = function (time) { views.forEach(function (v) { self.moveMvp(v, (time - self.mvpAt) / 1000 - v.t * 0.35); }); };
       this.screenTick(this.time.now);
@@ -64347,6 +64572,144 @@ window.LC = window.LC || {};
         if (own) v.spr.setFrame(n >= 0 && n < 3 ? M.frame(v.kind, 'attack', (q - 1.7) % 0.62, { turn: n, big: n === 2 }) : M.frame(v.kind, 'stand', t));   // your own hero: three blows with the weapon
         else v.spr.setFrame(LC.MobaMoves.frame(v.kind, q > 1.7 && q < 2.4 ? 'ult' : 'stand', q > 1.7 && q < 2.4 ? q - 1.7 : t));
       }
+    }
+  });
+})(window.LC);
+
+</script>
+  <script>/* src/moba-ui-badges.js */
+/* Lima Pendekar: MVP badges on the screen. A profile card over any page of the game (yours, a friend's, or somebody's in a room), the medal
+ * beside a name, and the news on the MVP page. The rules are in moba-badges.js, the pictures in moba-badge-art.js. */
+window.LC = window.LC || {};
+(function (LC) {
+  'use strict';
+  var B = LC.MobaBadges, A = LC.MobaBadgeArt, S = LC.Moba, el = null, shown = null, sent = '', before = null;
+  function make(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function sfx(id) { if (LC.Audio && LC.Audio.sfx) { try { LC.Audio.sfx(id); } catch (e) { /* audio not ready */ } } }
+  function times(n) { return n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times'; }
+  function rankName(n) { var r = B.rank(n); return r ? B.ranks[r - 1].name + ' MVP' : 'No medal yet'; }
+
+  // ------------------------------------------------------------------ the profile card
+  function me() {   // somebody's look from the story, on a canvas
+    var s = LC.game.scene.getScene('Title'), id = shown.card ? shown.card.l : 0, c = document.createElement('canvas'), f, k = LC.Art.plKey(id) + '_down_0';
+    LC.Art.ensurePlayer(s, id, true); f = s.textures.get(k).get();
+    c.width = f.cutWidth; c.height = f.cutHeight; c.getContext('2d').drawImage(f.source.image, f.cutX, f.cutY, f.cutWidth, f.cutHeight, 0, 0, f.cutWidth, f.cutHeight);
+    c.className = 'mvp-pic'; c.style.height = '104px'; return c;
+  }
+  function fact(label, value) { var d = make('div', 'fact'); d.appendChild(make('b', '', value)); d.appendChild(make('small', '', label)); return d; }
+  function draw() {
+    var q = shown.card, mine = shown.mine, card = make('div', 'card'), top = make('div', 'top'), who = make('div', 'who'), say = make('p', 'say');
+    card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', mine ? 'Your badges' : shown.name + '\'s badges');
+    var r = q ? B.rank(q.n) : 0, next = q && B.next(q.n), stage = make('div', 'stage rank' + r + (q ? '' : ' unknown'));
+    stage.appendChild(me()); top.appendChild(stage);
+    var medal = make('div', 'medal' + (r > 3 ? ' shine' : '')); medal.appendChild(A.img('rank' + r, 3)); top.appendChild(medal);
+    who.appendChild(make('h2', '', shown.name + (mine ? ', you' : '')));
+    var title = make('p', 'rank', q ? rankName(q.n) : 'Lima Pendekar'); if (r) title.style.color = B.ranks[r - 1].css; who.appendChild(title);
+    if (!q) who.appendChild(make('p', '', 'Their badges show here once they play with the newest version.'));
+    else {
+      who.appendChild(make('p', '', q.n ? 'Best of the team ' + times(q.n) + (q.f ? ', ' + (q.f === q.n ? 'all' : times(q.f)) + ' with friends' : '') : mine ? 'Be the MVP, the best of your team, in Lima Pendekar 5v5.' : 'Not the MVP yet. Play together!'));
+      if (next) {
+        var bar = make('div', 'bar'), fill = make('i'); fill.style.width = Math.round((q.n - next.from) / (next.at - next.from) * 100) + '%'; bar.appendChild(fill); who.appendChild(bar);
+        who.appendChild(make('small', '', next.need + ' more for ' + next.name));
+      } else who.appendChild(make('small', '', 'The highest medal there is'));
+    }
+    top.appendChild(who); card.appendChild(top);
+    if (q) {
+      var facts = make('div', 'facts');
+      facts.appendChild(fact('matches', q.p)); facts.appendChild(fact('won', q.w)); facts.appendChild(fact('MVP in a row', q.r));
+      if (q.h) facts.appendChild(fact('best hero, MVP ' + times(q.k), q.h === 'own' ? 'My Hero' : LC.MobaData.heroes[q.h].short));
+      card.appendChild(facts);
+      var row = make('div', 'coins');
+      B.order.forEach(function (id) {
+        var S = B.special[id], got = q.b.indexOf(id) >= 0, b = make('button', 'coin' + (got ? '' : ' no') + (got && q.s === id ? ' on' : ''));
+        b.type = 'button'; b.dataset.id = id; b.appendChild(A.img(id + (got ? '' : '-'), 2)); b.appendChild(make('span', '', S.name));
+        b.onclick = function () {
+          var worn = mine && got && B.wear(id);
+          sfx('click'); if (worn) { shown.card = B.card(); draw(); el.querySelector('.coin.on').focus(); }
+          el.querySelector('.say').textContent = S.name + ': ' + S.how.charAt(0).toLowerCase() + S.how.slice(1) + '.' + (worn ? ' Now it shows beside your name.' : got ? '' : ' Not earned yet.');
+        };
+        row.appendChild(b);
+      });
+      card.appendChild(row);
+      say.textContent = mine ? q.b.length ? 'Tap a badge you have to wear it beside your name.' : 'Tap a badge to see how to get it.' : 'Tap a badge to see what it is for.'; card.appendChild(say);
+    }
+    var shut = make('button', 'shut', 'Close'); shut.type = 'button'; shut.onclick = close; card.appendChild(shut);
+    el.replaceChildren(card);
+  }
+  // who: { name, card, mine }. Without anybody: you
+  function open(who) {
+    shown = who || { name: LC.Net.savedName() || 'Friend', card: B.card(), mine: true };
+    if (!el) {
+      el = make('div'); el.id = 'profile'; document.body.appendChild(el);
+      el.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); e.stopPropagation(); });
+      el.addEventListener('pointerdown', function (e) { if (e.target === el) close(); });
+    }
+    draw(); el.classList.add('open'); sfx('click');
+    var keys = LC.game.input.keyboard; before = keys ? keys.enabled : null; if (keys) keys.enabled = false;
+    el.querySelector('.shut').focus({ preventScroll: true });
+  }
+  function close() {
+    if (!shown) return;
+    shown = null; el.classList.remove('open'); sfx('click');
+    if (before !== null) LC.game.input.keyboard.enabled = before;
+  }
+  // the medal and the badge worn beside it, for a line of a page. null: nothing to show
+  function chips(card) {
+    if (!card || !card.n) return null;
+    var s = make('span', 'mvp-chips'); s.appendChild(A.img('rank' + B.rank(card.n), 1)); s.appendChild(make('b', '', card.n)); if (card.s) s.appendChild(A.img(card.s, 1));
+    s.title = rankName(card.n) + ', ' + times(card.n) + (card.s ? '. ' + B.special[card.s].name : ''); return s;
+  }
+  LC.Profile = { open: open, close: close, chips: chips, get isOpen() { return !!shown; } };
+
+  // whoever is online with you sees what is new at once
+  B.onChange(function () {
+    var c = B.card(), now = JSON.stringify(c);
+    if (now === sent) return;
+    sent = now;
+    if (LC.Friends) LC.Friends.share();
+    if (LC.MobaNet.current) LC.MobaNet.current.show(c);
+    var t = LC.game && LC.game.scene.getScene('Title');
+    if (t && t.lobInfo && (t.sys.isActive() || t.sys.isPaused())) t.refreshLobby();   // the medal on the home screen
+  });
+
+  // ------------------------------------------------------------------ inside the 5v5
+  Object.assign(LC.MobaUIScene.prototype, {
+    badge: function (x, y, id, zoom) { var im = this.add.image(Math.round(x), Math.round(y), A.tex(this, id)).setScale(zoom || 1); this.screen.add(im); return im; },
+    // the medal, how many times, and the badge worn: from x to the right, in at most `room` px. How wide it became
+    badgeLine: function (x, y, card, room) {
+      if (!card || !card.n) return 0;
+      var w = 38, n;
+      if (room < w) return 0;
+      this.badge(x + 19, y, 'rank' + B.rank(card.n));
+      n = this.label(x + w + 3, y, String(card.n), 22, B.ranks[B.rank(card.n) - 1].css); if (w + 3 + n.width > room) { n.destroy(); return w; }
+      w += 3 + n.width;
+      if (card.s && w + 36 <= room) { this.badge(x + w + 21, y, card.s); w += 36; }
+      return w;
+    },
+    openBadges: function (who) { this.letGo(); LC.Profile.open(who); },
+    // a match is over: is there something new? Once for each match
+    countMvp: function () {
+      var W = this.world, h = this.hero();
+      this.mvpNews = null; this.mvpRang = false;
+      if (W.chief || !h) return;
+      this.mvpNews = B.end({ mvp: S.mvp(W.m)[h.team].id === h.id, kind: h.kind, falls: h.falls, most: h.most, level: W.level, friends: !!this.room && this.room.people.length > 1 });
+    },
+    mvpSay: function () {   // the line under Victory
+      var q = this.mvpNews, list = (q.up ? [B.ranks[q.rank - 1].name + ' MVP'] : []).concat(q.fresh.map(function (id) { return B.special[id].name; }));
+      return list.length ? (list.length > 1 ? 'New badges: ' : 'New badge: ') + list.join(', ') + '!' : 'You are the best of your team! MVP number ' + q.n;
+    },
+    friendMedal: function (h) {   // a friend in the room is the MVP: everyone sees their medal. null for a bot, and for an older version
+      var p = this.room && !h.bot && this.room.people.find(function (o) { return !o.lead && o.name === h.name && o.hero === h.kind; }), c = p && p.mvp;
+      return c && c.n ? { n: c.n, rank: B.rank(c.n), fresh: [] } : null;
+    },
+    // beside the hero on the stage: the medal on the right with its number, and what else is new on the left
+    mvpBadges: function (mid, y, half, q) {
+      var self = this, calm = this.world.calm, x = mid + half - 48, list = [];
+      list.push(this.badge(x, y + 66, 'rank' + q.rank, 2)); this.label(x, y + 126, 'x ' + q.n, 26, B.ranks[q.rank - 1].css, { ox: 0.5, stroke: 4 });
+      q.fresh.slice(0, 3).forEach(function (id, i) { list.push(self.badge(mid - half + 42, y + 40 + i * 62, id, 2)); });
+      if (calm || this.time.now - this.mvpAt > 1500) return;
+      list.forEach(function (im, i) { var s = im.scaleX; im.setScale(0.01); self.tweens.add({ targets: im, scaleX: s, scaleY: s, delay: 500 + i * 260, duration: 420, ease: 'Back.easeOut' }); });
+      if (!this.mvpRang) { this.mvpRang = true; this.time.delayedCall(560, function () { if (self.panel === self.drawMvp) LC.MobaSound.play('cahaya', 0.8, 0, false); }); }
     }
   });
 })(window.LC);
@@ -69728,7 +70091,12 @@ window.LC = window.LC || {};
       box.add([g, me, lv, name, sub]);
       var w = 66 + Math.max(bw, name.width, sub.width);
       this.lobZone(box, x, y, w, 64, function () { self.openCharacter(); });
-      return x + w;
+      // v3.86: your MVP medal from the 5v5, beside your name. Tap it for your badges
+      var my = LC.MobaBadges.card(), mx = x + w + 12, n;
+      box.add(this.add.image(mx + 19, y + 25, LC.MobaBadgeArt.tex(this, 'rank' + LC.MobaBadges.rank(my.n))));
+      box.add(n = this.lobText(mx + 19, y + 54, my.n ? 'MVP ' + my.n : 'MVP', 12, my.n ? '#ffe6a2' : '#a891a6'));
+      this.lobZone(box, mx - 5, y - 4, 48, 70, function () { self.openBadges(); });
+      return mx + 40;
     },
 
     // top right: kepeng and places, then the round buttons (right to left)
@@ -69761,6 +70129,7 @@ window.LC = window.LC || {};
       if (card) { x -= 4; pill('ic_map', String(card.places)); pill('ic_coin', comma(card.kepeng)); }
       return x;
     },
+    openBadges: function () { if (!this.starting && !this.editor) LC.Profile.open(); },
     toggleMusic: function () {
       LC.Audio.init();
       if (LC.Audio.toggleMusic) LC.Audio.toggleMusic();
@@ -70219,15 +70588,19 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi', 'v3.82-story-art', 'v3.83-pusaran', 'v3.84-own-hero', 'v3.85-this-is-you'], seen;   // oldest first
+  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi', 'v3.82-story-art', 'v3.83-pusaran', 'v3.84-own-hero', 'v3.85-this-is-you', 'v3.86-mvp-badges'], seen;   // oldest first
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   var at = NOTES.indexOf(seen), caughtUp = at >= 0;
   function read(id) { return at >= NOTES.indexOf(id); }   // this note, or a later one, has been read
   LC.NEWS = { id: NOTES[NOTES.length - 1], newest: 3, lines: [   // newest: how many lines are about this version
+    { text: '✦ New in Lima Pendekar: MVP badges! ✦  Be the best of your team and your medal grows: Bronze, Silver, Gold, Ruby, Diamond. There are six special badges too. Tap the medal beside your name to see them.' },
+    { text: 'Show them off! Friends see your medal beside your name in the room and in the Friends list. Tap a name there to open their profile.' },
+    { text: 'Bot Commanders now call you home sooner, when the enemy comes to the door of your Tiang Seri. Press Accept and ride the rainbow!' }
+  ].concat(read('v3.85-this-is-you') ? [] : [
     { text: '✦ New in Lima Pendekar: My Hero is YOU! ✦  Your own hero now looks like you do in the story. Press Your look to change hair, outfit and skin, in both or only in Lima Pendekar.' },
     { text: 'Choose your weapon! Melee: silat, keris, parang, tombak or gada. Ranged: sumpit, panah, lastik, seligi or a staff of light. Melee is stronger face to face, ranged is safer.' },
     { text: 'Playing with friends? Everyone needs this new version.' }
-  ].concat(read('v3.84-own-hero') ? [] : [
+  ]).concat(read('v3.84-own-hero') ? [] : [
     { text: '✦ New in Lima Pendekar: build your own hero! ✦  Open the My Hero tab, mix three skills from all eight heroes, and pick Health, Defence, Power, Speed or Range.' },
     { text: 'Choose your aura too! Press Aura beside your hero: a crown, fire, ribbons, a halo, stars or rings. Win the small game in a match to wear it.' },
     { text: 'No time to read? Press Skip all, or Esc, and every notice is closed.' }
@@ -70596,6 +70969,8 @@ window.LC = window.LC || {};
   // Returns false on the title screen so the app can go to the background.
   LC.onBack = function () {
     var g = LC.game;
+    if (LC.Profile && LC.Profile.isOpen) { LC.Profile.close(); return true; }   // v3.86: a page over the game closes first
+    if (LC.FriendsUI && LC.FriendsUI.isOpen) { LC.FriendsUI.close(); return true; }
     if (g && g.scene.isActive('MobaUI')) { g.scene.getScene('MobaUI').back(); return true; }
     if (g && g.scene.isActive('Arena')) { g.scene.getScene('Arena').requestExit(); return true; }
     if (!g || !g.scene.isActive('UI')) return false;

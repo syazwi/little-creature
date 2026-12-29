@@ -127,7 +127,7 @@ The owner asked for a button that works only once, to bring all heroes home when
 - **The Commander** sees five faces: waiting, coming, staying, already home or knocked out, and the view turns to the Tiang Seri.
 - **The other side** hears that the heroes are called home, but not who comes.
 - **Bots** nearly always say yes. They say no when they are about to bring down the enemy Tiang Seri, or an enemy tower when nobody is at their own door. For ten seconds after they land they look after the Tiang Seri.
-- **A bot Commander** calls when the Tiang Seri and its armour are down to 62% (Easy 35%, Hard 75%), it is being hit, two or more heroes are too far away to walk, and those at home are not more than the attackers.
+- **A bot Commander** calls when attackers come to the door of the Tiang Seri, before the first blow, once it has less than 85% of its health and armour (Easy 60%, Hard 95%), those at home are not more than the attackers, and two or more heroes are too far away to walk. A person counts for two (v3.86): bots hear the alarm and walk home by themselves.
 
 ### Working with the heroes
 

@@ -12,7 +12,7 @@
  * friend's address while they are away cannot pretend to be them.
  *
  * Messages: hi{v,code,name,nonce} · proof{p} · add{name} · added{name,secret} · no · remove · invite{kind,room,name} ·
- * answer{ok,why}. hi also says which newer kinds of invite the game knows (can), so nobody sends one that the other
+ * answer{ok,why} · card{c}: MVP badges to show (v3.86, moba-badges.js; an older version ignores it). hi also says which newer kinds of invite the game knows (can), so nobody sends one that the other
  * version would silently drop. The core only talks; friends-ui.js asks the player, shows toasts and starts the duel or the farm. */
 window.LC = window.LC || {};
 (function (LC) {
@@ -251,6 +251,11 @@ window.LC = window.LC || {};
         if (!h) { send(c, { t: 'answer', ok: false, why: 'busy' }); return; }
         h({ from: f2.name, code: code, kind: kind, room: room }, function (ok, why) { send(c, { t: 'answer', ok: !!ok, why: why || '' }); });
         return;
+      case 'card':   // their MVP badges. Kept, so that you can look at them while they are away
+        var card = LC.MobaBadges ? LC.MobaBadges.clean(m.c) : null;
+        if (!card || JSON.stringify(card) === JSON.stringify(f2.card)) return;
+        f2.card = card; save(); changed();
+        return;
       case 'answer':
         toast(m.ok ? f2.name + ' is on the way!' : m.why === 'busy' ? f2.name + ' is busy right now.' : m.why === 'version' ? f2.name + ' needs the latest version of the game first.' : f2.name + ' can\'t come right now.');
         return;
@@ -270,6 +275,7 @@ window.LC = window.LC || {};
     var news = !had && wasOffline[code];
     live[code] = { conn: c, since: Date.now() };
     delete wasOffline[code];
+    if (LC.MobaBadges) send(c, { t: 'card', c: LC.MobaBadges.card() });
     changed();
     if (news) toast(f.name + ' is online.');
   }
@@ -322,7 +328,7 @@ window.LC = window.LC || {};
     setOnline: function (on) { data.online = !!on; save(); sync(); changed(); },
     panelOpen: function (open) { panel = !!open; sync(); if (open && peerOk) check(true); },
     friends: function () {
-      return data.list.map(function (f) { return { code: f.code, name: f.name, online: !!live[f.code], since: f.since }; })
+      return data.list.map(function (f) { return { code: f.code, name: f.name, online: !!live[f.code], since: f.since, card: LC.MobaBadges ? LC.MobaBadges.clean(f.card) : null }; })
         .sort(function (a, b) { return (b.online - a.online) || a.name.localeCompare(b.name); });
     },
     pending: function () { return data.pending.map(function (p) { return { code: p.code, name: p.name || '', at: p.at }; }); },
@@ -362,6 +368,7 @@ window.LC = window.LC || {};
       send(l.conn, { t: 'invite', kind: kind, room: room, name: myName() });
       return true;
     },
+    share: function () { var c = LC.MobaBadges.card(); Object.keys(live).forEach(function (code) { send(live[code].conn, { t: 'card', c: c }); }); },   // my badges changed
     // co-op and duels tell us who you played with, so you can add them afterwards
     met: function (code, name) {
       code = F.parse(code);

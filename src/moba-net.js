@@ -4,7 +4,7 @@
  * Every guest has two connections to the host: one for words (JSON, in order: the room, news, purchases) and one for
  * the match itself (bytes, in any order: see moba-wire.js). The host's game runs the match for everyone.
  *
- *   guest -> host : hello{v,name,hero,mix,aura,job,spell,lead,phone,fc,token} · pick{hero,mix,aura,job,spell,lead} · do{a} · bye         and input packets
+ *   guest -> host : hello{v,name,hero,mix,aura,job,spell,lead,phone,fc,token,mvp} · pick{hero,mix,aura,job,spell,lead} · mvp{c} · do{a} · bye         and input packets
  *   host -> guest : no{why} · room{you,token,code,mode,level,phase,people} · start{seed,heroes,leaders,you,lead,level,resume} · e{l} · end{r}
  *                   say{text} · wait{on} · stop{why} · bye{why}                                              and snapshots  */
 window.LC = window.LC || {};
@@ -21,6 +21,8 @@ window.LC = window.LC || {};
   function shut(c) { try { if (c) c.close(); } catch (e) { /* closed already */ } }
   function lastSeat() { try { var s = JSON.parse(sessionStorage.getItem(SEAT)); return s && Date.now() - s.at < 15 * 60e3 && typeof s.code === 'string' && typeof s.token === 'string' ? s : null; } catch (e) { return null; } }   // for coming back after the page was closed by accident
   function forget() { try { sessionStorage.removeItem(SEAT); } catch (e) { /* nothing kept */ } }
+  function badges(q) { return LC.MobaBadges ? LC.MobaBadges.clean(q) : null; }   // the MVP badges that somebody shows, made safe. null: an older version
+  function myBadges() { return LC.MobaBadges ? LC.MobaBadges.card() : null; }
   // what one person chose, made safe
   function choice(q) {
     q = q && typeof q === 'object' ? q : {};
@@ -83,7 +85,7 @@ window.LC = window.LC || {};
       });
     }
     function take(p, c) { Object.assign(p, c); p.asked = c.lead; }
-    function card(p) { return { id: p.id, name: p.name, hero: p.hero, mix: p.mix, aura: p.aura, job: p.job, spell: p.spell, lead: p.lead, team: p.team, phone: p.phone, ready: p.ready }; }
+    function card(p) { return { id: p.id, name: p.name, hero: p.hero, mix: p.mix, aura: p.aura, job: p.job, spell: p.spell, lead: p.lead, team: p.team, phone: p.phone, ready: p.ready, mvp: p.mvp }; }
     function tell() {   // everyone sees the same room
       settle();
       var people = room.people.map(card);
@@ -95,6 +97,11 @@ window.LC = window.LC || {};
       var c = choice(q), my = room.mine(), why = my ? trouble(my, c) : '';
       if (why) ui('say', why); else if (my) take(my, c);
       if (hosting) tell(); else { if (!why) send(conn, { t: 'pick', hero: c.hero, mix: c.mix, aura: c.aura, job: c.job, spell: c.spell, lead: c.lead }); ui('changed'); }
+    };
+    room.show = function (c) {   // my badges changed: everyone in the room sees it
+      var my = room.mine(); if (closed || !my) return;
+      my.mvp = badges(c);
+      if (hosting) tell(); else { send(conn, { t: 'mvp', c: c }); ui('changed'); }
     };
     room.setMode = function (mode) {
       if (!hosting || room.phase !== 'open' || room.mode === mode) return;
@@ -130,7 +137,7 @@ window.LC = window.LC || {};
     room.begin = function (m) { match = m; feed = new W.Feed(m); guests.forEach(seat); };
     function seat(g) {
       g.feed = feed.join(g.i, g.lead);
-      if (g.i >= 0) g.feed.team = function (i) { return !!match.heroes[i] && match.heroes[i].team === match.heroes[g.i].team; };
+      if (g.i >= 0) g.feed.team = function (i) { return !!match && !!match.heroes[i] && match.heroes[i].team === match.heroes[g.i].team; };
     }
     function name(g) { var p = person(g.id); return p ? p.name : 'A friend'; }
     function announce(text) { all({ t: 'say', text: text }); ui('say', text); }
@@ -194,7 +201,7 @@ window.LC = window.LC || {};
           }
           g = { id: nextId++, token: letters(16), conn: c, raw: null, heard: now(), hand: new W.Hand(), gone: 0, left: false };
           guests.push(g);
-          var p = Object.assign({ id: g.id, name: LC.Net.cleanName(q.name) || 'Friend', team: 0, phone: q.phone === true, ready: false }, choice(q));
+          var p = Object.assign({ id: g.id, name: LC.Net.cleanName(q.name) || 'Friend', team: 0, phone: q.phone === true, ready: false, mvp: badges(q.mvp) }, choice(q));
           if (p.lead) p.lead = p.asked = !room.chief(0) || room.mode === 'split' && !room.chief(1);   // a Commander the last time, and now too, if that place is free
           if (room.mode === 'split') {
             var few = room.people.filter(function (o) { return o.team === 0; }).length <= room.people.filter(function (o) { return o.team === 1; }).length ? 0 : 1;
@@ -211,7 +218,8 @@ window.LC = window.LC || {};
           var no = me ? trouble(me, w) : '';
           if (no) send(c, { t: 'say', text: no }); else if (me) take(me, w);
           tell();
-        } else if (q.t === 'do' && room.phase === 'play') g.hand.ask(q.a);
+        } else if (q.t === 'mvp') { var it = person(g.id), c0 = badges(q.c); if (it && c0 && JSON.stringify(c0) !== JSON.stringify(it.mvp)) { it.mvp = c0; tell(); } }
+        else if (q.t === 'do' && room.phase === 'play') g.hand.ask(q.a);
         else if (q.t === 'bye') {
           var who = name(g);
           if (room.phase === 'play') { g.left = true; g.gone = now(); announce(who + ' left. A bot takes over'); shut(c); } else { drop(g); tell(); ui('say', who + ' left'); }
@@ -231,7 +239,7 @@ window.LC = window.LC || {};
     }
 
     // ------------------------------------------------------------------ the guest
-    function hello(c) { send(c, { t: 'hello', v: VERSION, name: me.name, hero: me.hero, mix: me.mix, aura: me.aura, job: me.job, spell: me.spell, lead: !!me.lead, phone: !!me.phone, fc: LC.Friends ? LC.Friends.code() : '', token: token }); }
+    function hello(c) { send(c, { t: 'hello', v: VERSION, name: me.name, hero: me.hero, mix: me.mix, aura: me.aura, job: me.job, spell: me.spell, lead: !!me.lead, phone: !!me.phone, fc: LC.Friends ? LC.Friends.code() : '', token: token, mvp: myBadges() }); }
     function reach() {   // to the host, for the first time or again
       var c;
       try { c = peer.connect(PREFIX + room.code, { reliable: true, serialization: 'json' }); } catch (e) { return; }
@@ -256,7 +264,7 @@ window.LC = window.LC || {};
         case 'no': if (!opened) fail(text(q.why, 120) || 'The room said no.'); else over('Your place in the match went to a bot.'); return;
         case 'room': {
           if (!Array.isArray(q.people)) return;
-          room.people = q.people.slice(0, MAX).filter(function (p) { return p && typeof p === 'object'; }).map(function (p) { return Object.assign({ id: p.id | 0, name: LC.Net.cleanName(p.name) || 'Friend', team: p.team ? 1 : 0, phone: !!p.phone, ready: !!p.ready }, choice(p)); });
+          room.people = q.people.slice(0, MAX).filter(function (p) { return p && typeof p === 'object'; }).map(function (p) { return Object.assign({ id: p.id | 0, name: LC.Net.cleanName(p.name) || 'Friend', team: p.team ? 1 : 0, phone: !!p.phone, ready: !!p.ready, mvp: badges(p.mvp) }, choice(p)); });
           room.me = q.you | 0; room.mode = q.mode === 'split' ? 'split' : 'together'; room.level = LC.MobaBots.levels.indexOf(q.level) >= 0 ? q.level : 'normal';
           if (typeof q.token === 'string' && q.token !== token) { token = q.token.slice(0, 32); keep(); }
           if (!opened) stopTimers();
@@ -355,7 +363,7 @@ window.LC = window.LC || {};
     document.addEventListener('visibilitychange', onHide); window.addEventListener('pagehide', onLeave);
     if (!LC.Net.available()) { setTimeout(function () { fail('The multiplayer library could not load.'); }, 0); return room; }
     if (hosting) {
-      room.people = [{ id: 1, name: me.name, team: 0, phone: !!me.phone, ready: true }]; take(room.people[0], choice(me));
+      room.people = [{ id: 1, name: me.name, team: 0, phone: !!me.phone, ready: true, mvp: myBadges() }]; take(room.people[0], choice(me));
       listen(0);
     } else {
       var last = lastSeat(); token = last && last.code === room.code ? last.token : '';

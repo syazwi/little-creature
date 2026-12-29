@@ -183,6 +183,7 @@ LC.FriendsUI = (function (LC) {
       '    <div><label for="fr-name">Your name</label><input id="fr-name" maxlength="12" autocomplete="off" spellcheck="false" placeholder="e.g. Ali"></div>' +
       '    <div><label>Your friend code</label><div class="mycode"><span id="fr-code"></span><button id="fr-copy" class="small">Copy</button></div></div>' +
       '  </div>' +
+      '  <button id="fr-badges" class="alt"></button>' +
       '  <label for="fr-add">Add a friend</label>' +
       '  <div class="row"><input id="fr-add" class="code" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="FRIEND CODE"><button id="fr-send" class="small">Send request</button></div>' +
       '  <p id="fr-status" class="status"></p>' +
@@ -191,11 +192,12 @@ LC.FriendsUI = (function (LC) {
       '  <div id="fr-recent-box"><h3>Played with recently</h3><div id="fr-recent" class="list"></div></div>' +
       '  <label class="check"><input type="checkbox" id="fr-online"><span>Show me online to friends</span></label>' +
       '  <p class="tiny" id="fr-net"></p>' +
-      '  <p class="tiny">Friends see when your game is open and can invite you. There is no chat. Needs internet.</p>' +
+      '  <p class="tiny">Friends see when your game is open, your look and your 5v5 badges, and can invite you. There is no chat. Needs internet.</p>' +
       '  <button id="fr-close" class="alt">Close</button>' +
       '</div>';
     document.body.appendChild(el);
     $('fr-close').onclick = close;
+    $('fr-badges').onclick = function () { var n = LC.Net.cleanName($('fr-name').value); if (n) LC.Net.saveName(n); LC.Profile.open(); };
     $('fr-send').onclick = sendRequest;
     $('fr-add').addEventListener('input', function () {
       var v = F.parse(this.value).slice(0, 8);
@@ -229,10 +231,12 @@ LC.FriendsUI = (function (LC) {
     status('Request sent to ' + F.pretty(F.parse(input.value)) + '. Your friend says yes on their screen while their game is open.');
     input.value = '';
   }
-  function row(dot, name, sub, buttons) {
-    var r = make('div', 'fr'), who = make('div', 'who'), acts = make('div', 'acts');
+  function row(dot, name, sub, buttons, see) {   // see: { card, fn } for a friend, whose badges you can look at
+    var r = make('div', 'fr'), who = make(see ? 'button' : 'div', 'who' + (see ? ' can' : '')), acts = make('div', 'acts'), line = make('span', 'line'), chips = see && LC.Profile.chips(see.card);
     r.appendChild(make('span', 'dot ' + dot));
-    who.appendChild(make('b', '', name));
+    line.appendChild(make('b', '', name)); if (chips) line.appendChild(chips);
+    who.appendChild(line);
+    if (see) { who.title = 'See the profile of ' + name; who.onclick = see.fn; }
     who.appendChild(make('small', '', sub));
     r.appendChild(who);
     buttons.forEach(function (b) {
@@ -253,6 +257,7 @@ LC.FriendsUI = (function (LC) {
   function render() {
     if (!el || !isOpen) return;
     $('fr-code').textContent = F.pretty();
+    var mine = LC.MobaBadges.card(); $('fr-badges').replaceChildren(LC.MobaBadgeArt.img('rank' + LC.MobaBadges.rank(mine.n), 1), document.createTextNode(mine.n ? 'My MVP badges' : 'MVP badges: how to get them'));
     var friends = F.friends(), pend = F.pending(), on = F.onlineCount(), list = $('fr-list'), w = world();
     $('fr-head').textContent = 'Your friends' + (friends.length ? ' (' + on + ' of ' + friends.length + ' online)' : '');
     var rows = [], guest = LC.Net.isGuest();
@@ -263,7 +268,7 @@ LC.FriendsUI = (function (LC) {
         { label: '5v5', off: gone, tip: 'Invite to Lima Pendekar in Gelanggang Rimba', fn: function () { inviteFive(f); } },
         { label: 'Farm', off: gone || guest, tip: w ? 'Invite to this farm' : 'Invite to the farm picked on the home screen', fn: function () { inviteFarm(f); } },
         { label: '✕', alt: true, tip: 'Remove friend', fn: function (btn) { btn.dataset.label = '✕'; confirmThen(btn, function () { F.remove(f.code); status(f.name + ' is no longer on your list.'); }); } }
-      ]));
+      ], { card: f.card, fn: function () { LC.Profile.open({ name: f.name, card: f.card }); } }));
     });
     pend.forEach(function (p) {
       rows.push(row('wait', p.name || F.pretty(p.code), F.pretty(p.code) + ' · Request sent', [
@@ -323,7 +328,7 @@ LC.FriendsUI = (function (LC) {
   // the pause menu's Friends tile
   LC.friendsRow = function () {
     var n = F.onlineCount();
-    return { icon: 'ic_joy', label: 'Friends' + (n ? ': ' + n + ' online' : ''), sub: 'Your friend code, your friends, and invites to a duel, to 5v5, or to this farm. Needs internet.',
+    return { icon: 'ic_joy', label: 'Friends' + (n ? ': ' + n + ' online' : ''), sub: 'Your friend code, your friends and their MVP badges, and invites to a duel, to 5v5, or to this farm. Needs internet.',
       action: function () { open(); return 'close'; } };
   };
 

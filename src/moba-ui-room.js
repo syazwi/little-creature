@@ -48,7 +48,7 @@ window.LC = window.LC || {};
     },
     startOnline: function (info) {
       if (LC.FriendsUI && LC.FriendsUI.isOpen) LC.FriendsUI.close();
-      this.prepare();
+      this.prepare(); if (!info.resume && !(info.lead >= 0)) LC.MobaBadges.begin();
       this.world.startMatch(info.heroes, info.seed, info.level, { me: info.you, mirror: info.mirror }, info.leaders, info.lead);
       this.layout();
     },
@@ -93,11 +93,14 @@ window.LC = window.LC || {};
           }
           if (!p) { self.label(x + 66, y + bh / 2, 'Bot', 22, '#8a7a72'); return; }
           self.pic(x + 40, y + bh / 2, lead ? boss + '_face' : p.hero + '_face', face);
-          self.label(x + 66, y + bh * 0.29, p.name + (p.id === r.me ? ', you' : ''), 24, p.id === r.me ? '#fff2d2' : TXT);
+          var nm = self.label(x + 66, y + bh * 0.29, p.name + (p.id === r.me ? ', you' : ''), 24, p.id === r.me ? '#fff2d2' : TXT), end = x + cw - 24, move = r.hosting && r.mode === 'split';
           var what = self.label(x + 66, y + bh * 0.73, lead ? 'Commander' : (p.mix ? D.own.short : D.heroes[p.hero].short) + ', ' + JOB[p.job], 22, QUIET);
           if (p.mix && !lead) ['w_' + p.mix.weapon].concat(LC.MobaOwn.spec(p.mix).skills.map(function (sk) { return sk.id; })).forEach(function (id, n) { self.pic(what.x + what.width + 22 + n * 26, y + bh * 0.71, 'ic_' + id, 1); });   // the weapon and the skills of their own hero
-          self.label(x + cw - 24, y + bh * 0.29, p.ready ? p.id === 1 ? 'Host' : p.phone ? 'Phone' : 'Computer' : 'Joining', 22, p.ready ? QUIET : '#ffd166', { ox: 1 });
-          if (r.hosting && r.mode === 'split') { self.label(x + cw - 24, y + bh * 0.73, team ? '< Move' : 'Move >', 22, GOLD, { ox: 1 }); self.zone(x + 10, y, cw - 20, bh, function () { if (!r.move(p.id)) LC.MobaSound.play('no'); }); }
+          end -= self.label(end, y + bh * 0.29, p.ready ? p.id === 1 ? 'Host' : p.phone ? 'Phone' : 'Computer' : 'Joining', 22, p.ready ? QUIET : '#ffd166', { ox: 1 }).width;
+          self.badgeLine(nm.x + nm.width + 10, y + bh * 0.29 + 2, p.mvp, end - nm.x - nm.width - 20);   // the MVP medal: moba-ui-badges.js. Tap somebody to see their profile
+          var part = move ? Math.round((cw - 20) * 0.68) : cw - 20;
+          self.zone(x + 10, y, part, bh, function () { self.openBadges(p.id === r.me ? null : { name: p.name, card: p.mvp }); }, { who: p.id });
+          if (move) { self.label(x + cw - 24, y + bh * 0.73, team ? '< Move' : 'Move >', 22, GOLD, { ox: 1 }); self.zone(x + 10 + part, y, cw - 20 - part, bh, function () { if (!r.move(p.id)) LC.MobaSound.play('no'); }, { move: p.id }); }
         })(i < 5 ? people[i] : chief, i);
       });
       // along the bottom
@@ -128,6 +131,7 @@ window.LC = window.LC || {};
     showOver: function (why) {
       var W = this.world, self = this;
       if (W.leaving) return;
+      LC.MobaBadges.drop();
       if (W.m && W.m.phase === 'done' && W.mode === 'done') { this.setNotice(''); this.roomGone = true; if (this.panel === this.drawResult) this.drawResult(); return; }   // the result stays on screen
       this.letGo(); this.closeShop(); this.hideHint(); this.dead = null; this.says = []; this.closeRun(); this.hideSay(); this.setNotice('');
       if (W.mode === 'play') { W.mode = 'done'; W.grey(false); LC.Audio.setBattle(false); }

@@ -812,7 +812,9 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 
 **Sang Murai (v3.60):** the commentator, a magpie-robin on a piece of bamboo beside the score. His words show in a bubble under him, Malay first and English below. What he says and when is in `docs/sang-murai-script.md`.
 
-**The MVPs (v3.59):** first a page with the best player of each team on a stage, their knockouts, falls and helps, and the two best reasons. **Next** goes on to the result.
+**The MVPs (v3.59):** first a page with the best player of each team on a stage, their knockouts, falls and helps, and the two best reasons. **Next** goes on to the result. **My badges** opens your profile. If it is you, the line under Victory says what is new, your medal with its number comes up on the right of the stage, and new special badges on the left (at most three). A friend who is the MVP shows their medal to everyone in the room.
+
+**The profile card (v3.86, asked by the owner: "to show off to my friends when they view my profile or when we are in the lobby").** A page over any screen (`#profile` in `index.html`, drawn by `src/moba-ui-badges.js`): the look from the story, the medal, how often and how many with friends, a bar to the next rank, matches, wins, the longest run, the best hero, and the six special badges with their names. Those not earned are grey, and a tap says how to get them. On your own card a tap on one you have wears it. It opens from the medal beside your name on the home screen, **My MVP badges** and a friend's name in the Friends list, anybody's row in a room, and the MVP page. In a room the medal, its number and the badge worn stand beside the name, as much as fits. When the host has two teams, the right third of a row is for **Move**.
 
 **Result:** Victory or Defeat, the score, one highlight for the player ("Most towers", "Best healer", "Longest streak"), a table, then **Play again** and **Leave**. Play again keeps the hero and settings and starts within 3 seconds.
 
@@ -849,6 +851,9 @@ src/moba-ui-aura.js  more of the MobaUI scene (v3.79): how to get your aura (the
 src/moba-own.js      your own hero (v3.84): what a mix is, its numbers, and the six looks of the aura. No Phaser. Loaded right after moba-data.js
 src/moba-ui-own.js   more of the MobaUI scene (v3.84): the tabs before a match, the page that builds your own hero, the page for your look (v3.85), and the page that chooses the aura
 src/moba-art-wira.js your own hero, drawn (v3.85): your look from the story with each of the ten weapons, their shots and icons. A sheet is painted when somebody first wears it. Loaded right after moba-moves.js
+src/moba-badges.js   MVP badges (v3.86): ranks, special badges, counting, and what others are sent. No Phaser. Loaded right after moba-own.js
+src/moba-badge-art.js  their pictures, each a small canvas, for the game's screens and for the pages over them
+src/moba-ui-badges.js  the profile card, the medal beside a name, and the news on the MVP page
 src/moba-ui-run.js   more of the MobaUI scene (v3.80): the ribbon for a run of knockouts
 src/moba-ui-bridge.js  more of the MobaUI scene (v3.81): Accept or Decline, the way through the light, and the Commander's button and faces
 src/scenes/MobaBridge.js  more of the Moba scene (v3.81): the column of light, the hero in it, the bow over the field, the pattern on the ground
@@ -927,7 +932,7 @@ LC.Moba.step(m, inputs, 1 / 30)                                // inputs by hero
 - With friends, only the host calls `step`. A guest's `Mirror` keeps an object of the same shape, so the scene and the buttons draw it as they draw any other match. It also has `far`: laskar too far away to be more than dots on the minimap.
 - Skills are data plus a few shared shapes (`shape` in `moba-data.js`; the comment above the heroes explains each one). Avoid one large `switch` for each hero.
 
-**Saved on the device:** `littleCreature.arenaMode` (the last choice in the arena card) and `littleCreature.moba` with `v: 1`, last hero and job, battle spell, bot level, controls and aim settings, left-handed, damage numbers, changed keys, hints seen, matches played and won. Never write to the farm save.
+**Saved on the device:** `littleCreature.arenaMode` (the last choice in the arena card) and `littleCreature.moba` with `v: 1`, last hero and job, battle spell, bot level, controls and aim settings, left-handed, damage numbers, changed keys, hints seen, matches played and won. MVP badges have a key of their own, `littleCreature.mvp` (v3.86). Never write to the farm save.
 
 **Entry and exit.** Leaving returns to where you came from, as the duel does with `returnTo`. Stop timers, listeners and sounds on shutdown. Running ten matches in a row must not grow the number of sprites or textures.
 

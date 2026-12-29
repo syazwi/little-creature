@@ -6,11 +6,11 @@ window.LC = window.LC || {};
   var D = LC.MobaData, M = LC.MobaMap, S = LC.Moba, C = LC.MobaCommand, Q = D.command;
   // every: seconds between looks. wild: chance to buy anything at all instead of the best. strike: how many must stand together.
   // mend: repair below this share of health. save: how much bekal it may still lack for what it wants and wait for it.
-  // call: everyone home over the rainbow bridge when the Tiang Seri and its armour have less than this share left
+  // call: everyone home over the rainbow bridge when attackers are at the door and the Tiang Seri with its armour has less than this share left
   var LEVELS = {
-    easy: { every: 28, wild: 0.6, strike: 8, mend: 0.25, save: 0, send: 0.1, call: 0.35 },
-    normal: { every: 1, wild: 0.12, strike: 4.5, mend: 0.6, save: 130, send: 0.5, call: 0.62 },
-    hard: { every: 0.5, wild: 0, strike: 4, mend: 0.7, save: 170, send: 0.7, call: 0.75 }
+    easy: { every: 28, wild: 0.6, strike: 8, mend: 0.25, save: 0, send: 0.1, call: 0.6 },
+    normal: { every: 1, wild: 0.12, strike: 4.5, mend: 0.6, save: 130, send: 0.5, call: 0.85 },
+    hard: { every: 0.5, wild: 0, strike: 4, mend: 0.7, save: 170, send: 0.7, call: 0.95 }
   };
   function chance(ai) {
     var a = ai.rng = ai.rng + 0x6D2B79F5 | 0, t = Math.imul(a ^ a >>> 15, 1 | a);
@@ -84,14 +84,15 @@ window.LC = window.LC || {};
     if (core && !S.guarded(m, core) && core.betterN < 2) out.push({ do: 'better', id: core.id, kind: core.better || 'kukuh', level: core.betterN + 1, lane: 1, good: 1.6 });
     return out;
   }
-  // Once a match, so only when it counts: the Tiang Seri is being hit, those at home cannot hold it, and two or more are too far away to walk
+  // Once a match, so only when it counts: attackers come to the door of the Tiang Seri, those at home cannot hold them, and two or more are too far away
+  // to walk. A person who is away counts for two: bots walk home by themselves when they hear the alarm, and a person may not have seen it (v3.86)
   function rescue(m, L, T, sos) {
     var c = C.heart(m, L.team), far = 0, home = 0, men = 0;
-    if (L.called || !sos.on || m.t - sos.hit > 2 || S.life(c) > (c.max + c.armourMax) * T.call) return null;
+    if (L.called || !sos.on || S.life(c) > (c.max + c.armourMax) * T.call) return null;
     m.heroes.forEach(function (h) {
       if (h.hp <= 0) return;
       var d = S.dist(h, c);
-      if (h.team !== L.team) { if (h.seen && d < 270) men++; } else if (d < 270) home++; else if (d > S.speed(m, h) * 5) far++;
+      if (h.team !== L.team) { if (h.seen && d < 270) men++; } else if (d < 270) home++; else if (d > S.speed(m, h) * 4) far += h.bot ? 1 : 2;
     });
     if (m.laskar.some(function (l) { return l.team !== L.team && l.kind === 'giant' && l.hp > 0 && S.dist(l, c) < 270; })) men += 2;
     return far > 1 && men && home <= men && !C.refuse(m, L, { do: 'call' }) ? { do: 'call' } : null;

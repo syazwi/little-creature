@@ -1201,4 +1201,33 @@ test('three whole matches end properly', () => {
   for (const seed of [21, 22, 23]) { const m = bots(seed, 800); assert.equal(m.phase, 'done'); assert.ok(m.reason); assert.ok(m.t >= 300, `over at ${m.t}`); assert.ok(m.heroes.every((h) => Number.isFinite(h.x + h.y + h.hp + h.xp + h.manik) && !M.blocked(h.x, h.y, 7.9))); }
 });
 
-console.log(`Lima Pendekar: ${checks} checks passed (map, damage, towers and their powers, Laskar Perkasa, rewards, skills, bushes, camps, items, battle spells, pings, defending the Tiang Seri, best players, highlights, day and night, own heroes, Sang Murai, bad input, endings, same seed same match).`);
+// ------------------------------------------------------------------ MVP badges (moba-badges.js), with a storage of their own
+function badges(kept) {
+  const box = { 'littleCreature.mvp': kept }, L = { MobaData: D, MobaStore: { load: () => ({ played: 9, won: 4 }) } };
+  runInNewContext(readFileSync(new URL('../src/moba-badges.js', import.meta.url), 'utf8'), { window: { LC: L }, console, localStorage: { getItem: (k) => box[k] ?? null, setItem: (k, v) => { box[k] = String(v); } } });
+  return Object.assign(L.MobaBadges, { play: (q) => { L.MobaBadges.begin(); return L.MobaBadges.end({ mvp: true, kind: 'badang', falls: 2, most: 0, level: 'normal', friends: false, ...q }); } });
+}
+test('MVP badges: the medal goes up at 1, 5, 15, 35 and 75, and says how many more', () => {
+  const B = badges(); assert.deepEqual([0, 1, 4, 5, 14, 15, 34, 35, 74, 75, 9000].map(B.rank), [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+  assert.equal(B.next(0).need, 1); assert.equal(B.next(5).name, 'Gold'); assert.equal(B.next(17).need, 18); assert.equal(B.next(75), null);
+  const ups = []; for (let i = 1; i <= 16; i++) { const q = B.play({ kind: 'pelita' }); assert.equal(q.n, i); if (q.up) ups.push(i); } assert.deepEqual(ups, [1, 5, 15]);
+});
+test('MVP badges: each special one for what it says, and only once', () => {
+  const only = (q) => plain(badges().play(q).fresh); assert.deepEqual(only({}), []); assert.deepEqual(only({ friends: true }), ['friends']); assert.deepEqual(only({ level: 'hard' }), ['hard']); assert.deepEqual(only({ falls: 0 }), ['safe']); assert.deepEqual(only({ most: 4 }), []); assert.deepEqual(only({ most: 5 }), ['sweep']);
+  const B = badges(); assert.deepEqual(plain(B.play({ falls: 0 }).fresh), ['safe']); assert.deepEqual(plain(B.play({ falls: 0 }).fresh), []); assert.deepEqual(plain(B.play({}).fresh), ['run']); assert.equal(B.read().wear, 'safe', 'the first one is worn');
+  const E = badges(); D.order.forEach((k, i) => { const f = plain(E.play({ kind: k }).fresh); assert.equal(f.includes('eight'), i === D.order.length - 1, k); }); assert.equal(badges().play({ kind: 'wira_keris_3' }).n, 1); const O = badges(); O.play({ kind: 'wira_keris_3' }); assert.equal(O.card().h, 'own');
+});
+test('MVP badges: nothing for whoever is not the best, and a run ends there or by leaving', () => {
+  const B = badges(); assert.equal(B.play({ mvp: false, level: 'hard', falls: 0, most: 5, friends: true }), null); assert.equal(B.card().n, 0); assert.equal(B.card().b.length, 0);
+  B.play({}); B.play({}); B.play({ mvp: false }); assert.deepEqual(plain(B.play({}).fresh), []); assert.equal(B.read().run, 1);
+  B.play({}); B.begin(); assert.deepEqual(plain(B.play({}).fresh), [], 'left one: from the start again'); B.play({}); B.begin(); B.drop(); assert.deepEqual(plain(B.play({}).fresh), ['run'], 'a match that nobody can finish breaks nothing');
+});
+test('MVP badges: you wear only what you have, and what others send is made safe', () => {
+  const B = badges(); B.play({ falls: 0, level: 'hard' }); assert.equal(B.wear('eight'), false); assert.equal(B.wear('safe'), true); assert.equal(B.card().s, 'safe');
+  assert.equal(B.clean(null), null); assert.equal(B.clean('x'), null); assert.deepEqual(plain(B.clean({ n: 'abc', b: ['safe'], s: 'safe' })), { n: 0, f: 0, p: 0, w: 0, r: 0, b: [], s: '', h: '', k: 0, l: 0 });
+  const q = B.clean({ n: 3, f: 99, p: 1, w: 77, r: 50, b: ['safe', '__proto__', 'safe', '<b>'], s: 'constructor', h: '__proto__', k: 9, l: 5, x: 'more' }); assert.deepEqual(plain(q), { n: 3, f: 3, p: 3, w: 3, r: 3, b: ['safe'], s: '', h: '', k: 0, l: 0 });
+  for (const junk of ['x', '[]', '5', '{"v":2,"n":9}', '{"v":1,"n":-4,"by":{"__proto__":3,"badang":"9e99"},"got":"safe","wear":"toString"}']) { const J = badges(junk); assert.equal(J.card().n, 0, junk); assert.equal(J.play({}).n, 1, junk); }
+  assert.equal(B.clean({ n: 1e12 }).n, 99999); assert.deepEqual(plain(B.clean(plain(B.card()))), plain(B.card()), 'the same after the way over the line');
+});
+
+console.log(`Lima Pendekar: ${checks} checks passed (map, damage, towers and their powers, Laskar Perkasa, rewards, skills, bushes, camps, items, battle spells, pings, defending the Tiang Seri, best players, MVP badges, highlights, day and night, own heroes, Sang Murai, bad input, endings, same seed same match).`);

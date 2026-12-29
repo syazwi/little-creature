@@ -123,6 +123,30 @@
       background: #1e1510ee; border: 2px solid #d9a94e; border-radius: 20px; color: #ffe6a2; font: 16px 'Pixelify Sans', monospace; text-align: center; opacity: 0; transition: opacity .3s; pointer-events: none; }
     #friend-toast.show { opacity: 1; }
     .font-modern :is(#friend-ask, #friend-toast) { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    /* v3.86 the profile card with MVP badges (moba-ui-badges.js), and the medal beside a friend's name */
+    .mvp-pic { image-rendering: pixelated; flex-shrink: 0; }
+    .mvp-chips { display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; } .mvp-chips b { color: #ffe6a2 !important; font-weight: normal; }
+    #profile { display: none; position: fixed; inset: 0; z-index: 24; background: rgba(10, 7, 18, 0.72); align-items: center; justify-content: center; font-family: 'LC Digits', 'Pixelify Sans', monospace; color: #fbecc8; }
+    #profile.open { display: flex; } .font-modern #profile { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    #profile .card { width: min(94vw, 660px); max-height: 95vh; overflow: auto; box-sizing: border-box; padding: 14px 18px; background: #211a2c; border: 3px solid #ffd694; border-radius: 12px; box-shadow: 0 8px 30px #000a; }
+    #profile .top { display: flex; align-items: center; gap: 16px; }
+    #profile .stage { width: 104px; height: 128px; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; box-sizing: border-box; border-radius: 10px; border: 2px solid #6b4c5a; background: radial-gradient(ellipse 44px 11px at 50% 112px, #0006 98%, #0000), linear-gradient(#2f4a5a, #2f4a34 72%, #4a6a3c 73%); }
+    #profile .unknown .mvp-pic { filter: brightness(0) opacity(0.55); }
+    #profile .rank1 { border-color: #c27a42; } #profile .rank2 { border-color: #a9b9cb; } #profile .rank3 { border-color: #ffd166; } #profile .rank4 { border-color: #f0506a; } #profile .rank5 { border-color: #a5f0ff; }
+    #profile .medal { position: relative; display: flex; } #profile .medal.shine { filter: drop-shadow(0 0 8px #ffd16699); }
+    #profile .who { flex: 1; min-width: 0; } #profile h2 { margin: 0; font-size: 26px; font-weight: normal; color: #fff2d2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #profile p { margin: 3px 0; font-size: 15px; line-height: 1.3; color: #e2cfae; } #profile p.rank { font-size: 21px; color: #c9b48e; } #profile small { font-size: 13px; color: #c9b48e; }
+    #profile .bar { height: 10px; margin: 7px 0 3px; border-radius: 5px; background: #120c1a; overflow: hidden; } #profile .bar i { display: block; height: 100%; border-radius: 5px; background: #ffd166; }
+    #profile .facts { display: flex; gap: 8px; margin-top: 12px; } #profile .fact { flex: 1 1 0; background: #2d2339; border-radius: 8px; padding: 5px 6px; text-align: center; min-width: 0; } #profile .fact:nth-child(4) { flex-grow: 1.8; }
+    #profile .fact b { display: block; font-size: 20px; font-weight: normal; color: #fff2d2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #profile .fact small { display: block; }
+    #profile .coins { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 10px; }
+    #profile .coin { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 8px 2px 6px; font: inherit; font-size: 13px; line-height: 1.1; color: #fbecc8; background: #2d2339; border: 2px solid #6b4c5a; border-radius: 10px; cursor: pointer; }
+    #profile .coin.no { color: #9a8a94; background: #241c30; border-color: #3f3148; } #profile .coin.on { border-color: #ffd166; background: #55394b; } #profile .coin:hover, #profile .coin:focus-visible { border-color: #ffd694; outline: none; }
+    #profile .say { text-align: center; min-height: 20px; margin: 9px 0 0; }
+    #profile .shut { display: block; margin: 10px auto 0; min-width: 200px; min-height: 44px; font: inherit; font-size: 19px; color: #fffdf2; background: #5a4024; border: 2px solid #d9a94e; border-radius: 8px; cursor: pointer; } #profile .shut:hover { background: #6e4e2c; }
+    #friends .fr .who.can { cursor: pointer; } #friends .fr .who.can:hover b { color: #ffe6a2; } #friends .fr .who .line { display: flex; align-items: center; gap: 8px; min-width: 0; } #friends .fr .who .line b { min-width: 0; }
+    #friends .fr .who { background: none; border: 0; padding: 0; margin: 0; text-align: left; font: inherit; color: inherit; } #friends #fr-badges { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; min-height: 44px; font-size: 16px; padding: 3px 12px; }
+    @media (max-height: 470px) { #profile .card { padding: 8px 14px; } #profile .stage { height: 104px; width: 92px; } #profile .stage .mvp-pic { height: 84px !important; } #profile .medal .mvp-pic { width: 76px !important; height: 84px !important; } #profile .facts { margin-top: 7px; } #profile .fact { padding: 2px 6px; } #profile .fact b { font-size: 17px; } #profile .coins { margin-top: 7px; gap: 6px; } #profile .coin { padding: 4px 2px; } #profile .coin .mvp-pic { width: 45px !important; height: 45px !important; } #profile .say { margin-top: 5px; } #profile .shut { margin-top: 6px; font-size: 17px; } }
     @media (max-height: 470px) { #friends .sub { display: none; } #friends h3 { margin-top: 6px; } #friend-ask { padding: 8px 12px; } #friend-ask .btns { margin-top: 6px; } }
   </style>
 </head>
@@ -337,6 +361,7 @@
   <script src="src/scenes/Arena.js"></script>
   <script src="src/moba-data.js"></script>
   <script src="src/moba-own.js"></script>
+  <script src="src/moba-badges.js"></script>
   <script src="src/moba-map.js"></script>
   <script src="src/moba-command.js"></script>
   <script src="src/moba-night.js"></script>
@@ -361,6 +386,7 @@
   <script src="src/moba-art-command.js"></script>
   <script src="src/moba-art-perisai.js"></script>
   <script src="src/moba-art-bridge.js"></script>
+  <script src="src/moba-badge-art.js"></script>
   <script src="src/moba-art-pusaran.js"></script>
   <script src="src/moba-art-land.js"></script>
   <script src="src/moba-sound.js"></script>
@@ -371,6 +397,7 @@
   <script src="src/moba-ui-more.js"></script>
   <script src="src/moba-ui-room.js"></script>
   <script src="src/moba-ui-mvp.js"></script>
+  <script src="src/moba-ui-badges.js"></script>
   <script src="src/moba-ui-murai.js"></script>
   <script src="src/moba-ui-command.js"></script>
   <script src="src/moba-ui-rise.js"></script>

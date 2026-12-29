@@ -37,7 +37,7 @@ window.LC = window.LC || {};
       var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);
       g.fillStyle(0x0f0b16, 0.74).fillRect(0, 0, W, this.H);
       this.label(W / 2, top + 30, m.winner < 0 ? 'A draw' : won ? 'Victory' : 'Defeat', 46, m.winner < 0 ? TXT : won ? '#ffd166' : '#ff9276', { ox: 0.5, stroke: 5 });
-      this.label(W / 2, top + 72, mine ? 'You are the best of your team!' : 'The best player of each team', 26, mine ? '#ffd166' : TXT, { ox: 0.5, stroke: 4 });
+      this.label(W / 2, top + 72, mine ? this.mvpNews ? this.mvpSay() : 'You are the best of your team!' : 'The best player of each team', 26, mine ? '#ffd166' : TXT, { ox: 0.5, stroke: 4 });
       [0, 1].forEach(function (t) {
         var x = Math.round(W / 2 + (t ? gap / 2 : -gap / 2 - cw)), mid = x + cw / 2, h = S.find(m, best[t].id), H = S.spec(h), first = m.winner === t, floor = y + 216;
         self.frame(g, { x: x, y: y, w: cw, h: CARD }, 0x211a2c, first ? 0xffd694 : 0xa47a62);
@@ -55,13 +55,15 @@ window.LC = window.LC || {};
         [-1, 1].forEach(function (d) { r.fillStyle(0xb9812f, 1).fillTriangle(mid + d * 62, ry + 7, mid + d * 104, ry + 7, mid + d * 62, ry + 43).fillTriangle(mid + d * 104, ry + 43, mid + d * 62, ry + 43, mid + d * 62, ry + 7).fillTriangle(mid + d * 62, ry + 7, mid + d * 104, ry + 7, mid + d * 90, ry + 25).fillTriangle(mid + d * 62, ry + 43, mid + d * 104, ry + 43, mid + d * 90, ry + 25); });
         r.fillStyle(0x181425, 0.4).fillRoundedRect(mid - 74, ry + 3, 148, 40, 8); r.fillStyle(0xffd166, 1).fillRoundedRect(mid - 74, ry, 148, 40, 8); r.lineStyle(2, 0xfff2d2, 0.9).strokeRoundedRect(mid - 71, ry + 3, 142, 34, 6);
         self.label(mid, ry + 20, 'MVP', 34, '#3b2433', { ox: 0.5 });
+        var medal = h.id === me.id ? self.mvpNews : self.friendMedal(h); if (medal) self.mvpBadges(mid, y + 46, cw / 2 - 12, medal);   // moba-ui-badges.js
         // who, and why
         self.label(mid, y + 288, h.name, 30, h.id === me.id ? '#ffd166' : '#fff2d2', { ox: 0.5 });
         self.label(mid, y + 315, H.short + ', level ' + h.level + '.  ' + h.kos + ' / ' + h.falls + ' / ' + h.helps, 22, QUIET, { ox: 0.5 });
         best[t].why.slice(0, 2).forEach(function (p, i) { self.label(mid, y + 348 + i * 28, WHY[p.what](h, p), 24, TXT, { ox: 0.5 }); });
         views.push({ spr: spr, rays: rays, kind: h.kind, x: mid, y: y + 148, w: cw / 2 - 12, t: t });
       });
-      this.button(g, W / 2 - 140, y + CARD + 16, 280, 58, 'Next', function () { self.toTable(); }, { main: 1, size: 28 });
+      this.button(g, W / 2 - 60, y + CARD + 16, 280, 58, 'Next', function () { self.toTable(); }, { main: 1, size: 28, next: 1 });
+      this.button(g, W / 2 - 220, y + CARD + 16, 150, 58, 'My badges', function () { self.openBadges(); }, { size: 22, badges: 1 });
       this.panelKeys = function (c) { if (c === 'Escape') { self.toTable(); return true; } return false; };
       this.screenTick = function (time) { views.forEach(function (v) { self.moveMvp(v, (time - self.mvpAt) / 1000 - v.t * 0.35); }); };
       this.screenTick(this.time.now);

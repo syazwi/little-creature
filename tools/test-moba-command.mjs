@@ -204,6 +204,11 @@ test('a Commander who is a bot calls once, when the Tiang Seri is nearly lost an
     for (let i = 0; i < 3 / dt; i++) { if (i % 20 === 0) S.hurt(m, c, 1, m.heroes[5], 'attack'); Object.assign(m.heroes[5], { x: c.x + 60, y: c.y, hp: m.heroes[5].max }); C.fill(m, orders, 'normal'); if (orders[0] && orders[0].do === 'call') n++; S.step(m, [], dt, orders); } return n; };
   assert.equal(go(0.3, true), 1); assert.equal(go(1, true), 0, 'it still stands well'); assert.equal(go(0.3, false), 0, 'everybody is here');
 });
+test('a Commander who is a bot calls for one person who is away, before the first blow, but not for one bot', () => {
+  const go = (bot) => { const m = team5({ bekal: 0 }), L = m.leaders[0], c = C.heart(m, 0), orders = [null, null]; L.bot = true; m.towers.forEach((t) => { if (!t.team && t.tier !== 'core') t.hp = 0; }); c.armour = c.armourMax * 0.6; m.heroes.forEach((h) => { h.bot = h.id !== 1 || bot; if (!h.team && h.id !== 1) { h.hp = 0; h.back = 1e9; } }); let n = 0, blows = 0;
+    for (let i = 0; i < 2 / dt; i++) { [5, 6].forEach((k) => m.heroes[k] && Object.assign(m.heroes[k], { x: c.x + 120, y: c.y + (k - 5) * 30, hp: m.heroes[k].max })); C.fill(m, orders, 'normal'); if (orders[0] && orders[0].do === 'call') { n++; blows = said(m, 'hit').filter((e) => e.target === c.id).length; } S.step(m, [], dt, orders); } return [n, blows]; };
+  assert.deepEqual(go(false), [1, 0]); assert.deepEqual(go(true), [0, 0], 'a bot walks home by itself');
+});
 test('nobody can hurt or aim at the Rentaka, or at a Commander', () => {
   const m = match([['badang', 1], ['belalang', 1]], { bekal: 0 }), g = m.guards[0]; m.heroes.forEach((h, i) => { h.x = g.x + 14 + i * 20; h.y = g.y; h.level = 12; }); assert.equal(S.pickTarget(m, m.heroes[0], 0), null); assert.ok(!S.near(g.x, g.y, 40, 0).includes(g));
   S.step(m, m.heroes.map((h) => ({ x: 0, y: 0, attack: true, target: g.id, cast: { slot: 0, ax: -1, ay: 0 } })), dt); run(m, 3); assert.equal(m.heroes[0].lock, 0); S.step(m, [{ x: 0, y: 0, attack: true, target: C.LEADER }], dt); assert.equal(m.heroes[0].lock, 0); assert.equal(g.hp, g.max); assert.equal(said(m, 'hit').filter((e) => e.target === g.id).length, 0);
