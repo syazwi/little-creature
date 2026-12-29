@@ -247,6 +247,32 @@ window.LC = window.LC || {};
     p.speck(2, 0, 36, 32, '#5a9a48', 16); p.speck(2, 4, 36, 28, '#183a18', 14);
     if (v) { p.line(8, 26, 7, 40, '#3f7a32'); p.line(32, 24, 33, 38, '#3f7a32'); }   // hanging vines
   }
+  // A thick stalk, oval husk, raised seams and short pyramidal thorns.
+  // Shared by the small inventory fruit, hanging fruit and the 5v5 projectile.
+  Art.drawDurian = function (p, x, y, rx, ry) {
+    var small = rx < 5;
+    p.ell(x, y, rx * .85, ry * .87, '#657332');
+    for (var i = 0; i < 12; i++) {
+      var a = (i + .15) / 12 * Math.PI * 2, u = Math.cos(a), v = Math.sin(a);
+      var tx = x + u * rx, ty = y + v * ry, bx = x + u * rx * .7, by = y + v * ry * .7;
+      var shade = u < -.2 ? '#a4aa50' : '#596b30';
+      p.poly([[tx, ty], [bx - v * 1.5, by + u * 1.5], [bx + v * 1.5, by - u * 1.5]], shade);
+      p.px(tx, ty, shade);
+    }
+    p.ell(x - .3, y, rx * .74, ry * .78, '#8d9947');
+    p.ell(x - rx * .24, y - ry * .17, rx * .32, ry * .6, '#a3ac50');
+    p.line(x + rx * .2, y - ry * .6, x + rx * .35, y, '#657135');
+    p.line(x + rx * .35, y, x + rx * .1, y + ry * .65, '#657135');
+    var step = small ? 2 : 3, spike = small ? 1 : 1.5;
+    for (var row = -1; row <= 1; row++) for (var col = -1; col <= 1; col++) {
+      var sx = x + col * step + (row === 0 ? .6 : 0), sy = y + row * step;
+      if (Math.pow((sx - x) / rx, 2) + Math.pow((sy - y) / ry, 2) > .55) continue;
+      p.poly([[sx - spike, sy + 1], [sx, sy - spike], [sx + spike, sy + 1]], '#c1bd65');
+      p.px(sx + spike, sy + 1, '#596732');
+    }
+    p.line(x, y - ry + 1, x + 1, y - ry - (small ? 1 : 2), '#62462e', rx <= 6 ? 1 : 2);
+    p.px(x + 1, y - ry - (small ? 1 : 2), '#b18b53');
+  };
   function drawDurianTree(p, fruit) {
     p.rect(21, 34, 6, 30, '#6b4423'); p.rect(25, 34, 2, 30, '#4e3018');
     p.line(23, 40, 14, 28, '#6b4423', 3); p.line(25, 38, 34, 26, '#6b4423', 3);
@@ -254,7 +280,7 @@ window.LC = window.LC || {};
     blobs.forEach(function (b) { p.disc(b[0], b[1] + 2, b[2], '#2a5a24'); });
     blobs.forEach(function (b) { p.disc(b[0], b[1], b[2] - 1, '#3a7a32'); });
     blobs.forEach(function (b) { p.disc(b[0] - 2, b[1] - 3, b[2] - 5, '#4f9a42'); });
-    if (fruit) [[14, 32], [30, 34], [22, 28], [38, 30]].forEach(function (f) { p.ell(f[0], f[1], 2.6, 3.2, '#8aa83a'); p.px(f[0] - 1, f[1] - 2, '#b8d060'); p.px(f[0] + 1, f[1], '#5a7a2a'); p.px(f[0], f[1] + 2, '#5a7a2a'); p.px(f[0], f[1] - 4, '#5a3a20'); });
+    if (fruit) [[11, 35], [35, 35], [23, 44]].forEach(function (f) { Art.drawDurian(p, f[0], f[1], 4, 4.6); });
   }
 
   // ================================================================== VILLAGERS (16x20)
@@ -419,7 +445,7 @@ window.LC = window.LC || {};
   IC.rotan = function (p) { for (var i = 0; i < 3; i++) p.line(2, 4 + i * 4, 14, 2 + i * 4, i % 2 ? '#c9b45a' : '#b9a24e', 2); p.rect(6, 1, 2, 14, '#8a6a3a'); };
   IC.cendawan = function (p) { p.rect(7, 8, 3, 6, '#efe6d2'); p.ell(8, 7, 6, 3.6, '#c8502a'); p.px(6, 5, '#f5f0e6'); p.px(10, 6, '#f5f0e6'); p.px(8, 4, '#f5f0e6'); p.rect(3, 12, 2, 3, '#efe6d2'); p.ell(4, 11, 2.4, 1.6, '#b8402a'); };
   IC.herba = function (p) { p.line(8, 15, 4, 3, '#3d8a3a', 2); p.line(8, 15, 12, 2, '#5cbf4f', 2); p.line(8, 15, 8, 4, '#4f9a3a'); p.ell(11, 12, 2, 1.4, '#e8a020'); p.rect(5, 12, 6, 2, '#c9a46a'); };
-  IC.durian = function (p) { p.ell(8, 9, 6, 6.4, '#8aa83a'); p.ell(7, 8, 4, 4.4, '#a8c050'); for (var i = 0; i < 10; i++) { var a = i / 10 * Math.PI * 2; p.px(8 + Math.cos(a) * 6.2, 9 + Math.sin(a) * 6.6, '#5a7a2a'); } p.rect(8, 1, 1, 3, '#6b4423'); p.px(6, 8, '#5a7a2a'); p.px(10, 10, '#5a7a2a'); };
+  IC.durian = function (p) { Art.drawDurian(p, 8, 9, 5.6, 5.8); };
   IC.daun_teh = function (p) { p.ell(6, 8, 3.4, 5.6, '#3f8a3a'); p.ell(11, 7, 3, 5, '#5cbf4f'); p.line(6, 3, 6, 13, '#2e6a2e'); p.line(11, 3, 11, 12, '#3f8a3a'); p.rect(7, 13, 3, 2, '#6b4423'); };
   IC.strawberi = function (p) { p.poly([[3, 6], [13, 6], [8, 15]], '#e0283a'); p.ell(8, 7, 5, 2.4, '#e0283a'); p.speck(4, 6, 8, 7, '#fff0a0', 7); p.rect(5, 3, 6, 3, '#3a8a2a'); p.px(8, 1, '#3a8a2a'); };
   IC.buah_naga = function (p) { p.ell(8, 9, 5.6, 6, '#d8288a'); p.ell(7, 8, 3.6, 4, '#ff58a8'); [[3, 5], [12, 4], [2, 11], [14, 10], [8, 2]].forEach(function (c) { p.line(8, 9, c[0], c[1], '#5aa83e'); p.px(c[0], c[1], '#8fd06a'); }); p.ell(8, 9, 2.6, 3, '#f5f0f0'); p.speck(6, 7, 5, 5, '#1a1a1a', 5); };

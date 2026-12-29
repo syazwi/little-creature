@@ -190,7 +190,7 @@ window.LC = window.LC || {};
   function face(kind) { var s = T.sheet(24, 24), b = person(kind, 0); s.ctx.drawImage(b, 5, 10, 22, 18, 1, 3, 22, 18); return s.c; }
 
   // ------------------------------------------------------------------ what flies and falls, and the icons
-  function durian(p, x, y, r) { p.ell(x, y, r, r * 0.92, '#7a9a3a'); p.ell(x - r * 0.25, y - r * 0.3, r * 0.6, r * 0.5, '#aecb5a'); for (var i = 0; i < 12; i++) { var a = i * 0.524, u = Math.cos(a), v = Math.sin(a); p.poly([[x + u * (r + 2.6), y + v * (r + 2)], [x + u * r - v * 1.8, y + v * r + u * 1.8], [x + u * r + v * 1.8, y + v * r - u * 1.8]], i % 2 ? '#8fae42' : '#5f7d2e'); } [[-2, -2], [2, 0], [-1, 3], [3, -3]].forEach(function (q) { p.px(x + q[0], y + q[1], '#e6f0ac'); }); p.rect(x - 1, y - r - 4, 2, 4, '#6a4632'); }
+  function durian(p, x, y, r) { LC.Art.drawDurian(p, x, y, r + 1, r * 1.05); }
   var PROPS = {
     pellet: [9, 9, function (p) { p.ell(4.5, 4.5, 3.2, 3.2, '#4a3a3e'); p.ell(4, 4, 1.8, 1.6, '#ffb45a'); p.px(3, 3, '#fff6d0'); }],
     ball: [11, 11, function (p) { p.ell(5.5, 5.5, 4, 4, '#4d4a5a'); p.ell(4.5, 4.5, 2, 1.8, '#9d99ad'); p.px(4, 4, '#ffffff'); }],

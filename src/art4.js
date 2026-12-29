@@ -268,12 +268,34 @@ window.LC = window.LC || {};
     var lx = f === 2 ? [5, 8] : [6, 8]; p.rect(lx[0], 10, 1, 3, '#e2b13c'); p.rect(lx[1], 10, 1, 3, '#e2b13c');
     p.outline(OUT);
   }
-  function drawItik(p, f) {   // 14x13 white duck
-    p.ell(6, 8, 5, 3, '#f5f5f0'); p.ell(5, 8, 3, 1.8, '#dcdcd4'); p.px(1, 6, '#f5f5f0');
-    var hy = f === 1 ? 7 : 4, hx = f === 1 ? 11 : 10;
-    p.disc(hx, hy, 2, '#f5f5f0'); p.rect(hx + 1, hy, 3, 1, '#f0a020'); p.rect(hx + 1, hy + 1, 2, 1, '#d88a10'); p.px(hx, hy - 1, '#1a1a1a');
-    var lx = f === 2 ? [4, 7] : [5, 7]; p.rect(lx[0], 11, 2, 1, '#f0a020'); p.rect(lx[1], 11, 2, 1, '#f0a020');
-    p.outline(OUT);
+  function drawItik(p, f) {   // 24x20: low, long body, curved neck, flat bill and webbed feet
+    var feeding = f === 1, bob = f === 2 ? -1 : 0;
+    var feet = f === 2 ? [5, 14] : [7, 12];
+    feet.forEach(function (x, i) {
+      p.line(x, 14, x + (i ? 1 : 0), 17, '#c87c29');
+      p.poly([[x - 1, 18], [x, 16], [x + 3, 18]], '#efa33b');
+      p.line(x, 18, x + 3, 18, '#f7bf58');
+    });
+    p.poly([[2, 7 + bob], [7, 9 + bob], [7, 13 + bob], [3, 11 + bob]], '#e4e9dd');
+    p.ell(10, 12 + bob, 7, 4.3, '#e6eadd');
+    p.ell(10, 11 + bob, 6.5, 3.2, '#fff8e7');
+    p.line(7, 15 + bob, 13, 15 + bob, '#bdcbc5');
+    if (feeding) {
+      p.poly([[14, 9], [17, 9], [20, 12], [18, 15], [14, 13]], '#f9f4e4');
+      p.ell(18, 12, 2.5, 2.5, '#fff8e7');
+      p.rect(20, 13, 3, 2, '#e79b35'); p.px(22, 14, '#bf7526');
+      p.px(19, 11, '#263038');
+    } else {
+      p.poly([[13, 12 + bob], [14, 6 + bob], [17, 6 + bob], [18, 12 + bob], [16, 14 + bob]], '#f9f4e4');
+      p.line(14, 8 + bob, 14, 11 + bob, '#c5d2cc');
+      p.ell(16, 5 + bob, 3, 3, '#fff8e7');
+      p.rect(18, 5 + bob, 4, 2, '#efac40'); p.rect(19, 7 + bob, 3, 1, '#c7802b');
+      p.px(20, 5 + bob, '#a86c2a'); p.px(17, 4 + bob, '#263038');
+    }
+    p.ell(9, 12 + bob, 4, 2.5, '#d8e0d8');
+    p.line(6, 11 + bob, 11, 11 + bob, '#fffdf0');
+    p.line(7, 13 + bob, 11, 13 + bob, '#b9c8c1');
+    p.outline('#293435');
   }
   function drawKambing(p, f) {   // 20x16 goat
     var B = '#a8743e', W = '#f0e8d8';
@@ -501,7 +523,7 @@ window.LC = window.LC || {};
     // animals
     for (var f = 0; f < 3; f++) (function (f) {
       make(scene, 'serama_' + f, 13, 13, function (p) { drawSerama(p, f); });
-      make(scene, 'itik_' + f, 14, 13, function (p) { drawItik(p, f); });
+      make(scene, 'itik_' + f, 24, 20, function (p) { drawItik(p, f); });
     })(f);
     for (f = 0; f < 2; f++) (function (f) {
       make(scene, 'kambing_' + f, 20, 16, function (p) { drawKambing(p, f); });
