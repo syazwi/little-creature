@@ -27,7 +27,7 @@ window.LC = window.LC || {};
     // hp, power and rate: as a part of what the category and the body give. def: this much more. range: instead of the body's own.
     // Who has to come close needs health and defence for it, and who hits from afar has less
     body: {
-      badang: { hp: 1.27, def: 6, power: 1.08 }, semaun: { hp: 1.22, def: 6, power: 1.03 }, kancil: { hp: 1.3, def: 7, power: 1.12, rate: 1.05 }, kesuma: { hp: 1.31, def: 7, power: 1.08 },
+      badang: { hp: 1.31, def: 9, power: 1.15, rate: 1.12 }, semaun: { hp: 1.22, def: 6, power: 1.03 }, kancil: { hp: 1.3, def: 7, power: 1.12, rate: 1.05 }, kesuma: { hp: 1.31, def: 7, power: 1.08 },
       belalang: { hp: 0.75, power: 0.94, rate: 0.9, range: 94 }, lampai: { hp: 0.71, power: 0.9 }, pelita: { hp: 0.73, power: 0.9 }, bualang: { hp: 0.82, power: 0.97 }
     },
     // harm: as a part of what it is. Everything else is the number itself

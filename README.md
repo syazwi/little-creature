@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.84.1:** Badang's look is stronger in My Hero. Friends all need this version to share a room.
+
 **v3.84.0:** In Lima Pendekar you can build your own hero (a look, three skills from any of the eight heroes, and a category) and choose one of six auras. On the title screen, **Skip all** closes every update notice at once.
 
 **v3.83.1:** Durians have an oval, thorny husk and a woody stalk in the bag, on trees and in 5v5. Itik have a curved neck, broad orange bill, webbed feet, and new walking and feeding poses.
