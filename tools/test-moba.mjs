@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const LC = {};
-for (const file of ['moba-data.js', 'moba-map.js', 'moba-command.js', 'moba-night.js', 'moba-rise.js', 'moba-sim.js', 'moba-bots.js', 'moba-murai.js', 'moba-moves.js']) {
+for (const file of ['moba-data.js', 'moba-own.js', 'moba-map.js', 'moba-command.js', 'moba-night.js', 'moba-rise.js', 'moba-sim.js', 'moba-bots.js', 'moba-murai.js', 'moba-moves.js']) {
   runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC } });
 }
-const { Moba: S, MobaBots, MobaData: D, MobaMap: M, MobaNight: Night, Murai } = LC, dt = D.step;
+const { Moba: S, MobaBots, MobaData: D, MobaMap: M, MobaNight: Night, Murai, MobaOwn: Own } = LC, dt = D.step;
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what || 'value'}: ${a} is not within ${by} of ${b}`);
 const plain = (v) => JSON.parse(JSON.stringify(v));
 let checks = 0;
@@ -867,7 +867,7 @@ test('Bangkit: there is time to read the page before it, also when the hero is b
   const late = ready(), q = late.heroes[0]; drop(late); run(late, RISE.read + RISE.ready + RISE.last + RISE.grace + 0.5); assert.equal(q.rise, null, 'over'); assert.equal(q.spirit, 1); assert.equal(q.rises, 0);
 });
 test('Bangkit: what the page promises is what a win gives', () => {
-  for (const kind of D.order.filter((k) => D.heroes[k].hp)) { const m = ready(kind), h = m.heroes[0], G = Rise.gift(kind); drop(m); const was = Rise.worth(m, h, 0), then = Rise.worth(m, h, 1), rises = h.rises; assert.equal(rises, 0, 'asking changes nothing'); assert.ok(then > was, kind);
+  for (const kind of D.order.filter((k) => D.heroes[k].hp)) { const m = ready(kind), h = m.heroes[0], G = Rise.gift(h); drop(m); const was = Rise.worth(m, h, 0), then = Rise.worth(m, h, 1), rises = h.rises; assert.equal(rises, 0, 'asking changes nothing'); assert.ok(then > was, kind);
     answer(m, true); assert.equal(h.rises, 1); assert.ok(Math.abs(Rise.worth(m, h, 1) - then) <= 1, kind + ': ' + then); if (G.gives.hp) assert.equal(h.max, then); }
   assert.equal(Rise.sum('defence', 3), '+24 defence'); assert.equal(Rise.sum('range', 2), '+8 range, +4% hit speed'); assert.equal(Rise.sum('range', 1, true), '+4 range'); assert.equal(Rise.sum('speed', 1, true), '+4% speed');
 });
@@ -996,7 +996,7 @@ test('two laskar with as much health: the nearer one, from both sides', () => {
 });
 test('neither side has an advantage: a fight at an open Tiang Seri and its mirror image go the same way', () => {
   // each has rules of its own, because they keep the table of who is near in between
-  const world = () => { const w = {}; for (const file of ['moba-data.js', 'moba-map.js', 'moba-command.js', 'moba-night.js', 'moba-rise.js', 'moba-sim.js', 'moba-bots.js']) runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC: w } }); return w; };
+  const world = () => { const w = {}; for (const file of ['moba-data.js', 'moba-own.js', 'moba-map.js', 'moba-command.js', 'moba-night.js', 'moba-rise.js', 'moba-sim.js', 'moba-bots.js']) runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC: w } }); return w; };
   const worlds = [world(), world()]; let blows = 0;
   for (const seed of [1, 2, 3, 4]) {
     const both = worlds.map(({ Moba: R, MobaBots: B, MobaData: N }, side) => {
@@ -1134,6 +1134,52 @@ test('teams: five different heroes on each side, whatever the player picks', () 
     for (const t of [0, 1]) { const k = l.filter((h) => h.team === t); assert.equal(new Set(k.map((h) => h.kind)).size, 5); assert.equal(new Set(k.map((h) => h.job)).size, 5); }
   }
 });
+// ------------------------------------------------------------------ your own hero, and the look of the aura
+const MIX = { body: 'belalang', skills: ['kesuma', 'bualang', 'badang'], cat: 'defence' };
+const everyMix = (each) => { for (const body of D.order) for (const a of D.order) for (const b of D.order) for (const c of D.order) for (const cat of D.own.catOrder) each({ body, skills: [a, b, c], cat }); };
+test('own hero: only a mix of the eight heroes and the five categories is taken', () => {
+  assert.deepEqual(plain(Own.clean(MIX)), MIX); assert.notEqual(Own.clean(MIX).skills, MIX.skills, 'a copy'); assert.ok(Own.clean(Own.first));
+  for (const bad of [null, 7, 'badang', {}, { ...MIX, body: 'gergasi' }, { ...MIX, body: '__proto__' }, { ...MIX, body: ['badang'] }, { ...MIX, skills: ['kesuma', 'bualang'] }, { ...MIX, skills: 'abc' }, { ...MIX, skills: ['kesuma', 'constructor', 'badang'] }, { ...MIX, skills: ['kesuma', null, 'badang'] }, { ...MIX, cat: 'toString' }, { ...MIX, cat: undefined }]) assert.equal(Own.clean(bad), null, JSON.stringify(bad));
+  assert.deepEqual(Object.keys(Own.clean({ ...MIX, hp: 9999, spec: {} })), ['body', 'skills', 'cat'], 'nothing else comes along');
+  for (const v of [undefined, null, 'x', 'toString', 5]) assert.equal(Own.style(v), 'crown'); for (const v of D.rise.styleOrder) assert.equal(Own.style(v), v);
+});
+test('own hero: attack and passive come from the body, skills from their owners, health and speed from the category', () => {
+  const s = Own.spec(MIX), H = D.heroes;
+  assert.equal(s.range, D.own.body.belalang.range); assert.ok(s.range > H.bualang.range && s.range < H.belalang.range, 'still far, a little less than Belalang himself'); assert.equal(s.passive, H.belalang.passive); assert.equal(s.shot, H.belalang.shot); assert.deepEqual(s.skills.map((k) => k.id), ['kesuma', 'bualang', 'badang'].map((k, i) => H[k].skills[i].id));
+  assert.equal(s.speed, D.own.cats.defence.speed); assert.ok(!s.tiger); assert.ok(Own.spec({ ...MIX, skills: ['kesuma', 'bualang', 'pelita'] }).tiger);
+  assert.ok(Own.spec({ ...MIX, cat: 'health' }).hp[0] > Own.spec({ ...MIX, cat: 'range' }).hp[0]); assert.ok(Own.spec({ ...MIX, cat: 'power' }).power[0] > s.power[0]);
+});
+test('own hero: none of the 20,480 mixes reaches further than a tower, and none is far stronger or weaker on paper', () => {
+  let n = 0, low = 9e9, high = 0;
+  everyMix((mix) => { const s = Own.spec(mix); n++; assert.ok(s.range <= 105, Own.id(mix)); assert.ok([...s.hp, ...s.power, ...s.def, s.speed, s.rate].every((v) => Number.isFinite(v) && v > 0)); low = Math.min(low, s.hp[0]); high = Math.max(high, s.hp[0]); Object.values(Own.bars(mix)).forEach((v) => assert.ok(v > 0 && v <= 1)); });
+  assert.equal(n, 20480); assert.ok(low > 420, 'least health ' + low); assert.ok(high < 1120, 'most health ' + high);
+});
+test('own hero: in a match it has its own skills, and Bangkit makes its category grow', () => {
+  const m = S.create({ seed: 5, heroes: [{ kind: 'pelita', mix: MIX, team: 0, job: 'top', name: 'A', aura: 'flame' }, { kind: 'badang', team: 1, job: 'top', name: 'B', aura: 'nonsense' }] }), h = m.heroes[0]; m.nextWave = 1e9; m.towers.forEach((t) => { t.cd = 1e9; });
+  assert.equal(h.kind, 'belalang', 'the body of the mix, whatever else was said'); assert.equal(h.look, 'flame'); assert.equal(m.heroes[1].look, 'crown'); assert.ok(!m.heroes[1].mix);
+  assert.equal(LC.MobaRise.cat(h), 'defence'); const was = S.defence(m, h), hp = h.max; h.rises = 2; near(S.defence(m, h) - was, D.rise.gifts.defence.gives.def * 2, 1e-6); assert.equal(h.max, hp); h.rises = 0;
+  level(m, h, 6); Object.assign(h, { x: 700, y: 480, fx: 1, fy: 0 }); Object.assign(m.heroes[1], { x: 740, y: 480 }); S.fill(m);
+  const used = seen(m, 0.4, [{ x: 0, y: 0, cast: { slot: 2, ax: 0.3, ay: 0 } }]); assert.ok(h.cds[2] > 0, 'Badang\'s ultimate'); near(h.cds[2], S.spec(h).skills[2].cd, 1.5); assert.ok(used.length);
+});
+test('own hero: bots leave its body alone, every team still has five people, and every bot has a look', () => {
+  const looks = new Set();
+  for (let seed = 1; seed < 200; seed++) {
+    const mix = { ...MIX, body: D.order[seed % 8] }, l = MobaBots.lineup(mix.body, D.jobOrder[seed % 5], seed, mix), mine = l.filter((h) => h.team === 0);
+    assert.equal(l.length, 10); assert.deepEqual(plain(l[0].mix), mix); assert.equal(mine.filter((h) => h.kind === mix.body).length, 1); assert.ok(l.slice(1).every((h) => !h.mix && D.rise.styleOrder.includes(h.aura))); l.slice(1).forEach((h) => looks.add(h.aura));
+  }
+  assert.equal(looks.size, 6);
+  const five = MobaBots.roster([0, 1, 2, 3, 4].map((i) => ({ kind: 'badang', mix: { ...MIX, body: 'badang' }, team: 0, job: D.jobOrder[i], name: 'P' + i })), 9); assert.equal(five.filter((h) => h.team === 0 && h.mix).length, 5, 'five of the same are allowed');
+});
+test('own hero: fights with sixty random mixes break nothing', () => {
+  let kos = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const q = { rng: seed * 991 }, any = () => D.order[Math.floor(S.random(q) * 8)], mixes = Array.from({ length: 10 }, () => ({ body: any(), skills: [any(), any(), any()], cat: D.own.catOrder[Math.floor(S.random(q) * 5)] }));
+    const m = S.create({ seed, heroes: mixes.map((mix, i) => ({ mix, team: i % 2, job: D.jobOrder[i >> 1], name: 'P' + i, bot: true })) }), inputs = []; m.heroes.forEach((h) => level(m, h, 6));
+    for (let i = 0; i < 150 / dt && m.phase === 'play'; i++) { MobaBots.fill(m, inputs, 'hard'); S.step(m, inputs, dt); }
+    assert.ok(m.heroes.every((h) => Number.isFinite(h.x + h.y + h.hp + h.manik + h.xp) && h.hp <= h.max + 1), 'seed ' + seed); kos += m.heroes.reduce((n, h) => n + (h.kos || 0), 0);
+  }
+  assert.ok(kos >= 6, 'they knock each other out: ' + kos);   // in all six together: in 150 s of one match it can be nobody
+});
 test('no more than 5 s of events are kept, and ids only rise', () => {
   const m = bots(3, 120); assert.ok(m.events.length < 200); m.events.forEach((e, i) => { if (i) assert.ok(e.id > m.events[i - 1].id); });
 });
@@ -1141,4 +1187,4 @@ test('three whole matches end properly', () => {
   for (const seed of [21, 22, 23]) { const m = bots(seed, 800); assert.equal(m.phase, 'done'); assert.ok(m.reason); assert.ok(m.t >= 300, `over at ${m.t}`); assert.ok(m.heroes.every((h) => Number.isFinite(h.x + h.y + h.hp + h.xp + h.manik) && !M.blocked(h.x, h.y, 7.9))); }
 });
 
-console.log(`Lima Pendekar: ${checks} checks passed (map, damage, towers and their powers, Laskar Perkasa, rewards, skills, bushes, camps, items, battle spells, pings, defending the Tiang Seri, best players, highlights, day and night, Sang Murai, bad input, endings, same seed same match).`);
+console.log(`Lima Pendekar: ${checks} checks passed (map, damage, towers and their powers, Laskar Perkasa, rewards, skills, bushes, camps, items, battle spells, pings, defending the Tiang Seri, best players, highlights, day and night, own heroes, Sang Murai, bad input, endings, same seed same match).`);

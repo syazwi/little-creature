@@ -4,14 +4,14 @@
  * Every guest has two connections to the host: one for words (JSON, in order: the room, news, purchases) and one for
  * the match itself (bytes, in any order: see moba-wire.js). The host's game runs the match for everyone.
  *
- *   guest -> host : hello{v,name,hero,job,spell,lead,phone,fc,token} · pick{hero,job,spell,lead} · do{a} · bye         and input packets
+ *   guest -> host : hello{v,name,hero,mix,aura,job,spell,lead,phone,fc,token} · pick{hero,mix,aura,job,spell,lead} · do{a} · bye         and input packets
  *   host -> guest : no{why} · room{you,token,code,mode,level,phase,people} · start{seed,heroes,leaders,you,lead,level,resume} · e{l} · end{r}
  *                   say{text} · wait{on} · stop{why} · bye{why}                                              and snapshots  */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var D = LC.MobaData, W = LC.MobaWire;
-  var PREFIX = 'littlecreature-moba-', ALPHABET = 'ACDEFHJKLMNPRTUVWXY3469', VERSION = 20, MAX = 12, FIVE = 5, SEAT = 'littleCreature.mobaSeat';
+  var PREFIX = 'littlecreature-moba-', ALPHABET = 'ACDEFHJKLMNPRTUVWXY3469', VERSION = 21, MAX = 12, FIVE = 5, SEAT = 'littleCreature.mobaSeat';
   var SILENT = 5, AWAY = 90, WAIT = 60, FULL = 16384;   // seconds until a bot helps, until a place is given up, until everyone stops waiting for the host; bytes waiting before a snapshot is skipped
   function now() { return performance.now() / 1000; }
   // no pairs that look alike in the game's letters: 2 and Z, 5 and S, 8 and B, 6 and G, O and Q and 0, 7 and I and 1
@@ -24,8 +24,8 @@ window.LC = window.LC || {};
   // what one person chose, made safe
   function choice(q) {
     q = q && typeof q === 'object' ? q : {};
-    var hero = Object.prototype.hasOwnProperty.call(D.heroes, q.hero) && D.heroes[q.hero].hp ? q.hero : 'badang';
-    return { hero: hero, job: D.jobOrder.indexOf(q.job) >= 0 ? q.job : D.heroes[hero].job, spell: D.spellOrder.indexOf(q.spell) >= 0 ? q.spell : D.heroes[hero].spell, lead: q.lead === true };   // lead: the team's Commander. The hero is kept, for when they change back
+    var mix = LC.MobaOwn.clean(q.mix), hero = mix ? mix.body : Object.prototype.hasOwnProperty.call(D.heroes, q.hero) && D.heroes[q.hero].hp ? q.hero : 'badang', H = mix ? LC.MobaOwn.spec(mix) : D.heroes[hero];
+    return { hero: hero, mix: mix, aura: LC.MobaOwn.style(q.aura), job: D.jobOrder.indexOf(q.job) >= 0 ? q.job : H.job, spell: D.spellOrder.indexOf(q.spell) >= 0 ? q.spell : H.spell, lead: q.lead === true };   // mix: a hero of their own, and hero is then the one it looks like. aura: its look. lead: the team's Commander. The hero is kept, for when they change back
   }
 
   // me: { name, hero, job, spell, lead, phone }. hooks: ready(code) or joined(), and error(message) until the room is open.
@@ -39,9 +39,9 @@ window.LC = window.LC || {};
     function person(id) { return room.people.find(function (p) { return p.id === id; }) || null; }
     room.mine = function () { return person(room.me); };
     room.host = function () { return person(1); };
-    room.takenBy = function (hero) {   // the teammate who already has this hero
+    room.takenBy = function (hero) {   // the teammate who already has this hero. Mixed heroes are never taken, and take nobody
       var my = room.mine();
-      return my && room.people.find(function (p) { return p.id !== my.id && p.team === my.team && !p.lead && p.hero === hero; }) || null;
+      return my && room.people.find(function (p) { return p.id !== my.id && p.team === my.team && !p.lead && !p.mix && p.hero === hero; }) || null;
     };
     room.heroes = function (team) { return room.people.filter(function (p) { return p.team === team && !p.lead; }); };
     room.chief = function (team) { return room.people.find(function (p) { return p.team === team && p.lead; }) || null; };   // the friend who is this team's Commander
@@ -49,7 +49,7 @@ window.LC = window.LC || {};
       var L = room.chief(p.team), mates = room.heroes(p.team).filter(function (o) { return o !== p; });
       if (c.lead) return L && L !== p ? L.name + ' is your Commander already' : '';
       if (mates.length >= FIVE) return 'Your team has five heroes already';
-      return mates.some(function (o) { return o.hero === c.hero; }) ? 'A teammate already has ' + D.heroes[c.hero].short : '';
+      return !c.mix && mates.some(function (o) { return !o.mix && o.hero === c.hero; }) ? 'A teammate already has ' + D.heroes[c.hero].short : '';
     }
 
     // ------------------------------------------------------------------ the host's list of people
@@ -69,8 +69,9 @@ window.LC = window.LC || {};
       [0, 1].forEach(function (team) {
         var used = {};
         room.heroes(team).forEach(function (p) {
+          if (p.mix) return;
           if (used[p.hero]) {
-            var free = D.order.filter(function (k) { return D.heroes[k].hp && !used[k] && !room.heroes(team).some(function (o) { return o !== p && o.hero === k; }); });
+            var free = D.order.filter(function (k) { return D.heroes[k].hp && !used[k] && !room.heroes(team).some(function (o) { return o !== p && !o.mix && o.hero === k; }); });
             p.hero = free.find(function (k) { return D.heroes[k].job === p.job; }) || free[0]; p.spell = D.heroes[p.hero].spell;
           }
           used[p.hero] = 1;
@@ -82,7 +83,7 @@ window.LC = window.LC || {};
       });
     }
     function take(p, c) { Object.assign(p, c); p.asked = c.lead; }
-    function card(p) { return { id: p.id, name: p.name, hero: p.hero, job: p.job, spell: p.spell, lead: p.lead, team: p.team, phone: p.phone, ready: p.ready }; }
+    function card(p) { return { id: p.id, name: p.name, hero: p.hero, mix: p.mix, aura: p.aura, job: p.job, spell: p.spell, lead: p.lead, team: p.team, phone: p.phone, ready: p.ready }; }
     function tell() {   // everyone sees the same room
       settle();
       var people = room.people.map(card);
@@ -93,7 +94,7 @@ window.LC = window.LC || {};
     room.pick = function (q) {
       var c = choice(q), my = room.mine(), why = my ? trouble(my, c) : '';
       if (why) ui('say', why); else if (my) take(my, c);
-      if (hosting) tell(); else { if (!why) send(conn, { t: 'pick', hero: c.hero, job: c.job, spell: c.spell, lead: c.lead }); ui('changed'); }
+      if (hosting) tell(); else { if (!why) send(conn, { t: 'pick', hero: c.hero, mix: c.mix, aura: c.aura, job: c.job, spell: c.spell, lead: c.lead }); ui('changed'); }
     };
     room.setMode = function (mode) {
       if (!hosting || room.phase !== 'open' || room.mode === mode) return;
@@ -117,7 +118,7 @@ window.LC = window.LC || {};
       settle();
       seed = 1 + Math.floor(Math.random() * 1e6);
       var leaders = [0, 1].map(function (team) { var p = room.chief(team); return p ? { name: p.name, bot: false, p: p.id } : { name: D.command.names[team], bot: true }; });
-      var heroes = LC.MobaBots.roster(room.people.filter(function (p) { return !p.lead; }).map(function (p) { return { kind: p.hero, team: p.team, job: p.job, name: p.name, spell: p.spell, p: p.id }; }), seed, leaders);
+      var heroes = LC.MobaBots.roster(room.people.filter(function (p) { return !p.lead; }).map(function (p) { return { kind: p.hero, mix: p.mix, aura: p.aura, team: p.team, job: p.job, name: p.name, spell: p.spell, p: p.id }; }), seed, leaders);
       function place(list, id) { return list.findIndex(function (h) { return h.p === id; }); }   // -1: not one of these
       room.phase = 'play'; info = { seed: seed, heroes: heroes, leaders: leaders, level: room.level };
       guests.forEach(function (g) { g.i = place(heroes, g.id); g.lead = place(leaders, g.id); g.heard = now(); g.away = g.gone = false; g.hand = new W.Hand(); send(g.conn, Object.assign({ t: 'start', you: g.i, lead: g.lead }, info)); });
@@ -230,7 +231,7 @@ window.LC = window.LC || {};
     }
 
     // ------------------------------------------------------------------ the guest
-    function hello(c) { send(c, { t: 'hello', v: VERSION, name: me.name, hero: me.hero, job: me.job, spell: me.spell, lead: !!me.lead, phone: !!me.phone, fc: LC.Friends ? LC.Friends.code() : '', token: token }); }
+    function hello(c) { send(c, { t: 'hello', v: VERSION, name: me.name, hero: me.hero, mix: me.mix, aura: me.aura, job: me.job, spell: me.spell, lead: !!me.lead, phone: !!me.phone, fc: LC.Friends ? LC.Friends.code() : '', token: token }); }
     function reach() {   // to the host, for the first time or again
       var c;
       try { c = peer.connect(PREFIX + room.code, { reliable: true, serialization: 'json' }); } catch (e) { return; }
@@ -271,7 +272,7 @@ window.LC = window.LC || {};
           var ok = [[q.heroes, 10], [q.leaders, 2]].every(function (v) { return Array.isArray(v[0]) && v[0].length === v[1] && v[0].every(function (h) { return h && typeof h === 'object'; }); }) && Number.isFinite(q.seed);
           if (!ok) return;
           if (q.resume) openRaw();   // the bytes need a new line as well
-          var start = { seed: q.seed, you: q.you | 0, lead: q.lead === 0 || q.lead === 1 ? q.lead : -1, leaders: q.leaders.map(function (v, i) { return { name: !v.bot && LC.Net.cleanName(v.name) || D.command.names[i], bot: !!v.bot }; }), level: LC.MobaBots.levels.indexOf(q.level) >= 0 ? q.level : 'normal', resume: safeResume(q.resume), heroes: q.heroes.map(function (h) { return { kind: Object.prototype.hasOwnProperty.call(D.heroes, h.kind) ? h.kind : 'badang', team: h.team ? 1 : 0, job: D.jobs[h.job] ? h.job : 'mid', bot: !!h.bot, name: LC.Net.cleanName(h.name) || 'Friend', spell: text(h.spell, 12) }; }) };
+          var start = { seed: q.seed, you: q.you | 0, lead: q.lead === 0 || q.lead === 1 ? q.lead : -1, leaders: q.leaders.map(function (v, i) { return { name: !v.bot && LC.Net.cleanName(v.name) || D.command.names[i], bot: !!v.bot }; }), level: LC.MobaBots.levels.indexOf(q.level) >= 0 ? q.level : 'normal', resume: safeResume(q.resume), heroes: q.heroes.map(function (h) { return { kind: Object.prototype.hasOwnProperty.call(D.heroes, h.kind) ? h.kind : 'badang', mix: LC.MobaOwn.clean(h.mix), aura: LC.MobaOwn.style(h.aura), team: h.team ? 1 : 0, job: D.jobs[h.job] ? h.job : 'mid', bot: !!h.bot, name: LC.Net.cleanName(h.name) || 'Friend', spell: text(h.spell, 12) }; }) };
           mirror = new W.Mirror(start); room.phase = 'play'; hostAway = lastStep = 0; notice(''); keep();
           start.mirror = mirror; room.running = start;
           ui('start', start);

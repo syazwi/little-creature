@@ -25,6 +25,7 @@ window.LC = window.LC || {};
   function hash(x, y) { var n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return n - Math.floor(n); }
   function readMode() { try { var m = parseInt(localStorage.getItem(MODE_KEY), 10); return m >= 0 && m < MODES.length ? m : 0; } catch (e) { return 0; } }
   function newsSeen() { try { return localStorage.getItem('littleCreature.newsSeen') === LC.NEWS.id; } catch (e) { return true; } }
+  function readNews() { try { localStorage.setItem('littleCreature.newsSeen', LC.NEWS.id); } catch (e) { /* storage blocked */ } }
 
   // Where a farm is in the story, read from its save (chapters 1-20 are Season 1: docs/story-seasons.md)
   function storyOf(d) {
@@ -251,7 +252,7 @@ window.LC = window.LC || {};
 
       // what's new, when the panel has room for it
       var foot = G.bot - 38;
-      if (foot - y > 86 && LC.NEWS && LC.NEWS.lines.length) {
+      if (foot - y > 86 && LC.NEWS && LC.NEWS.lines.length && !newsSeen()) {   // read or skipped: it goes, and the tab below still opens it
         g.lineStyle(1, INNER, 0.9).lineBetween(x, y, x + w, y);
         y += 16;
         box.add(this.lobText(x, y, "What's new", 15, '#ffe6a2', 0, 0.5));
@@ -260,6 +261,12 @@ window.LC = window.LC || {};
           .setWordWrapWidth(w).setLineSpacing(2).setMaxLines(Math.min(lines, 6));
         box.add(body);
         this.lobZone(box, x, y - 10, w, body.height + 26, function () { self.openNews(); });
+        // v3.84: close every notice at once, without reading. The key for it is Esc
+        var sw = 76, skip = this.lobText(x + w - sw / 2, y - 1, 'Skip all', 13, '#fbecc8', 0.5, 0.5), pill = this.add.graphics();
+        function paint(on) { pill.clear().fillStyle(on ? 0x7a553f : 0x4a3340, 1).fillRoundedRect(x + w - sw, y - 13, sw, 24, 7).lineStyle(1, on ? 0xffd694 : EDGE, 1).strokeRoundedRect(x + w - sw, y - 13, sw, 24, 7); }
+        paint(false);
+        box.add([pill, skip]);
+        this.lobZone(box, x + w - sw - 10, y - 26, sw + 22, 48, function () { self.skipNotices(); }, paint);
       }
       box.add(this.lobText(x, G.bot - 12, LC.Update.versionLine(), 11, '#9d8aa8', 0, 1).setWordWrapWidth(w));
     },
@@ -428,6 +435,7 @@ window.LC = window.LC || {};
       else if (c === 'ArrowUp' || c === 'KeyW') { this.farm = ((this.farm - 2 + LC.SAVE_SLOTS) % LC.SAVE_SLOTS) + 1; LC.Audio.sfx('click'); this.refreshLobby(); }
       else if (c === 'ArrowDown' || c === 'KeyS') { this.farm = (this.farm % LC.SAVE_SLOTS) + 1; LC.Audio.sfx('click'); this.refreshLobby(); }
       else if (c === 'Enter' || c === 'Space' || c === 'KeyE') this.playMode();
+      else if (c === 'Escape') this.skipNotices();
       else if (c === 'KeyC') this.openCharacter();
       else if (c === 'KeyN') { LC.Audio.sfx('click'); this.slotMenu('new'); }
       else if (c === 'KeyL') { if (LC.State.hasSave()) { LC.Audio.sfx('click'); this.slotMenu('load'); } else LC.Audio.sfx('error'); }
@@ -437,11 +445,20 @@ window.LC = window.LC || {};
     },
 
     // ------------------------------------------------------------------ What's New
+    // v3.84: away with every notice, read or not: the note, its red dot, and the news of a newer version
+    skipNotices: function () {
+      if (this.newsBox || newsSeen() && !this.updBox) return;
+      LC.Audio.sfx('click');
+      readNews();
+      if (this.updBox) this.closeUpdate();
+      this.refreshLobby();
+    },
     openNews: function () {
       if (this.newsBox || this.editor || this.starting) return;
       LC.Audio.sfx('click');
-      try { localStorage.setItem('littleCreature.newsSeen', LC.NEWS.id); } catch (e) { /* storage blocked */ }
-      if (this.newsDot) this.newsDot.setVisible(false);
+      var many = !newsSeen() && LC.NEWS.lines.length > LC.NEWS.newest;   // more than one update that they have not seen
+      readNews();   // opened counts as read, so nobody has to scroll to the end
+      this.refreshLobby();
       var self = this, W = this.scale.width, H = this.scale.height, bw = Math.min(680, W - 48), bh = Math.min(480, H - 40);
       var m = this.newsBox = this.add.container(W / 2, H / 2).setDepth(80);
       m.add(this.add.rectangle(0, 0, W, H, 0x151025, 0.76).setInteractive().on('pointerdown', function () { self.closeNews(); }));
@@ -459,7 +476,9 @@ window.LC = window.LC || {};
       shape.fillStyle(0xffffff).fillRect(W / 2 + vx, H / 2 + vy, vw, vh);
       list.setMask(shape.createGeometryMask());
       this.newsScroll = { list: list, max: Math.max(0, y - vh), shape: shape };
-      this.editorButton(m, 0, bh / 2 - 38, 150, 'Close', function () { self.closeNews(); }, true);
+      this.editorButton(m, 0, bh / 2 - 38, 170, many ? 'Close all' : 'Close', function () { self.closeNews(); }, true);
+      this.cross(g, bw / 2 - 40, -bh / 2 + 40, 8, 0xfbecc8);
+      m.add(this.add.zone(bw / 2 - 40, -bh / 2 + 40, 56, 56).setInteractive({ useHandCursor: true }).on('pointerdown', function () { self.closeNews(); }));
       var drag = null;
       this.input.on('wheel', this.newsWheel = function (p, o, dx, dy) { self.scrollNews(dy * 0.6); });
       this.input.on('pointermove', this.newsMove = function (p) {
@@ -634,15 +653,19 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi', 'v3.82-story-art', 'v3.83-pusaran'], seen;   // oldest first
+  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi', 'v3.82-story-art', 'v3.83-pusaran', 'v3.84-own-hero'], seen;   // oldest first
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   var at = NOTES.indexOf(seen), caughtUp = at >= 0;
   function read(id) { return at >= NOTES.indexOf(id); }   // this note, or a later one, has been read
-  LC.NEWS = { id: NOTES[NOTES.length - 1], lines: [
-    { text: '✦ New in Lima Pendekar: a real whirlwind! ✦  Sang Bualang\'s Pusaran now rushes off more than twice as fast. It sucks in everyone near it like a vacuum, and whoever it touches flies round and round in the air.' },
-    { text: 'Is it coming at you? Run out of its big circle, to the side. A leap goes over it.' },
-    { text: 'Playing with friends? Everyone needs this new version.' }
-  ].concat(read('v3.82-story-art') ? [] : [
+  LC.NEWS = { id: NOTES[NOTES.length - 1], newest: 4, lines: [   // newest: how many lines are about this version
+    { text: '✦ New in Lima Pendekar: build your own hero! ✦  Open the My Hero tab. Choose whose look and attack you like, mix three skills from all eight heroes, and pick Health, Defence, Power, Speed or Range.' },
+    { text: 'Choose your aura too! Press Aura beside your hero: a crown, fire, ribbons, a halo, stars or rings. Win the small game in a match to wear it.' },
+    { text: 'Playing with friends? Everyone needs this new version.' },
+    { text: 'No time to read? Press Skip all, or Esc, and every notice is closed.' }
+  ].concat(read('v3.83-pusaran') ? [] : [
+    { text: 'A real whirlwind in Lima Pendekar!  Sang Bualang\'s Pusaran now rushes off more than twice as fast. It sucks in everyone near it like a vacuum, and whoever it touches flies round and round in the air.' },
+    { text: 'Is it coming at you? Run out of its big circle, to the side. A leap goes over it.' }
+  ]).concat(read('v3.82-story-art') ? [] : [
     { text: 'The story heroes now share their newer Lima Pendekar look. Badang walks and punches, and Nek Lampai steps and throws her pepper with new poses.' },
     { text: 'Hutan Rimba has richer foliage and giant tualang trees with buttress roots, hanging honeycombs and bees. The canopy fades when you walk behind it. Timber walkways and water have more detail too.' }
   ]).concat(read('v3.81-titian-pelangi') ? [] : [

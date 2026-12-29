@@ -11,18 +11,19 @@ window.LC = window.LC || {};
   'use strict';
   var D = LC.MobaData, R = D.rise, api = null;
 
-  function giftOf(kind) { return R.gifts[R.of[kind]]; }
+  function cat(h) { return h.mix ? h.mix.cat : R.of[h.kind]; }   // the category of a hero in a match
+  function giftOf(h) { return R.gifts[cat(h)]; }
   // what the wins of this hero add to one thing: hp, def, power, speed, rate or range
-  function up(h, what) { return h.rises ? (giftOf(h.kind).gives[what] || 0) * h.rises : 0; }
+  function up(h, what) { return h.rises ? (giftOf(h).gives[what] || 0) * h.rises : 0; }
   function open(m, h) { return m.t >= R.from && h.rises < R.most; }   // may the bar fill, and a game come?
   function full(h) { return h.spirit >= 1; }
   // for the screen. sum: what n wins give together, in words. short: only the first thing. worth: the attribute itself, as it is with n wins
   function sum(kind, n, short) { var s = R.gifts[kind].text.replace(/\d+/g, function (d) { return d * n; }); return short ? s.split(/,| and/)[0] : s; }
   function worth(m, h, n) {
-    var kind = R.of[h.kind], S = LC.Moba, was = h.rises, v;
+    var kind = cat(h), S = LC.Moba, was = h.rises, v;
     if (kind === 'health') return Math.round(h.max / (1 + R.gifts.health.gives.hp * was) * (1 + R.gifts.health.gives.hp * n));
     h.rises = n;
-    v = kind === 'defence' ? S.defence(m, h) : kind === 'power' ? S.power(h) : kind === 'range' ? S.range(h) : (D.heroes[h.kind].speed + h.gear.speed) * (1 + up(h, 'speed'));
+    v = kind === 'defence' ? S.defence(m, h) : kind === 'power' ? S.power(h) : kind === 'range' ? S.range(h) : (S.spec(h).speed + h.gear.speed) * (1 + up(h, 'speed'));
     h.rises = was; return Math.round(v);
   }
 
@@ -30,7 +31,7 @@ window.LC = window.LC || {};
   // Points from the same one count less and less, so two friends on opposite teams cannot fill it for each other
   function feed(m, h, from, points) {
     if (h.rises >= R.most || h.spirit >= 1 || h.rise || !(points > 0)) return;
-    var part = points / R.need / R.pace[h.kind], had = h.spiritBy[from] || 0, room = Math.max(0, R.fair - had), fresh = Math.min(part, room);
+    var part = points / R.need / (h.mix ? LC.MobaOwn.pace(h.mix) : R.pace[h.kind]), had = h.spiritBy[from] || 0, room = Math.max(0, R.fair - had), fresh = Math.min(part, room);
     part = fresh + (part - fresh) * R.stale;
     h.spiritBy[from] = had + part;
     h.spirit = Math.min(1, h.spirit + part);
@@ -63,7 +64,7 @@ window.LC = window.LC || {};
     if (!n) { h.riseOff = true; api.emit(m, 'rose', { who: h.id, kept: true }); return; }   // skipped: the bar stays full for the next time
     h.spirit = 0; h.spiritBy = {}; h.riseOff = true;
     // it cannot have been played faster than time goes by
-    if (m.t - r.t > marks[n - 1][0] + R.ready - 0.5) won = judge(script(R.of[h.kind], r.seed, r.stage), marks, 99).won;
+    if (m.t - r.t > marks[n - 1][0] + R.ready - 0.5) won = judge(script(cat(h), r.seed, r.stage), marks, 99).won;
     if (won) { h.rises++; api.refit(h); }
     api.emit(m, 'rose', { who: h.id, won: won, rises: h.rises });   // no place: everybody hears this, also about somebody they cannot see
   }
@@ -139,5 +140,5 @@ window.LC = window.LC || {};
     }, []);
   }
 
-  LC.MobaRise = { gift: giftOf, sum: sum, worth: worth, up: up, full: full, open: open, fought: fought, helped: helped, down: down, step: step, clean: clean, script: script, judge: judge, aimAt: aimAt, play: play, wire: function (a) { api = a; } };
+  LC.MobaRise = { cat: cat, gift: giftOf, sum: sum, worth: worth, up: up, full: full, open: open, fought: fought, helped: helped, down: down, step: step, clean: clean, script: script, judge: judge, aimAt: aimAt, play: play, wire: function (a) { api = a; } };
 })(window.LC);

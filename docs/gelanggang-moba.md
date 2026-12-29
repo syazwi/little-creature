@@ -385,7 +385,18 @@ The owner's idea: whoever is almost beaten gets a chance to come back stronger, 
 - **A win** raises one attribute until the match is over, three times at most, and the aura grows with it. **A miss** empties the bar and costs nothing else. **Skip**, or doing nothing, keeps the bar full for the next time.
 - The pattern is new every time and harder after each win. The host works the result out again from every press and its time.
 
-**The aura is the Lightning Crown (v3.77):** a crown over the head, bolts beside the shoulders and a shock on the ground, in the colour of the category. With one win it is small, with three it is full, with stones on the points. Winning brings it down with a stroke of lightning. The health bar moves up to make room. The owner chose it from six styles, see [docs/previews/aura-options.html](previews/aura-options.html), where the other five are kept for later.
+**The aura is the Lightning Crown (v3.77):** a crown over the head, bolts beside the shoulders and a shock on the ground, in the colour of the category. With one win it is small, with three it is full, with stones on the points. Winning brings it down with a stroke of lightning. The health bar moves up to make room. The owner chose it from six styles, see [docs/previews/aura-options.html](previews/aura-options.html).
+
+**Every player chooses the look of their aura (v3.84, asked by the owner).** Press **Aura** beside your hero before a match. All six styles are free, and all are equally strong: only the picture changes. The colour stays the one of the category, and each win makes it bigger. Bots each have one of the six.
+
+| Look | One win | Three wins |
+|---|---|---|
+| Lightning Crown (what you have until you choose) | a small crown, a bolt at each side | a full crown with stones, more bolts |
+| Flame Surge | low fire round the feet | fire over the head |
+| Spirit Ribbons | one band of light | two bands that cross, longer and faster |
+| Guardian Halo | a ring behind you with one stone on it | a double ring with five stones |
+| Orbiting Sparks | four stars on two ways | eight stars on four ways |
+| Pulsing Rings | two rings that rise | four rings that rise |
 
 | Category | Heroes | Each win | Aura | Small game |
 |---|---|---|---|---|
@@ -396,7 +407,7 @@ The owner's idea: whoever is almost beaten gets a chance to come back stronger, 
 | Range | Belalang | +4 range, +2% hit speed | pink | stop the aim on the target, 2 of 3 |
 
 - Towers do not feel any of it: damage on them stays the same, and Belalang never reaches further than a tower.
-- Sang Kancil's running copy wears the same crown, with its health bar at the same height. Nobody sees the aura of a hero they cannot see.
+- Sang Kancil's running copy wears the same aura, with its health bar at the same height. Nobody sees the aura of a hero they cannot see.
 - Bots win 35%, 55% and 75% of theirs (Easy, Normal, Hard).
 
 ### Knocked out, going home
@@ -516,6 +527,21 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 - Sang Bualang: Kitab Mantera, Gelang Rotan, Keris Pusaka, Terompah Kayu, Lembing Buluh
 
 Upgrades come in between: the first two items, the first to level 2, the third item, then the rest by turns (`wishes` in `moba-data.js`). The same order is the suggestion shown to the player.
+
+### Your own hero (v3.84, asked by the owner)
+
+The tab **My Hero** builds a hero out of the eight. One is kept on the device. It has five choices:
+
+| Choice | From | What it brings |
+|---|---|---|
+| Look and attack | one of the eight heroes | the pictures, the attack (close up or from afar, how fast), and the passive |
+| First skill, second skill, ultimate | one of the eight heroes each | the skill, on its usual button, open from the usual level |
+| Category | Health, Defence, Power, Speed, Range | health, Power, defence and speed, which Bangkit game comes, what grows with each win, the colour of the aura, and what the shop suggests |
+
+- That makes 20,480 heroes. Nothing is left out: Sang Kancil can become the tiger of light, and Pelita can leap like Badang.
+- Several people in a team may bring an own hero, with the same look too. Bots never bring one, and in a team they leave the look of an own hero alone.
+- **No mix may be a sure winner.** Skills and bodies that win more than the others have other numbers in a mix (`other` and `body` in `src/moba-own.js`). The page shows the numbers as they are there. The eight heroes themselves stay as they were.
+- No attack reaches further than 105 px, so no mix can stand where a tower does not reach.
 
 ### Bots
 
@@ -642,8 +668,11 @@ Home > GELANGGANG RIMBA > [ Duel 1v1 ]  [ Lima Pendekar 5v5 ]
 - The last hero and job you played are already chosen, so START works with one tap. Picking a hero suggests a job that suits it.
 - Both teams may have the same hero. One team may not have two, **except in Phase 1**, where only three heroes exist: then allow repeats, and spread them so no team has more than two of one hero.
 - Phase 1 shows three heroes, and the other five as "Coming soon".
+- **Aura** (v3.84), beside the hero: opens a page with the six looks on your own hero, growing from one win to three. A tap chooses, Done goes back. Keys: `R` opens it, the arrows or 1 to 6 choose, Enter goes back.
 
-**Room** (`moba-ui-room.js`). The code in large letters, both teams with five rows each (name, hero, job, and Host, Phone, Computer or Joining), and "Bot" in the empty rows. Everyone has Change hero: heroes a teammate has are faded and show that person's name. The host also has the bot level, Together or Two teams, a tap on a person to move them, and START MATCH, which waits until everyone is connected. Codes leave out letters and digits that look alike in the game's font.
+**My Hero** (v3.84, `moba-ui-own.js`), a tab between Hero and Commander. The cards make room for four rows of eight pictures (look, first skill, second skill, ultimate), always in the same order of heroes, and the five categories, each with a bar that shows how much of it your hero has now. What you have chosen stands in gold over each row. The box on the right plays your hero and shows its three skills. Job, battle spell and START stay where they were. Keys: up and down choose the row, left and right the choice, `Tab` goes to the next tab. Point at a picture, or hold it, to read what it does.
+
+**Room** (`moba-ui-room.js`). The code in large letters, both teams with five rows each (name, hero or "Own hero" with the pictures of its three skills, job, and Host, Phone, Computer or Joining), and "Bot" in the empty rows. Everyone has Change hero: heroes a teammate has are faded and show that person's name. The host also has the bot level, Together or Two teams, a tap on a person to move them, and START MATCH, which waits until everyone is connected. Codes leave out letters and digits that look alike in the game's font.
 
 ### Match screen
 
@@ -795,14 +824,16 @@ src/moba-ui.js       LC.MobaUIScene (key 'MobaUI'), on top of the match: all inp
 src/moba-ui-more.js  more of the same scene: quick buy, shop, pings, battle spell, menu, changing the keys
 src/moba-ui-rise.js  more of the MobaUI scene: the small game on the screen, and the fighting bar
 src/moba-ui-aura.js  more of the MobaUI scene (v3.79): how to get your aura (the page before a small game, the strip after a knockout) and what you got (the page after a win)
+src/moba-own.js      your own hero (v3.84): what a mix is, its numbers, and the six looks of the aura. No Phaser. Loaded right after moba-data.js
+src/moba-ui-own.js   more of the MobaUI scene (v3.84): the tabs before a match, the page that builds your own hero, and the page that chooses the aura
 src/moba-ui-run.js   more of the MobaUI scene (v3.80): the ribbon for a run of knockouts
 src/moba-ui-bridge.js  more of the MobaUI scene (v3.81): Accept or Decline, the way through the light, and the Commander's button and faces
 src/scenes/MobaBridge.js  more of the Moba scene (v3.81): the column of light, the hero in it, the bow over the field, the pattern on the ground
 src/moba-art-bridge.js  its pictures, made pixel by pixel in a texture of their own
 src/scenes/MobaPusaran.js  more of the Moba scene (v3.83): Bualang's whirlwind, the air that runs into it, and those who fly round in it
 src/moba-art-pusaran.js  the funnel: eight frames, each with a far and a near side
-src/scenes/MobaRise.js  more of the Moba scene: the Lightning Crown, the aura of Bangkit
-src/moba-art-aura.js  its pictures (v3.77): three crowns and six bolts for each category, in the same atlas
+src/scenes/MobaRise.js  more of the Moba scene: the aura of Bangkit, in the look its player chose
+src/moba-art-aura.js  its pictures: three crowns and six bolts for each category in the same atlas (v3.77), and the other five looks as loops, made when a hero first needs one (v3.84)
 src/scenes/Moba.js   LC.MobaScene (key 'Moba'): the battlefield at zoom 2.5, camera, effects, local match loop
 src/scenes/MobaWild.js  more of the same scene: bushes, camp monsters, lit rings, the Phase 2A skill effects, the quake when the Gergasi wakes
 src/scenes/MobaFight.js  more of the same scene: ribbons behind blows, shot trails, the patterns of the skills, Laskar Perkasa, the towers' powers

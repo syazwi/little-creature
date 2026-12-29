@@ -161,7 +161,7 @@ window.LC = window.LC || {};
     var hp = 0, bite = 0;
     list.forEach(function (u) {
       hp += (u.hp + u.shield) * (1 + S.defence(m, u) / 100);
-      var T = S.tiger(u); bite += S.power(u) * (T ? T.rate * T.blow : D.heroes[u.kind].rate) * (1 + 0.16 * u.cds.filter(function (c, s) { return c <= 0 && S.opened(u, s); }).length);
+      var T = S.tiger(u); bite += S.power(u) * (T ? T.rate * T.blow : S.spec(u).rate) * (1 + 0.16 * u.cds.filter(function (c, s) { return c <= 0 && S.opened(u, s); }).length);
     });
     return hp * bite;
   }
@@ -382,7 +382,7 @@ window.LC = window.LC || {};
   }
   // nothing more important to do: well enough, not asked by someone else, not in a fight, not about to take a tower or the Gergasi
   function able(m, h, c) {
-    var frail = D.heroes[h.kind].role === 'Trickster';   // quick, but no wall: well rested only, and towers are for the others
+    var frail = S.spec(h).role === 'Trickster' || !!h.mix && S.spec(h).hp[0] < 700;   // quick, but no wall: well rested only, and towers are for the others
     if (!h.bot || h.hp < h.max * (frail ? 0.65 : 0.42) || frail && c.kind === 'tower' && c.foes.length > 1 || h.ai && h.ai.home || m.pings.some(function (p) { return p.crew && p.crew.indexOf(h.id) >= 0; })) return false;
     if (S.dist(h, c) < 170) return true;
     if (c.kind === 'hero' && m.survey && m.survey.free[h.team] && m.survey.group[h.team]) return false;   // we have just won a fight: a tower is worth more
@@ -690,7 +690,7 @@ window.LC = window.LC || {};
     out.taps = ai.finger > 0.999 ? 1 : 0; ai.finger -= out.taps;
     var h = m.heroes[i], r = h.rise, R = D.rise;
     out.rise = null; out.answer = h.bridge && !h.bridge.yes ? heed(m, h, ai) : 0;
-    if (r && m.t - r.t > R.ready + R.last) out.rise = { game: r.id, marks: LC.MobaRise.play(LC.MobaRise.script(R.of[h.kind], r.seed, r.stage), chance(ai) < (LEVELS[level] || LEVELS.normal).rise) };
+    if (r && m.t - r.t > R.ready + R.last) out.rise = { game: r.id, marks: LC.MobaRise.play(LC.MobaRise.script(LC.MobaRise.cat(h), r.seed, r.stage), chance(ai) < (LEVELS[level] || LEVELS.normal).rise) };
     return out;
   }
   function plan(m, i, level) {
@@ -721,15 +721,19 @@ window.LC = window.LC || {};
   // a team. The River team comes first, people before bots. The same seed always gives the same teams.
   var NAMES = ['Awan', 'Melur', 'Jati', 'Suri', 'Damar', 'Kenanga', 'Rimau', 'Seroja', 'Tuah'], MORE = ['Sekar', 'Kasturi', 'Indera', 'Bayu', 'Cempaka', 'Lela', 'Wira', 'Puteri', 'Teja'];
   function roster(people, seed, others) {   // others: more people whose names are taken
-    var pick = { rng: seed | 0 }, ready = D.order.filter(function (k) { return D.heroes[k].hp; }), list = [];
+    var pick = { rng: seed | 0 }, ready = D.order.filter(function (k) { return D.heroes[k].hp; }), list = [], styles = D.rise.styleOrder;   // styles: every bot has an aura of its own
     var taken = people.concat(others || []).map(function (p) { return String(p.name).toLowerCase(); }), names = NAMES.filter(function (n) { return taken.indexOf(n.toLowerCase()) < 0; });
     MORE.forEach(function (n) { if (names.length < 10 - people.length && taken.indexOf(n.toLowerCase()) < 0) names.push(n); });
     function random() { return S.random(pick); }
     [0, 1].forEach(function (team) {
       var pool = ready.slice(), open = D.jobOrder.slice(), mine = people.filter(function (p) { return p.team === team; }).slice(0, 5);
-      mine.forEach(function (p) {
-        var kind = pool.indexOf(p.kind) >= 0 ? p.kind : pool[0], j = open.indexOf(p.job) < 0 && p.job === 'bottom' && open.indexOf('bottom2') >= 0 ? 'bottom2' : p.job;
-        pool.splice(pool.indexOf(kind), 1);
+      var given = mine.map(function (p) {   // first those who play one of the eight, then the looks of the mixed heroes, so that no bot looks like one of them
+        if (p.mix) return p.mix.body;
+        return pool.splice(Math.max(0, pool.indexOf(p.kind)), 1)[0];
+      });
+      mine.forEach(function (p) { if (p.mix && pool.indexOf(p.mix.body) >= 0) pool.splice(pool.indexOf(p.mix.body), 1); });
+      mine.forEach(function (p, i) {
+        var kind = given[i], j = open.indexOf(p.job) < 0 && p.job === 'bottom' && open.indexOf('bottom2') >= 0 ? 'bottom2' : p.job;
         if (open.indexOf(j) >= 0) open.splice(open.indexOf(j), 1);
         list.push(Object.assign({}, p, { kind: kind, team: team, job: j, bot: false }));
       });
@@ -741,12 +745,12 @@ window.LC = window.LC || {};
         if (best.length && random() < 0.4) from = best;
         var k = from[Math.floor(random() * from.length)];
         pool.splice(pool.indexOf(k), 1);
-        list.push({ kind: k, team: team, job: j, bot: true, name: names.splice(Math.floor(random() * names.length), 1)[0] });
+        list.push({ kind: k, team: team, job: j, bot: true, name: names.splice(Math.floor(random() * names.length), 1)[0], aura: styles[(Math.abs(seed | 0) + list.length * 7) % styles.length] });
       }
     });
     return list;
   }
-  function lineup(kind, job, seed) { return roster([{ kind: kind, team: 0, job: job, name: 'You' }], seed); }   // one player and nine bots
+  function lineup(kind, job, seed, mix) { return roster([{ kind: kind, mix: mix || null, team: 0, job: job, name: 'You' }], seed); }   // one player and nine bots
   LC.MobaBots = { think: think, alarm: alarm, lineup: lineup, roster: roster, levels: Object.keys(LEVELS),
     // fills in for every bot: inputs[i] stays as it is for the people. level: one for all, or [River's, Forest's]
     fill: function (m, inputs, level) {

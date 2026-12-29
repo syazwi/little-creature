@@ -107,7 +107,7 @@ LC.ArenaLobby = (function (LC) {
     LC.Net.saveName(name);
     setBusy(true);
     status(role === 'host' ? 'Opening a room…' : 'Joining the room…');
-    var me = { name: name, hero: s.hero, job: s.job, spell: s.spell, lead: s.role === 'lead', level: s.bots, phone: !!LC.TouchHUD.enabled(arena) }, hooks = {
+    var me = { name: name, hero: s.hero, mix: s.role === 'own' ? s.own : null, aura: s.aura, job: s.job, spell: s.spell, lead: s.role === 'lead', level: s.bots, phone: !!LC.TouchHUD.enabled(arena) }, hooks = {
       ready: function (invite, room) { fiveVsFive(room); if (onReady) onReady(invite); },
       joined: function (room) { fiveVsFive(room); },
       error: function (message) { pending = null; setBusy(false); status(message, true); }

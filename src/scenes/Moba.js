@@ -134,6 +134,7 @@ window.LC = window.LC || {};
       this.me = this.watch = online ? online.me : 0; this.roam = null; this.myId = this.me + 1; this.orders = [null, null];
       if (this.room && !this.mirror) this.room.begin(this.m);
       this.putingReady(this.m);
+      LC.MobaArt.auraClear(this, this.auraIms.concat(this.ui.auraP || []));
       if (lead >= 0) this.takeCommand(lead); else this.side = this.own().team;
       this.level = level || 'normal';
       this.inputs = []; this.acc = 0; this.eventId = 0; this.ui.newMurai(); this.mode = 'play'; this.paused = false; this.aiming = null; this.bornAt = this.time.now;
@@ -425,7 +426,7 @@ window.LC = window.LC || {};
         v.mx = (v.x - v.px) / D.step; v.my = (v.y - v.py) / D.step;
         if (time >= v.hold) { var key = self.frameOf(h, v); if (key !== v.key) { v.key = key; spr.setFrame(key); } }
         var air = h.dash && h.dash.over ? Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - h.dash.left / 0.3))) * 24 + (M.blocked(h.x, h.y, 2) ? 16 : 0) : 0;   // a leap goes up and over, and higher over the trees
-        var great = h.act === 'ult' && h.kind === 'badang';
+        var great = h.act === 'ult' && S.spec(h).skills[2].id === 'bumi';
         if (great) air = self.leapUp(h);
         if (self.finale) air = self.joy(h);
         v.lift = ease(v.lift, air, Math.min(1, dt * (great ? 60 : 28)));

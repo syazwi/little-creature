@@ -39,7 +39,7 @@ window.LC = window.LC || {};
       this.label(W / 2, top + 30, m.winner < 0 ? 'A draw' : won ? 'Victory' : 'Defeat', 46, m.winner < 0 ? TXT : won ? '#ffd166' : '#ff9276', { ox: 0.5, stroke: 5 });
       this.label(W / 2, top + 72, mine ? 'You are the best of your team!' : 'The best player of each team', 26, mine ? '#ffd166' : TXT, { ox: 0.5, stroke: 4 });
       [0, 1].forEach(function (t) {
-        var x = Math.round(W / 2 + (t ? gap / 2 : -gap / 2 - cw)), mid = x + cw / 2, h = S.find(m, best[t].id), H = D.heroes[h.kind], first = m.winner === t, floor = y + 216;
+        var x = Math.round(W / 2 + (t ? gap / 2 : -gap / 2 - cw)), mid = x + cw / 2, h = S.find(m, best[t].id), H = S.spec(h), first = m.winner === t, floor = y + 216;
         self.frame(g, { x: x, y: y, w: cw, h: CARD }, 0x211a2c, first ? 0xffd694 : 0xa47a62);
         if (first) g.lineStyle(2, 0xffd694, 0.5).strokeRoundedRect(x - 3, y - 3, cw + 6, CARD + 6, 14);
         self.mark(g, t, x + 28, y + 25, 9); self.label(x + 46, y + 25, D.teams[t].name, 24, D.teams[t].css);

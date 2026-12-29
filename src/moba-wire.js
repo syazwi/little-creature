@@ -511,7 +511,7 @@ window.LC = window.LC || {};
       var m = this.m, by = S.find(m, q.by), s;
       if (!by) return;
       if (q.code < 4 || q.code > 7) {
-        var kind = SHOTS_OF[q.code], speed = by.type === 'guard' ? Q.guard.speed : q.code > 7 ? (Q.kinds[kind] || {}).speed : by.type === 'hero' ? D.heroes[by.kind].shot : by.type === 'tower' ? 300 : by.type === 'beast' ? D.camps[by.kind].shot : by.type === 'laskar' ? D.laskar[by.kind].shot : 0;
+        var kind = SHOTS_OF[q.code], speed = by.type === 'guard' ? Q.guard.speed : q.code > 7 ? (Q.kinds[kind] || {}).speed : by.type === 'hero' ? S.spec(by).shot : by.type === 'tower' ? 300 : by.type === 'beast' ? D.camps[by.kind].shot : by.type === 'laskar' ? D.laskar[by.kind].shot : 0;
         if (!kind) return;
         s = { kind: kind, team: by.team, by: q.by, x: q.x, y: q.y, tx: q.x, ty: q.y, target: q.target, speed: speed || 230 };
         var t = S.find(m, q.target); if (t) { s.tx = t.x; s.ty = t.y; }

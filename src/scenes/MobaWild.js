@@ -199,7 +199,7 @@ window.LC = window.LC || {};
         if (!d) { d = { z: z, x: z.x, y: z.y, ims: [] }; self.decals.set(z.id, d); self.newZone(z); }
         d.px = d.x; d.py = d.y; d.x = z.x; d.y = z.y; d.seen = m.n;
         if (d.ims.length) return;
-        if (z.copy) d.ims.push(self.add.image(z.x, z.y, 'moba', 'kancil_walk0').setOrigin(0.5, LC.MobaArt.anchor.kancil_walk0));
+        if (z.copy) { var who = (S.find(m, z.by) || { kind: 'kancil' }).kind + '_walk0'; d.ims.push(self.add.image(z.x, z.y, 'moba', who).setOrigin(0.5, LC.MobaArt.anchor[who])); }   // a mixed hero runs as itself
         else if (z.kind === 'pusaran') self.putingNew(d, z);
         else if (z.kind === 'buaya' && z.wait <= 0) for (var i = 0; i < 4; i++) d.ims.push(self.add.image(z.x + z.ax * (18 + i * 29), z.y + z.ay * (18 + i * 29) + 6, 'moba', 'croc').setOrigin(0.5, 0.8).setFlipX(z.ax < 0));
       });
@@ -212,11 +212,11 @@ window.LC = window.LC || {};
         var z = d.z, ours = z.team === self.side, k = ours && z.by !== self.myId ? 0.6 : 1, x = ease(d.px, d.x, a), y = ease(d.py, d.y, a);
         if (z.copy) {   // to the other team it looks exactly like him; his own team sees through it
           var im = d.ims[0], owner = S.find(m, z.by), on = self.sees(x, y, 40), T = D.teams[z.team];
-          im.setVisible(on).setPosition(x, y + 2).setDepth(y + 0.2).setFlipX(z.vx < 0).setFrame(LC.MobaMoves.frame('kancil', 'walk', time / 1000)).setAlpha(ours ? 0.55 : 1);
+          im.setVisible(on).setPosition(x, y + 2).setDepth(y + 0.2).setFlipX(z.vx < 0).setFrame(LC.MobaMoves.frame(owner ? owner.kind : 'kancil', 'walk', time / 1000)).setAlpha(ours ? 0.55 : 1);
           if (!on) return;
           g.fillStyle(0x1a1520, 0.34).fillEllipse(x, y + 1, 22, 8); g.lineStyle(1.8, T.color, ours ? 0.4 : 0.95).strokeEllipse(x, y + 1, 26, 11);
           if (owner && owner.rises) self.aura(g, self.over, owner, x, y, ours ? 0.4 : 0.85, time, z.vx, z.vy, 0, z.vx < 0 ? -1 : 1);   // or everyone would know which one is real
-          if (!ours) { g.fillStyle(T.color, 1).fillCircle(x, y + 7, 2.4); self.copies.push({ on: true, rx: x, ry: y, tag: 10, h: { id: 0, team: z.team, kind: 'kancil', hp: z.hp, max: owner.max, shield: 0, level: z.level, rises: owner.rises, name: owner.name } }); }
+          if (!ours) { g.fillStyle(T.color, 1).fillCircle(x, y + 7, 2.4); self.copies.push({ on: true, rx: x, ry: y, tag: 10, h: { id: 0, team: z.team, kind: owner.kind, look: owner.look, mix: owner.mix, hp: z.hp, max: owner.max, shield: 0, level: z.level, rises: owner.rises, name: owner.name } }); }
           return;
         }
         if (z.kind === 'pusaran') { self.putingMove(d, x, y, k, time); return; }
@@ -265,7 +265,7 @@ window.LC = window.LC || {};
     // Harimau Cahaya: how Pelita turns into the tiger and back, and the light round it. The gold ring on the ground gets shorter
     // until the time is up. It is counted here, because a guest is only told that there is a tiger
     tigerLight: function (g, v, x, y, time) {
-      var h = v.h, T = S.tiger(h), cat = !!T && LC.MobaMoves.look(h, h.actT) !== h.kind, on = !!T, last = on && D.heroes[h.kind].skills[2].tiger, age = on ? this.m.t - v.tigerAt : 0, i, a, quiet = h.team === this.side && h.id !== this.myId;
+      var h = v.h, T = S.tiger(h), cat = !!T && LC.MobaMoves.look(h, h.actT) !== h.kind, on = !!T, last = on && S.spec(h).skills[2].tiger, age = on ? this.m.t - v.tigerAt : 0, i, a, quiet = h.team === this.side && h.id !== this.myId;
       if (on && !cat && Math.random() < 0.9) { a = Math.random() * 6.28; this.part(x + Math.cos(a) * 34, y - 14 + Math.sin(a) * 26, -Math.cos(a) * 120, -Math.sin(a) * 92, 0, 0.26, Math.random() < 0.5 ? 0xffffff : 0xffd166, 2); }   // the light gathers
       if (cat !== !!v.cat) {
         v.cat = cat;

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const LC = {};
-for (const file of ['moba-data', 'moba-map', 'moba-command', 'moba-night', 'moba-rise', 'moba-sim', 'moba-bots', 'moba-command-bot', 'moba-wire', 'moba-murai']) runInNewContext(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8'), { window: { LC }, TextEncoder, TextDecoder, console });
+for (const file of ['moba-data', 'moba-own', 'moba-map', 'moba-command', 'moba-night', 'moba-rise', 'moba-sim', 'moba-bots', 'moba-command-bot', 'moba-wire', 'moba-murai']) runInNewContext(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8'), { window: { LC }, TextEncoder, TextDecoder, console });
 const { Moba: S, MobaBots: B, MobaWire: W, MobaData: D, MobaCommand: C } = LC, STEP = 1 / 30;
 let checks = 0;
 function test(name, run) { try { run(); checks++; } catch (e) { console.error(`FAILED: ${name}`); throw e; } }
@@ -197,6 +197,20 @@ test('taps over a slow line: every one counts once, and a guest sees the quick h
 test('the count of taps goes round after 16, an old packet adds nothing, and a leap in it is not believed', () => {
   const m = S.create({ seed: 1, heroes: B.lineup('badang', 'top', 1) }), h = m.heroes[0], hand = new W.Hand(), at = (n, taps) => { hand.take(W.readInput(W.packInput({ n, x: 0, y: 0, attack: false, taps, target: 0, watch: 0, cast: null, spell: 0, recall: 0 })), 0); return hand.input(h, 0).taps; };
   assert.deepEqual([at(1, 0), at(2, 1), at(3, 1), at(4, 15), at(5, 16), at(6, 18), at(7, 18)], [0, 1, 0, 0, 1, 2, 0]); assert.equal(at(4, 17), 0, 'an old one'); assert.equal(at(8, 25), 3, 'three at most in one step'); assert.equal(at(9, 25), 0);
+});
+test('a hero of your own on a guest\'s screen: the same body, skills, health and aura as at the host, with the tiger, the whirlwind and the great leap', () => {
+  const one = { body: 'kesuma', skills: ['semaun', 'bualang', 'pelita'], cat: 'speed' }, two = { body: 'belalang', skills: ['kancil', 'lampai', 'badang'], cat: 'health' };
+  const heroes = [{ mix: one, aura: 'flame', team: 0 }, { mix: two, aura: 'halo', team: 1 }, { kind: 'badang', aura: 'rings', team: 1 }], m = S.create({ seed: 4, heroes: plain(heroes) }), f = new W.Feed(m), h = m.heroes; m.nextWave = 1e9; m.towers.forEach((t) => { t.cd = 1e9; });
+  h.forEach((q, i) => { S.gain(m, q, 1500, 0); q.rises = i; Object.assign(q, { x: 760 + i * 30, y: 480 }); }); S.step(m, [], STEP);
+  const g = f.join(1), M2 = new W.Mirror({ seed: 4, heroes: plain(heroes), you: 1 }), c = M2.m.heroes; let tiger = 0, zone = 0, leap = 0;
+  for (let i = 0; i < 260; i++) {
+    const cast = { 30: 1, 100: 2 }[i], cast2 = i === 60 ? 2 : i === 200 ? 0 : undefined, press = (slot) => ({ cast: slot === undefined ? null : { slot, ax: 0.6, ay: 0 } });
+    S.step(m, [press(cast), press(cast2)], STEP); f.look(); const now = 100 + i * STEP, news = f.news(g); if (news.length) M2.news(plain(news)); if (i % 2) M2.take(f.pack(g), now); M2.step({}, now);
+    if (S.tiger(h[0]) && S.tiger(c[0])) tiger++; if (m.zones.some((z) => z.kind === 'pusaran') && M2.m.zones.some((z) => z.kind === 'pusaran')) zone++; if (S.effect(h[1], 'aloft') || h[1].act === 'ult') leap++;
+  }
+  h.forEach((q, i) => { assert.equal(c[i].kind, q.kind); assert.equal(c[i].look, q.look); assert.deepEqual(plain(c[i].mix || null), plain(q.mix || null)); assert.ok(Math.abs(c[i].max - q.max) <= 1, q.max + ' and ' + c[i].max); assert.equal(c[i].rises, q.rises); });
+  assert.equal(S.spec(c[0]).skills.map((k) => k.id).join(), 'langkah,pusaran,cahaya'); assert.equal(S.spec(c[1]).skills.map((k) => k.id).join(), 'lompat,bulatan,bumi');
+  assert.ok(tiger > 100, 'the tiger for ' + tiger + ' steps'); assert.ok(zone > 20, 'the whirlwind for ' + zone); assert.ok(leap > 5, 'the leap'); assert.ok(c[1].cds[2] > 30, 'the guest knows how long the leap still has to wait'); assert.ok(Math.abs(c[1].cds[2] - h[1].cds[2]) < 0.6);
 });
 test('back after losing the connection: a new copy in the middle of the match', () => {
   const { m, feed } = play({ who: [1], delay: 0.05, seconds: 150, seed: 12 }), start = plain({ seed: 12, heroes: m.heroes.map((h) => ({ kind: h.kind, team: h.team, job: h.job, name: h.name, spell: h.spell })), leaders: m.leaders.map((L) => ({ name: L.name, bot: L.bot })), you: 1, resume: feed.resume() });

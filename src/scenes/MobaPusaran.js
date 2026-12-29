@@ -9,7 +9,7 @@
 
   Object.assign(LC.MobaScene.prototype, {
     // ------------------------------------------------------------------ the funnel
-    putingReady: function (m) { if (m.heroes.some(function (h) { return h.kind === 'bualang'; })) A.puting(this); },
+    putingReady: function (m) { if (m.heroes.some(function (h) { return S.spec(h).skills[1].id === 'pusaran'; })) A.puting(this); },
     putingNew: function (d, z) {
       var key = A.puting(this), self = this;
       d.ims = ['far0', 'near0'].map(function (k) { return self.add.image(z.x, z.y, key, k).setOrigin(0.5, SIZE.foot); });

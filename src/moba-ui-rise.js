@@ -22,7 +22,7 @@ window.LC = window.LC || {};
   Object.assign(LC.MobaUIScene.prototype, {
     trialOn: function () { return !!this.trial && !this.trial.done && !this.shopOn; },   // your presses belong to the small game. The shop goes over it
     openTrial: function (e) {
-      var self = this, kind = R.of[this.hero().kind], q = LC.MobaArt.quick;
+      var self = this, kind = Rise.cat(this.hero()), q = LC.MobaArt.quick;
       this.closeTrial(); this.letGo(); this.closeShop(); this.hideHint();
       this.trial = { game: e.game, kind: kind, gift: R.gifts[kind], s: Rise.script(kind, e.seed, e.stage), stage: e.stage, home: e.home, t: -R.ready, at: performance.now(), marks: [], is: null, done: null, left: SHOW, pop: 0, shake: 0, hold: false, beats: 0, sparks: [] };
       this.trial.is = Rise.judge(this.trial.s, [], -1);
@@ -45,13 +45,13 @@ window.LC = window.LC || {};
 
     // ------------------------------------------------------------------ the fighting bar: a line in your aura's colour, and a mark for every win
     drawSpirit: function (g, m, h, x, y, w) {
-      var G = Rise.gift(h.kind), full = Rise.full(h) && Rise.open(m, h), n = h.rises, bw = w - R.most * 10, i, glow = full && !this.world.calm ? 0.5 + 0.5 * Math.sin(this.time.now / 110) : 0;
+      var G = Rise.gift(h), full = Rise.full(h) && Rise.open(m, h), n = h.rises, bw = w - R.most * 10, i, glow = full && !this.world.calm ? 0.5 + 0.5 * Math.sin(this.time.now / 110) : 0;
       if (n < R.most) {
         g.fillStyle(0x4a3c4a, 1).fillRect(x, y, bw, 6); g.fillStyle(G.color, 1).fillRect(x, y, bw * Math.min(1, h.spirit), 6); g.fillStyle(0xffffff, 0.3).fillRect(x, y, bw * Math.min(1, h.spirit), 2);
         if (full) g.fillStyle(0xffffff, 0.25 + 0.5 * glow).fillRect(x, y, bw, 6);
       } else g.fillStyle(G.color, 1).fillRect(x, y, bw, 6);
       for (i = 0; i < R.most; i++) g.fillStyle(i < n ? G.color : 0x4a3c4a, 1).fillRect(x + bw + 4 + i * 10, y, 7, 6);
-      if (full && !this.wasFull && h.hp > 0) { this.number('spirit', h.x, h.y - 84, 'Fighting bar full!', 'up_' + R.of[h.kind]); LC.MobaSound.play('semangat', 1, 0, true); }
+      if (full && !this.wasFull && h.hp > 0) { this.number('spirit', h.x, h.y - 84, 'Fighting bar full!', 'up_' + Rise.cat(h)); LC.MobaSound.play('semangat', 1, 0, true); }
       this.wasFull = full;
     },
 

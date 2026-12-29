@@ -352,16 +352,6 @@ window.LC = window.LC || {};
     },
 
     // ------------------------------------------------------------------ choosing your place, before the match
-    roleTabs: function (g, L, T, lead) {   // Hero or Commander: the two ways to play
-      var self = this;
-      function go(to) {
-        if (to === lead) return;
-        if (self.room) { self.focus = -1; self.panel = to ? self.drawLead : self.drawPick; self.panel(); return; }   // with friends it counts when you press Done
-        self.store.role = to ? 'lead' : 'hero'; LC.MobaStore.save(self.store); self.showPick();
-      }
-      this.button(g, L + 66, T, 112, 48, 'Hero', function () { go(false); }, { size: 24, on: !lead });
-      this.button(g, L + 186, T, 178, 48, 'Commander', function () { go(true); }, { size: 24, on: lead });
-    },
     drawLead: function () {
       var self = this, w = this.W, h = this.H, s = this.safe, L = 20 + s.l, R = w - 20 - s.r, T = 14 + s.t, Bt = h - 16 - s.b, wide = R - L, focus = this.focus, st = this.store, room = this.room, mine = room && room.mine(), pickd = room ? mine ? mine.team : 0 : st.lead === 'panglima' ? 1 : 0, by = room && room.chief(pickd), taken = !!by && by !== mine;   // with friends your team decides which of the two
       this.clearScreen(); this.focus = focus;
@@ -369,7 +359,7 @@ window.LC = window.LC || {};
       function choose(i) { if (room) { if (i !== pickd) LC.MobaSound.play('no'); return; } st.lead = i ? 'panglima' : 'nakhoda'; LC.MobaStore.save(st); self.drawLead(); }
       function go() { if (!room) self.startMatch(); else if (taken) LC.MobaSound.play('no'); else self.toRoom(true); }
       function back() { if (room) self.toRoom(false); else self.world.leave(); }
-      this.button(g, L, T, 54, 48, '<', back, { size: 30, back: 1 }); this.roleTabs(g, L, T, true);
+      this.button(g, L, T, 54, 48, '<', back, { size: 30, back: 1 }); this.roleTabs(g, L, T, 'lead');   // the tabs are in moba-ui-own.js
       if (!room) this.button(g, R - 158, T, 158, 48, { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[st.bots] + ' bots', function () { st.bots = { easy: 'normal', normal: 'hard', hard: 'easy' }[st.bots]; LC.MobaStore.save(st); self.drawLead(); }, { size: 22, bots: 1 });
       this.label(w / 2, T + 78, 'Build towers beside the lanes and help your five heroes win', 24, TXT, { ox: 0.5, stroke: 4 });
       var top = T + 102, foot = 62, gap = 16, cw = (wide - gap) / 2, ch = Bt - foot - 14 - top, moving = [];
@@ -390,6 +380,7 @@ window.LC = window.LC || {};
       this.screenTick = function (time) { moving.forEach(function (v) { if (v.im.active) v.im.setFrame(v.kind + (v.on && time % 3600 > 2500 ? 2 : Math.floor(time / 520) % 2)); }); };
       this.panelKeys = function (c) {
         if (/^(ArrowRight|ArrowLeft|KeyA|KeyD|Digit[12])$/.test(c)) { LC.Audio.sfx('click'); choose(c === 'Digit1' ? 0 : c === 'Digit2' ? 1 : 1 - pickd); return true; }
+        if (c === 'Tab') { LC.Audio.sfx('click'); self.nextTab(); return true; }
         if (/^(Enter|NumpadEnter|Space)$/.test(c)) { LC.Audio.sfx('click'); go(); return true; } if (c === 'Escape') { back(); return true; } return true;
       };
       this.drawFocus();

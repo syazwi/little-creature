@@ -22,7 +22,7 @@ window.LC = window.LC || {};
     return e;
   }
   function at(pair, level) { return pair[0] + pair[1] * (level - 1); }
-  function spec(h) { return D.heroes[h.kind]; }
+  function spec(h) { return h.mix ? LC.MobaOwn.spec(h.mix) : D.heroes[h.kind]; }   // a hero of your own has numbers of its own
   function powerOf(e) { return e.type === 'hero' ? (at(spec(e).power, e.level) + e.gear.power) * (1 + Rise.up(e, 'power')) : e.power; }
   function maxOf(h) { return Math.round((at(spec(h).hp, h.level) + h.gear.hp) * (1 + Rise.up(h, 'hp'))); }   // full health
   function defenceOf(m, e) {
@@ -141,14 +141,14 @@ window.LC = window.LC || {};
       heroes: [], laskar: [], towers: [], posts: [], leaders: [], guards: [], crews: [], camps: [], shots: [], zones: [], pings: [], events: [] };
     var count = [0, 0];
     (o.heroes || []).slice(0, 10).forEach(function (p, i) {
-      var kind = D.heroes[p.kind] && D.heroes[p.kind].hp ? p.kind : 'badang', team = p.team ? 1 : 0;
-      m.heroes.push({ id: i + 1, type: 'hero', team: team, kind: kind, name: String(p.name || D.heroes[kind].short).slice(0, 12),
+      var mix = LC.MobaOwn.clean(p.mix), kind = mix ? mix.body : D.heroes[p.kind] && D.heroes[p.kind].hp ? p.kind : 'badang', team = p.team ? 1 : 0, H = mix ? LC.MobaOwn.spec(mix) : D.heroes[kind];
+      m.heroes.push({ id: i + 1, type: 'hero', team: team, kind: kind, mix: mix, look: LC.MobaOwn.style(p.aura), name: String(p.name || H.short).slice(0, 12),   // look: of the aura
         job: D.jobs[p.job] ? p.job : 'mid', bot: !!p.bot, seat: count[team]++, x: 0, y: 0, vx: 0, vy: 0, fx: team ? -1 : 1, fy: 0,
-        hp: D.heroes[kind].hp[0], max: D.heroes[kind].hp[0], shield: 0, shieldLeft: 0, level: 1, xp: 0, manik: D.start,
+        hp: Math.round(H.hp[0]), max: Math.round(H.hp[0]), shield: 0, shieldLeft: 0, level: 1, xp: 0, manik: D.start,
         spirit: 0, spiritBy: {}, rises: 0, rise: null, riseOff: false, act: 'stand', actT: 0, aimX: 0, aimY: 0, cds: [0, 0, 0], step: 0, stepOn: 0, stepT: 0, stepCd: 0, atkCd: 0, wind: 0, windOn: 0, count: 0, tapT: 0, tapped: false, heat: 0, charge: 0, big: false, woven: false, root: 0, dash: null, lock: 0,
         effects: [], recall: 0, bridge: null, stay: 0, back: 0, kos: 0, falls: 0, helps: 0, items: [], tiers: [], streak: 0, best: 0, run: null, most: 0, slump: 0, razed: 0, dealt: 0,
         fightT: -99, hurtT: -99, hitHeroT: -99, hitHero: 0, hurtBy: {}, recap: {}, loud: -99, bush: 0, seen: true, aid: {}, mended: 0,
-        spell: D.spellOrder.indexOf(p.spell) >= 0 ? p.spell : D.heroes[kind].spell, spellCd: 0, gear: gearOf([], []), guardT: 0, pingT: 0, taken: 0, held: 0, lasts: 0, camps: 0 });
+        spell: D.spellOrder.indexOf(p.spell) >= 0 ? p.spell : H.spell, spellCd: 0, gear: gearOf([], []), guardT: 0, pingT: 0, taken: 0, held: 0, lasts: 0, camps: 0 });
       home(m.heroes[i]);
     });
     [0, 1].forEach(function (team) {
@@ -1331,7 +1331,7 @@ window.LC = window.LC || {};
   Rise.wire({ emit: emit, random: random, refit: refit });
   C.wire({ emit: emit, near: near, effect: effect, afflict: afflict, zone: zone, shoot: shoot, ping: ping });
   Night.wire({ emit: emit, near: near, find: find, effect: effect, dist: dist, hurt: hurt, gain: gain, walk: walk });
-  LC.Moba = { create: create, life: life, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill, drift: drift,
+  LC.Moba = { create: create, spec: spec, life: life, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill, drift: drift,
     guarded: guarded, standing: standing, targetable: targetable, power: powerOf, defence: defenceOf, damage: damage, speed: speedOf,
     skill: skillOf, kept: keptSkill, castOf: castOf, tiger: tigerOf, range: rangeOf, boon: boonOf, become: become, opened: opened, effect: effect, form: form, inZone: inZone, sight: sight, rate: rateOf, tempo: tempoOf, reach: reach, blow: function (h) { return blowOf(h) * lightness(h); }, mend: mend, heavy: heavy, landing: landing, dist: dist, clean: clean, hurt: hurt, gain: gain, random: random,
     xpPart: function (h) { return h.level >= 10 ? 1 : (h.xp - D.xp[h.level - 1]) / (D.xp[h.level] - D.xp[h.level - 1]); } };

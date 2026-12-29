@@ -1,19 +1,27 @@
-/* Bangkit auras: the Lightning Crown, in the category's colours. A crown over the head, bolts beside the shoulders and a shock
- * on the ground, all of them growing with every win. The pictures are in moba-art-aura.js. All motion comes from time, so
- * nothing is kept, and the health bars and marks over a head move up to make room (crownRoom). */
+/* Bangkit auras, in the category's colours and in the look the player chose (D.rise.styles), growing with every win.
+ *   the Lightning Crown: a crown over the head, bolts beside the shoulders and a shock on the ground.
+ *   the other five: a loop behind the hero and one in front (auraSheet in moba-art-aura.js).
+ * All motion comes from time, so nothing is kept, and the health bars and marks over a head move up to make room (crownRoom). */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var R = LC.MobaData.rise, PI = Math.PI, DROP = 0.5;   // DROP: how long a new crown takes to come down
   var HEAD = { kancil: 9, rimau: 17 };   // whose head is in front of the feet, and by how much
+  var ROOM = { crown: [10, 1.6], flame: [4, 2.4], ribbon: [3, 1], halo: [9, 2.6], sparks: [3, 1.5], rings: [2, 0] };
   LC.MobaRise.head = HEAD;
   function part01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function grown(since) { var k = part01(since / DROP); return 1 + 0.16 * Math.sin(k * PI) - (1 - k) * (1 - k); }   // a new aura shoots up, a little too far, and settles
+  // which sheet and which picture of its loop. look: whose pictures the hero has now. still: it does not move
+  LC.MobaRise.sheet = function (scene, style, kind, n, look, t, still) {
+    var L = LC.MobaArt.auraLoop, count = L.frames[style], f = still ? 0 : Math.floor(t / 1000 / L.seconds[style] * count / (style === 'rings' ? 1 / (n + 1) : style === 'ribbon' && n > 1 ? 0.5 : 1)) % count;
+    return { key: LC.MobaArt.auraSheet(scene, style, kind, n, LC.MobaArt.height[look], look === 'rimau' ? 13 : 0, Math.round((HEAD[look] || 0) * 0.7)), f: f, foot: L.foot };
+  };
 
   Object.assign(LC.MobaScene.prototype, {
-    crownRoom: function (h) { return h.rises ? 10 + h.rises * 1.6 : 0; },   // px between a head and its health bar
-    auraPic: function (name, x, y, depth, alpha) {
-      var im = this.auraIms[this.auraN] || (this.auraIms[this.auraN] = this.add.image(0, 0, 'moba', name)); this.auraN++;
-      return im.setFrame(name).setCrop().setOrigin(0.5, LC.MobaArt.anchor[name]).setPosition(x, y).setDepth(depth).setAlpha(alpha).setFlipX(false).setScale(1).setVisible(true);
+    crownRoom: function (h) { var r = ROOM[h.look] || ROOM.crown; return h.rises ? r[0] + h.rises * r[1] : 0; },   // px between a head and its health bar
+    auraPic: function (name, x, y, depth, alpha, key, foot) {   // key: of its own sheet, instead of the atlas
+      var im = this.auraIms[this.auraN] || (this.auraIms[this.auraN] = this.add.image(0, 0, key || 'moba', name)); this.auraN++;
+      return im.setTexture(key || 'moba', name).setCrop().setOrigin(0.5, foot || LC.MobaArt.anchor[name]).setPosition(x, y).setDepth(depth).setAlpha(alpha).setFlipX(false).setScale(1).setVisible(true);
     },
     auraRest: function () { for (var i = this.auraN; i < this.auraIms.length; i++) this.auraIms[i].setVisible(false); },   // the pictures nobody needs in this frame
     // the shock: flat spikes that run outward over the ground, outside the ring of the team
@@ -30,10 +38,17 @@ window.LC = window.LC || {};
     },
     // who: the hero, or whose copy it is. dim: how clearly it shows. up: how far off the ground. way: where he looks. since: seconds since the last win
     aura: function (g, o, who, x, y, dim, time, vx, vy, up, way, since) {
-      var n = who.rises, kind = R.of[who.kind], G = R.gifts[kind], calm = this.calm, t = calm ? 900 : time + who.id * 517, still = calm || !LC.Display.preset().flicker, look = LC.MobaMoves.look(who, who.actT);
+      var n = who.rises, kind = LC.MobaRise.cat(who), G = R.gifts[kind], style = who.look || 'crown', calm = this.calm, t = calm ? 900 : time + who.id * 517, still = calm || !LC.Display.preset().flicker, look = LC.MobaMoves.look(who, who.actT);
       if (!n) return;
       up = up || 0; if (since === undefined) since = 9;
       var tall = LC.MobaMoves.tall(who), big = look === 'rimau' ? 1 : 0, body = 13 + n * 1.5 + big * 13, side, b, i, u, turn, im, name;
+      if (style !== 'crown') {
+        var Q = LC.MobaRise.sheet(this, style, kind, n, look, t, calm), size = calm ? 1 : grown(since), a = dim * part01(since * 5), left = (way || 1) < 0;
+        g.fillStyle(G.color, 0.16 * dim).fillEllipse(x, y + 1, 40 + n * 5 + big * 26, 15 + n * 2 + big * 8);
+        this.auraPic('back' + Q.f, x, y - up, -4, a, Q.key, Q.foot).setScale(size * 0.4 + 0.6, size).setFlipX(left);
+        this.auraPic('front' + Q.f, x, y - up, y + 0.9 + (up > 6 ? 80 : 0), a, Q.key, Q.foot).setScale(size * 0.4 + 0.6, size).setFlipX(left);
+        this.auraMotes(o, x, y, n, G, dim, t, body, tall); return;
+      }
       this.crownShock(g, x, y, n + big * 3, G, dim, t);
       // the bolts take turns: each comes down beside the shoulder and fades. On Low they stay. They lie behind everybody, so that no face is hidden in a fight
       for (side = -1; side <= 1; side += 2) for (b = 0; b < n; b++) {
@@ -46,7 +61,10 @@ window.LC = window.LC || {};
       var k = calm ? 1 : part01(since / DROP), fall = (1 - k) * (1 - k) * 34 - (k < 1 ? Math.sin(k * PI) * 3 : 0), cx = x + (HEAD[look] || 0) * (way || 1) - Phaser.Math.Clamp((vx || 0) * 0.02, -2, 2), cy = y - up - tall - 1.5 - fall + (calm ? 0 : Math.sin(t * 0.0034) * 0.8);
       this.auraPic('aura_' + kind + '_crown' + n, cx, cy, y + 0.9 + (up > 6 ? 80 : 0), dim * part01(k * 3));
       if (!calm && since < 0.3) this.strikeDown(o, cx, y - up - tall - 3, G, dim * (1 - since / 0.3), Math.floor(since / 0.075));
-      for (i = 0, b = LC.Display.effectCount(2 + n * 2); i < b; i++) {   // sparks that rise
+      this.auraMotes(o, x, y, n, G, dim, t, body, tall);
+    },
+    auraMotes: function (o, x, y, n, G, dim, t, body, tall) {   // sparks that rise
+      for (var i = 0, b = LC.Display.effectCount(2 + n * 2), u; i < b; i++) {
         u = (t * 0.0005 + i / b) % 1; o.fillStyle(i % 2 ? G.color : G.light, Math.sin(u * PI) * dim).fillRect(x + Math.sin(i * 2.4 + 1) * (body + 6) + Math.sin(t * 0.002 + i) * 1.5, y - 2 - u * (tall + 6), 1.2, 1.2);
       }
     },
@@ -54,7 +72,7 @@ window.LC = window.LC || {};
       var pts = [], i; for (i = 0; i <= 7; i++) pts.push({ x: x + (i < 7 ? Math.sin(turn * 5.3 + i * 2.7) * 9 : 0), y: y - 120 + i * 120 / 7 });
       o.lineStyle(6, G.color, 0.45 * a).strokePoints(pts, false); o.lineStyle(2, 0xffffff, a).strokePoints(pts, false);
     },
-    auraOf: function (g, o, v, time) {   // one hero, each frame. When there is more than before, lightning brings a bigger crown
+    auraOf: function (g, o, v, time) {   // one hero, each frame. When there is more than before, it shoots up again, and lightning brings a bigger crown
       var h = v.h, mine = h.id === this.own().id;
       if (h.hp <= 0) return;
       if (v.rises === undefined) v.rises = this.m.t < 1 ? 0 : h.rises;
@@ -63,11 +81,11 @@ window.LC = window.LC || {};
       this.aura(g, o, h, v.rx, v.ry, (h.team === this.side && !h.seen ? 0.45 : 1) * (mine ? 1 : 0.85), time, v.mx, v.my, v.over, v.flip ? -1 : 1, v.roseAt === undefined ? 9 : this.m.t - v.roseAt);
     },
     riseUp: function (v, mine) {
-      var h = v.h, G = LC.MobaRise.gift(h.kind), x = v.rx, y = v.ry, i, a; v.roseAt = this.m.t;
+      var h = v.h, G = LC.MobaRise.gift(h), x = v.rx, y = v.ry, i, a; v.roseAt = this.m.t;
       this.ring(x, y, 8, 46, 0.6, G.color, 5, 0.3); this.ring(x, y, 4, 30, 0.45, G.light, 3); this.burst(x, y - 12, 20, [G.color, G.light, 0xffffff], 95);
       if (!this.calm) for (i = 0; i < 12; i++) { a = i * 0.524; this.part(x + Math.cos(a) * 16, y + Math.sin(a) * 6, 0, -46 - (i % 3) * 18, 0, 0.75, i % 2 ? G.color : G.light, 2); }
       this.say('bangkitlah', mine ? 0 : h.team === this.side ? 3 : 2, x, y);
-      this.ui.number('rise' + h.id + h.rises, x, y - 66 - this.crownRoom(h), mine ? G.text : 'Rises stronger!', 'up_' + R.of[h.kind]);
+      this.ui.number('rise' + h.id + h.rises, x, y - 66 - this.crownRoom(h), mine ? G.text : 'Rises stronger!', 'up_' + LC.MobaRise.cat(h));
     },
     // 'trial': your small game begins. 'rose': it is over, for you or for somebody else
     playRise: function (e, who, mine) {

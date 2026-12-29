@@ -1,5 +1,5 @@
 // Aura concepts for the 5v5 (Bangkit), as looping GIFs. The owner chose B, Lightning Crown: it is in the game since v3.77
-// (src/moba-art-aura.js and src/scenes/MobaRise.js). The others are kept here for later: each one is a small drawing function below.
+// (src/moba-art-aura.js and src/scenes/MobaRise.js). Since v3.84 all six are, drawn anew as pixels. Each one here is a small drawing function below.
 // Begun by Codex, finished by Claude Code. The heroes' pictures come from docs/previews/spirit-ribbons-preview.html.
 // Run with playwright and gifenc available: NODE_PATH=<folder>/node_modules node tools/make-aura-previews.cjs [A B C ...]
 const fs = require('node:fs');
@@ -243,7 +243,7 @@ main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
 article{background:#142922;border:1px solid #375448;border-radius:12px;overflow:hidden}.used{border-color:#c4e9ad}b{color:#c4e9ad}h2{margin:16px 20px 0;font-size:20px}article p{margin:0 20px 12px}
 img{display:block;width:100%;height:auto}a:focus-visible{outline:3px solid #c4e9ad}
 @media(max-width:850px){main{grid-template-columns:1fr}body{padding:16px}}
-</style><header><h1>Bangkit auras</h1><p>Six styles in the five category colours, after one, two and three wins. B is in the game, the others are kept for later. Click a picture to see it large.</p></header>
+</style><header><h1>Bangkit auras</h1><p>Six styles in the five category colours, after one, two and three wins. All six are in the game since v3.84: every player chooses one. Click a picture to see it large.</p></header>
 <main>${concepts.filter((c) => !c.codex).map(card).join('\n')}</main>
 <h3>Two more ideas</h3><main>${concepts.filter((c) => c.codex).map(card).join('\n')}</main></html>`;
 

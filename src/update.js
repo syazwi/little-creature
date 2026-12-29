@@ -11,7 +11,7 @@ window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var V = LC.VERSION || { code: 0, name: '?', built: '' }, URLS = LC.UPDATE_URLS || {};
-  var waiting = [];
+  var waiting = [], CLOSED = 'littleCreature.updateClosed';
   function hosted() { return /^https?:$/.test(location.protocol) && LC.PLATFORM !== 'android'; }
 
   function when(iso) {
@@ -29,6 +29,9 @@ window.LC = window.LC || {};
     when: when,
     current: function () { return V; },
     newer: function () { return !!(this.info && this.info.code > V.code); },
+    // v3.84: the player closed the notice about this version. It stays closed until there is a newer one, and Pause > Updates and the round button in the lobby stay
+    closed: function () { try { return !!this.info && +localStorage.getItem(CLOSED) >= this.info.code; } catch (e) { return false; } },
+    close: function () { try { if (this.info) localStorage.setItem(CLOSED, this.info.code); } catch (e) { /* storage blocked: closed until the next start */ } this.told = true; },
     versionLine: function () { return 'v' + V.name + '  ·  updated ' + when(V.built); },
     // ask GitHub for the newest version (once per session unless forced); cb(newer) when known
     check: function (cb, force) {
@@ -61,7 +64,7 @@ window.LC = window.LC || {};
     },
     // one reminder in the game (the title screen shows its own button)
     remind: function () {
-      if (!this.newer() || this.told || !LC.game) return;
+      if (!this.newer() || this.told || this.closed() || !LC.game) return;
       var U = LC.game.scene.getScene('UI');
       if (!U || !U.ready || !LC.game.scene.isActive('UI') || LC.game.scene.isActive('Title')) return;
       this.told = true;

@@ -47,7 +47,7 @@ LC.TitleScene = class extends Phaser.Scene {
     if (data && data.menu === 'slots') this.slotMenu(data.mode, data.sel, data.page); else this.mainMenu();
     if (data?.wardrobe) this.openCharacter(data.wardrobe);
     // v1.7.1: a button when a newer version is on GitHub (the version line is in the menu's left panel)
-    this.updBox = null; this.updHint = null; this.iosBox = null;
+    this.updBox = null; this.updZones = null; this.updHint = null; this.iosBox = null;
     if (LC.installHint && LC.installHint()) this.showInstall();   // v2.4.2: iPhone Safari, before Add to Home Screen
     if (LC.Update.newer()) this.showUpdate();
     else LC.Update.check(function () { if (self.sys && self.sys.isActive()) self.showUpdate(); });
@@ -57,7 +57,7 @@ LC.TitleScene = class extends Phaser.Scene {
       if (self.editor) { self.characterKey(ev); return; }
       LC.Audio.init();
       if (self.newsBox) {
-        if (ev.code === 'Escape' || ev.code === 'Enter' || ev.code === 'Space') self.closeNews();
+        if (ev.code === 'Escape' || ev.code === 'Enter' || ev.code === 'Space') self.closeNews();   // everything in it counts as read
         else if (ev.code === 'ArrowUp' || ev.code === 'ArrowDown') self.scrollNews(ev.code === 'ArrowUp' ? -40 : 40);
         return;
       }
@@ -273,21 +273,36 @@ LC.TitleScene = class extends Phaser.Scene {
   showUpdate() {
     if (this.updBox || !LC.Update.newer()) return;
     this.refreshLobby();   // the round update button
+    if (LC.Update.closed()) return;   // v3.84: they closed the notice about this version
     if (this.iosBox) { this.iosBox.destroy(); this.iosBox = null; }   // (the update news takes its place)
     var self = this, v = LC.Update.info, cx = this.cx, y = this.noticeY, touch = this.sys.game.device.input.touch || LC.PLATFORM === 'android';
     var st = function (size, color) { return { fontFamily: LC.FONT, fontSize: size + 'px', color: color, stroke: '#1a120c', strokeThickness: 3 }; };
     var t1 = this.add.text(0, 6, 'New version ' + v.name + ' is ready!  (updated ' + LC.Update.when(v.built) + ')', st(17, '#ffd166')).setOrigin(0.5, 0);
     var t2 = this.add.text(0, 28, (touch ? 'Tap here' : 'Click here or press U') + ' to ' + LC.Update.verb() + ' it  ·  you have ' + LC.Update.current().name, st(14, '#9be15d')).setOrigin(0.5, 0);
-    var w = Math.max(t1.width, t2.width) + 32, h = 50;
+    var shut = 48, w = Math.max(t1.width, t2.width) + 32 + shut, h = 50, bx = w / 2 - shut / 2;   // shut: the x that closes it
+    t1.x = t2.x = -shut / 2;
     var bg = this.add.graphics();
     bg.fillStyle(0x1e1510, 0.88); bg.fillRoundedRect(-w / 2, 0, w, h, 8);
     bg.lineStyle(2, 0xffd166, 1); bg.strokeRoundedRect(-w / 2, 0, w, h, 8);
+    bg.lineStyle(1, 0xffd166, 0.45).lineBetween(w / 2 - shut, 9, w / 2 - shut, h - 9);
+    this.cross(bg, bx, h / 2, 7, 0xfbecc8);
     var box = this.updBox = this.add.container(cx, y, [bg, t1, t2]).setDepth(50).setAlpha(0);
-    this.add.zone(cx - w / 2, y, w, h).setOrigin(0).setDepth(51).setInteractive({ useHandCursor: true }).on('pointerdown', function () { self.getUpdate(); });
+    this.updZones = [this.add.zone(cx - w / 2, y, w - shut, h).setOrigin(0).setDepth(51).setInteractive({ useHandCursor: true }).on('pointerdown', function () { self.getUpdate(); }),
+      this.add.zone(cx + w / 2 - shut, y - 8, shut + 14, h + 16).setOrigin(0).setDepth(51).setInteractive({ useHandCursor: true }).on('pointerdown', function () { LC.Audio.init(); LC.Audio.sfx('click'); self.closeUpdate(); })];
     this.tweens.add({ targets: box, alpha: 1, duration: 500 });
     this.tweens.add({ targets: t2, alpha: 0.5, duration: 800, yoyo: true, repeat: -1 });
     LC.Audio.sfx('chime');
   }
+  // v3.84: no thanks, not now. It comes back when there is a newer version; the round button in the lobby stays
+  closeUpdate() {
+    LC.Update.close();
+    if (!this.updBox) return;
+    this.tweens.killTweensOf([this.updBox].concat(this.updBox.list));
+    this.updZones.forEach(function (z) { z.destroy(); });
+    this.updBox.destroy();
+    this.updBox = this.updZones = null;
+  }
+  cross(g, x, y, r, color) { g.lineStyle(3, color, 1).lineBetween(x - r, y - r, x + r, y + r).lineBetween(x + r, y - r, x - r, y + r); }
   getUpdate() {
     LC.Audio.init(); LC.Audio.sfx('click');
     if (!LC.Update.download()) return;

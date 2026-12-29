@@ -93,7 +93,8 @@ window.LC = window.LC || {};
           if (!p) { self.label(x + 66, y + bh / 2, 'Bot', 22, '#8a7a72'); return; }
           self.pic(x + 40, y + bh / 2, lead ? boss + '_face' : p.hero + '_face', face);
           self.label(x + 66, y + bh * 0.29, p.name + (p.id === r.me ? ', you' : ''), 24, p.id === r.me ? '#fff2d2' : TXT);
-          self.label(x + 66, y + bh * 0.73, lead ? 'Commander' : D.heroes[p.hero].short + ', ' + JOB[p.job], 22, QUIET);
+          var what = self.label(x + 66, y + bh * 0.73, lead ? 'Commander' : (p.mix ? D.own.short : D.heroes[p.hero].short) + ', ' + JOB[p.job], 22, QUIET);
+          if (p.mix && !lead) LC.MobaOwn.spec(p.mix).skills.forEach(function (sk, n) { self.pic(what.x + what.width + 22 + n * 26, y + bh * 0.71, 'ic_' + sk.id, 1); });   // what their own hero can do
           self.label(x + cw - 24, y + bh * 0.29, p.ready ? p.id === 1 ? 'Host' : p.phone ? 'Phone' : 'Computer' : 'Joining', 22, p.ready ? QUIET : '#ffd166', { ox: 1 });
           if (r.hosting && r.mode === 'split') { self.label(x + cw - 24, y + bh * 0.73, team ? '< Move' : 'Move >', 22, GOLD, { ox: 1 }); self.zone(x + 10, y, cw - 20, bh, function () { if (!r.move(p.id)) LC.MobaSound.play('no'); }); }
         })(i < 5 ? people[i] : chief, i);
@@ -115,10 +116,10 @@ window.LC = window.LC || {};
       this.screenTick = function (time) { if (self.roomSay && time > self.roomSayT) { self.roomSay = ''; self.drawRoom(); } };
       this.drawFocus(); this.placeNotice();
     },
-    fromRoom: function () { var my = this.room.mine(); if (my) { this.kind = my.hero; this.job = my.job; this.spell = my.spell; } this.previewAt = this.time.now; this.panel = my && my.lead ? this.drawLead : this.drawPick; this.panel(); },
+    fromRoom: function () { var my = this.room.mine(); if (my) { this.mix = my.mix; if (!my.mix) this.kind = my.hero; this.job = my.job; this.spell = my.spell; } this.previewAt = this.time.now; this.panel = my && my.lead ? this.drawLead : this.drawPick; this.panel(); },
     toRoom: function (keep) {
       var lead = this.panel === this.drawLead;
-      if (keep) { this.store.hero = this.kind; this.store.job = this.job; this.store.spell = this.spell; this.store.role = lead ? 'lead' : 'hero'; LC.MobaStore.save(this.store); this.room.pick({ hero: this.kind, job: this.job, spell: this.spell, lead: lead }); }
+      if (keep) { this.store.hero = this.kind; this.store.job = this.job; this.store.spell = this.spell; this.store.role = lead ? 'lead' : this.mix ? 'own' : 'hero'; LC.MobaStore.save(this.store); this.room.pick({ hero: this.kind, mix: this.mix, aura: this.store.aura, job: this.job, spell: this.spell, lead: lead }); }
       this.focus = -1; this.panel = this.drawRoom; this.drawRoom();
     },
 

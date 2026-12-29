@@ -40,7 +40,7 @@ window.LC = window.LC || {};
     frameOf: function (h, v) {
       var k = h.act;
       if (this.finale && h.hp > 0) return MV.frame(kindOf(h), 'stand', this.time.now / 1000, { id: h.id });   // the match is over
-      if (h.hold && h.root > 0) return h.kind + '_ult2';   // Kunci: he does not let go
+      if (h.hold && h.root > 0) return h.kind + (h.kind === 'kesuma' ? '_ult2' : '_ult1');   // Kunci: he does not let go
       if (h.hp > 0 && this.time.now - v.flinchAt < 160 && (k === 'stand' || k === 'walk')) return MV.frame(kindOf(h), 'hurt', 0);   // just hit. A blow or a skill of their own goes on
       return MV.frame(kindOf(h), k, k === 'stand' ? this.m.t : this.since(h.actT), { land: k === 'attack' ? this.landing(h) : 0, turn: v.turn, big: v.big, steep: MV.steep(kindOf(h), h.fy), slot: v.slot, part: v.part, far: v.far, id: h.id });
     },
@@ -102,7 +102,7 @@ window.LC = window.LC || {};
         if (at < 0.09) { w.r = -0.1 * way; w.sx = 0.94; w.sy = 1.07; } else if (at < 0.2) { w.r = 0.1 * way; w.sx = 1.08; w.sy = 0.95; }
         return w;
       }
-      if (h.act === 'ult' && h.kind === 'badang') {   // drawn together, stretched on the way, and flat for a moment when he lands
+      if (h.act === 'ult' && S.spec(h).skills[2].id === 'bumi') {   // drawn together, stretched on the way, and flat for a moment when he lands
         k = D.heroes.badang.skills[2].time;
         if (at < 0.06) { w.sx = 1.12; w.sy = 0.84; } else if (at < k) { w.r = (at < k * 0.55 ? -0.1 : 0.2) * way; w.sx = 0.93; w.sy = 1.12; } else if (at < k + 0.12) { w.sx = 1.2; w.sy = 0.8; }
         return w;

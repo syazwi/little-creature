@@ -1,6 +1,9 @@
-/* Lima Pendekar: the pictures of the Lightning Crown, the aura of Bangkit. For each of the five categories a crown that grows
- * with every win, and six bolts. They are drawn pixel by pixel in the category's own colours, with a dark edge, so that
- * they can be read on sand, grass and water. scenes/MobaRise.js moves them. Other aura styles: docs/previews/aura-options.html */
+/* Lima Pendekar: the pictures of the auras of Bangkit, in six looks (D.rise.styles). They are drawn pixel by pixel in the
+ * category's own colours, with a dark edge, so that they can be read on sand, grass and water. scenes/MobaRise.js moves them.
+ *   the Lightning Crown: for each of the five categories a crown that grows with every win, and six bolts, all in the atlas.
+ *   the other five: a sheet with a short loop, a layer behind the hero and one in front. It is made when somebody needs it
+ *   (auraSheet), because one look in one colour, for one number of wins, is used by one or two heroes at most.
+ * The first drawings of all six are in docs/previews/aura-options.html */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
@@ -57,9 +60,141 @@ window.LC = window.LC || {};
     return p.done(inks);
   }
 
+  function inksOf(kind) {
+    var c = rgb(GIFTS[kind].color), l = rgb(GIFTS[kind].light), pale = kind === 'speed';
+    return [null, mix(c, NIGHT, pale ? 0.72 : 0.7), mix(c, NIGHT, pale ? 0.34 : 0.3), pale ? mix(c, [150, 175, 215], 0.34) : c, pale ? [226, 236, 252] : mix(c, l, 0.7), mix(l, WHITE, 0.6)];
+  }
+
+  // ------------------------------------------------------------------ the other five looks
+  // One picture of a loop: x to the right of the hero's feet, y up from them is negative. back lies behind the hero, front before him.
+  // Whatever would pass in front of the chest or the face goes behind, so nobody's face is hidden
+  var TAU = Math.PI * 2, HALF = 44, TOP = 84, FOOT = 12, FRAMES = { flame: 10, ribbon: 16, halo: 16, sparks: 16, rings: 12 }, LOOPS = { flame: 0.85, ribbon: 1.9, halo: 2.4, sparks: 1.5, rings: 2.6 };   // seconds
+  function easel(w, tall) {
+    var back = new Uint8Array(w * (TOP + FOOT)), front = new Uint8Array(back.length), half = w >> 1;
+    function dot(before, x, y, ink) {
+      x = Math.round(x) + half; y = Math.round(y);
+      if (x < 1 || x >= w - 1 || y < 1 - TOP || y >= FOOT - 1) return;
+      var a = before && y > -tall * 0.5 ? front : back, i = (y + TOP) * w + x; if (ink > a[i]) a[i] = ink;
+    }
+    return { back: back, front: front, dot: dot,
+      oval: function (rx, ry, y, ink, gaps) { for (var i = 0, n = Math.ceil(rx * 7), q; i < n; i++) { q = i / n * TAU; if (gaps && i % gaps > gaps * 0.7) continue; dot(Math.sin(q) > 0, Math.cos(q) * rx, y + Math.sin(q) * ry, ink); } },
+      stone: function (before, x, y, r) { for (var j = -Math.ceil(r * 1.35); j <= r * 1.35; j++) for (var i = -Math.ceil(r); i <= r; i++) { var e = Math.abs(i) / r + Math.abs(j) / (r * 1.35); if (e <= 1.02) dot(before, x + i, y + j, e > 0.6 ? 4 : i + j < 0 ? 5 : 3); } }
+    };
+  }
+  // n: how many wins. tall: how tall the hero is. more: how much wider the tiger is. u: 0 to 1, where the loop is. hx: how far the head is in front of the feet
+  var LOOK = {
+    flame: function (E, n, tall, more, u) {   // tongues that sway, brightest inside, or a green fire would look like grass
+      var W = 13 + n * 2.6 + more, H = tall * 0.86 + 3 + n * 6.5, TALLS = [0.42, 0.7, 0.8, 0.98, 0.9, 1, 0.76, 0.68, 0.4], ph = u * TAU, i, x, y;
+      function fire(w, h, seed) {
+        var T = TALLS.map(function (v, k) { var s = (k - 4) / 4; return { x: s * w * 0.8, lean: s * w * 0.4, h: h * v * (1 + 0.1 * Math.sin(ph + k * 2.1 + seed) + 0.07 * Math.sin(ph * 2 + k * 4.3)), w: w * (0.36 - Math.abs(s) * 0.07), k: k }; });
+        return function (px, py) {
+          if (py > 5 * Math.sqrt(Math.max(0, 1 - px * px / w / w / 1.6)) - 2) return false;
+          for (var t = 0; t < 9; t++) { var q = T[t], v = -py / q.h, z = Math.max(0, v); if (v <= 1 && Math.abs(px - q.x - q.lean * z - Math.sin(z * 5.5 - ph + q.k * 1.3 + seed) * 3 * z) <= q.w * Math.pow(1 - z, 0.85) + 0.3) return true; }
+          return false;
+        };
+      }
+      var big = fire(W, H, 0), small = fire(W * 0.8, H * 0.74, 3), core = fire(W * 0.62, H * 0.46, 5), reach = Math.ceil(W * 1.35);
+      for (y = -Math.ceil(H * 1.2); y <= 4; y++) for (x = -reach; x <= reach; x++) {
+        if (!big(x, y)) continue;
+        E.dot(false, x, y, core(x, y) ? 5 : small(x, y) ? 4 : 3);
+      }
+      for (i = 0; i < 3 + n * 2; i++) {   // small flames that tear off at the top
+        var up = (u + i * 0.37) % 1, bx = ((i * 0.618) % 1 * 2 - 1) * W * 0.95, by = -H * (0.72 + 0.5 * up), size = 2.2 * (1 - up);
+        for (y = -size * 1.8; y <= size; y++) for (x = -size; x <= size; x++) if (Math.abs(x) <= size * (y < 0 ? 1 + y / size / 1.9 : 1)) E.dot(false, bx + x + Math.sin(ph + i * 2) * 1.5, by + y, size > 1.4 ? 4 : 3);
+      }
+      for (i = 0; i < 4 + n * 2; i++) {   // low tongues at the feet, in front
+        var s = i / (3 + n * 2) * 2 - 1, h = (2.5 + n * 1.2) * (1 + 0.5 * Math.sin(ph + i * 2.6)), fx = s * W * 1.05, wide;
+        for (y = 0; y < h; y++) { wide = 2 * (1 - y / h); for (x = -wide; x <= wide; x++) E.dot(true, fx + x + s * y * 0.5, 4 * Math.sqrt(Math.max(0, 1 - s * s)) + 1 - y, y > h * 0.6 ? 3 : wide - Math.abs(x) > 0.9 ? 5 : 4); }
+      }
+    },
+    ribbon: function (E, n, tall, more, u) {   // broad bands with pointed ends that wind up round the body
+      var bands = n > 1 ? 2 : 1, H = tall + 5 + n * 3.5, R = 17 + n * 2 + more, wide = 5 + n * 1.5, b, i, j;
+      for (b = 0; b < bands; b++) for (i = 0; i <= 760; i++) {
+        var v = i / 760, q = v * TAU * (n > 1 ? 1.05 : 1.3) - u * TAU / bands + b * Math.PI, z = Math.sin(q), r = R * (0.86 + 0.2 * Math.sin(v * Math.PI)), w = wide * Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, v * 1.02))), 0.75) * (0.72 + 0.28 * Math.abs(z));
+        for (j = -w / 2; j <= w / 2; j += 0.5) { var e = (j + w / 2) / w; E.dot(z > 0, Math.cos(q) * (r + 1.6 * (1 - (2 * e - 1) * (2 * e - 1))), 2 - v * H + z * 5 + j, z > 0 ? e < 0.3 ? 5 : e < 0.6 ? 4 : 3 : e < 0.3 ? 4 : e < 0.65 ? 3 : 2); }
+      }
+      E.oval(R * 0.95, 4.6, 1, 3, 9);
+    },
+    halo: function (E, n, tall, more, u, hx) {   // a ring behind the head with stones on it, and a ring of marks on the ground
+      var R = 14 + n * 2.4 + more * 0.3, cy = -tall * 0.7, F = 17 + n * 2.6 + more, i, q, s, c, k = 6 + n * 2;
+      for (i = 0; i < 420; i++) {   // open at the bottom. A bright spot runs along it
+        q = i / 420 * TAU; c = Math.cos(q); s = Math.sin(q); if (s > 0.62) continue;
+        E.dot(false, hx + c * R, cy + s * R, Math.pow(0.5 + 0.5 * Math.cos(q - u * TAU), 5) > 0.35 ? 5 : 4); E.dot(false, hx + c * (R + 1), cy + s * (R + 1), 3);
+        if (n > 2 && i % 14 < 9) E.dot(false, hx + c * (R - 4), cy + s * (R - 4), 3);
+      }
+      (n === 1 ? [-90] : n === 2 ? [-90, 180, 0] : [-90, 180, 0, -135, -45]).forEach(function (d, m) { q = d * Math.PI / 180; E.stone(false, hx + Math.cos(q) * R, cy + Math.sin(q) * R, (d % 90 ? 2.6 : 3.2 + n * 0.4) * (1 + 0.1 * Math.sin(u * TAU - m * 1.3))); });
+      E.oval(F, F * 0.36, 1, 4); E.oval(F - 4, F * 0.36 - 1.6, 1, 3); if (n > 2) E.oval(F + 3.5, F * 0.36 + 1.6, 1, 3, 12);
+      for (i = 0; i < k; i++) { q = (i + u) / k * TAU; for (c = 0; c < 4; c++) E.dot(Math.sin(q) > 0, Math.cos(q) * (F - c), 1 + Math.sin(q) * (F - c) * 0.36, 5); }
+      E.stone(true, 0, 1 + F * 0.36, 1.8 + n * 0.3);
+    },
+    sparks: function (E, n, tall, more, u) {   // stars with tails on tilted rings, two on each
+      var rings = n + 1, R = 19 + n * 1.8 + more, ring, i, j, k, t, v, w, p;
+      function at(q, tilt) { var x = Math.cos(q) * R, y = Math.sin(q) * 6.5; return [x * Math.cos(tilt) - y * Math.sin(tilt), -tall * 0.46 + x * Math.sin(tilt) + y * Math.cos(tilt), Math.sin(q) > 0]; }
+      for (ring = 0; ring < rings; ring++) {
+        var tilt = (ring - (rings - 1) / 2) * 0.62, way = ring % 2 ? -1 : 1;
+        for (i = 0; i < 2; i++) for (t = 34; t >= 0; t--) {   // the tail gets thinner. In front is a star with four points
+          p = at((u * Math.PI + i * Math.PI + ring * 2.1 - t * 0.032) * way, tilt); w = t > 24 ? 0 : t > 12 ? 1 : 2;
+          for (j = 0; j <= w; j++) E.dot(p[2], p[0], p[1] + j - (w > 1 ? 1 : 0), t > 20 ? 3 : t > 8 ? 4 : 5);
+          if (!t) for (j = -5; j <= 5; j++) { k = Math.abs(j) < 2 ? 2 : Math.abs(j) < 4 ? 1 : 0; for (v = -k; v <= k; v++) { E.dot(p[2], p[0] + j, p[1] + v, 5); E.dot(p[2], p[0] + v, p[1] + j, 5); } }
+        }
+      }
+      E.oval(R * 0.86, R * 0.32, 1, 4, 12);
+    },
+    rings: function (E, n, tall, more, u) {   // rings that come out of the ground and go up to the head
+      var count = n + 1, k, v, r, y, on;
+      for (k = 0; k < count; k++) {
+        v = (u + k) / count; on = Math.sin(v * Math.PI); r = 15 + n * 1.6 + more + 5 * on; y = 2 - v * (tall + 5);
+        if (on < 0.18) { E.oval(r, r * 0.3, y, 3, 8); continue; }   // it comes and goes in small pieces
+        E.oval(r, r * 0.3, y, on > 0.5 ? 5 : 4); E.oval(r, r * 0.3, y + 1, on > 0.5 ? 4 : 3); if (on > 0.5) E.oval(r, r * 0.3, y + 2, 3);
+      }
+      r = 17 + n * 2.6 + more; E.oval(r + 3 * u, (r + 3 * u) * 0.36, 1, u < 0.5 ? 4 : 3, u < 0.5 ? 0 : 9);
+    }
+  };
+  function ink(d, at, a, w, h, X, Y, W, inks) {   // a layer into the sheet, with its dark edge
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var i = y * w + x, k = a[i], q;
+      if (!k && (x && a[i - 1] || x < w - 1 && a[i + 1] || y && a[i - w] || y < h - 1 && a[i + w])) k = 1;
+      if (!k) continue;
+      q = ((Y + y) * W + X + x) * 4; d[q] = inks[k][0]; d[q + 1] = inks[k][1]; d[q + 2] = inks[k][2]; d[q + 3] = k === 1 ? at[0] : k === 2 ? at[1] : at[2];
+    }
+  }
+  // the sheet for one look, one category, n wins and one body: its key, or the key of the one that is there already. Frames: back0, back1 ..., front0, front1 ...
+  LC.MobaArt.auraSheet = function (scene, style, kind, n, tall, more, hx) {
+    var w = (HALF + more) * 2, h = TOP + FOOT, key = 'moba_aura_' + [style, kind, n, tall, more, hx].join('_'), count = FRAMES[style], tex = scene.textures, c, g, d, f, E, inks;
+    if (tex.exists(key)) return key;
+    c = document.createElement('canvas'); c.width = w * count; c.height = h * 2; g = c.getContext('2d'); d = g.createImageData(c.width, c.height); inks = inksOf(kind);
+    for (f = 0; f < count; f++) {
+      E = easel(w, tall); LOOK[style](E, n, tall, more, f / count, hx);
+      ink(d.data, [200, 215, 235], E.back, w, h, f * w, 0, c.width, inks); ink(d.data, [200, 215, 245], E.front, w, h, f * w, h, c.width, inks);
+    }
+    g.putImageData(d, 0, 0); tex = tex.addCanvas(key, c);
+    for (f = 0; f < count; f++) { tex.add('back' + f, 0, f * w, 0, w, h); tex.add('front' + f, 0, f * w, h, w, h); }
+    return key;
+  };
+  // a new match: the sheets of the last one go. ims: pictures that may still show one of them
+  LC.MobaArt.auraClear = function (scene, ims) {
+    ims.forEach(function (im) { if (im && im.active) im.setTexture('moba', 'dart').setVisible(false); });
+    Object.keys(scene.textures.list).forEach(function (k) { if (k.indexOf('moba_aura_') === 0) scene.textures.remove(k); });
+  };
+  LC.MobaArt.auraLoop = { frames: FRAMES, seconds: LOOPS, foot: TOP / (TOP + FOOT) };
+
+  // a small picture of each look, for buttons
+  function icon(style, inks) {
+    var p = plate(22, 20), i, q, k;
+    function oval(rx, ry, y, ink, from, to) { for (i = 0; i <= 60; i++) { q = (from || 0) + i / 60 * ((to || TAU) - (from || 0)); p.put(10.5 + Math.cos(q) * rx, y + Math.sin(q) * ry, ink); } }
+    if (style === 'crown') return crown(3, inks);
+    if (style === 'flame') p.fill([[4, 18], [2.5, 11], [5, 6.5], [6.5, 10], [10, 1], [13, 8], [15.5, 5], [18.5, 11.5], [16.5, 18]], function (x, y) { return y > 10 && Math.abs(x - 10.5) < (y - 9) * 0.55 ? 5 : y > 7 && Math.abs(x - 10.5) < (y - 5) * 0.6 ? 4 : 3; });
+    if (style === 'ribbon') for (i = 0; i <= 120; i++) { q = i / 120 * TAU * 1.4; k = 18 - i / 120 * 15; [0, 1, 2].forEach(function (j) { p.put(10.5 + Math.cos(q) * 7.5, k + Math.sin(q) * 2 + j - 1, Math.sin(q) > 0 ? 5 - j : 3); }); }
+    if (style === 'halo') { oval(7, 7, 10, 4); oval(6, 6, 10, 3); [[10.5, 3], [3.5, 10], [17.5, 10]].forEach(function (o) { [[0, 0, 5], [1, 0, 5], [-1, 0, 5], [0, 1, 4], [0, -1, 5], [0, 2, 4], [0, -2, 4]].forEach(function (v) { p.put(o[0] + v[0], o[1] + v[1], v[2]); }); }); }
+    if (style === 'sparks') { [0.5, -0.5].forEach(function (t) { for (i = 0; i < 60; i++) { q = i / 60 * TAU; p.put(10.5 + Math.cos(q) * 8 * Math.cos(t) - Math.sin(q) * 3.4 * Math.sin(t), 10 + Math.cos(q) * 8 * Math.sin(t) + Math.sin(q) * 3.4 * Math.cos(t), 3); } }); [[3.5, 6], [17.5, 6], [10.5, 14]].forEach(function (o) { [[0, 0, 5], [1, 0, 5], [-1, 0, 5], [0, 1, 5], [0, -1, 5], [2, 0, 4], [-2, 0, 4], [0, 2, 4], [0, -2, 4]].forEach(function (v) { p.put(o[0] + v[0], o[1] + v[1], v[2]); }); }); }
+    if (style === 'rings') [[16, 8, 5], [10.5, 7, 4], [5.5, 5.5, 3]].forEach(function (o) { oval(o[1], 2.6, o[0], o[2]); oval(o[1], 2.6, o[0] + 1, 3); });
+    return p.done(inks);
+  }
+
   LC.MobaArt.add({ poses: {}, draw: null, portrait: null, props: {}, icons: {}, height: {}, paint: function (add) {
     Object.keys(GIFTS).forEach(function (kind) {
-      var c = rgb(GIFTS[kind].color), l = rgb(GIFTS[kind].light), pale = kind === 'speed', n, inks = [null, mix(c, NIGHT, pale ? 0.72 : 0.7), mix(c, NIGHT, pale ? 0.34 : 0.3), pale ? mix(c, [150, 175, 215], 0.34) : c, pale ? [226, 236, 252] : mix(c, l, 0.7), mix(l, WHITE, 0.6)], s;
+      var n, inks = inksOf(kind), s;
+      LC.MobaData.rise.styleOrder.forEach(function (style) { add('ic_aura_' + kind + '_' + style, icon(style, inks)); });
       for (n = 1; n <= 3; n++) { s = crown(n, inks); add('aura_' + kind + '_crown' + n, s, s.height - 2); }
       for (n = 0; n < 6; n++) { s = bolt(n, inks); add('aura_' + kind + '_bolt' + n, s, 2); }
     });
