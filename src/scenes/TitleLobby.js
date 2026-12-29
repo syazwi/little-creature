@@ -659,14 +659,18 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi', 'v3.82-story-art', 'v3.83-pusaran', 'v3.84-own-hero', 'v3.85-this-is-you', 'v3.86-mvp-badges', 'v3.87-replay'], seen;   // oldest first
+  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi', 'v3.82-story-art', 'v3.83-pusaran', 'v3.84-own-hero', 'v3.85-this-is-you', 'v3.86-mvp-badges', 'v3.87-replay', 'v3.88-commander-strikes'], seen;   // oldest first
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   var at = NOTES.indexOf(seen), caughtUp = at >= 0;
   function read(id) { return at >= NOTES.indexOf(id); }   // this note, or a later one, has been read
-  LC.NEWS = { id: NOTES[NOTES.length - 1], newest: 2, lines: [   // newest: how many lines are about this version
+  LC.NEWS = { id: NOTES[NOTES.length - 1], newest: 3, lines: [   // newest: how many lines are about this version
+    { text: '✦ New in Lima Pendekar: Commanders hit harder! ✦  Drop the ship\'s guns or durians on an enemy hero under 25% health and they are knocked out at once. It pays 60 bekal!' },
+    { text: 'Your own towers and strikes now earn more bekal for every laskar they stop. And when you order a repair, Pak Mat and Jah run to that tower with their hammers.' },
+    { text: 'Playing a hero? Under 25% health, stay off the marked ground! Playing with friends? Everyone needs this new version.' }
+  ].concat(read('v3.87-replay') ? [] : [
     { text: '✦ New in Lima Pendekar: the replay! ✦  After a match, watch the last 10 seconds before the Tiang Seri falls once more, in slow motion at the end.' },
     { text: 'Then the highlights: the first knockout, and the best Rebah Dua, Rebah Tiga, Rebah Empat and Sapu Gelanggang of the match. Skip them, or press Replay to see them again.' }
-  ].concat(read('v3.86-mvp-badges') ? [] : [
+  ]).concat(read('v3.86-mvp-badges') ? [] : [
     { text: '✦ New in Lima Pendekar: MVP badges! ✦  Be the best of your team and your medal grows: Bronze, Silver, Gold, Ruby, Diamond. There are six special badges too. Tap the medal beside your name to see them.' },
     { text: 'Show them off! Friends see your medal beside your name in the room and in the Friends list. Tap a name there to open their profile.' },
     { text: 'Bot Commanders now call you home sooner, when the enemy comes to the door of your Tiang Seri. Press Accept and ride the rainbow!' }

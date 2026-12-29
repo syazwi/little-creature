@@ -11,8 +11,8 @@ window.LC = window.LC || {};
     { id: 'crew', key: 'spell', icon: 'ic_kampung', name: 'Orang kampung' },    // there only while the armour of your Tiang Seri is down
     { id: 'call', key: 'recall', icon: 'ic_titian', name: 'Call home' }];       // once a match, in a corner of its own: moba-ui-bridge.js
   var ROUND = [[-84, -62], [84, -62], [-84, 60], [84, 60], [0, 128]], PILL = 128;   // the choices round a place, the fifth under them, and how wide their names are
-  var WHO = [{ kind: 'nakhoda', name: 'Nakhoda Idris', of: 'Commander of the River, on the left', text: 'The storm captain of Storm Reef. Bedil Kapal: the ship\'s guns fire from the water.', world: 0 },
-    { kind: 'panglima', name: 'Panglima Jelutong', of: 'Commander of the Rimba, on the right', text: 'As steady as the great forest tree of that name. Hujan Durian: it rains durians.', world: 1 }];
+  var WHO = [{ kind: 'nakhoda', name: 'Nakhoda Idris', of: 'Commander of the River, on the left', text: 'The storm captain of Storm Reef. Bedil Kapal: the ship\'s guns fire. Whoever is under 25% health is out at once.', world: 0 },
+    { kind: 'panglima', name: 'Panglima Jelutong', of: 'Commander of the Rimba, on the right', text: 'As steady as the great forest tree of that name. Hujan Durian: it rains durians. Whoever is under 25% health is out at once.', world: 1 }];
   function within(b, x, y) { return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; }
   function towers(n) { return n + (n === 1 ? ' tower' : ' towers'); }
   function pct(n) { return Math.round(n * 1000) / 10 + '%'; }
@@ -22,12 +22,14 @@ window.LC = window.LC || {};
   LC.MobaHints.push(
     { id: 'ccrew', chief: 1, touch: 'Your armour is down. Tap Orang kampung: they put it up again', keys: 'Your armour is down. Press {spell}: the orang kampung put it up again', when: function (m, h) { return !C.refuse(m, m.leaders[h.team], { do: 'crew' }); } },
     { id: 'ccall', chief: 1, touch: 'Your Tiang Seri is hit! Tap Call home twice: once a match, every hero can come', keys: 'Your Tiang Seri is hit! Press {recall} twice: once a match, every hero can come', when: function (m, h) { var c = C.heart(m, h.team); return !C.refuse(m, m.leaders[h.team], { do: 'call' }) && S.life(c) < (c.max + c.armourMax) * 0.6; } },
+    { id: 'cfinish', chief: 1, touch: 'An enemy hero is under 25% health! A strike knocks them out at once and pays 60 bekal', keys: 'An enemy hero is under 25% health! A strike knocks them out at once and pays 60 bekal', last: 8, when: function (m, h) { return m.leaders[h.team].strikeCd <= 0 && m.heroes.some(function (q) { return q.team !== h.team && q.hp > 0 && q.seen && q.hp <= q.max * Q.strike.finish; }); } },
     { id: 'cbuild', chief: 1, touch: 'Tap a gold ring by a lane to build a tower there', keys: 'Click a gold ring by a lane to build a tower there', when: function () { return true; } },
     { id: 'clook', chief: 1, touch: 'Drag to look around, pinch to see more, or tap the map', keys: 'Drag or use {up}{left}{down}{right} to look around. The wheel shows more', last: 9, when: function (m) { return m.t > 20; } },
     { id: 'cstrike', chief: 1, touch: 'Your strike is ready. Tap Strike, then the thick of the enemy', keys: 'Your strike is ready. Press {skill2}, then click the thick of the enemy', when: function (m, h) { return m.t > 40 && m.leaders[h.team].strikeCd <= 0; } },
+    { id: 'cearn', chief: 1, touch: 'Laskar who fall on your side pay bekal. Those your towers and strikes stop pay more', keys: 'Laskar who fall on your side pay bekal. Those your towers and strikes stop pay more', last: 9, when: function (m, h) { return m.leaders[h.team].stopped > 4; } },
     { id: 'craise', chief: 1, touch: 'Tap a tower you built to make it better', keys: 'Click a tower you built to make it better', when: function (m, h) { return m.leaders[h.team].bekal > 130 && m.posts.some(function (p) { return p.team === h.team && p.hp > 0 && p.level === 1; }) && m.t > 60; } },
     { id: 'cwell', chief: 1, touch: 'Your heroes are hurt. A Pancur near the fight heals them', keys: 'Your heroes are hurt. A Pancur near the fight heals them', last: 8, when: function (m, h) { return m.t > 90 && m.leaders[h.team].bekal >= Q.kinds.pancur.cost && m.heroes.filter(function (q) { return q.team === h.team && q.hp > 0 && q.hp < q.max * 0.6; }).length > 1 && m.posts.filter(function (p) { return p.team === h.team && p.kind === 'pancur' && p.hp > 0; }).length < 2; } },
-    { id: 'cfix', chief: 1, touch: 'A tower is hurt. Tap Repair, then the tower', keys: 'A tower is hurt. Press {skill1}, then click the tower', when: function (m, h) { return !m.dusk && m.leaders[h.team].bekal >= Q.repair.cost && m.towers.some(function (t) { return t.team === h.team && t.hp > 0 && t.hp < t.max * 0.7; }); } },
+    { id: 'cfix', chief: 1, touch: 'A tower is hurt. Tap Repair, then the tower: two villagers run there', keys: 'A tower is hurt. Press {skill1}, then click the tower: two villagers run there', when: function (m, h) { return !m.dusk && m.leaders[h.team].bekal >= Q.repair.cost && m.towers.some(function (t) { return t.team === h.team && t.hp > 0 && t.hp < t.max * 0.7; }); } },
     { id: 'csend', chief: 1, touch: 'Your heroes are winning a lane? Tap Send help', keys: 'Your heroes are winning a lane? Press {ult} to send help', last: 9, when: function (m, h) { return m.t > 150 && m.leaders[h.team].bekal >= 110; } });
 
   Object.assign(LC.MobaUIScene.prototype, {
@@ -46,15 +48,16 @@ window.LC = window.LC || {};
       this.cLanes = LANES.map(function (n) { return self.text(0, 0, n, 22, QUIET, { ox: 0.5, depth: 47 }).setVisible(false); });
       this.cBag = this.add.image(0, 0, 'moba', 'ic_bekal').setDepth(25).setScale(2); this.cBekal = this.text(0, 0, '', 30, COIN); this.cGain = this.text(0, 0, '', 22, QUIET);
       this.cSay = this.text(0, 0, '', 22, RED, { ox: 0.5, stroke: 5, depth: 49 }).setVisible(false);
+      this.cKo = this.text(0, 0, 'Knockout!', 26, RED, { ox: 0.5, stroke: 5, depth: 36 }).setVisible(false); this.cDoom = null; this.cPop = null;   // over the circle that would finish somebody; and what has just been earned
       this.cWarn = this.text(0, 0, '', 22, GOLD, { ox: 0.5, stroke: 5, depth: 36 }).setVisible(false);   // the key that takes you to the trouble
       this.cG = LC.MobaArt.quick(this.add.graphics()).setDepth(46);
       this.input.on('wheel', function (p, over, dx, dy) { if (self.chief() && self.playing() && dy) { self.world.lensTo(self.world.lens * (dy > 0 ? 0.87 : 1.15), p.x, p.y); self.did('clook'); } });
       this.hideChief();
     },
-    resetChief: function () { this.cMode = ''; this.cHover = ''; this.cOpts = []; this.cQueue = []; this.cFingers.clear(); this.cPress = null; this.cAlarm = null; this.cNote = null; this.world.picked = null; this.cBtns.forEach(function (b) { b.was = b.glow = 0; }); this.resetBridge(); },
+    resetChief: function () { this.cMode = ''; this.cHover = ''; this.cOpts = []; this.cQueue = []; this.cFingers.clear(); this.cPress = null; this.cAlarm = null; this.cNote = null; this.cDoom = this.cPop = null; this.world.picked = null; this.cBtns.forEach(function (b) { b.was = b.glow = 0; }); this.resetBridge(); },
     hideChief: function () {
       this.cBtns.forEach(function (b) { b.icon.setVisible(false); b.label.setVisible(false); b.name.setVisible(false); b.badge.setVisible(false); });
-      this.hideOpts(); [this.cBag, this.cBekal, this.cGain, this.cSay, this.cWarn].forEach(function (o) { o.setVisible(false); }); this.cG.clear(); if (this.callG) this.hideCall();
+      this.hideOpts(); [this.cBag, this.cBekal, this.cGain, this.cSay, this.cWarn, this.cKo].forEach(function (o) { o.setVisible(false); }); this.cG.clear(); if (this.callG) this.hideCall();
     },
     hideOpts: function () { this.cIcons.concat(this.cHeads, this.cLanes, this.cNums).forEach(function (o) { o.setVisible(false); }); this.cTexts.forEach(function (t) { t[0].setVisible(false); t[1].setVisible(false); }); },
     placeChief: function () {
@@ -90,6 +93,11 @@ window.LC = window.LC || {};
       else if (e.do === 'call') { this.did('ccall'); this.cCall = this.cCall || { at: this.time.now, who: {} }; this.world.goTo(e.x, e.y); }   // look home, where they will land
       else if (e.do === 'crew') { this.did('ccrew'); if (this.cMode === 'fix') this.cMode = ''; }
       this.optsWas = '';
+    },
+    earned: function (e) {   // bekal for a laskar or a hero: over the place where they fell, and beside the bag
+      var W = this.world, hero = e.what === 'hero', p = this.cPop; this.cPop = { sum: (p ? p.sum : 0) + e.amount, t: 1.1 };
+      if (W.sees(e.x, e.y - 10, 0)) this.number('earn' + e.what + (e.own ? 1 : 0) + Math.round(e.y / 160), e.x, e.y - (hero ? 30 : 22), hero ? '+' + e.amount + ' bekal' : e.amount, e.own ? 'gold' : 'coin');
+      if (e.own) W.say('last', hero ? 0 : 3, 0, 0, true);
     },
     tellOrder: function (e, L, lane) {   // what the heroes read of it. Never in the way of other news
       if (e.do === 'strike') { if (!this.saying && !this.says.length) this.announce(e.team === this.world.side ? L.kind === 'nakhoda' ? 'Bedil Kapal! The ship\'s guns fire' : 'Hujan Durian! Mind your heads' : 'Enemy strike! Off the marked ground', null, e.team); return; }
@@ -152,14 +160,14 @@ window.LC = window.LC || {};
       } else if (e.type === 'post') {
         if (e.level < Q.tiers.length) add('raise', 'ic_raise', 'Level ' + (e.level + 1), { do: 'raise', place: e.place, level: e.level + 1 });
         add('sell', 'ic_sell', 'Sell', { do: 'sell', place: e.place }, '+' + Math.round(e.paid * D.sellBack * (0.5 + 0.5 * e.hp / e.max)));
-        if (e.hp < e.max) add('fix', 'ic_fix', 'Repair', { do: 'repair', id: e.id }, m.dusk ? 'Too late' : m.t < e.fixT ? secs(e.fixT - m.t) : undefined);
+        if (e.hp < e.max) add('fix', 'ic_fix', 'Repair', { do: 'repair', id: e.id }, e.fix > 0 ? e.come > 0 ? 'On their way' : 'Hammering' : m.dusk ? 'Too late' : m.t < e.fixT ? secs(e.fixT - m.t) : undefined);
         var now = K[e.kind], more = e.level < 3;
         this.cHead = [now.name + (more ? ', level ' + e.level : ', best level'), now.harm ? 'Harm ' + now.harm[e.level - 1] + (more ? ', then ' + now.harm[e.level] : '') : now.heal ? 'Heals ' + pct(now.heal[e.level - 1]) + ' a second' + (more ? ', then ' + pct(now.heal[e.level]) : '') : 'Towers shoot ' + Math.round(now.beat[e.level - 1] * 100) + '% faster' + (more ? ', then ' + Math.round(now.beat[e.level] * 100) + '%' : '')];
       } else {
         var n = e.betterN;
         if (n < Q.betterCost.length) Q.betterOrder.forEach(function (k) { if (e.better && e.better !== k || e.tier === 'core' && Q.better[k].lane) return; add(k, 'ic_better_' + k, Q.better[k].name + (n ? ' 2' : ''), { do: 'better', id: e.id, kind: k, level: n + 1 }); });
         if (e.tier === 'core' && e.armour <= 0) { var c = m.crews[L.team]; add('crew', 'ic_kampung', 'Armour', { do: 'crew' }, c.act === 'go' ? 'On their way' : c.act === 'work' ? c.shy ? 'Taking cover' : Math.floor(c.done * 100) + '%' : undefined); }
-        if (e.hp < e.max) add('fix', 'ic_fix', 'Repair', { do: 'repair', id: e.id }, m.dusk ? 'Too late' : m.t < e.fixT ? secs(e.fixT - m.t) : undefined);
+        if (e.hp < e.max) add('fix', 'ic_fix', 'Repair', { do: 'repair', id: e.id }, e.fix > 0 ? e.come > 0 ? 'On their way' : 'Hammering' : m.dusk ? 'Too late' : m.t < e.fixT ? secs(e.fixT - m.t) : undefined);
         var q = Q.better[this.cHover] || Q.better[e.better];
         this.cHead = [TIER[e.tier] + (e.tier === 'core' ? '' : ', ' + LANES[e.lane].toLowerCase()), q ? q.name + ': ' + q.text + (this.cHover ? '' : n > 1 ? ', twice' : '') : (e.armour > 0 ? 'Armour ' + Math.ceil(e.armour) + ', health ' : 'Health ') + Math.ceil(e.hp) + ' of ' + Math.round(e.max)];
       }
@@ -245,8 +253,10 @@ window.LC = window.LC || {};
       [this.cBag, this.cBekal, this.cGain].forEach(function (o) { o.setVisible(W.mode === 'play'); });
       if (W.mode === 'play') {
         g.fillStyle(P.panel, 0.92).fillRoundedRect(q.x, q.y, q.w, q.h, 12); g.lineStyle(2, P.edge, 1).strokeRoundedRect(q.x + 1, q.y + 1, q.w - 2, q.h - 2, 12);
-        this.put(this.cBekal, Math.floor(L.bekal)); var gain = m.t < Q.from ? 0 : Q.income + Q.behind * m.behind[L.team]; this.put(this.cGain, gain ? '+' + (gain % 1 ? gain.toFixed(1) : gain) + ' a second' : 'Bekal');
+        this.put(this.cBekal, Math.floor(L.bekal)); var gain = m.t < Q.from ? 0 : Q.income + Q.behind * m.behind[L.team]; var pop = this.cPop; if (pop && (pop.t -= dt) <= 0) pop = this.cPop = null;
+        this.put(this.cGain, pop ? '+' + pop.sum : gain ? '+' + (gain % 1 ? gain.toFixed(1) : gain) + ' a second' : 'Bekal', 0, pop ? COIN : QUIET); this.cBag.setScale(2 + (pop && !W.calm ? 0.5 * Math.max(0, pop.t - 0.8) / 0.3 : 0));
       }
+      var doom = this.cDoom && this.cMode === 'strike' ? W.toScreen(this.cDoom.x, this.cDoom.y + Q.strike.r + 9) : null; this.cDoom = null; this.cKo.setVisible(!!doom); if (doom) this.cKo.setPosition(Math.round(doom.x), Math.round(doom.y));
       if (this.cNote) {
         this.cNote.t -= dt; var N = this.cNote, w2 = this.cSay.width / 2 + 10;
         if (N.t <= 0) { this.cNote = null; this.cSay.setVisible(false); } else this.put(this.cSay, N.s).setPosition(Math.round(Math.max(w2, Math.min(this.W - w2, N.x))), Math.round(N.y - Math.max(0, 1.5 - N.t) * 10)).setVisible(true).setAlpha(Math.min(1, N.t * 3));
@@ -387,13 +397,13 @@ window.LC = window.LC || {};
     },
     // ------------------------------------------------------------------ after the match: a line for each Commander under its team
     leadLine: function (g, L, x, y, w) {
-      var mine = L === this.chief(), text = 'Built ' + towers(L.built) + ', stopped ' + L.stopped;
+      var mine = L === this.chief(), text = 'Built ' + L.built + ', stopped ' + L.stopped + ', beat ' + L.kos;
       g.fillStyle(mine ? P.pick : P.row, 1).fillRoundedRect(x, y, w, 46, 10); if (mine) g.lineStyle(2, P.gold, 1).strokeRoundedRect(x + 1, y + 1, w - 2, 44, 10);
       this.pic(x + 28, y + 22, L.kind + '_face', 1.5); this.label(x + 54, y + 13, L.name, 22, mine ? '#fff2d2' : TXT); this.label(x + 54, y + 33, text, 22, QUIET);
     },
     leadPraise: function () {   // one kind word for the Commander's own work
       var m = this.world.m, L = this.chief(), o = m.leaders[1 - L.team];
-      if (L.stopped > o.stopped * 1.15) return 'Stopped ' + L.stopped + ' laskar'; if (L.healed > 2500 && L.healed > L.fixed) return 'Healed ' + Math.round(L.healed); if (L.fixed > 1500) return 'Repaired ' + Math.round(L.fixed); if (L.harm > o.harm) return 'Hardest towers'; return 'Built ' + towers(L.built);
+      if (L.kos > 2 && L.kos > o.kos) return 'Beat ' + L.kos + ' heroes'; if (L.stopped > o.stopped * 1.15) return 'Stopped ' + L.stopped + ' laskar'; if (L.healed > 2500 && L.healed > L.fixed) return 'Healed ' + Math.round(L.healed); if (L.fixed > 1500) return 'Repaired ' + Math.round(L.fixed); if (L.harm > o.harm) return 'Hardest towers'; return 'Built ' + towers(L.built);
     }
   });
 })(window.LC);

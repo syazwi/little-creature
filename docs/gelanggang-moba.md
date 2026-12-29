@@ -869,6 +869,8 @@ src/scenes/MobaWild.js  more of the same scene: bushes, camp monsters, lit rings
 src/scenes/MobaFight.js  more of the same scene: ribbons behind blows, shot trails, the patterns of the skills, Laskar Perkasa, the towers' powers
 src/scenes/MobaFall.js  more of the same scene: towers that break down, the end at the Tiang Seri, stars over a knocked-out hero
 src/scenes/MobaPerisai.js  more of the same scene (v3.78): the armour of the Tiang Seri, how it comes down, smoke and debris, and the orang kampung who put it up again
+src/scenes/MobaTukang.js  more of the same scene (v3.88): Pak Mat and Jah run to a hurt tower, hammer and run home, and the knockout by a Commander's strike
+src/moba-art-tukang.js  their pictures: running, hammering, glad and ducking, for each side. Loaded right after moba-art-perisai.js
 src/moba-art-perisai.js  its pictures: the plates whole, dented and nearly through, three villagers for each side, their house, the bamboo, three kinds of smoke, scraps and splinters
 src/scenes/MobaClub.js  more of the same scene: the Gergasi, wild or marching, and his club
 src/scenes/MobaWind.js  more of the same scene: the wind in crowns, bushes, grass and banners

@@ -12,6 +12,7 @@ window.LC = window.LC || {};
     normal: { every: 1, wild: 0.12, strike: 4.5, mend: 0.6, save: 130, send: 0.5, call: 0.85 },
     hard: { every: 0.5, wild: 0, strike: 4, mend: 0.7, save: 170, send: 0.7, call: 0.95 }
   };
+  var FINISH = 2.2;   // so much more worth is a hero whom a strike would knock out at once
   function chance(ai) {
     var a = ai.rng = ai.rng + 0x6D2B79F5 | 0, t = Math.imul(a ^ a >>> 15, 1 | a);
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
@@ -42,7 +43,7 @@ window.LC = window.LC || {};
       var row = C.row(u.x, u.y), n = 0;
       foes.forEach(function (o) {
         var walks = o.type === 'hero' ? Math.hypot(o.vx, o.vy) > 30 : o.act === 'walk', on = row.some(function (q) { return Math.hypot(q.x - o.x, q.y - o.y) < Q.strike.r; });
-        if (on) n += value(o) * (walks ? 0.35 : 1) * (o.hp < o.max * 0.5 ? 1.15 : 1);   // those who fight stay where they are
+        if (on) n += (value(o) + (o.type === 'hero' && o.hp <= o.max * Q.strike.finish ? FINISH : 0)) * (walks ? 0.35 : 1) * (o.hp < o.max * 0.5 ? 1.15 : 1);   // those who fight stay where they are
       });
       if ((u.x < D.w / 2) === !L.team) n *= 1.2;   // at home first
       if (n > most) { most = n; best = u; }

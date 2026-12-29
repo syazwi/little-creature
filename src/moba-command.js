@@ -14,10 +14,10 @@ window.LC = window.LC || {};
     [0, 1].forEach(function (team) {
       var who = people[team] || {}, at = M.mirror(C.seat, team), kind = team ? 'panglima' : 'nakhoda';
       m.leaders.push({ id: LEADER + team, type: 'leader', team: team, kind: kind, name: String(who.name || C.names[team]).slice(0, 18), bot: who.bot !== false, x: at.x, y: at.y, hp: 1, max: 1,
-        bekal: C.start, strikeCd: C.strike.first, called: false, send: ['', '', ''], pingT: 0, stopped: 0, harm: 0, fixed: 0, healed: 0, built: 0, got: C.start, spent: 0 });
+        bekal: C.start, strikeCd: C.strike.first, called: false, send: ['', '', ''], pingT: 0, stopped: 0, kos: 0, solo: 0, harm: 0, fixed: 0, healed: 0, built: 0, got: C.start, spent: 0 });   // kos: heroes who took the last blow from their towers or strikes. solo: those of them whom no hero had hurt
       for (var n = 0; n < PLACES; n++) {
         var p = place(team, n);
-        m.posts.push({ id: POST + team * PLACES + n, type: 'post', team: team, place: n, lane: Math.floor(n / 3), x: p.x, y: p.y, kind: '', level: 0, hp: 0, max: 0, cd: 0, target: 0, paid: 0, free: 0, ready: 0, beat: 0, hurtT: -99, fix: 0, fixT: 0 });
+        m.posts.push({ id: POST + team * PLACES + n, type: 'post', team: team, place: n, lane: Math.floor(n / 3), x: p.x, y: p.y, kind: '', level: 0, hp: 0, max: 0, cd: 0, target: 0, paid: 0, free: 0, ready: 0, beat: 0, hurtT: -99, fix: 0, come: 0, fixT: 0 });
       }
       p = post(m, team, C.given[0]); p.kind = C.given[1]; p.level = 1; p.hp = p.max = health(p.kind, 1); p.paid = price(p.kind, 1);
       p = M.mirror(C.guard.at, team);
@@ -89,18 +89,18 @@ window.LC = window.LC || {};
     L.bekal -= cost; L.spent += cost;
     if (o.do === 'build') {
       p = post(m, L.team, o.place);
-      p.kind = o.kind; p.level = 1; p.max = p.hp = health(o.kind, 1); p.paid = cost; p.ready = m.t + C.build; p.cd = 0; p.target = 0; p.beat = 0; p.hurtT = -99; p.fix = p.fixT = 0;
+      p.kind = o.kind; p.level = 1; p.max = p.hp = health(o.kind, 1); p.paid = cost; p.ready = m.t + C.build; p.cd = 0; p.target = 0; p.beat = 0; p.hurtT = -99; p.fix = p.come = p.fixT = 0;
       L.built++;
     } else if (o.do === 'raise') {
       p = post(m, L.team, o.place); e = health(p.kind, o.level);
       p.hp += e - p.max; p.max = e; p.level = o.level; p.paid += cost;
     } else if (o.do === 'sell') {
       p = post(m, L.team, o.place); e = Math.round(p.paid * D.sellBack * (0.5 + 0.5 * p.hp / p.max));   // a tower about to fall is not worth much
-      L.bekal += e; p.hp = 0; p.kind = ''; p.level = 0; p.free = m.t; p.target = 0;
+      L.bekal += e; p.hp = 0; p.kind = ''; p.level = 0; p.free = m.t; p.target = 0; p.fix = p.come = 0;
     } else if (o.do === 'better') {
       e = mine(m, L.team, o.id); e.better = o.kind; e.betterN = o.level;
       if (o.kind === 'kukuh') { var full = whole(e); e.hp += full - e.max; e.max = full; }
-    } else if (o.do === 'repair') { e = mine(m, L.team, o.id); e.fix = C.repair.last; e.fixT = m.t + C.repair.every; }
+    } else if (o.do === 'repair') { e = mine(m, L.team, o.id); e.fix = C.repair.last; e.come = route(e).time; e.fixT = m.t + C.repair.every; }
     else if (o.do === 'crew') { p = heart(m, L.team); e = m.crews[L.team]; e.act = 'go'; e.t = e.done = 0; e.shy = false; e.calls++; }
     else if (o.do === 'strike') {
       L.strikeCd = C.strike.cd;
@@ -147,17 +147,25 @@ window.LC = window.LC || {};
   }
 
   // ------------------------------------------------------------------ what follows from the match
-  function pay(m, l) {   // a laskar fell: on their own half it feeds the Commander there
-    var L = m.leaders[1 - l.team];
-    if (!L || (l.x < D.w / 2) !== !L.team) return;
-    var n = C.pay[l.kind] || C.pay.laskar;
-    L.bekal += n; L.got += n; L.stopped++;
+  function earn(m, L, n, what, at, own) { L.bekal += n; L.got += n; S.emit(m, 'earn', { who: L.id, team: L.team, amount: n, what: what, own: !!own, x: Math.round(at.x), y: Math.round(at.y) }); }
+  function works(m, from, team) { return from && from.team === team && (from.type === 'post' || from.type === 'leader' || from.type === 'guard') ? m.leaders[team] || null : null; }   // the Commander whose tower, gun or strike this is
+  function pay(m, l, from) {   // a laskar fell: on their own half it feeds the Commander there, and everywhere when it was the Commander's own work
+    var L = m.leaders[1 - l.team], own = !!works(m, from, 1 - l.team);
+    if (!L || !own && (l.x < D.w / 2) !== !L.team) return;
+    L.stopped++; earn(m, L, Math.round((C.pay[l.kind] || C.pay.laskar) * (own ? C.pay.own : 1)), 'laskar', l, own);
+  }
+  function knocked(m, h, from, by) {   // a hero took the last blow from a Commander's work. by: the hero who gets the knockout for it, or null. Returns the Commander's id
+    var L = works(m, from, 1 - h.team);
+    if (!L) return 0;
+    L.kos++; if (!by) L.solo++;
+    earn(m, L, C.pay.hero, 'hero', h, true);
+    return L.id;
   }
   function fell(m, p, from) {   // a built tower is broken
     var by = from && from.type === 'hero' ? from : null;
     if (by) by.manik += C.wreck;
     S.emit(m, 'post', { post: p.id, team: p.team, kind: p.kind, lane: p.lane, x: p.x, y: p.y, by: from ? from.id : 0 });
-    p.kind = ''; p.level = 0; p.target = 0; p.fix = 0; p.free = m.t + C.empty;
+    p.kind = ''; p.level = 0; p.target = 0; p.fix = p.come = 0; p.free = m.t + C.empty;
   }
   function helpers(m, team, lane) {   // who joins the wave that is leaving now
     var L = m.leaders[team], q = L && L.send[lane];
@@ -234,6 +242,22 @@ window.LC = window.LC || {};
   function covered(m, h) {   // is this hero under the protection of its gun right now? For the bots of the other side
     var g = m.guards[h.team]; return !!g && dist(g, h) < C.guard.range + 60 && healing(m, h);
   }
+  // The way that two villagers run from their house to a tower: along the lanes, never through trees or water. { pts, len, time }. The screen draws them on it, so rules and picture agree
+  var HOUSE = [54, 366], GATE = [[100, 404], [172, 432]], ways = {};
+  function route(e) {
+    if (ways[e.id]) return ways[e.id];
+    var x = e.team ? D.w - e.x : e.x, lane = e.tier === 'core' ? 1 : e.lane, pts = [HOUSE], from = [100, 354], a, b, len = 0;
+    if (e.tier === 'core') pts.push(GATE[0], [104, 440]);
+    else {
+      if (lane) { pts = pts.concat(GATE); from = [190, 480]; if (lane === 2) { pts.push([184, 480]); from = [172, 560]; } }
+      a = M.along(lane, from[0], from[1]).d; b = M.along(lane, x, e.y).d;
+      [a].concat(M.lanes[lane].map(function (q) { return M.along(lane, q[0], q[1]).d; }).filter(function (d) { return d > a && d < b; }), Math.max(a, b)).forEach(function (d) { var q = M.lanePoint(lane, d); pts.push([q.x, q.y]); });
+      pts.push([x + (x - pts[pts.length - 1][0] > 30 ? -26 : 0), e.y + 10]);
+    }
+    pts = pts.map(function (q) { var p = M.mirror(q, e.team); return [p.x, p.y]; });
+    for (a = 1; a < pts.length; a++) len += Math.hypot(pts[a][0] - pts[a - 1][0], pts[a][1] - pts[a - 1][1]);
+    return ways[e.id] = { pts: pts, len: len, time: len / C.repair.run };
+  }
   // the orang kampung come from their house, hammer while no enemy is about, and go home when the armour stands
   function stepCrew(m, q, dt) {
     var W = C.crew, c = heart(m, q.team);
@@ -248,6 +272,7 @@ window.LC = window.LC || {};
   }
   function heal(m, e, dt) {
     if (!(e.fix > 0) || e.hp <= 0) return;
+    if (e.come > 0) { e.come -= dt; return; }   // still on their way
     var got = Math.min(e.max - e.hp, e.max * C.repair.part / C.repair.last * Math.min(dt, e.fix));
     e.fix -= dt; e.hp += got; m.leaders[e.team].fixed += got;
   }
@@ -268,7 +293,7 @@ window.LC = window.LC || {};
     for (i = 0; i < m.posts.length; i++) { var p = m.posts[m.n & 1 ? m.posts.length - 1 - i : i]; if (p.hp > 0) { heal(m, p, dt); stepPost(m, p, dt); } }
   }
 
-  LC.MobaCommand = { wire: function (lent) { S = lent; }, setup: setup, step: step, pay: pay, fell: fell, helpers: helpers, waiting: waiting, range: range, boost: boost, whole: whole,
+  LC.MobaCommand = { wire: function (lent) { S = lent; }, setup: setup, step: step, pay: pay, knocked: knocked, route: route, fell: fell, helpers: helpers, waiting: waiting, range: range, boost: boost, whole: whole,
     leader: leader, post: post, mine: mine, heart: heart, away: away, bridge: bridge, place: place, price: price, cost: costOf, health: health, refuse: refuse, clean: clean, obey: obey, row: row,
     spring: spring, bathing: bathing, healing: healing, threat: threat, pace: pace, covered: covered,
     POST: POST, LEADER: LEADER, GUARD: GUARD, PLACES: PLACES, isGuard: function (id) { return id === GUARD || id === GUARD + 1; }, isPost: function (id) { return id >= POST && id < LEADER; }, isLeader: function (id) { return id === LEADER || id === LEADER + 1; } };

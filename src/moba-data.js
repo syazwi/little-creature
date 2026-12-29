@@ -173,7 +173,9 @@ window.LC = window.LC || {};
     command: {
       names: ['Nakhoda Idris', 'Panglima Jelutong'], seat: [60, 612],
       start: 200, from: 15, income: 2, behind: 1.2,                  // bekal at the start; from this second on, so much a second, and so much more for each tower they are behind
-      pay: { laskar: 6, tank: 12, giant: 100 },                      // for each enemy laskar that falls on your half
+      // bekal for each enemy laskar that falls on your half, whoever does it. own: so much more for one that your built towers or your strike bring down, and that counts everywhere.
+      // hero: for an enemy hero who takes the last blow from them
+      pay: { laskar: 6, tank: 12, giant: 100, own: 1.5, hero: 60 },
       places: [[232, 216], [416, 208], [640, 144], [232, 512], [456, 512], [620, 512], [232, 744], [416, 752], [640, 816]],   // three in each lane: near home, between the towers, in front
       // harm: for levels 1 to 3. every: seconds between shots. splash: everyone this close to the target feels it too
       kinds: {
@@ -197,9 +199,10 @@ window.LC = window.LC || {};
       // one for each old tower, twice. lane: not for the Tiang Seri
       better: { kukuh: { name: 'Kukuh', text: '25% more health', more: 0.25 }, garang: { name: 'Garang', text: '20% more harm', more: 0.2 }, jauh: { name: 'Jauh', text: 'Reaches 15 further', more: 15, lane: true } },
       betterOrder: ['kukuh', 'garang', 'jauh'], betterCost: [150, 225],
-      repair: { cost: 60, part: 0.25, last: 5, every: 45 },          // none after last dusk
-      // three circles in a row, marked first. Nothing to towers and monsters. heroes: the share that they feel
-      strike: { id: 'bedil', names: ['Bedil Kapal', 'Hujan Durian'], shape: 'lob', r: 28, gap: 46, wait: 1.5, first: 30, cd: 75, dmg: [120, 10], heroes: 0.6 },
+      // two villagers run to the tower and hammer. run: pixels a second. part: of its health, in `last` seconds of hammering. None after last dusk
+      repair: { cost: 60, part: 0.3, last: 5, every: 45, run: 140 },
+      // three circles in a row, marked first. Nothing to towers and monsters. heroes: the share that they feel. finish: whoever has this share of their health left, or less, is knocked out at once
+      strike: { id: 'bedil', names: ['Bedil Kapal', 'Hujan Durian'], shape: 'lob', r: 28, gap: 46, wait: 1.5, first: 30, cd: 75, dmg: [120, 10], heroes: 0.6, finish: 0.25 },
       // Titian Pelangi, the rainbow bridge: once a match a Commander calls every hero home, to save the Tiang Seri. Each hero may say yes or no.
       // answer: seconds to say so. grace: and so much longer for an answer that is still on its way over a slow line. near: whoever is this close to the Tiang Seri is home already.
       // lift: seconds in the light, where nobody can hurt them. at: where they come down, one place for each of the five

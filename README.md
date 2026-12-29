@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.88.0:** Commanders in Lima Pendekar hit harder: a **strike** (the ship's guns, or a rain of durians) knocks out any enemy hero under 25% health at once, and pays **60 bekal**. Your own towers and strikes also earn more for every laskar they stop. Two villagers, **Pak Mat** and **Jah**, now run to any hurt tower and hammer it whole.
+
 **v3.87.0:** After a match in Lima Pendekar comes the **replay**: the last 10 seconds before the Tiang Seri falls, then the highlights: the first knockout and the best Rebah Dua, Rebah Tiga, Rebah Empat and Sapu Gelanggang. Skip it, or press **Replay** to see it again.
 
 **v3.86.0:** **MVP badges** in Lima Pendekar: be the best of your team and your medal grows from Bronze to Diamond, with six special badges beside it. Friends see it in the room and in your profile. Bot Commanders call you home sooner.
@@ -415,6 +417,8 @@ Two teams of five heroes, three lanes, and one goal: bring down the enemy's Tian
 - **Play as the Commander (v3.64, and with friends from v3.65).** Choose **Commander** instead of **Hero** before the match. Nakhoda Idris commands the River from his ship, Panglima Jelutong the Rimba from his lookout in a tree. You see the field from above and pay with bekal, which comes in by itself and for every laskar that falls on your half.
   - **Build** on nine places beside your lanes: **Damak** (quick darts), **Lela** (a cannon for crowds), **Jaring** (a net that slows), **Kentung** (a drum that makes towers near it shoot faster) and, since v3.73, **Pancur** (a spring that heals heroes near it). Each has three levels.
   - **Improve** your old towers (more health, more harm or more reach), **repair** them, call a **strike** (the ship's guns, or a rain of durians) and **send help** with your next wave.
+  - **Finish them (v3.88).** A strike that lands on an enemy hero under **25% health** knocks them out at once, through shield and armour. A mark over their health bar shows who that is. Every hero your strikes or built towers finish pays **60 bekal**. Laskar pay on your own half, and one and a half times as much, anywhere, when your own towers or strikes stop them. Are you the hurt hero? Then a mark stands beside your own bar: stay off the marked ground.
+  - **Pak Mat and Jah (v3.88).** Order a repair and two villagers run from their house to that tower, hammer for five seconds and run home. The tower gets 30% of its health back. If it falls first, they duck and run.
   - On a phone: drag to look around, pinch to see more, tap a place or a tower. On a computer: drag or use WASD, the wheel, a click, Q, E and R, 1 to 5 for the choices and Space for the last alarm.
   - Play as a hero and a bot Commander builds for your team, and one for theirs. Built towers can be broken.
   - **With friends (v3.65)** each team has a Commander's place in the room, under the five heroes. Press **Take it**. River has the Nakhoda and Rimba the Panglima. Play it together against bots, or command against each other. Everyone needs the same version of the game.

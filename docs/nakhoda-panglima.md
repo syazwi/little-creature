@@ -53,6 +53,8 @@ The Commander pays with **bekal** (supplies). It is separate from the heroes' ma
 | At the start | 200 |
 | Every second from 0:15 | 2 |
 | An enemy soldier falls on your half of the map | 6 (Laskar Perkasa 12, the marching Gergasi 100) |
+| Your own towers, Rentaka or strike bring a soldier down, anywhere (v3.88) | one and a half times that: 9, 18, 150 |
+| Your own towers, Rentaka or strike finish an enemy hero (v3.88) | 60 |
 | For each tower your team is behind | 1.2 more a second |
 | Selling a tower | 60% of what it cost |
 
@@ -113,9 +115,13 @@ When the armour of your Tiang Seri has come down, a fourth button appears beside
 
 | Order | Cost | Rule |
 |---|---|---|
-| **Repair** | 60 bekal | 25% of its health over 5 s. Each tower once in 45 s. None after last dusk (7:00), so matches still end |
-| **Strike** | free, once in 75 s | Three circles in a row along the ground, marked for 1.5 s: 120 harm and 10 more for each minute. Heroes take 60%. Does nothing to towers. River: *Bedil Kapal*, the ship's guns. Rimba: *Hujan Durian* |
+| **Repair** | 60 bekal | Two villagers run there from their house (up to about 5 s), then 30% of its health over 5 s (v3.88; before, 25% at once). Each tower once in 45 s. None after last dusk (7:00), so matches still end |
+| **Strike** | free, once in 75 s | Three circles in a row along the ground, marked for 1.5 s: 120 harm and 10 more for each minute. Heroes take 60%, but one with 25% of their health or less is knocked out at once, through shield and armour (v3.88). Does nothing to towers. River: *Bedil Kapal*, the ship's guns. Rimba: *Hujan Durian* |
 | **Send help** | 60 or 110 bekal | Two spears, or one Laskar Perkasa, join your next wave in the lane you choose. One a lane in each wave |
+
+**The strike that finishes (v3.88, asked by the owner).** 25% is `strike.finish` in `src/moba-data.js`. Whoever is up in the air or in the light of the rainbow stays safe. The knockout goes to the hero who hurt them last, within 8 s, and the Commander is paid as well. If no hero did, it counts for the team all the same. A Commander sees a mark over each enemy hero this low, bright when the strike is ready, and the word "Knockout!" under the circle that would do it. The hero sees the same mark beside their own bar, and it beats while they stand on marked ground.
+
+**Pak Mat and Jah (v3.88, asked by the owner).** One pair for each repair, for the old towers and the built ones. They run along the lanes, never through trees or water, and nobody can hurt them. When the tower falls or is sold on the way, nothing is mended and the bekal is gone.
 
 ### Titian Pelangi, the call home (v3.81)
 
@@ -193,7 +199,7 @@ It looks twice a second and can do one thing each time.
 
 1. Work out the danger in each lane: enemy soldiers and seen heroes, how close they are, how many friends are there.
 2. Repair a tower under half its health that nobody has hit for 3 s.
-3. Strike when four soldiers or two heroes stand close together on your half.
+3. Strike when four soldiers or two heroes stand close together on your half. A hero with 25% health or less counts for much more (v3.88).
 4. Build or improve in the most dangerous lane: Lela against crowds, Damak against strongmen, Jaring where a Lela stands, Kentung beside two or more, Pancur beside a gun where hurt heroes fight (three at most).
 5. Send help where three or more of your heroes are pushing.
 

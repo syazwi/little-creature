@@ -27,6 +27,10 @@ window.LC = window.LC || {};
     post_own_1: ['Menara baru kita roboh!|Bina semula!', 'Our new tower is down!|Build it again!', 'low'],
     strike_1: ['Tepat kena sasaran!', 'Right on target!', 'shout'],
     strike_2: ['Berdentum!|Cantik bidikannya!', 'What a boom!|Beautifully aimed!', 'shout'],
+    meriam_1: ['Meriam sudah bersuara!|Lawan pun rebah!', 'The cannons have spoken!|And down they went!', 'shout'],
+    meriam_2: ['Bedil Kapal!|Tak sempat lari!', 'The ship\'s guns!|No time to run!', 'glad'],
+    durian_1: ['Durian runtuh!|Tepat atas kepala!', 'Durians from the sky!|Right on the head!', 'shout'],
+    durian_2: ['Buah sudah masak,|lawan pun rebah!', 'The fruit was ripe,|and down they went!', 'glad'],
     call_1: ['Titian Pelangi terbentang!|Pulang, pendekar!', 'The rainbow bridge is open!|Come home, pendekar!', 'shout'],
     call_2: ['Pelangi turun dari langit!|Pulang semua!', 'A rainbow from the sky!|Everyone, come home!', 'shout'],
     call_foe_1: ['Lawan dipanggil pulang!|Hati-hati!', 'The enemy is called home!|Be careful!', 'shout'],
@@ -115,7 +119,7 @@ window.LC = window.LC || {};
     core_own_low: [1, 40], call: [1, 0, 1], call_foe: [4, 0, 1], armour_own: [2], armour_foe: [3], armour_up: [5], you_down: [2], first: [3, 0, 1], you_ko: [3], streak3: [3], streak5: [3], ended: [3], run2: [3], run3: [3], run4: [3], run5: [3], run_foe: [5],
     gergasi_soon: [4], gergasi_wake: [4, 60], gergasi_own: [4], gergasi_foe: [4], dusk: [4], minute: [4, 0, 1],
     tower_foe: [5], tower_own: [5], core_foe_low: [5, 0, 1], saved: [5, 60], post_own: [5, 45],
-    built: [6, 0, 1], strike: [6, 90], held: [6, 90],
+    built: [6, 0, 1], meriam: [4, 15], durian: [4, 15], strike: [6, 90], held: [6, 90],
     start: [6], wave: [6, 0, 1], tank: [6, 0, 1], siren_soon: [6], harimau_soon: [6], ketam_soon: [6], naga_soon: [6], kala_soon: [6], kraken_soon: [6], cheer_own: [6], cheer_foe: [6], boon_own: [6], boon_foe: [6], night_soon: [6], night: [6], day: [6], back: [6, 60],
     mate_ko: [7, 60], mate_down: [7, 60], quiet: [8, 0, 2]
   };
@@ -157,6 +161,7 @@ window.LC = window.LC || {};
           if (who === me) this.say('you_down');
           else if (run > 1 && by === me || run > 2 && by.team === ours) { this.waiting = this.waiting.filter(function (q) { return !/^(you_ko|streak|run|mate_ko)/.test(q.group); }); this.say('run' + Math.min(5, run), by === me ? null : { rank: 5, rest: REST[3] }); }   // the smaller news before it is old
           else if (run > 2) this.say('run_foe');
+          else if (e.what === D.command.strike.id && who.team !== ours && !e.first) this.say(who.team ? 'meriam' : 'durian', me.type === 'leader' || by === me ? { rank: 3, rest: REST[3] } : null);   // your Commander's strike finished it
           else if (by === me) this.say(e.first ? 'first' : e.streak >= 5 ? 'streak5' : e.streak >= 3 ? 'streak3' : e.ended ? 'ended' : 'you_ko');
           else if (e.first) this.say('first');
           else if (who.team === ours) this.say('mate_down');

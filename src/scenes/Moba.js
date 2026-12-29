@@ -167,11 +167,11 @@ window.LC = window.LC || {};
         self.armTower(v);
         return v;
       });
-      this.buildPosts(); this.buildArmour();
+      this.buildPosts(); this.buildArmour(); this.buildMenders();
       this.buildBeasts();
     }
     clearViews() {
-      this.clearLights(); this.clearFalls(); this.clearPosts(); this.clearArmour(); this.clearDarts();
+      this.clearLights(); this.clearFalls(); this.clearPosts(); this.clearArmour(); this.clearMenders(); this.clearDarts();
       this.heroViews.forEach(function (v) { v.spr.destroy(); v.mark.destroy(); });
       this.towerViews.forEach(function (v) { v.spr.destroy(); v.glow.destroy(); if (v.arm) { v.arm.destroy(); v.stone.destroy(); } });
       this.beastViews.forEach(function (v) { v.spr.destroy(); if (v.halo) v.halo.destroy(); this.dropClub(v); }, this); this.pingIms.forEach(function (im) { im.setVisible(false); });
@@ -378,6 +378,7 @@ window.LC = window.LC || {};
       this.drawPosts(g, o, dt, time);
       this.drawFalls(g, o, dt, time);
       this.drawArmour(g, o, dt, time);
+      this.drawMenders(g, dt, time);
       // enemy towers whose reach you are near
       m.towers.forEach(function (t) {
         var R = LC.MobaCommand.range(t);
@@ -788,6 +789,7 @@ window.LC = window.LC || {};
     playKo(e, who, me) {
       var by = e.by ? S.find(this.m, e.by) : null, mine = e.who === me.id && !this.replay, near = Math.hypot(me.x - 800, me.y - 480) < 300 + 128;
       this.burst(e.x, e.y - 14, 18, [0xffffff, D.teams[who.team].color, 0xfff0c8], 90); this.ring(e.x, e.y - 8, 6, 30, 0.4, 0xffffff, 3);
+      if (e.what === D.command.strike.id) this.struckDown(e, who);   // MobaTukang.js
       if (e.court) { if (near) this.cheer(false); else this.cheerUntil = this.time.now + 1700; }
       if (mine) { this.say('down', 0, 0, 0, true); this.grey(true); this.aiming = null; this.ui.knockedOut(e); }
       else if (!e.run || !by) this.say('ko', e.by === me.id ? 0 : 2, 0, 0, true);

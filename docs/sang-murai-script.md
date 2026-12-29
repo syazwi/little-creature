@@ -2,7 +2,7 @@
 
 The commentator for Lima Pendekar 5v5. Sang Murai speaks Malay, and the English words show on screen.
 
-**Status:** in the game since v3.60.0, with lines for the Commanders since v3.66.0, for the armour of the Tiang Seri since v3.78.0, for runs of knockouts since v3.80.0 and for the call home since v3.81.0. He chirps like a bird, and his words show on screen. No voice is recorded yet.
+**Status:** in the game since v3.60.0, with lines for the Commanders since v3.66.0, for the armour of the Tiang Seri since v3.78.0, for runs of knockouts since v3.80.0, for the call home since v3.81.0 and for a strike that finishes a hero since v3.88.0. He chirps like a bird, and his words show on screen. No voice is recorded yet.
 
 - To record the voice, read sections 1 to 3.
 - To build it into the game, also read section 4.
@@ -73,6 +73,10 @@ A Commander hears their own greeting instead of a hero's. *Everyone in the team*
 | `post_own_1` | A tower you built is broken. Only the Commander | Menara baru kita roboh! Bina semula! | Our new tower is down! Build it again! | Shocked, then brave |
 | `strike_1` ★ | Your team's strike hits four laskar or more. Everyone in the team | Tepat kena sasaran! | Right on target! | Fast and loud |
 | `strike_2` | Another version | Berdentum! Cantik bidikannya! | What a boom! Beautifully aimed! | Delighted |
+| `meriam_1` ★ | The Nakhoda's Bedil Kapal knocks out a hero. Everyone in the River team | Meriam sudah bersuara! Lawan pun rebah! | The cannons have spoken! And down they went! | Loud and thrilled |
+| `meriam_2` | Another version | Bedil Kapal! Tak sempat lari! | The ship's guns! No time to run! | Laughing |
+| `durian_1` ★ | The Panglima's Hujan Durian knocks out a hero. Everyone in the Rimba team | Durian runtuh! Tepat atas kepala! | Durians from the sky! Right on the head! | Loud and laughing: *durian runtuh* also means a lucky windfall |
+| `durian_2` | Another version | Buah sudah masak, lawan pun rebah! | The fruit was ripe, and down they went! | Like a rhyme, playful |
 | `call_1` ★ | Your Commander calls every hero home with Titian Pelangi, once a match. Everyone in the team | Titian Pelangi terbentang! Pulang, pendekar! | The rainbow bridge is open! Come home, pendekar! | Loud and urgent |
 | `call_2` | Another version | Pelangi turun dari langit! Pulang semua! | A rainbow from the sky! Everyone, come home! | Full of wonder, then urgent |
 | `call_foe_1` | The enemy Commander calls their heroes home. Everyone in your team | Lawan dipanggil pulang! Hati-hati! | The enemy is called home! Be careful! | A quick warning |
@@ -242,6 +246,7 @@ Each line plays as short bird chatter made in code: one chirp for each syllable.
 | `built_*` | `order` with `do` `build`, by your team: once a match |
 | `post_own_1` | `post`, by your team, for a Commander: at most every 45 seconds |
 | `strike_*` | No event. Your strike has landed with four laskar or more in its circles: at most every 90 seconds |
+| `meriam_*`, `durian_*` | `ko` of an enemy hero with `what` `bedil`, by your Commander's side: at most every 15 seconds. The first knockout of the match and a run of knockouts come before it |
 | `call_*`, `call_foe_1` | `order` with `do` `call`, by team: once a match for each side |
 | `held_*` | No event. Four laskar or more were in one lane on your half, all are gone, and no tower in that lane lost health. For a Commander, at most every 90 seconds |
 | `saved_*` | No event. A tower, but not the Tiang Seri, was hit with under a quarter of its health left, and then nothing hit it for 5 seconds: at most once a minute |

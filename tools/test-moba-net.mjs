@@ -250,6 +250,11 @@ test('a guest who commands builds, betters, repairs and strikes over a slow line
   for (const g of guests) m.posts.forEach((p, i) => { const q = g.mirror.m.posts[i]; if (p.hp > 0 && q.hp > 0 && m.t - p.hurtT > 1 && !(p.fix > 0)) assert.deepEqual(post(q), post(p)); });
   assert.ok(h.mirror.m.towers.some((t) => t.betterN > 0), 'old towers made better'); m.towers.forEach((t, i) => assert.equal(h.mirror.m.towers[i].max, t.max));
 });
+test('what a Commander earns is told to them alone, and every copy knows who the villagers are running to and how many heroes each beat', () => {
+  const m = S.create({ seed: 9, heroes: [['badang', 0], ['semaun', 1]].map(([kind, team], i) => ({ kind, team, job: D.jobOrder[i], name: 'H' + i })), leaders: [{ name: 'Idris' }, { name: 'Jelutong' }] }), feed = new W.Feed(m), feeds = [feed.join(-1, 0), feed.join(-1, 1), feed.join(0, -1)]; m.nextWave = 1e9; S.step(m, [], STEP); feed.look();
+  const told = (f) => f.events.concat(f.news || []).map((q) => q[1].type), L = m.leaders[0], h = m.heroes[1]; h.hp = h.max * 0.2; S.hurt(m, h, 5, L, D.command.strike.id); const t = m.towers.find((q) => q.team === 0 && q.tier === 'outer' && q.lane === 0); t.hp = 300; L.bekal = 500; S.step(m, [], STEP, [{ do: 'repair', id: t.id }, null]); feed.look();
+  assert.ok(told(feeds[0]).includes('earn')); assert.ok(!told(feeds[1]).includes('earn'), 'not the other Commander'); assert.ok(!told(feeds[2]).includes('earn'), 'not a hero'); feeds.forEach((f) => assert.ok(told(f).includes('ko')));
+});
 test('a guest sees the armour of both Tiang Seri, when it comes down, the orang kampung at work, and when it stands again', () => {
   let shy = 0, act = 0, looks = 0; const { m, guests } = play({ who: [10, 7], delay: 0.075, loss: 0.02, seconds: 75, seed: 41, until: (m) => m.t > 70, watch: (g, m) => {
     const c = C.heart(m, 0), q = m.crews[0]; if (m.n === 600) { c.armour = 5; m.towers.forEach((t) => { if (!t.team && t.tier === 'inner' && t.lane === 1) t.hp = 0; }); } if (m.n === 630 && c.armour > 0) { m.leaders[0].bekal = 600; m.leaders[0].bot = false; S.hurt(m, c, 500, null, 'laskar'); }
@@ -318,7 +323,7 @@ test(`a whole match with ${count} guests, ${delay * 2000} ms there and back, ${l
   for (const g of guests) {
     const c = g.mirror.m; assert.equal(c.phase, 'done', `guest ${g.i} saw no end`); assert.equal(c.winner, m.winner); assert.equal(c.reason, m.reason);
     assert.deepEqual(c.heroes.map((h) => [h.kos, h.falls, h.helps, h.level, h.items.join(), h.tiers.join()]), m.heroes.map((h) => [h.kos, h.falls, h.helps, h.level, h.items.join(), h.tiers.join()])); assert.ok(m.heroes.some((h) => h.items.length > 3 && h.tiers.includes(2)), 'more than three items, and better ones'); assert.deepEqual(plain(S.honours(c)), plain(S.honours(m))); assert.deepEqual(plain(S.mvp(c)), plain(S.mvp(m)), 'the same best players on every screen');
-    m.leaders.forEach((L, i) => ['stopped', 'harm', 'fixed', 'healed', 'built'].forEach((k) => assert.equal(c.leaders[i][k], Math.round(L[k]), k)));
+    m.leaders.forEach((L, i) => ['stopped', 'harm', 'fixed', 'healed', 'built', 'kos', 'solo'].forEach((k) => assert.equal(c.leaders[i][k], Math.round(L[k]), k)));
     // bytes: the packets, the news, and about 95 bytes round each packet, plus one small answer for every two inputs
     const wrapped = g.feed.sent * 95 + g.packets / 2 * 95; up += (g.feed.bytes + g.news$ + wrapped) * 8 / m.t / 1000;
     rows.push([g.i < 0 ? 'C' + g.lead : g.i, (g.feed.bytes / g.feed.sent).toFixed(0), ((g.feed.bytes + g.news$ + wrapped) * 8 / m.t / 1000).toFixed(0), part(g.own, 0.5).toFixed(1), part(g.own, 0.95).toFixed(1), part(g.far, 0.5).toFixed(2), part(g.far, 0.95).toFixed(1), part(g.seen, 0.5), g.jumps, g.i < 0 ? m.leaders[g.lead].built + ' built' : m.heroes[g.i].kos + '/' + m.heroes[g.i].falls]);

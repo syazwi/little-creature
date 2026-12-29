@@ -154,11 +154,11 @@ window.LC = window.LC || {};
           v.gun.setVisible(ready).setFlipY(flip).setRotation(v.turn).setPosition(p.x + hit - Math.cos(v.turn) * back, floor - 8 - Math.sin(v.turn) * back);
         }
         if (p.beat > 0) self.drummed(o, p.x, p.y + 4, time);
-        if (p.fix > 0) self.mending(p.x, p.y, 24);
+        if (p.fix > 0 && !(p.come > 0)) self.mending(p.x, p.y, 24);
         // an enemy's, when you walk near it
         if (p.team !== self.side && me.hp > 0 && Q.kinds[p.kind].harm) { var R = Q.kinds[p.kind].range; if (S.dist(me, p) < R + 26) { g.fillStyle(0xff9276, 0.05).fillCircle(p.x, p.y, R); g.lineStyle(1, 0xffb49c, 0.6).strokeCircle(p.x, p.y, R); } }
       });
-      this.towerViews.forEach(function (v) { if (v.t.hp > 0 && self.sees(v.t.x, v.t.y - 20, 30)) { if (v.t.beat > 0) self.drummed(o, v.t.x, v.t.y + 5, time); if (v.t.fix > 0) self.mending(v.t.x, v.t.y, v.t.tier === 'core' ? 60 : 40); }
+      this.towerViews.forEach(function (v) { if (v.t.hp > 0 && self.sees(v.t.x, v.t.y - 20, 30)) { if (v.t.beat > 0) self.drummed(o, v.t.x, v.t.y + 5, time); if (v.t.fix > 0 && !(v.t.come > 0)) self.mending(v.t.x, v.t.y, v.t.tier === 'core' ? 60 : 40); }
         if (v.t.tier !== 'core') return;
         if (v.t.hp > v.had) v.mendT = time; v.had = v.t.hp;   // it heals by itself while nobody hits it. A guest sees only that its health goes up
         if (time - v.mendT < 700 && v.t.hp > 0 && self.sees(v.t.x, v.t.y - 20, 30)) self.mending(v.t.x + some(-14, 14), v.t.y, 60, 0.3);
@@ -225,8 +225,9 @@ window.LC = window.LC || {};
         var wait = !!C.refuse(self.m, self.chief, o1), b = self.calm ? 0 : Math.sin(time / 160) * 2; g.lineStyle(3, wait ? 0x9a8f86 : GREEN, 1).strokeEllipse(e.x, e.y + 2, (e.tier === 'core' ? 74 : 46) + b, (e.tier === 'core' ? 34 : 24) + b);
       });
       if (ui.cMode === 'strike') {
-        var at = ui.strikeAt(); if (!at) return;
-        C.row(at.x, at.y).forEach(function (c) { var hit = self.m.laskar.concat(self.m.heroes).some(function (u) { return u.team !== team && u.hp > 0 && u.seen !== false && Math.hypot(u.x - c.x, u.y - c.y) < Q.strike.r; }), col = hit ? GOLDEN : 0xffffff; g.fillStyle(col, 0.26).fillCircle(c.x, c.y, Q.strike.r); g.lineStyle(2 * Math.max(1, 1.8 / self.zoom), col, 0.95).strokeCircle(c.x, c.y, Q.strike.r); });
+        var at = ui.strikeAt(), doomed = null; if (!at) return;
+        C.row(at.x, at.y).forEach(function (c) { var under = self.m.laskar.concat(self.m.heroes).filter(function (u) { return u.team !== team && u.hp > 0 && u.seen !== false && Math.hypot(u.x - c.x, u.y - c.y) < Q.strike.r; }), hit = under.length > 0, out = under.some(function (u) { return u.type === 'hero' && u.hp <= u.max * Q.strike.finish; }), col = out ? 0xff6a4a : hit ? GOLDEN : 0xffffff; if (out) doomed = c; g.fillStyle(col, 0.26).fillCircle(c.x, c.y, Q.strike.r); g.lineStyle(2 * Math.max(1, 1.8 / self.zoom), col, 0.95).strokeCircle(c.x, c.y, Q.strike.r); });
+        ui.cDoom = doomed;
       }
     },
     drawStrikes: function (g, o, time) {   // what falls into the marked circles, just before it lands
@@ -243,6 +244,7 @@ window.LC = window.LC || {};
 
     // ------------------------------------------------------------------ what happened. true when that was all
     playCommand: function (e) {
+      if (e.type === 'earn') { if (this.chief && e.who === this.myId && !this.replay) this.ui.earned(e); return true; }
       var m = this.m, ui = this.ui, ours = e.team === this.side;
       if (e.type === 'order') {
         var L = m.leaders[e.team], v = this.chiefViews[e.team], mine = !!this.chief && ours, on = this.sees(e.x, e.y, 20), lane = LANES[e.lane];
@@ -250,7 +252,7 @@ window.LC = window.LC || {};
         if (e.do === 'build') { this.say('bina', mine ? 0 : 5, e.x, e.y, mine); if (on) this.puffsAt(e.x, e.y + 3, 7, 34, 8, 0.7, 0.5); }
         else if (e.do === 'raise' || e.do === 'better') { this.say('naik', mine ? 0 : 5, e.x, e.y, mine); if (on) { this.ring(e.x, e.y - 14, 8, 34, 0.45, GOLDEN, 3); this.burst(e.x, e.y - 24, 14, [0xffe9a8, 0xffffff, GOLDEN], 60); } }
         else if (e.do === 'sell') { if (mine) this.say('sell', 0, 0, 0, true); if (on) this.puffsAt(e.x, e.y + 3, 7, 30, 8, 0.6, 0.5); }
-        else if (e.do === 'repair') { this.say('tukul', mine ? 0 : 5, e.x, e.y, mine); if (on) this.ring(e.x, e.y - 12, 8, 32, 0.5, GREEN, 3); }
+        else if (e.do === 'repair') { this.say('gotong', mine ? 0 : 6, e.x, e.y, mine); if (on) this.ring(e.x, e.y - 12, 8, 32, 0.5, GREEN, 3); }
         else if (e.do === 'crew') { this.say('gotong', ours ? 0 : 5, e.x, e.y, ours); }
         else if (e.do === 'strike') { this.say(e.team ? 'gugur' : 'bedil', mine ? 0 : 2, 0, 0, true); if (v && this.sees(v.x, v.y, 60) && !e.team) [-20, 2, 24].forEach(function (x) { this.puff(v.x + x, v.y + 14, some(-6, 6), -10, 3, 11, 0.9, 0.6); }, this); }
         else if (e.do === 'call') this.say(ours ? 'panggil' : 'panggilFoe', ours ? 0 : 1, 0, 0, true);

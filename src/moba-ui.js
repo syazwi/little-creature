@@ -9,7 +9,7 @@ window.LC = window.LC || {};
   var TAP = D.tap;
   var C = { panel: 0x211a2c, row: 0x2d2339, pick: 0x55394b, edge: 0xa47a62, inner: 0x6b4c5a, gold: 0xffd694, red: 0xe76f51, green: 0x8fe388 };
   var TXT = '#fbecc8', QUIET = '#c9b48e', GOLD = '#ffd694', SMALL = 22;
-  var KIND = { gold: ['#ffd166', 24], deal: ['#fff6dd', 26], hurt: ['#ff8a72', 28], heal: ['#8fe388', 26], big: ['#ffe27a', 40], ult: ['#ffd694', 24], ally: ['#9bf0e6', 24], foe: ['#ffb09c', 24] };
+  var KIND = { gold: ['#ffd166', 24], coin: ['#dcc08c', 22], deal: ['#fff6dd', 26], hurt: ['#ff8a72', 28], heal: ['#8fe388', 26], big: ['#ffe27a', 40], ult: ['#ffd694', 24], ally: ['#9bf0e6', 24], foe: ['#ffb09c', 24] };
   Object.keys(D.rise.gifts).forEach(function (k) { KIND['up_' + k] = [D.rise.gifts[k].css, 28]; });
   var JOBS = [['top', 'Top'], ['mid', 'Middle'], ['bottom', 'Bottom'], ['roam', 'Roam']];
   var CURSOR = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="25" height="25"><path d="M12.5 1v8M12.5 16v8M1 12.5h8M16 12.5h8" stroke="#181425" stroke-width="5"/><path d="M12.5 2v6M12.5 17v6M2 12.5h6M17 12.5h6" stroke="#ffd166" stroke-width="2"/></svg>') + '") 12 12, crosshair';
@@ -72,6 +72,8 @@ window.LC = window.LC || {};
       when: function (m, h) { return h.hp > 0 && h.hp < h.max * 0.7 && m.posts.some(function (p) { return p.team === h.team && p.kind === 'pancur' && p.hp > 0 && S.dist(p, h) < 420; }); } },
     { id: 'spirit', touch: 'Fighting bar full! Next time you are almost beaten, win a small game and rise stronger', keys: 'Fighting bar full! Next time you are almost beaten, win a small game and rise stronger', last: 9,
       when: function (m, h) { return LC.MobaRise.open(m, h) && LC.MobaRise.full(h); } },
+    { id: 'doom', touch: 'Under 25% health, a Commander\'s strike knocks you out at once. Off the marked ground!', keys: 'Under 25% health, a Commander\'s strike knocks you out at once. Off the marked ground!', last: 7,
+      when: function (m, h) { return h.hp > 0 && h.hp <= h.max * D.command.strike.finish && m.zones.some(function (z) { return z.team !== h.team && z.wait > 0 && z.kind === D.command.strike.id && Math.hypot(z.x - h.x, z.y - h.y) < 190; }); } },
     { id: 'home', touch: 'Hurt? Step back, tap the house and stand still to go home', keys: 'Hurt? Step back, press {recall} and stand still to go home',
       when: function (m, h) { return h.hp > 0 && h.hp < h.max * 0.42; } },
     { id: 'buy', touch: 'You can afford an item. Tap it under the map', keys: 'You can afford an item. Click it under the map, or press {shop}',
@@ -158,7 +160,7 @@ window.LC = window.LC || {};
       this.skyIcon = this.add.image(0, 0, 'moba', 'ic_sun').setDepth(this.tTime.depth);
       this.tRecord = this.text(0, 0, '', 22, TXT, { ox: 0.5 }); this.tManik = this.text(0, 0, '', 22, '#ffd166', { ox: 0.5 });
       this.tHealth = this.text(0, 0, '', 22, '#ffffff', { ox: 0.5, stroke: 4, depth: 6 }).setVisible(false);   // your health in numbers, over your own bar
-      this.faces = []; this.tags = [];
+      this.faces = []; this.tags = []; this.dooms = [0, 1, 2, 3, 4, 5].map(function () { return self.add.image(0, 0, 'moba', 'shell').setDepth(6).setVisible(false); });   // over whoever a strike would finish
       for (i = 0; i < 11; i++) {   // ten heroes, and Kancil's running copy
         this.faces.push(this.add.image(0, 0, 'moba', 'badang_face').setDepth(23).setScale(0.75));
         this.tags.push({ lv: this.text(0, 0, '1', 22, '#ffffff', { ox: 0.5, stroke: 4, depth: 6 }), name: this.text(0, 0, '', 22, '#c9fff7', { ox: 0.5, stroke: 4, depth: 6 }) });
@@ -240,7 +242,7 @@ window.LC = window.LC || {};
     }
     showMatchParts() {
       var on = this.world.mode !== 'pick' && !!this.world.m && !this.world.finale && !this.world.replay, self = this;
-      this.matchParts.forEach(function (o) { o.setVisible(on); }); this.tHealth.setVisible(false);
+      this.matchParts.forEach(function (o) { o.setVisible(on); }); this.tHealth.setVisible(false); this.dooms.forEach(function (im) { im.setVisible(false); });
       this.tags.forEach(function (t) { t.lv.setVisible(false); t.name.setVisible(false); });
       this.btns.forEach(function (b) { b.icon.setVisible(false); b.label.setVisible(false); b.badge.setVisible(false); });
       if (!on) { this.hideChief(); this.hideMurai(); this.closeRun(); this.showBoard(false); this.closeShop(); this.closePing(); this.bars.clear(); this.dots.clear(); this.live.clear(); this.edge.clear(); this.round.begin(); this.round.end(); this.pies.begin(); this.pies.end(); this.hud.clear(); this.numbers.forEach(function (n) { n.t.setVisible(false); n.life = 0; }); self.hideSay(); self.hideHint(); }
@@ -541,7 +543,7 @@ window.LC = window.LC || {};
       });
       this.chiefBars(g, m, bar);
       var order = W.heroViews.concat(W.copies).sort(function (a, b) { return (a.h.id === me.id) - (b.h.id === me.id) || b.ry - a.ry; });
-      this.tags.forEach(function (t) { t.lv.setVisible(false); t.name.setVisible(false); }); this.tHealth.setVisible(false);
+      this.tags.forEach(function (t) { t.lv.setVisible(false); t.name.setVisible(false); }); this.tHealth.setVisible(false); this.dooms.forEach(function (im) { im.setVisible(false); }); var marks = 0;
       order.reverse().forEach(function (v) {
         var h = v.h, tag = self.tags[v.tag];
         if (!v.on || h.hp <= 0 || v.gone > 0.5) return;   // gone: up in the light
@@ -570,14 +572,23 @@ window.LC = window.LC || {};
         self.mark(g, h.team, x + w + 11, y + bh / 2, 7, true);
         self.put(tag.lv, h.level).setPosition(x - 13, y + bh / 2).setVisible(true);
         if (named) self.put(tag.name, h.name, 0, D.teams[h.team].css).setPosition(q.x, y - 16).setVisible(true);
+        if (m.leaders.length && !W.replay && h.hp <= h.max * D.command.strike.finish && (mine || W.chief && h.team !== W.side)) self.doomMark(g, self.dooms[marks++], h, mine, mine ? x + w + 36 : q.x + 5, mine ? y + 6 : y - 27);
       });
+    }
+    // under 25% of their health: the strike that would finish them. For a Commander over enemies, bright when it is ready; for yourself beside your bar, and it beats while you stand on marked ground
+    doomMark(g, im, h, mine, x, y) {
+      if (!im) return;
+      var W = this.world, m = W.m, calm = W.calm, time = this.time.now, on = mine ? m.zones.find(function (z) { return z.team !== h.team && z.wait > 0 && z.kind === D.command.strike.id && Math.hypot(z.x - h.x, z.y - h.y) < z.r + 12; }) : W.chief.strikeCd <= 0, beat = on && !calm ? Math.sin(time / 90) : 0;
+      if (mine && on && this.ranFrom !== on.id) { this.ranFrom = on.id; this.number('run' + on.id, h.x, h.y - 66, 'Get out!', 'foe'); }
+      g.fillStyle(0x181425, on ? 0.95 : 0.6).fillCircle(x, y, 17 + beat); g.lineStyle(3, on ? 0xff6a4a : 0x8a6f62, 1).strokeCircle(x, y, 17 + beat);
+      im.setFrame(h.team ? 'shell' : 'durian').setPosition(x, y).setScale((h.team ? 1.5 : 1.25) * (1 + beat * 0.06)).setAlpha(on ? 1 : 0.6).setVisible(true);
     }
     drawTop(m, time) {
       var B = this.box, W = this.world, me = this.hero(), g = this.live, d = this.dots, self = this, kos = [0, 0], up = [0, 0], left = Math.max(0, m.t);
-      m.heroes.forEach(function (h) { kos[h.team] += h.kos; }); m.towers.forEach(function (t) { if (t.tier !== 'core' && t.hp > 0) up[t.team]++; });
+      kos = [S.kos(m, 0), S.kos(m, 1)]; m.towers.forEach(function (t) { if (t.tier !== 'core' && t.hp > 0) up[t.team]++; });
       this.put(this.tScore[0], kos[0]); this.put(this.tScore[1], kos[1]);
       this.put(this.tTime, Math.floor(left / 60) + ':' + ('0' + Math.floor(left % 60)).slice(-2), 0, m.dusk ? '#ffb09c' : TXT);
-      if (W.chief) { this.put(this.tRecord, 'Stopped'); this.put(this.tManik, W.chief.stopped); } else { this.put(this.tRecord, me.kos + ' / ' + me.falls + ' / ' + me.helps); this.put(this.tManik, Math.floor(me.manik)); }
+      if (W.chief) { this.put(this.tRecord, W.chief.kos + ' beaten'); this.put(this.tManik, W.chief.stopped + ' stopped'); } else { this.put(this.tRecord, me.kos + ' / ' + me.falls + ' / ' + me.helps); this.put(this.tManik, Math.floor(me.manik)); }
       g.clear(); d.clear();
       var sky = LC.MobaNight.at(m.t), N = D.night, whole = sky.on ? N.last : sky.first ? N.first : N.every - N.last;   // sun or moon, and round it how long it will be there
       this.skyIcon.setFrame(sky.on ? 'ic_moon' : 'ic_sun');
@@ -732,7 +743,10 @@ window.LC = window.LC || {};
     announceKo(e, who, by) {
       if (this.world.replay) return;
       var me = this.hero(), s, other = BLAME[e.what] || BLAME.tower;
+      if (this.world.chief && e.chief === this.world.myId) { this.says.unshift({ text: 'You knocked out ' + who.name + '!', faces: [this.world.chief, who], tone: 1 - who.team, by: e.chief }); return; }   // by your own towers or your strike
       if (e.run && by && this.openRun(e, by)) return;   // Rebah Dua and more, moba-ui-run.js
+      var chief = e.chief ? this.world.m.leaders.find(function (L) { return L.id === e.chief; }) : null;   // struck down by the other Commander: say so, whoever hurt you before
+      if (chief && e.who === me.id) { this.says.unshift({ text: e.what === D.command.strike.id ? (chief.team ? 'Durians' : 'The cannons') + ' knocked you out' : chief.name + '\'s tower beat you', faces: [chief, who], tone: 1 - who.team, by: e.chief }); return; }
       if (e.first && by) s = 'First knockout!';
       else if (e.who === me.id) s = by ? by.name + ' knocked you out' : other[0] + ' knocked you out';
       else if (by && by.id === me.id) s = e.streak >= 3 ? e.streak + ' in a row!' : 'You knocked out ' + who.name;
@@ -993,7 +1007,7 @@ window.LC = window.LC || {};
       this.boardLeads.forEach(function (r, t) {
         var L = r.on && m.leaders[t]; if (!L) return;
         if (L === self.world.chief) g.lineStyle(2, C.gold, 1).strokeRoundedRect(r.x + 1, r.y + 1, r.w - 2, self.boardTall - 2, 8);
-        self.put(r.name, L.name); var up = m.posts.filter(function (p) { return p.team === t && p.hp > 0; }).length; self.put(r.work, up + (up === 1 ? ' tower' : ' towers') + ' built, ' + L.stopped + ' stopped');
+        self.put(r.name, L.name); self.put(r.work, 'Stopped ' + L.stopped + ', beat ' + L.kos + (L.kos === 1 ? ' hero' : ' heroes'));
         self.put(r.bag, t === self.world.side ? Math.floor(L.bekal) : '');
       });
       m.heroes.forEach(function (h) {
@@ -1102,7 +1116,7 @@ window.LC = window.LC || {};
     }
     drawResult() {
       var self = this, m = this.world.m, w = Math.min(920, this.W - 24), lead = m.leaders.length ? 54 : 0, h = 520 + lead, x = Math.round(this.W / 2 - w / 2), y = Math.round(this.H / 2 - h / 2), focus = this.focus, won = m.winner === this.world.side, kos = [0, 0], prizes = S.honours(m), best = S.mvp(m).map(function (b) { return b.id; });
-      m.heroes.forEach(function (q) { kos[q.team] += q.kos; });
+      kos = [S.kos(m, 0), S.kos(m, 1)];
       this.clearScreen(); this.focus = focus;
       var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);
       g.fillStyle(0x0f0b16, 0.55).fillRect(0, 0, this.W, this.H); this.frame(g, { x: x, y: y, w: w, h: h }, C.panel, won ? C.gold : C.edge);
@@ -1110,7 +1124,7 @@ window.LC = window.LC || {};
       var why = { core: won ? 'The enemy Tiang Seri has fallen' : 'Your Tiang Seri has fallen', towers: 'Time is up: more towers standing', knockouts: 'Time is up: more knockouts', health: 'Time is up: the stronger Tiang Seri', draw: 'Time is up' }[m.reason];
       this.label(this.W / 2, y + 78, why, 22, QUIET, { ox: 0.5 });
       this.label(x + 30, y + 40, kos[0] + ' : ' + kos[1], 34, TXT); this.label(x + 30, y + 78, Math.floor(m.t / 60) + ':' + ('0' + Math.floor(m.t % 60)).slice(-2), 22, QUIET);
-      this.pic(x + w - 214, y + 57, 'ic_star', 2); this.label(x + w - 184, y + 58, this.highlight(), 22, GOLD);
+      var word = this.label(x + w - 24, y + 58, this.highlight(), 22, GOLD, { ox: 1 }); this.pic(word.x - word.width - 28, y + 57, 'ic_star', 2);
       var half = (w - 60) / 2;
       [0, 1].forEach(function (t) {
         var tx = x + 20 + t * (half + 20), ty = y + 104;

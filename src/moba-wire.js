@@ -23,8 +23,8 @@ window.LC = window.LC || {};
   // news everyone must hear, and in order: sent apart, on the other connection
   var NEWS = { rose: 1, ko: 1, tower: 1, wave: 1, dusk: 1, cleared: 1, giant: 1, soon: 1, wake: 1, post: 1, sky: 1, armour: 1 };
   var CREW = ['', 'go', 'work', 'home'];   // what the orang kampung are doing
-  var UNSEEN = { ping: 1, offer: 1, reply: 1, buy: 1, sell: 1, trial: 1, last: 1, none: 1, recall: 1 };   // what one player alone was told, and so not for a replay
-  var LEAD = ['stopped', 'harm', 'fixed', 'healed', 'built', 'got', 'spent'];
+  var UNSEEN = { ping: 1, offer: 1, reply: 1, buy: 1, sell: 1, trial: 1, last: 1, none: 1, recall: 1, earn: 1 };   // what one player alone was told, and so not for a replay
+  var LEAD = ['stopped', 'harm', 'fixed', 'healed', 'built', 'got', 'spent', 'kos', 'solo'];
   var STATE = ['kos', 'falls', 'helps', 'streak', 'best', 'razed', 'dealt', 'mended', 'taken', 'held', 'lasts', 'camps', 'level', 'manik', 'rises', 'max'];
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -132,7 +132,7 @@ window.LC = window.LC || {};
         else if (type === 'offer' || type === 'reply') { if (m.heroes[e.who - 1].team === g.side) g.news.push([m.n, small]); }   // Titian Pelangi: the other side is not told who comes
         else if (type === 'lift' || type === 'arrive' || type === 'landed') { if (e.team === g.side) g.news.push([m.n, small]); else if ((type !== 'lift' || m.heroes[e.who - 1].seen) && self.hears(g, e.x, e.y, e.who)) g.events.push([m.n, small]); }
         else if (type === 'buy' || type === 'sell' || type === 'trial') { if (own) g.news.push([m.n, small]); }
-        else if (type === 'last' || type === 'none' || type === 'recall') { if (own) g.events.push([m.n, small]); }
+        else if (type === 'last' || type === 'none' || type === 'recall' || type === 'earn') { if (own) g.events.push([m.n, small]); }
         else if (type === 'hit') { if (e.from === id || e.target === id || self.hears(g, e.x, e.y, e.target, NEAR) && self.hears(g, e.x, e.y, e.from, NEAR)) g.hits.push({ n: m.n, e: e }); }
         else {
           var who = e.who ? S.find(m, e.who) : null, x = e.x === undefined ? who && who.x : e.x, y = e.y === undefined ? who && who.y : e.y;
@@ -143,8 +143,8 @@ window.LC = window.LC || {};
     // one packet for one guest. The parts that change slowly go along only now and then
     pack: function (g) {
       var m = this.m, L = g.chief, h = L ? null : m.heroes[g.i], w = m.heroes[g.watch] || h, all = this.wide(g), parts = 0, i, u, list, count, k;
-      var near = m.n - g.unitsN >= 6, dots = !L && m.n - g.dotsN >= 15, stats = this.statsKey(), shape = this.shapeKey(), posts = m.posts.map(function (p) { return Math.ceil(p.hp) + (p.beat > 0 ? 'b' : '') + (p.fix > 0 ? 'f' : ''); }).join();
-      var towers = m.towers.map(function (t) { return Math.ceil(t.hp) + '.' + t.target + '.' + t.betterN + (t.beat > 0 ? 'b' : '') + (t.fix > 0 ? 'f' : '') + (t.armourMax ? 'a' + Math.ceil(t.armour) : ''); }).join() + m.crews.map(function (q) { return q.act + (q.shy ? 's' : '') + Math.round(q.done * 60); }).join();
+      var near = m.n - g.unitsN >= 6, dots = !L && m.n - g.dotsN >= 15, stats = this.statsKey(), shape = this.shapeKey(), posts = m.posts.map(function (p) { return Math.ceil(p.hp) + (p.beat > 0 ? 'b' : '') + (p.fix > 0 ? p.come > 0 ? 'c' : 'f' : ''); }).join();
+      var towers = m.towers.map(function (t) { return Math.ceil(t.hp) + '.' + t.target + '.' + t.betterN + (t.beat > 0 ? 'b' : '') + (t.fix > 0 ? t.come > 0 ? 'c' : 'f' : '') + (t.armourMax ? 'a' + Math.ceil(t.armour) : ''); }).join() + m.crews.map(function (q) { return q.act + (q.shy ? 's' : '') + Math.round(q.done * 60); }).join();
       if (near) { parts |= UNITS; g.unitsN = m.n; }
       if (dots) { parts |= DOTS; g.dotsN = m.n; }
       if (towers !== g.towers && m.n - g.towersT >= 6 || m.n - g.towersT >= 45) { parts |= TOWERS; g.towers = towers; g.towersT = m.n; }
@@ -183,18 +183,18 @@ window.LC = window.LC || {};
         u8(list.length); list.forEach(function (l) { u8(l.x / 8 | 0); u8((l.y / 8 | 0) | (l.team ? 128 : 0)); });
         this.alive();
       }
-      if (parts & TOWERS) m.towers.forEach(function (t) { u16(Math.ceil(t.hp)); u8(t.target && t.target <= 10 ? t.target : 0); u8(Q.betterOrder.indexOf(t.better) + 1 | t.betterN << 2 | (t.beat > 0 ? 16 : 0) | (t.fix > 0 ? 32 : 0)); u8(Math.ceil((t.fixT - m.t) * 5)); });
+      if (parts & TOWERS) m.towers.forEach(function (t) { u16(Math.ceil(t.hp)); u8(t.target && t.target <= 10 ? t.target : 0); u8(Q.betterOrder.indexOf(t.better) + 1 | t.betterN << 2 | (t.beat > 0 ? 16 : 0) | (t.fix > 0 ? 32 : 0) | (t.come > 0 ? 64 : 0)); u8(Math.ceil((t.fixT - m.t) * 5)); if (t.come > 0) u8(t.come * 25); });
       if (parts & TOWERS) { m.towers.forEach(function (t) { if (t.tier === 'core') u16(Math.ceil(t.armour)); }); u8(m.crews.length); m.crews.forEach(function (q) { u8(CREW.indexOf(q.act) | (q.shy ? 4 : 0) | Math.min(31, q.calls) << 3); u8(q.done * 250); }); }
       if (parts & POSTS) {
         u8(m.posts.length);
         m.posts.forEach(function (p) {
           var up = p.hp > 0, wait = p.free - m.t;
-          u8((up ? Q.kindOrder.indexOf(p.kind) * 3 + p.level : wait > 0 ? RUBBLE : 0) | (p.beat > 0 ? 32 : 0) | (p.fix > 0 ? 64 : 0));
-          if (up) { u16(Math.ceil(p.hp)); u8(Math.ceil((p.fixT - m.t) * 5)); } else if (wait > 0) u8(Math.ceil(wait * 8));
+          u8((up ? Q.kindOrder.indexOf(p.kind) * 3 + p.level : wait > 0 ? RUBBLE : 0) | (p.beat > 0 ? 32 : 0) | (p.fix > 0 ? 64 : 0) | (up && p.come > 0 ? 128 : 0));
+          if (up) { u16(Math.ceil(p.hp)); u8(Math.ceil((p.fixT - m.t) * 5)); if (p.come > 0) u8(p.come * 25); } else if (wait > 0) u8(Math.ceil(wait * 8));
         });
       }
       if (parts & STATS) m.heroes.forEach(function (q) { u16(q.max); u8(q.kos); u8(q.falls); u8(q.helps); u8(q.rises); u16(Math.floor(q.manik)); u8((q.bot ? 128 : 0) | q.items.length); q.items.forEach(function (id, n) { u8(D.itemOrder.indexOf(id) | q.tiers[n] << 5); }); });
-      if (parts & STATS) { u8(m.leaders.length); m.leaders.forEach(function (q) { u16(q.stopped); u8((q.bot ? 128 : 0) | Math.min(127, q.built)); }); }
+      if (parts & STATS) { u8(m.leaders.length); m.leaders.forEach(function (q) { u16(q.stopped); u8((q.bot ? 128 : 0) | Math.min(127, q.built)); u8(q.kos); u8(q.solo); }); }
       if (parts & SHOTS) {
         u8(g.shots.length);
         g.shots.forEach(function (q) { var s = q.s; u8(m.n - q.n); u8((s.line ? 4 + s.slot : SHOTS_OF.indexOf(s.kind)) | howOf(s) << 6); n16(s.by); u16(q.x * 32); u16(q.y * 32); if (s.line) u16((Math.atan2(s.ty, s.tx) / Math.PI + 1) * 32000); else n16(s.target); });
@@ -210,7 +210,7 @@ window.LC = window.LC || {};
       return done();
     },
     alive: function () { for (var list = this.m.camps, n = 0, k, bits; n < list.length; n += 8) { for (bits = k = 0; k < 8 && n + k < list.length; k++) if (list[n + k].hp > 0) bits |= 1 << k; u8(bits); } },   // which monsters are up, one bit each
-    statsKey: function () { return this.m.heroes.map(function (q) { return [q.max, q.kos, q.falls, q.helps, q.rises, q.items.join('+'), q.tiers.join('+'), q.bot].join('.'); }).join() + this.m.leaders.map(function (q) { return q.built + '.' + q.bot; }).join(); },
+    statsKey: function () { return this.m.heroes.map(function (q) { return [q.max, q.kos, q.falls, q.helps, q.rises, q.items.join('+'), q.tiers.join('+'), q.bot].join('.'); }).join() + this.m.leaders.map(function (q) { return q.built + '.' + q.bot + '.' + q.kos; }).join(); },
     shapeKey: function () { var t = this.m.t; return this.m.posts.map(function (p) { return p.hp > 0 ? p.kind + p.level : p.free > t ? 'x' : ''; }).join() + this.m.towers.map(function (q) { return q.betterN; }).join(''); },
     news: function (g) { var out = g.news; g.news = []; return out; },
     // all a guest needs to begin in the middle, after losing the connection
@@ -251,16 +251,16 @@ window.LC = window.LC || {};
         s.alive = upOf(r, camps);
       }
       if (s.parts & DOTS) { s.dots = []; for (n = r.u8(); n > 0; n--) { q = { x: r.u8() * 8 + 4 }; k = r.u8(); q.y = (k & 127) * 8 + 4; q.team = k >> 7; q.kind = 'spear'; s.dots.push(q); } s.alive = upOf(r, camps); }
-      if (s.parts & TOWERS) { s.towers = []; for (i = 0; i < towers; i++) { q = { hp: r.u16(), target: r.u8() }; k = r.u8(); q.better = Q.betterOrder[(k & 3) - 1] || ''; q.betterN = q.better ? k >> 2 & 3 : 0; q.beat = k >> 4 & 1; q.fix = k >> 5 & 1; q.fixT = r.u8() / 5; s.towers.push(q); }
+      if (s.parts & TOWERS) { s.towers = []; for (i = 0; i < towers; i++) { q = { hp: r.u16(), target: r.u8() }; k = r.u8(); q.better = Q.betterOrder[(k & 3) - 1] || ''; q.betterN = q.better ? k >> 2 & 3 : 0; q.beat = k >> 4 & 1; q.fix = k >> 5 & 1; q.fixT = r.u8() / 5; q.come = k & 64 ? r.u8() / 25 : 0; s.towers.push(q); }
         s.armour = [r.u16(), r.u16()]; s.crews = []; for (n = r.u8(); n > 0; n--) { k = r.u8(); s.crews.push({ act: CREW[k & 3], shy: !!(k & 4), calls: k >> 3, done: r.u8() / 250 }); } }
       if (s.parts & POSTS) {
         s.posts = [];
-        for (n = r.u8(); n > 0; n--) { k = r.u8(); q = { code: k & 31, beat: k >> 5 & 1, fix: k >> 6 & 1, hp: 0, fixT: 0, free: 0 }; if (q.code > 0 && q.code <= BUILT) { q.hp = r.u16(); q.fixT = r.u8() / 5; } else if (q.code === RUBBLE) q.free = r.u8() / 8; s.posts.push(q); }
+        for (n = r.u8(); n > 0; n--) { k = r.u8(); q = { code: k & 31, beat: k >> 5 & 1, fix: k >> 6 & 1, hp: 0, fixT: 0, free: 0, come: 0 }; if (q.code > 0 && q.code <= BUILT) { q.hp = r.u16(); q.fixT = r.u8() / 5; if (k & 128) q.come = r.u8() / 25; } else if (q.code === RUBBLE) q.free = r.u8() / 8; s.posts.push(q); }
       }
       if (s.parts & STATS) {
         s.stats = [];
         for (i = 0; i < heroes; i++) { q = { max: r.u16(), kos: r.u8(), falls: r.u8(), helps: r.u8(), rises: Math.min(D.rise.most, r.u8()), manik: r.u16(), items: [], tiers: [] }; k = r.u8(); q.bot = !!(k & 128); for (k &= 127; k > 0; k--) { n = r.u8(); var id = D.itemOrder[n & 31]; if (id) { q.items.push(id); q.tiers.push(clamp(n >> 5, 1, D.tiers.length)); } } s.stats.push(q); }
-        s.leaders = []; for (n = r.u8(); n > 0; n--) { q = { stopped: r.u16() }; k = r.u8(); q.bot = !!(k & 128); q.built = k & 127; s.leaders.push(q); }
+        s.leaders = []; for (n = r.u8(); n > 0; n--) { q = { stopped: r.u16() }; k = r.u8(); q.bot = !!(k & 128); q.built = k & 127; q.kos = r.u8(); q.solo = r.u8(); s.leaders.push(q); }
       }
       s.shots = []; s.hits = []; s.events = [];
       if (s.parts & SHOTS) for (n = r.u8(); n > 0; n--) { q = { n: s.n - r.u8(), code: r.u8(), how: 0, by: r.u16(), x: r.u16() / 32, y: r.u16() / 32 }; q.how = q.code >> 6; q.code &= 63; k = r.u16(); if (q.code >= 4 && q.code < 8) q.face = (k / 32000 - 1) * Math.PI; else q.target = k; s.shots.push(q); }
@@ -328,12 +328,12 @@ window.LC = window.LC || {};
     },
     finish: function (r) { if (r && Array.isArray(r.heroes) && r.heroes.length === this.m.heroes.length) this.over = Object.assign({ wait: 0 }, r); },
     tower: function (t, q, at) {   // at: the moment the host wrote it
-      t.better = q.better; t.betterN = q.betterN; t.beat = q.beat; t.fix = q.fix; t.fixT = at + q.fixT; t.target = q.target;
+      t.better = q.better; t.betterN = q.betterN; t.beat = q.beat; t.fix = q.fix; t.come = q.come; t.fixT = at + q.fixT; t.target = q.target;
       if (this.m.leaders.length) t.max = C.whole(t);
       t.hp = Math.min(t.max, q.hp);
     },
     post: function (p, q, at) {
-      p.beat = q.beat; p.fix = q.fix;
+      p.beat = q.beat; p.fix = q.fix; p.come = q.come;
       if (q.hp > 0) {
         p.kind = Q.kindOrder[Math.floor((q.code - 1) / 3)]; p.level = (q.code - 1) % 3 + 1; p.max = C.health(p.kind, p.level); p.hp = Math.min(p.max, q.hp); p.fixT = at + q.fixT; p.free = p.paid = 0;
         for (var n = p.level; n > 0; n--) p.paid += C.price(p.kind, n);
@@ -399,7 +399,7 @@ window.LC = window.LC || {};
     },
     show: function (input) {   // everything where it was at step f
       var m = this.m;
-      m.n++; m.t = this.f * STEP; m.crews.forEach(function (c) { c.t += STEP; });
+      m.n++; m.t = this.f * STEP; m.crews.forEach(function (c) { c.t += STEP; }); m.towers.concat(m.posts).forEach(function (e) { if (e.come > 0) e.come = Math.max(0.001, e.come - STEP); });
       this.placeHeroes(input);
       this.placeUnits();
       S.fill(m);   // so that everyone can be found and aimed at
@@ -605,6 +605,7 @@ window.LC = window.LC || {};
         case 'trial': if (!who || who !== this.me || !Number.isInteger(e.game) || !Number.isFinite(e.seed) || !(e.stage >= 0 && e.stage < D.rise.most)) return; break;
         case 'buy': case 'sell': if (!D.items[e.item]) return; break;
         case 'order': if (!who || who.type !== 'leader' || e.team !== who.team || e.do === 'build' && !Q.kinds[e.kind] || e.do === 'send' && !Q.send[e.kind]) return; break;
+        case 'earn': if (!who || who.type !== 'leader' || !Number.isFinite(e.amount + e.x + e.y)) return; break;
         case 'armour': if (!m.towers.some(function (t) { return t.id === e.tower && t.armourMax && t.team === e.team; })) return; break;
         case 'post': if (!m.leaders[e.team] || !Q.kinds[e.kind] || !(e.lane >= 0 && e.lane <= 2)) return; break;
       }
