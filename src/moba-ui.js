@@ -223,7 +223,7 @@ window.LC = window.LC || {};
     drawFrames() {
       var g = this.hud, B = this.box, under = this.boardOn && this.W < 1150;   // on a narrow screen the scoreboard lies over your own numbers
       g.clear();
-      if (this.world.mode === 'pick' || !this.world.m || this.world.finale) return;
+      if (this.world.mode === 'pick' || !this.world.m || this.world.finale || this.world.replay) return;
       g.fillStyle(0x181425, 1).fillRoundedRect(B.map.x - 5, B.map.y - 5, B.map.w + 10, B.map.h + 10, 8); g.lineStyle(2, C.edge, 1).strokeRoundedRect(B.map.x - 4, B.map.y - 4, B.map.w + 8, B.map.h + 8, 8);
       this.frame(g, B.score); if (!under) this.frame(g, B.record); this.tRecord.setAlpha(under ? 0 : 1); this.tManik.setAlpha(under ? 0 : 1);
       var y = B.score.y + 20, x = B.score.x;
@@ -239,7 +239,7 @@ window.LC = window.LC || {};
       if (team) g.fillCircle(x, y, r * 0.36); else g.fillTriangle(x - r * 0.4, y, x, y - r * 0.4, x + r * 0.4, y).fillTriangle(x - r * 0.4, y, x, y + r * 0.4, x + r * 0.4, y);
     }
     showMatchParts() {
-      var on = this.world.mode !== 'pick' && !!this.world.m && !this.world.finale, self = this;
+      var on = this.world.mode !== 'pick' && !!this.world.m && !this.world.finale && !this.world.replay, self = this;
       this.matchParts.forEach(function (o) { o.setVisible(on); }); this.tHealth.setVisible(false);
       this.tags.forEach(function (t) { t.lv.setVisible(false); t.name.setVisible(false); });
       this.btns.forEach(function (b) { b.icon.setVisible(false); b.label.setVisible(false); b.badge.setVisible(false); });
@@ -481,6 +481,7 @@ window.LC = window.LC || {};
       var dt = Math.min(0.1, delta / 1000), W = this.world, m = W.m;
       if (this.screenTick) this.screenTick(time);
       if (!m || W.mode === 'pick') return;
+      if (W.replay) { this.tickReel(dt, time); return; }   // moba-ui-replay.js
       if (W.finale) { this.tickFinale(dt); this.updateMurai(dt, time); return; }
       if (!W.chief) this.updateAim();
       this.drawBars(m);
@@ -727,8 +728,9 @@ window.LC = window.LC || {};
     }
 
     // ------------------------------------------------------------------ announcements wait in line
-    announce(text, faces, tone) { if (this.says.length < 4) this.says.push({ text: text, faces: faces, tone: tone === undefined ? 2 : tone }); }
+    announce(text, faces, tone) { if (this.says.length < 4 && !this.world.replay) this.says.push({ text: text, faces: faces, tone: tone === undefined ? 2 : tone }); }
     announceKo(e, who, by) {
+      if (this.world.replay) return;
       var me = this.hero(), s, other = BLAME[e.what] || BLAME.tower;
       if (e.run && by && this.openRun(e, by)) return;   // Rebah Dua and more, moba-ui-run.js
       if (e.first && by) s = 'First knockout!';
@@ -932,7 +934,7 @@ window.LC = window.LC || {};
       return t + dmg + (sk.stun ? (sk.draw ? 'In the air for ' : 'Stuns for ') + sk.stun + ' s.\n' : '') + (sk.slow ? 'Slows by ' + Math.round(sk.slow * 100) + '% for ' + sk.slowFor + ' s.\n' : '') + 'Ready again after ' + sk.cd + ' s.' + (D.unlock[i] > 1 ? '\nOpens at level ' + D.unlock[i] + '.' : '');
     }
     prepare() {   // a clean slate for the next match
-      this.resetChief();
+      this.resetChief(); this.reelSeen = false; this.reelWait = 0;
       this.closePanel(); this.panelKeys = null; this.letGo(); this.closeRun(); this.closeTrial(); this.trialAnswer = null; this.wasFull = false; this.dead = null; this.says = []; this.lock = 0; this.walked = 0; this.shakeBtn = {}; this.asked = {}; this.wantSpell = 0; this.closeShop(); this.boardPin = this.boardHeld = false;
       this.btns.forEach(function (b) { b.was = b.glow = 0; });
       this.numbers.forEach(function (n) { n.life = 0; n.t.setVisible(false); }); this.hideSay(); this.hideHint();
@@ -1059,6 +1061,7 @@ window.LC = window.LC || {};
     }
     back() {   // Esc on a phone: the Android back button
       if (this.world.skipFinale()) return;
+      if (this.world.replay) { this.skipReel(); return; }
       if (this.panel === this.drawMvp) { this.toTable(); return; }
       if (this.panel === this.drawAuras) { this.closeAuras(); return; }
       if (this.world.mode === 'play') { if (this.panel) this.resume(); else this.openMenu(); } else if (this.room && (this.panel === this.drawPick || this.panel === this.drawLead)) this.toRoom(false); else this.world.leave();
@@ -1077,7 +1080,7 @@ window.LC = window.LC || {};
       this.says = [{ text: this.world.m.winner === this.world.side ? 'The enemy Tiang Seri falls!' : 'Your Tiang Seri falls!', tone: this.world.m.winner < 0 ? 2 : this.world.m.winner }];
     }
     openResult() {
-      if (this.world.mode !== 'done' || this.panel === this.drawResult || this.panel === this.drawMvp) return;
+      if (this.world.mode !== 'done' || this.world.replay || this.panel === this.drawResult || this.panel === this.drawMvp || this.openReel(true)) return;   // the replay first: moba-ui-replay.js
       this.hideSay(); this.showMvp();   // moba-ui-mvp.js: the best of each team first, then the whole table
     }
     toTable() { this.focus = 0; this.panel = this.drawResult; this.drawResult(); this.appear(); }
@@ -1125,6 +1128,7 @@ window.LC = window.LC || {};
       if (this.room && !this.room.hosting) this.label(this.W / 2 - 150, y + h - 43, this.roomGone ? 'The room has closed' : 'Waiting for ' + (this.room.host() ? this.room.host().name : 'the host'), 24, QUIET, { ox: 0.5 });
       else this.button(g, this.W / 2 - 290, y + h - 72, 280, 58, 'Play again', function () { if (self.room) self.room.again(); else self.startMatch(); }, { main: 1, size: 28 });
       this.button(g, this.W / 2 + 10, y + h - 72, 280, 58, 'Leave', function () { self.world.leave(); }, { size: 28 });
+      if (this.reelList()) this.button(g, x + 20, y + h - 72, w / 2 - 320, 58, 'Replay', function () { self.openReel(); }, { size: 22, reel: 1 });
       this.panelKeys = function (c) { if (c === 'Escape') { self.world.leave(); return true; } return false; };
       this.drawFocus();
     }

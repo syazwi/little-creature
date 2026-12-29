@@ -6,7 +6,7 @@
  *
  *   guest -> host : hello{v,name,hero,mix,aura,job,spell,lead,phone,fc,token,mvp} · pick{hero,mix,aura,job,spell,lead} · mvp{c} · do{a} · bye         and input packets
  *   host -> guest : no{why} · room{you,token,code,mode,level,phase,people} · start{seed,heroes,leaders,you,lead,level,resume} · e{l} · end{r}
- *                   say{text} · wait{on} · stop{why} · bye{why}                                              and snapshots  */
+ *                   say{text} · wait{on} · stop{why} · bye{why} · clip{i,of,d}: a part of the replay                                             and snapshots  */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
@@ -34,8 +34,8 @@ window.LC = window.LC || {};
   // Afterwards the screen sets room.ui: changed(), start(info), notice(text), say(text), over(why)
   function openRoom(role, code, me, hooks) {
     var hosting = role === 'host', peer = null, conn = null, raw = null, guests = [], waiting = new Set(), timers = new Set(), nextId = 2, seed = 0, closed = false, opened = false;
-    var feed = null, match = null, mirror = null, info = null, lastHeard = 0, lastStep = 0, lostAt = 0, tryAt = 0, hostAway = 0, hiddenAt = 0, token = '', told = '', failed = false;
-    var room = { role: role, code: code || '', phase: 'open', mode: 'together', level: ['easy', 'normal', 'hard'].indexOf(me.level) >= 0 ? me.level : 'normal', people: [], me: 1, ui: null, hosting: hosting, running: null, ended: '' };   // running and ended: for a screen that opens after the news came
+    var feed = null, match = null, mirror = null, info = null, lastHeard = 0, lastStep = 0, lostAt = 0, tryAt = 0, hostAway = 0, hiddenAt = 0, token = '', told = '', failed = false, reelN = 0, parts = [];
+    var room = { role: role, code: code || '', phase: 'open', mode: 'together', level: ['easy', 'normal', 'hard'].indexOf(me.level) >= 0 ? me.level : 'normal', people: [], me: 1, ui: null, hosting: hosting, running: null, ended: '', clips: null, reelComing: false };   // running and ended: for a screen that opens after the news came
     function ui(what, a) { if (room.ui && room.ui[what]) room.ui[what](a); }
     function later(f, ms) { var t = setTimeout(function () { timers.delete(t); if (!closed) f(); }, ms); timers.add(t); return t; }
     function person(id) { return room.people.find(function (p) { return p.id === id; }) || null; }
@@ -162,12 +162,28 @@ window.LC = window.LC || {};
         if (!g.raw || !g.raw.open || g.raw.dataChannel && g.raw.dataChannel.bufferedAmount > FULL) return;   // a slow line: skip this one rather than fall behind
         send(g.raw, feed.pack(g.feed));
       });
-      if (m.phase === 'done') { room.phase = 'done'; all({ t: 'end', r: feed.result() }); }
+      if (m.phase === 'done') { room.phase = 'done'; all({ t: 'end', r: feed.result(), reel: 1 }); }
+    };
+    // the replay for everyone else, right after the end. Nobody is playing now, but a slow line still gets it a piece at a time
+    room.showClips = function (clips) {
+      var R = LC.MobaReplay, turn = ++reelN;
+      if (!hosting || !guests.length) return;
+      (clips.length ? R.squeeze(R.pack(clips)) : Promise.resolve(null)).then(function (data) {
+        var parts = data ? R.toText(data, 9000) : [];
+        guests.forEach(function (g) {
+          (function next(i) {
+            if (closed || turn !== reelN || g.left || g.gone || i >= Math.max(1, parts.length)) return;
+            var line = g.conn && g.conn.dataChannel;
+            if (line && line.bufferedAmount > 6e4) { later(function () { next(i); }, 60); return; }
+            send(g.conn, { t: 'clip', i: i, of: parts.length, d: parts[i] || '' }); next(i + 1);
+          })(0);
+        });
+      });
     };
     room.again = function () {   // back to the room, with everyone who is still here
       if (!hosting) return;
       guests.filter(function (g) { return g.left || g.gone; }).forEach(drop);
-      room.phase = 'open'; match = feed = null; info = null;
+      room.phase = 'open'; match = feed = null; info = null; reelN++;
       tell();
     };
     function drop(g) { guests = guests.filter(function (q) { return q !== g; }); room.people = room.people.filter(function (p) { return p.id !== g.id; }); shut(g.conn); shut(g.raw); }
@@ -280,23 +296,29 @@ window.LC = window.LC || {};
           var ok = [[q.heroes, 10], [q.leaders, 2]].every(function (v) { return Array.isArray(v[0]) && v[0].length === v[1] && v[0].every(function (h) { return h && typeof h === 'object'; }); }) && Number.isFinite(q.seed);
           if (!ok) return;
           if (q.resume) openRaw();   // the bytes need a new line as well
-          var start = { seed: q.seed, you: q.you | 0, lead: q.lead === 0 || q.lead === 1 ? q.lead : -1, leaders: q.leaders.map(function (v, i) { return { name: !v.bot && LC.Net.cleanName(v.name) || D.command.names[i], bot: !!v.bot }; }), level: LC.MobaBots.levels.indexOf(q.level) >= 0 ? q.level : 'normal', resume: safeResume(q.resume), heroes: q.heroes.map(function (h) { return { kind: Object.prototype.hasOwnProperty.call(D.heroes, h.kind) ? h.kind : 'badang', mix: LC.MobaOwn.clean(h.mix), aura: LC.MobaOwn.style(h.aura), team: h.team ? 1 : 0, job: D.jobs[h.job] ? h.job : 'mid', bot: !!h.bot, name: LC.Net.cleanName(h.name) || 'Friend', spell: text(h.spell, 12) }; }) };
+          var start = { seed: q.seed, you: q.you | 0, lead: q.lead === 0 || q.lead === 1 ? q.lead : -1, leaders: q.leaders.map(function (v, i) { return { name: !v.bot && LC.Net.cleanName(v.name) || D.command.names[i], bot: !!v.bot }; }), level: LC.MobaBots.levels.indexOf(q.level) >= 0 ? q.level : 'normal', resume: W.safeResume(q.resume), heroes: q.heroes.map(function (h) { return { kind: Object.prototype.hasOwnProperty.call(D.heroes, h.kind) ? h.kind : 'badang', mix: LC.MobaOwn.clean(h.mix), aura: LC.MobaOwn.style(h.aura), team: h.team ? 1 : 0, job: D.jobs[h.job] ? h.job : 'mid', bot: !!h.bot, name: LC.Net.cleanName(h.name) || 'Friend', spell: text(h.spell, 12) }; }) };
+          room.clips = null; room.reelComing = false; parts = []; reelN++;
           mirror = new W.Mirror(start); room.phase = 'play'; hostAway = lastStep = 0; notice(''); keep();
           start.mirror = mirror; room.running = start;
           ui('start', start);
           return;
         }
         case 'e': if (mirror) mirror.news(q.l); return;
-        case 'end': if (mirror) { mirror.finish(q.r); room.phase = 'done'; notice(''); } return;
+        case 'end': if (mirror) { mirror.finish(q.r); room.phase = 'done'; room.reelComing = q.reel === 1; notice(''); } return;
+        case 'clip': {
+          if (!room.reelComing || typeof q.d !== 'string' || q.d.length > 16000 || q.i !== parts.length || !(q.of >= 0 && q.of <= 400)) return;   // they come in order
+          parts.push(q.d);
+          if (parts.length < q.of) return;
+          var all0 = q.of ? LC.MobaReplay.fromText(parts) : null, turn = reelN; parts = [];
+          if (!all0) { room.reelComing = false; return; }
+          LC.MobaReplay.open(all0).then(function (list) { if (closed || turn !== reelN) return; room.clips = list && list.length ? list : null; room.reelComing = false; ui('clips'); });
+          return;
+        }
         case 'say': ui('say', text(q.text, 60)); return;
         case 'wait': hostAway = q.on ? now() : 0; if (!q.on) notice(''); return;
         case 'stop': room.phase = 'done'; mirror = room.running = null; notice(''); ui('over', text(q.why, 160)); return;
         case 'bye': over(text(q.why, 160) || 'The host left.'); return;
       }
-    }
-    function safeResume(q) {
-      if (!q || typeof q !== 'object' || !Number.isFinite(q.n) || !Array.isArray(q.back) || q.back.length !== 10 || !Array.isArray(q.camps) || !Array.isArray(q.zones) || !Array.isArray(q.cheer)) return undefined;
-      return { n: q.n, dusk: !!q.dusk, cheer: [+q.cheer[0] || 0, +q.cheer[1] || 0], boon: Array.isArray(q.boon) ? [text(q.boon[0], 12), text(q.boon[1], 12)] : ['', ''], boss: text(q.boss, 12), back: q.back.map(function (v) { return +v || 0; }), camps: q.camps.map(function (c) { return Array.isArray(c) ? c : [null, false]; }), zones: q.zones.filter(function (z) { return z && Number.isFinite(z.x + z.y) && z.by; }) };
     }
     function keep() { try { sessionStorage.setItem(SEAT, JSON.stringify({ code: room.code, token: token, at: Date.now() })); } catch (e) { /* this page only */ } }
     function notice(s) { if (s !== told) { told = s; ui('notice', s); } }

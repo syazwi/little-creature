@@ -17,6 +17,7 @@ window.LC = window.LC || {};
   }
 
   Object.assign(LC.MobaScene.prototype, {
+    nobody: nobody,
     own: function () { return this.stand || this.m.heroes[this.me]; },
     // lead: whose place you have, when it is not a hero's
     takeCommand: function (team) {

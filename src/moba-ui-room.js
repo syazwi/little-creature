@@ -18,7 +18,8 @@ window.LC = window.LC || {};
         start: function (info) { self.startOnline(info); },
         notice: function (s) { self.setNotice(s); },
         say: function (s) { if (self.world.mode === 'play' && !self.panel) self.announce(s, null, 2); else { self.roomSay = s; self.roomSayT = self.time.now + 4000; if (self.panel === self.drawRoom) self.drawRoom(); } },
-        over: function (why) { self.showOver(why); }
+        over: function (why) { self.showOver(why); },
+        clips: function () { if (self.panel === self.drawMvp || self.panel === self.drawResult) self.panel(); }   // the replay has come: its button
       };
       if (room.ended) { this.layout(); this.showOver(room.ended); } else if (room.running) this.startOnline(room.running); else this.showRoom();
       this.events.once('shutdown', function () { room.ui = null; room.close(room.hosting ? 'The host left the match. It does not count.' : ''); });
@@ -30,10 +31,14 @@ window.LC = window.LC || {};
     roomChanged: function () {
       var r = this.room, W = this.world;
       if (W.leaving) return;
-      if (r.phase === 'open' && W.mode !== 'pick') { W.toPick(); this.setNotice(''); this.showRoom(); return; }   // the host opened the room again
+      if (r.phase === 'open' && W.mode !== 'pick') {   // the host opened the room again
+        if (W.replay && !r.hosting) { this.setNotice(''); this.drawReel(); return; }   // whoever is still watching may see the end of it, and comes after that: reelDone
+        this.backToRoom(); return;
+      }
       if (this.panel === this.drawRoom) this.drawRoom();
       else if ((this.panel === this.drawPick || this.panel === this.drawLead) && W.mode === 'pick') this.panel();
     },
+    backToRoom: function () { this.world.toPick(); this.setNotice(''); this.showRoom(); },
     setNotice: function (s) {   // over everything, for as long as it is true
       this.noticeS = s; this.placeNotice();
     },
@@ -129,10 +134,10 @@ window.LC = window.LC || {};
 
     // ------------------------------------------------------------------ it ended, but nobody won
     showOver: function (why) {
-      var W = this.world, self = this;
+      var W = this.world, self = this, m = W.replay ? W.replay.real.m : W.m;
       if (W.leaving) return;
       LC.MobaBadges.drop();
-      if (W.m && W.m.phase === 'done' && W.mode === 'done') { this.setNotice(''); this.roomGone = true; if (this.panel === this.drawResult) this.drawResult(); return; }   // the result stays on screen
+      if (m && m.phase === 'done' && W.mode === 'done') { this.setNotice(''); this.roomGone = true; if (this.panel === this.drawResult) this.drawResult(); return; }   // the result stays on screen
       this.letGo(); this.closeShop(); this.hideHint(); this.dead = null; this.says = []; this.closeRun(); this.hideSay(); this.setNotice('');
       if (W.mode === 'play') { W.mode = 'done'; W.grey(false); LC.Audio.setBattle(false); }
       this.overWhy = why; this.focus = 0; this.panel = this.drawOver; this.drawOver();

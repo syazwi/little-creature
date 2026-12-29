@@ -31,6 +31,7 @@ window.LC = window.LC || {};
       LC.MobaArt.ensure(this);
       this.calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
       this.mode = 'pick';                    // pick, play or done
+      this.replay = this.tape = this.clips = this.cast = null;   // what is shown after a match: MobaReplay.js
       this.paused = this.leaving = false;
       this.m = null; this.me = 0; this.watch = 0; this.roam = null; this.myId = 1;   // which hero is yours, and which one the camera follows. roam: where you look instead, while knocked out. myId: your number in the match
       this.chief = this.stand = this.free = this.picked = null; this.postViews = []; this.chiefViews = []; this.falling = [];   // for a Commander: MobaCommand.js
@@ -68,7 +69,7 @@ window.LC = window.LC || {};
         self.bushes = []; self.beastViews = []; self.copies = []; self.echoes = []; self.echoPool = [];
         self.heroViews = []; self.towerViews = []; self.laskarPool = []; self.shotPool = []; self.fans = []; self.fires = []; self.parts = []; self.rings = []; self.splats = []; self.motifs = []; self.strokes = []; self.beams = []; self.flags = []; self.tufts = []; self.crownPool = []; self.pieces = []; self.puffs = []; self.quakes = []; self.finale = null;
         self.hfSparks = self.hfSquash = self.arrow = self.greyFx = null;
-        self.m = null; self.room = self.mirror = null;
+        self.m = null; self.room = self.mirror = null; self.replay = self.tape = self.clips = null;
         LC.ArenaLobby.reset();
       });
       LC.Audio.init();
@@ -131,9 +132,11 @@ window.LC = window.LC || {};
     // ------------------------------------------------------------------ a match
     // online: { me, mirror }. A guest shows the mirror, the host runs the match. leaders: the two Commanders, [River's, Rimba's]. lead: the team whose Commander you are
     startMatch(heroes, seed, level, online, leaders, lead) {
-      this.clearViews();
+      this.clearViews(); this.replay = null;
       this.mirror = online && online.mirror || null;
+      this.cast = JSON.parse(JSON.stringify({ seed: seed, heroes: heroes, leaders: leaders || [] }));   // for the replay: moba-replay.js
       this.m = this.mirror ? this.mirror.m : S.create({ seed: seed, heroes: heroes, leaders: leaders });
+      this.clips = null; this.tape = this.mirror ? null : new LC.MobaReplay.Tape(this.m, heroes.map(function (h, i) { return h.bot ? 0 : i + 1; }).filter(Boolean));
       this.me = this.watch = online ? online.me : 0; this.roam = null; this.myId = this.me + 1; this.orders = [null, null];
       if (this.room && !this.mirror) this.room.begin(this.m);
       this.putingReady(this.m); LC.MobaArt.wira.keep(this, 'match', this.m.heroes.map(function (h) { return h.kind; }));
@@ -141,6 +144,15 @@ window.LC = window.LC || {};
       if (lead >= 0) this.takeCommand(lead); else this.side = this.own().team;
       this.level = level || 'normal';
       this.inputs = []; this.acc = 0; this.eventId = 0; this.ui.newMurai(); this.mode = 'play'; this.paused = false; this.aiming = null; this.bornAt = this.time.now;
+      this.buildViews();
+      var h = this.own();
+      if (!this.chief) { this.look.x = h.x; this.look.y = h.y; }
+      this.grey(false);
+      this.stage = 0; this.beatAt = this.clashAt = 0; this.calls = {}; this.callAt = -99; this.swung = 0;
+      LC.Audio.setBattle(true);
+      this.playEvents();
+    }
+    buildViews() {   // everybody and everything in this match. For a replay it is done again
       var self = this;
       this.heroViews = this.m.heroes.map(function (h) {
         var v = { h: h, x: h.x, y: h.y, px: h.x, py: h.y, rx: h.x, ry: h.y, flip: h.team === 1, hurtT: 0, hold: 0, key: '', slot: 0, lift: 0, tag: h.id - 1 };
@@ -157,12 +169,6 @@ window.LC = window.LC || {};
       });
       this.buildPosts(); this.buildArmour();
       this.buildBeasts();
-      var h = this.own();
-      if (!this.chief) { this.look.x = h.x; this.look.y = h.y; }
-      this.grey(false);
-      this.stage = 0; this.beatAt = this.clashAt = 0; this.calls = {}; this.callAt = -99; this.swung = 0;
-      LC.Audio.setBattle(true);
-      this.playEvents();
     }
     clearViews() {
       this.clearLights(); this.clearFalls(); this.clearPosts(); this.clearArmour(); this.clearDarts();
@@ -181,7 +187,7 @@ window.LC = window.LC || {};
       this.hfSquash = null;
     }
     toPick() {
-      this.clearViews();
+      this.endReel(true); this.clearViews(); this.clips = this.tape = null;
       this.m = null; this.mode = 'pick'; this.paused = false; this.aiming = null;
       this.grey(false);
       LC.Audio.setBattle(false);
@@ -214,6 +220,7 @@ window.LC = window.LC || {};
             LC.MobaCommand.fill(m, this.orders, this.level);
             S.step(m, this.inputs, STEP, this.orders);
             if (this.room) this.room.after(m);
+            this.tape.after();
           }
           if (this.mode !== 'play') break;   // the room has closed
           this.stepMs = ease(this.stepMs || 0.3, performance.now() - t0, 0.02);
@@ -226,8 +233,9 @@ window.LC = window.LC || {};
       }
       if (LC.HitFeel) LC.HitFeel.update(this, dt);
       if (this.finale) this.stepFinale(dt);
+      if (this.replay) this.stepReel(dt);
       this.moveCamera(dt, time);
-      this.render(this.paused || !m ? 1 : Math.min(1, this.acc / STEP), dt, time);
+      this.render(this.paused || !this.m ? 1 : Math.min(1, this.acc / STEP), dt, time);
       this.wind(time);
       this.updateCrowd(time);
       this.wayHome();
@@ -238,6 +246,7 @@ window.LC = window.LC || {};
     finish() {
       LC.Audio.setBattle(false);
       this.grey(false);
+      if (this.tape) { this.clips = this.tape.clips(); this.tape = null; if (this.room) this.room.showClips(this.clips); }
       var won = this.m.winner === this.side, show = this.m.reason === 'core' && this.startFinale(won);   // first everyone watches the Tiang Seri come down
       if (!show) { this.say(won ? 'win' : 'lose', 0, 0, 0, true); if (won) this.cheer(true); }
       this.ui.cueMurai(show ? 'core_crack' : this.m.winner < 0 ? 'draw' : won ? 'win' : 'lose');
@@ -264,7 +273,7 @@ window.LC = window.LC || {};
         if (l.act === 'attack' && l.kind !== 'pipe' && !v.tank && !v.giant && l.actT > 0.17 && !(v.actWas > 0.17)) self.clash(l);
         v.actWas = l.act === 'attack' ? l.actT : 0;
       });
-      this.listen(m);
+      if (!this.replay) this.listen(m);
       this.laskarViews.forEach(function (v, id) {
         if (v.seen === m.n) return;
         self.laskarViews.delete(id);
@@ -309,13 +318,14 @@ window.LC = window.LC || {};
     // ------------------------------------------------------------------ camera
     moveCamera(dt, time) {
       var cam = this.cameras.main, x, y;
-      if (this.finale) this.finaleLook();
+      if (this.replay) this.lookAtReel(dt);
+      else if (this.finale) this.finaleLook();
       else if (this.chief) this.freeLook(dt);
       else if (this.m && this.roam) { x = this.roam.x; y = this.roam.y; }
       else if (this.m) { var v = this.heroViews[this.watch], a = this.paused ? 1 : Math.min(1, this.acc / STEP); x = ease(v.px, v.x, a); y = ease(v.py, v.y, a) - 8; }
       else { x = 800 + Math.sin(time / 9000) * 330; y = 480 + Math.sin(time / 6100) * 170; }
-      if (this.m && !this.finale && !this.chief && !this.roam) { this.lookAtFight(x, y, dt, time); x += this.focusOffset.x; y += this.focusOffset.y; }
-      if (!this.finale && !(this.m && this.chief)) {
+      if (this.m && !this.finale && !this.chief && !this.roam && !this.replay) { this.lookAtFight(x, y, dt, time); x += this.focusOffset.x; y += this.focusOffset.y; }
+      if (!this.finale && !this.replay && !(this.m && this.chief)) {
         var far = Math.hypot(x - this.look.x, y - this.look.y), k = far > 320 ? 1 : 1 - Math.exp(-dt * (this.m ? 14 : 3));
         this.look.x = ease(this.look.x, x, k); this.look.y = ease(this.look.y, y, k);
       }
@@ -439,7 +449,7 @@ window.LC = window.LC || {};
         self.move(g, o, v, y, v.lift, lean, dt);
         if (v.bridge) self.bridgeBody(v);
         self.marks(g, o, v, time, dt);
-        if (mine && !self.finale) self.ringAtFeet(o, v, time, dt);
+        if (mine && !self.finale && !self.replay) self.ringAtFeet(o, v, time, dt);
         if (h.hp > 0) v.sat = false;
         else if (h.actT > 0.22) { if (!v.sat) { v.sat = true; if (h.actT < 0.6) self.puffsAt(v.rx, y + 1, 5, 26, 7, 0.5, 0.5); } if (spr.alpha > 0) self.dizzy(o, v, time); }
         if (v.mark.visible) v.mark.setPosition(v.rx + Math.sin(time / 130) * 3, y - LC.MobaMoves.tall(h) - 8 - self.crownRoom(h)).setDepth(1600);
@@ -619,6 +629,7 @@ window.LC = window.LC || {};
       var m = this.m, n = 0;
       if (this.leaving) return '';
       if (this.mode === 'pick' || !m) return 'start';
+      if (this.replay) return 'final';
       if (this.mode === 'done') return this.ui.panel === this.ui.drawResult || this.ui.panel === this.ui.drawMvp ? 'start' : '';   // the Tiang Seri comes down without music, then the results are quiet
       if (m.t >= D.camps.gergasi.first || m.towers.some(function (t) { return t.hp <= 0; })) n = 1;   // the giant is here, or the first tower is down
       if (m.t >= D.times.dusk || m.towers.some(function (t) { return t.tier === 'core' && !S.guarded(m, t); })) n = 2;   // last dusk, or a Tiang Seri can be hit
@@ -661,8 +672,8 @@ window.LC = window.LC || {};
       for (var i = 0; i < list.length; i++) if (list[i].id > this.eventId) { this.eventId = list[i].id; this.play(list[i]); }
     }
     play(e) {
-      var m = this.m, ui = this.ui, me = this.own(), who = e.who ? S.find(m, e.who) : null, view = who && who.type === 'hero' ? this.heroViews[who.id - 1] : null, mine = e.who === me.id;
-      this.told = ui.tellMurai(e);   // Sang Murai has just said it
+      var m = this.m, ui = this.ui, me = this.own(), who = e.who ? S.find(m, e.who) : null, view = who && who.type === 'hero' ? this.heroViews[who.id - 1] : null, mine = e.who === me.id && !this.replay;
+      this.told = !!this.replay || ui.tellMurai(e);   // Sang Murai has just said it
       if (this.playArmour(e) || this.playBridge(e) || this.playCommand(e)) return;
       if (this.playMore(e, who, me, mine)) return;
       if (this.playRise(e, who, mine)) return;
@@ -775,7 +786,7 @@ window.LC = window.LC || {};
       else this.burst(e.x, e.y - 12, 8, [0xffffff, 0xf4e2ae], 60);
     }
     playKo(e, who, me) {
-      var by = e.by ? S.find(this.m, e.by) : null, mine = e.who === me.id, near = Math.hypot(me.x - 800, me.y - 480) < 300 + 128;
+      var by = e.by ? S.find(this.m, e.by) : null, mine = e.who === me.id && !this.replay, near = Math.hypot(me.x - 800, me.y - 480) < 300 + 128;
       this.burst(e.x, e.y - 14, 18, [0xffffff, D.teams[who.team].color, 0xfff0c8], 90); this.ring(e.x, e.y - 8, 6, 30, 0.4, 0xffffff, 3);
       if (e.court) { if (near) this.cheer(false); else this.cheerUntil = this.time.now + 1700; }
       if (mine) { this.say('down', 0, 0, 0, true); this.grey(true); this.aiming = null; this.ui.knockedOut(e); }

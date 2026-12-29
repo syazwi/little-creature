@@ -812,7 +812,9 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 
 **Sang Murai (v3.60):** the commentator, a magpie-robin on a piece of bamboo beside the score. His words show in a bubble under him, Malay first and English below. What he says and when is in `docs/sang-murai-script.md`.
 
-**The MVPs (v3.59):** first a page with the best player of each team on a stage, their knockouts, falls and helps, and the two best reasons. **Next** goes on to the result. **My badges** opens your profile. If it is you, the line under Victory says what is new, your medal with its number comes up on the right of the stage, and new special badges on the left (at most three). A friend who is the MVP shows their medal to everyone in the room.
+**The replay (v3.87, asked by the owner).** After the Tiang Seri has fallen it opens by itself, before the MVPs: a dark band above with the red dot, what is shown ("The last 10 seconds", "First knockout", "Rebah Tiga"), who did it and "1 of 3", and one below with the time that is left, a diamond for each knockout, **Next** and **Skip all**. The knockouts and the fall are in slow motion, and there is no HUD. It shows the last 10 seconds, the first knockout, and one run each of two, three, four and five knockouts, yours first. What nobody did is left out, and a match that ends at 13:00 has only highlights. With nothing to show the MVPs come at once. **Replay** on the MVP page and under the table opens it again. Esc and Android's Back skip it. With friends everyone watches at their own pace. If the host opens the room again meanwhile, Skip all becomes **To the room**.
+
+**The MVPs (v3.59):** then a page with the best player of each team on a stage, their knockouts, falls and helps, and the two best reasons. **Next** goes on to the result. **My badges** opens your profile. If it is you, the line under Victory says what is new, your medal with its number comes up on the right of the stage, and new special badges on the left (at most three). A friend who is the MVP shows their medal to everyone in the room.
 
 **The profile card (v3.86, asked by the owner: "to show off to my friends when they view my profile or when we are in the lobby").** A page over any screen (`#profile` in `index.html`, drawn by `src/moba-ui-badges.js`): the look from the story, the medal, how often and how many with friends, a bar to the next rank, matches, wins, the longest run, the best hero, and the six special badges with their names. Those not earned are grey, and a tap says how to get them. On your own card a tap on one you have wears it. It opens from the medal beside your name on the home screen, **My MVP badges** and a friend's name in the Friends list, anybody's row in a room, and the MVP page. In a room the medal, its number and the badge worn stand beside the name, as much as fits. When the host has two teams, the right third of a row is for **Move**.
 
@@ -875,10 +877,14 @@ src/moba-wire.js     what travels between the host and the guests, and the guest
 src/moba-net.js      rooms over PeerJS: who is in, which team, losing the connection and coming back
 src/moba-ui-room.js  more of the MobaUI scene: the Room, "Waiting for the host", a match that ended without a result
 src/moba-ui-mvp.js   more of the MobaUI scene: the best player of each team, before the result
+src/moba-replay.js   the replay (v3.87): Tape records a match and cuts out the clips, Reel plays one, and both ways to send them. No Phaser. Loaded right after moba-wire.js
+src/scenes/MobaReplay.js  more of the Moba scene (v3.87): shows the clips on the battlefield, camera and slow motion, and brings the ended match back
+src/moba-ui-replay.js  more of the MobaUI scene (v3.87): its two bands, Next and Skip all
 src/moba-murai.js    Sang Murai's words, and when he says them. No Phaser
 src/moba-ui-murai.js more of the MobaUI scene: Sang Murai, his perch and his speech bubble
 tools/test-moba.mjs  rule tests
 tools/test-moba-net.mjs  a match with guests over a pretend bad connection: node tools/test-moba-net.mjs [guests] [delay ms] [loss %]
+tools/test-moba-replay.mjs  the replay: whole matches, staged highlights, and what must not get through
 tools/sim-moba.mjs   bot against bot, for balance (MOBA_LEVELS=hard,easy sets the level of each team)
 tools/make-digits.mjs  writes src/moba-font.js
 ```

@@ -64,6 +64,7 @@ window.LC = window.LC || {};
       });
       this.button(g, W / 2 - 60, y + CARD + 16, 280, 58, 'Next', function () { self.toTable(); }, { main: 1, size: 28, next: 1 });
       this.button(g, W / 2 - 220, y + CARD + 16, 150, 58, 'My badges', function () { self.openBadges(); }, { size: 22, badges: 1 });
+      if (this.reelList()) this.button(g, W / 2 + 230, y + CARD + 16, 150, 58, 'Replay', function () { self.openReel(); }, { size: 22, reel: 1 });   // moba-ui-replay.js
       this.panelKeys = function (c) { if (c === 'Escape') { self.toTable(); return true; } return false; };
       this.screenTick = function (time) { views.forEach(function (v) { self.moveMvp(v, (time - self.mvpAt) / 1000 - v.t * 0.35); }); };
       this.screenTick(this.time.now);

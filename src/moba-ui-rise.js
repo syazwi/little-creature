@@ -51,7 +51,7 @@ window.LC = window.LC || {};
         if (full) g.fillStyle(0xffffff, 0.25 + 0.5 * glow).fillRect(x, y, bw, 6);
       } else g.fillStyle(G.color, 1).fillRect(x, y, bw, 6);
       for (i = 0; i < R.most; i++) g.fillStyle(i < n ? G.color : 0x4a3c4a, 1).fillRect(x + bw + 4 + i * 10, y, 7, 6);
-      if (full && !this.wasFull && h.hp > 0) { this.number('spirit', h.x, h.y - 84, 'Fighting bar full!', 'up_' + Rise.cat(h)); LC.MobaSound.play('semangat', 1, 0, true); }
+      if (full && !this.wasFull && h.hp > 0 && this.world.mode === 'play') { this.number('spirit', h.x, h.y - 84, 'Fighting bar full!', 'up_' + Rise.cat(h)); LC.MobaSound.play('semangat', 1, 0, true); }
       this.wasFull = full;
     },
 

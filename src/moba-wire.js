@@ -23,6 +23,7 @@ window.LC = window.LC || {};
   // news everyone must hear, and in order: sent apart, on the other connection
   var NEWS = { rose: 1, ko: 1, tower: 1, wave: 1, dusk: 1, cleared: 1, giant: 1, soon: 1, wake: 1, post: 1, sky: 1, armour: 1 };
   var CREW = ['', 'go', 'work', 'home'];   // what the orang kampung are doing
+  var UNSEEN = { ping: 1, offer: 1, reply: 1, buy: 1, sell: 1, trial: 1, last: 1, none: 1, recall: 1 };   // what one player alone was told, and so not for a replay
   var LEAD = ['stopped', 'harm', 'fixed', 'healed', 'built', 'got', 'spent'];
   var STATE = ['kos', 'falls', 'helps', 'streak', 'best', 'razed', 'dealt', 'mended', 'taken', 'held', 'lasts', 'camps', 'level', 'manik', 'rises', 'max'];
 
@@ -76,6 +77,10 @@ window.LC = window.LC || {};
       this.guests.push(g);
       return g;
     },
+    film: function () {   // nobody's: a camera over the whole field for the replay (moba-replay.js). It sees whoever hides, too
+      var g = this.join(0); g.film = true; g.i = -1; g.id = -5; g.chief = { bekal: 0, strikeCd: 0, send: [], called: false, pingT: 0 };
+      return g;
+    },
     leave: function (g) { this.guests = this.guests.filter(function (q) { return q !== g; }); },
     // everything new since the last step, put in line for those it concerns
     look: function () {
@@ -100,6 +105,7 @@ window.LC = window.LC || {};
     close: function (g, x, y, r) { var h = this.m.heroes[g.watch] || this.m.heroes[g.i]; return Math.hypot(h.x - x, h.y - y) < (r || HEAR); },
     // may they hear of this? A hero hears what is near. A Commander hears it all, but not of an enemy whom nobody on their side can see
     hears: function (g, x, y, who, r) {
+      if (g.film) return true;
       if (!this.wide(g)) return this.close(g, x, y, r);
       var h = this.m.heroes[who - 1];
       return !h || h.team === g.side || h.seen || h.hp <= 0;
@@ -111,6 +117,12 @@ window.LC = window.LC || {};
       var small = type === 'hit' ? null : trim(e);
       this.guests.forEach(function (g) {
         var id = g.id, h = m.heroes[g.i], own = e.who === id;
+        if (g.film) {
+          if (type === 'hit') g.hits.push({ n: m.n, e: e });
+          else if (type === 'ko') { var k = Object.assign({}, small); delete k.recap; k.back = short(m.heroes[e.who - 1].back); g.news.push([m.n, k]); }
+          else if (!UNSEEN[type]) g.news.push([m.n, small]);
+          return;
+        }
         if (NEWS[type]) {
           var q = small;
           if (type === 'ko') { q = Object.assign({}, small); if (own) q.back = short(h.back); else { delete q.recap; q.back = short(m.heroes[e.who - 1].back); } }
@@ -144,8 +156,8 @@ window.LC = window.LC || {};
       at = 0; u8(L ? 3 : 1); n16(++g.seq); n16(m.n); n16(g.ack); u8(g.age); u8(parts);
       for (i = 0; i < m.heroes.length; i++) {
         u = m.heroes[i];
-        var hide = u.team !== g.side && !u.seen && u.hp > 0, run = u.dash, marks = 0;
-        u8((hide ? 1 : 0) | (u.seen ? 2 : 0) | (u.recall > 0 ? 4 : 0) | (u.shield >= 1 ? 8 : 0) | (run ? 16 : 0) | (run && run.slot !== undefined ? 32 : 0) | (run && run.over ? 64 : 0) | (u.hold && u.root > 0 ? 128 : 0));
+        var hide = !g.film && u.team !== g.side && !u.seen && u.hp > 0, run = u.dash, marks = 0;
+        u8((hide ? 1 : 0) | (u.seen || g.film ? 2 : 0) | (u.recall > 0 ? 4 : 0) | (u.shield >= 1 ? 8 : 0) | (run ? 16 : 0) | (run && run.slot !== undefined ? 32 : 0) | (run && run.over ? 64 : 0) | (u.hold && u.root > 0 ? 128 : 0));
         if (hide) continue;   // where a hidden enemy is stays with the host
         for (k = 0; k < u.effects.length; k++) { var b = MARKS.indexOf(u.effects[k].kind); if (b >= 0) marks |= 1 << b; }
         u8(marks); u8(ACTS.indexOf(u.act) | u.level << 3); u8(u.actT * 40); u16(u.x * 32); u16(u.y * 32); u16(Math.ceil(u.hp)); u8((Math.atan2(u.fy, u.fx) / Math.PI + 1) * 127.5);
@@ -264,10 +276,10 @@ window.LC = window.LC || {};
   }
 
   // ------------------------------------------------------------------ the guest's side
-  // start: { seed, heroes, leaders, you, lead, resume }. lead: whose Commander you are, and then you have no hero. now is in seconds, from any clock that only goes forward
+  // start: { seed, heroes, leaders, you, lead, resume, film }. lead: whose Commander you are, and then you have no hero. film: a replay, and you are nobody. now is in seconds, from any clock that only goes forward
   function Mirror(start) {
     var m = this.m = S.create({ seed: start.seed, heroes: start.heroes, leaders: start.leaders }), back = start.resume;
-    this.chief = start.lead === 0 || start.lead === 1 ? m.leaders[start.lead] || null : null;
+    this.chief = start.film ? { id: -5, team: 0, send: [] } : start.lead === 0 || start.lead === 1 ? m.leaders[start.lead] || null : null;
     this.you = this.chief ? -1 : clamp(start.you | 0, 0, m.heroes.length - 1); this.me = this.chief ? null : m.heroes[this.you]; this.id = this.chief ? this.chief.id : this.you + 1;
     m.mirror = true; m.far = [];
     this.snaps = []; this.due = []; this.f = 0; this.lead = [1e9, 1e9]; this.leadT = 0; this.late = 1.4; this.seq = -1; this.got = 0; this.heard = 0;
@@ -378,9 +390,16 @@ window.LC = window.LC || {};
         if (Math.abs(err) > 18) this.f = want; else this.f += clamp(1 + err * 0.1, 0.5, 1.6);
         this.f = Math.max(0, Math.min(this.f, this.snaps[this.snaps.length - 1].n + 4));   // nothing new for a while: stand still rather than guess
       }
-      m.n++; m.t = this.f * STEP; m.crews.forEach(function (c) { c.t += STEP; });
       if (me) this.moves.push({ n: this.n, x: input.x, y: input.y });
       if (this.moves.length > 90) this.moves.shift();
+      this.show(input);
+      if (me) me.lock = input.target;
+      if (this.over && (this.f >= this.over.n || ++this.over.wait > 45)) this.end();
+      return me ? this.send(input) : this.command(raw);
+    },
+    show: function (input) {   // everything where it was at step f
+      var m = this.m;
+      m.n++; m.t = this.f * STEP; m.crews.forEach(function (c) { c.t += STEP; });
       this.placeHeroes(input);
       this.placeUnits();
       S.fill(m);   // so that everyone can be found and aimed at
@@ -390,9 +409,6 @@ window.LC = window.LC || {};
       m.heroes.forEach(function (h) { h.bush = M.bushAt(h.x, h.y); });
       m.events = m.events.filter(function (e) { return m.t - e.t < 2 && m.t >= e.t - 1; });
       m.pings = m.pings.filter(function (p) { return m.t - p.t < D.ping.last; });
-      if (me) me.lock = input.target;
-      if (this.over && (this.f >= this.over.n || ++this.over.wait > 45)) this.end();
-      return me ? this.send(input) : this.command(raw);
     },
     command: function (order) {   // orders go with the words: every one arrives, once and in turn. The small packet only says that you are still here
       var out = null;
@@ -636,5 +652,12 @@ window.LC = window.LC || {};
     rest: function () { this.x = this.y = this.taps = 0; this.attack = false; this.cast = this.spell = this.recall = null; this.asks.length = 0; }
   };
 
-  LC.MobaWire = { Feed: Feed, Mirror: Mirror, Hand: Hand, packInput: packInput, readInput: readInput, readSnapshot: readSnapshot, NEAR: NEAR, ROAM: ROAM };
+  // the beginning in the middle of a match, as it came over the line, made safe. undefined: it is not one
+  function safeResume(q) {
+    function text(v) { return typeof v === 'string' ? v.slice(0, 12) : ''; }
+    if (!q || typeof q !== 'object' || !Number.isFinite(q.n) || !Array.isArray(q.back) || q.back.length !== 10 || !Array.isArray(q.camps) || !Array.isArray(q.zones) || !Array.isArray(q.cheer)) return undefined;
+    return { n: q.n, dusk: !!q.dusk, cheer: [+q.cheer[0] || 0, +q.cheer[1] || 0], boon: Array.isArray(q.boon) ? [text(q.boon[0]), text(q.boon[1])] : ['', ''], boss: text(q.boss), back: q.back.map(function (v) { return +v || 0; }), camps: q.camps.map(function (c) { return Array.isArray(c) ? c : [null, false]; }), zones: q.zones.filter(function (z) { return z && Number.isFinite(z.x + z.y) && z.by; }), asked: Array.isArray(q.asked) ? q.asked.slice(0, 10).map(function (v) { return Math.max(0, Math.min(D.command.call.answer, +v || 0)); }) : undefined, called: Array.isArray(q.called) ? q.called.slice(0, 2) : undefined };
+  }
+
+  LC.MobaWire = { safeResume: safeResume, Feed: Feed, Mirror: Mirror, Hand: Hand, packInput: packInput, readInput: readInput, readSnapshot: readSnapshot, NEAR: NEAR, ROAM: ROAM };
 })(window.LC);
