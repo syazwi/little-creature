@@ -20,10 +20,11 @@ function whole(seed, film = true) {
   }
   return { start, m, tape, was, fell };
 }
-// what the reel shows of one piece: who falls, and how far everybody is from where they really were
+// what the reel shows of one piece: who falls, and how far everybody is from where they really were. A picture is taken every third step,
+// so whoever jumps across the field (home with the rainbow beam, or back on their feet) may be shown up to three steps late: that is counted apart
 function show(start, seg, was) {
-  const r = new R.Reel(start, seg), fell = [], off = []; let last = r.m.lastEvent;
-  while (!r.done) { r.step(); for (const e of r.m.events) if (e.id > last) { last = e.id; if (e.type === 'ko') fell.push(e.who); } if (was) r.m.heroes.forEach((h, i) => { off.push(Math.hypot(h.x - was[r.f][i][0], h.y - was[r.f][i][1])); }); }
+  const r = new R.Reel(start, seg), fell = [], off = [], jumped = (n, i) => [0, 1, 2, 3].some((k) => was[n - k] && was[n - k - 1] && Math.hypot(was[n - k][i][0] - was[n - k - 1][i][0], was[n - k][i][1] - was[n - k - 1][i][1]) > 60); let last = r.m.lastEvent;
+  while (!r.done) { r.step(); for (const e of r.m.events) if (e.id > last) { last = e.id; if (e.type === 'ko') fell.push(e.who); } if (was) r.m.heroes.forEach((h, i) => { if (!jumped(r.f, i)) off.push(Math.hypot(h.x - was[r.f][i][0], h.y - was[r.f][i][1])); }); }
   return { r, fell, off };
 }
 let best = null;

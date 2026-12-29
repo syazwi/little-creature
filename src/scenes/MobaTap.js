@@ -14,6 +14,8 @@ window.LC = window.LC || {};
     wira_silat: [0xffc98a, 0xffffff], wira_keris: [0x9fd0ff, 0xffffff], wira_parang: [0xffb52e, 0xfff3c0], wira_tombak: [0xff8a5c, 0xffe0a0], wira_gada: [0xff9a3c, 0xffe0a0], wira_sumpit: [0x9be85a, 0xeafff2], wira_panah: [0xffd98a, 0xffffff], wira_lastik: [0xff8a7a, 0xffe0d8], wira_seligi: [0xffc46a, 0xffffff], wira_tongkat: [0xffd24a, 0xfffbe0] };
   var LIKE = { wira_silat: 'kesuma', wira_keris: 'semaun', wira_parang: 'semaun', wira_tombak: 'kesuma', wira_gada: 'badang', wira_sumpit: 'belalang', wira_panah: 'belalang', wira_lastik: 'kancil', wira_seligi: 'badang', wira_tongkat: 'pelita' };   // the weapons of your own hero end it like this one
 
+  Object.keys(LC.MobaCast.heroes).forEach(function (k) { var q = LC.MobaCast.heroes[k]; LIGHT[k] = q.light; LIKE[k] = q.like; });
+
   Object.assign(LC.MobaScene.prototype, {
     // ------------------------------------------------------------------ two or three quick hits
     flurry: function (e, me) {   // the damage of one blow, shared out

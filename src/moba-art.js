@@ -344,6 +344,7 @@ window.LC = window.LC || {};
     if (y + row > H) throw new Error('The Lima Pendekar atlas is full');
     var t = scene.textures.addCanvas('moba', c);
     spots.forEach(function (s) { t.add(s[0], 0, s[1], s[2], s[3], s[4]); });
+    if (LC.MobaCast) LC.MobaCast.extra(t);
   }
   var BACKS = [['#9c584b', '#33252e', ''], ['#488677', '#d9b36a', 'hat'], ['#7a5a86', '#c98a9a', 'shawl'], ['#b98a4a', '#4a3430', ''], ['#4f6a9a', '#a5763f', 'hat'], ['#8a4a5a', '#e2d3b0', 'shawl'], ['#5f7f4a', '#2f2830', 'tanjak'], ['#a86a42', '#6a4a7a', 'shawl']];
   function back(p, b, pose) {

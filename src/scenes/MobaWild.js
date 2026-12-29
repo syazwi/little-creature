@@ -200,6 +200,7 @@ window.LC = window.LC || {};
         d.px = d.x; d.py = d.y; d.x = z.x; d.y = z.y; d.seen = m.n;
         if (d.ims.length) return;
         if (z.copy) { var who = (S.find(m, z.by) || { kind: 'kancil' }).kind + '_walk0'; d.ims.push(self.add.image(z.x, z.y, 'moba', who).setOrigin(0.5, LC.MobaArt.anchor[who])); }   // a mixed hero runs as itself
+        else if (LC.MobaCast.skills[z.kind]) { if (LC.MobaCast.skills[z.kind].decal) LC.MobaCast.skills[z.kind].decal.call(self, d, z); }
         else if (z.kind === 'pusaran') self.putingNew(d, z);
         else if (z.kind === 'buaya' && z.wait <= 0) for (var i = 0; i < 4; i++) d.ims.push(self.add.image(z.x + z.ax * (18 + i * 29), z.y + z.ay * (18 + i * 29) + 6, 'moba', 'croc').setOrigin(0.5, 0.8).setFlipX(z.ax < 0));
       });
@@ -219,6 +220,7 @@ window.LC = window.LC || {};
           if (!ours) { g.fillStyle(T.color, 1).fillCircle(x, y + 7, 2.4); self.copies.push({ on: true, rx: x, ry: y, tag: 10, h: { id: 0, team: z.team, kind: owner.kind, look: owner.look, mix: owner.mix, hp: z.hp, max: owner.max, shield: 0, level: z.level, rises: owner.rises, name: owner.name } }); }
           return;
         }
+        if (LC.MobaCast.skills[z.kind]) { if (d.ims.length) LC.MobaCast.skills[z.kind].draw.call(self, d, x, y, k, time); return; }
         if (z.kind === 'pusaran') { self.putingMove(d, x, y, k, time); return; }
         d.ims.forEach(function (im, i) { var up = part01((D.heroes.kancil.skills[2].track - z.left) * 7 - i * 0.7) * part01(z.left * 5); im.setDepth(im.y - 4).setAlpha(up * k).setScale(1, 0.4 + up * 0.6); });
       });

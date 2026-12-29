@@ -11,9 +11,10 @@ window.LC = window.LC || {};
   // heroes asks the canvas for its pixels for every outline, and seventy pictures would be felt when somebody picks another weapon
   var INK = {};
   function ink(c) { var v = INK[c]; if (v === undefined) { v = parseInt(c.slice(1), 16); v = INK[c] = (0xff000000 | (v & 255) << 16 | v & 0xff00 | v >> 16) >>> 0; } return v; }
-  function Brush(w, h) { this.w = w; this.h = h; this.d = new Uint32Array(w * h); this.x0 = this.y0 = 1e4; this.x1 = this.y1 = -1; }
+  function Brush(w, h) { this.w = w; this.h = h; this.ox = this.oy = 0; this.d = new Uint32Array(w * h); this.x0 = this.y0 = 1e4; this.x1 = this.y1 = -1; }
   Brush.prototype = {
     box: function (x, y, w, h, v) {   // whole numbers only
+      x += this.ox; y += this.oy;
       var a = Math.max(0, x), b = Math.min(this.w, x + w), c = Math.max(0, y), e = Math.min(this.h, y + h), i, j;
       if (a >= b || c >= e) return;
       for (j = c; j < e; j++) for (i = a; i < b; i++) this.d[j * this.w + i] = v;
@@ -36,9 +37,9 @@ window.LC = window.LC || {};
       }
     }
   };
-  function sheet(w, h) {   // layers one over another, each with its own dark outline. put: into a canvas
-    var all = new Uint32Array(w * h), p = new Brush(w, h), out = ink(OUT);
-    return { layer: function (fn, outline) {
+  function sheet(w, h, dark) {   // layers one over another, each with its own dark outline. put: into a canvas
+    var all = new Uint32Array(w * h), p = new Brush(w, h), out = ink(dark || OUT);
+    return { shift: function (x, y) { p.ox = x; p.oy = y; }, layer: function (fn, outline) {   // shift: everything after it is drawn this far away
       p.d.fill(0); p.x0 = p.y0 = 1e4; p.x1 = p.y1 = -1; fn(p);
       for (var d = p.d, y = Math.max(0, p.y0 - 1), y1 = Math.min(h, p.y1 + 1), x1 = Math.min(w, p.x1 + 1); y < y1; y++) for (var x = Math.max(0, p.x0 - 1); x < x1; x++) {
         var i = y * w + x;
@@ -292,7 +293,12 @@ window.LC = window.LC || {};
 
   // ------------------------------------------------------------------ the pages: one for each look with its weapon
   var HOLD = 4, pages = [], tick = 0, KEEP = {};   // HOLD: so many that nobody needs just now. KEEP: who is in the match, and who is in the room
-  function part(kind) { var q = /^wira_([a-z]+)_(\d+)$/.exec(kind || ''); return q && POSES[q[1]] ? { weapon: q[1], look: +q[2] } : null; }
+  // Other heroes with a page of their own: LC.MobaCast.heroes (moba-art-cast.js)
+  function part(kind) { if (LC.MobaCast && LC.MobaCast.heroes[kind]) return { cast: LC.MobaCast.heroes[kind] }; var q = /^wira_([a-z]+)_(\d+)$/.exec(kind || ''); return q && POSES[q[1]] ? { weapon: q[1], look: +q[2] } : null; }
+  function whose(frame) {   // the hero whose page a picture is on, or nothing
+    if (frame.lastIndexOf('wira_', 0) === 0) return frame.split('_', 3).join('_');
+    var k = frame.split('_', 1)[0]; return LC.MobaCast.heroes[k] && !/_(face|card)$/.test(frame) ? k : null;
+  }
   function kept(kind) { for (var who in KEEP) if (KEEP[who].indexOf(kind) >= 0) return true; return false; }
   function ensure(scene, kind) {   // paints it if it is not there. Any other hero: nothing to do
     var q = part(kind), tex = scene.textures.get('moba'), wide = 2048, page, c, ctx, x = 1, y = 1, list, names;
@@ -302,17 +308,17 @@ window.LC = window.LC || {};
     pages = pages.filter(function (o) { return o.tex === tex; });
     var idle = pages.filter(function (o) { return !kept(o.kind); }).sort(function (a, b) { return a.at - b.at; });
     if (idle.length >= HOLD) { page = idle[0]; page.names.forEach(function (n) { tex.remove(n); }); }
-    list = MV.frames(kind, POSES[q.weapon]); names = [];
+    list = MV.frames(kind, q.cast ? q.cast.poses : POSES[q.weapon]); names = [];
     if (!page) { c = document.createElement('canvas'); c.width = wide; c.height = Math.ceil((list.length + 1) / Math.floor(wide / (W + 1))) * (H + 1) + 2; page = { tex: tex, c: c, n: tex.source.length }; tex.source.push(new Phaser.Textures.TextureSource(tex, c, wide, c.height)); pages.push(page); }
     ctx = page.c.getContext('2d', { willReadFrequently: true }); ctx.clearRect(0, 0, wide, page.c.height);
-    var L = person(q.look), spots = [];
+    var L = q.cast ? null : person(q.look), spots = [];
     list.forEach(function (o) {
       if (x + W + 1 > wide) { x = 1; y += H + 1; }
-      draw(q.weapon, L, o[1]).put(ctx, x, y); spots.push([o[0], x, y, W, H]); A.anchor[o[0]] = FLOOR / H; x += W + 1;
+      (L ? draw(q.weapon, L, o[1]) : q.cast.draw(o[1])).put(ctx, x, y); spots.push([o[0], x, y, W, H]); A.anchor[o[0]] = FLOOR / H; x += W + 1;
     });
     if (x + 25 > wide) { x = 1; y += H + 1; }
-    face(L).put(ctx, x, y); spots.push([kind + '_face', x, y, 24, 24]);
-    page.kind = kind; page.at = ++tick; page.names = spots.map(function (o) { return o[0]; }); A.height[kind] = 34;
+    if (L) { face(L).put(ctx, x, y); spots.push([kind + '_face', x, y, 24, 24]); A.height[kind] = 34; }
+    page.kind = kind; page.at = ++tick; page.names = spots.map(function (o) { return o[0]; });
     tex.source[page.n].update();
     spots.forEach(function (o) { tex.add(o[0], page.n, o[1], o[2], o[3], o[4]); });
     return true;
@@ -338,8 +344,9 @@ window.LC = window.LC || {};
   ICONS.w_far = ICONS.w_panah;
 
   A.add({ poses: {}, draw: null, portrait: null, props: PROPS, icons: ICONS, height: {} });
+  A.pen = { sheet: sheet, picture: picture, lighter: lighter, kit: kit, shots: shots, steps: steps, GEAR: GEAR, POSES: POSES, at: at, seg: seg, dot: dot, arc: arc, W: W, H: H, CX: CX, FLOOR: FLOOR, ST: ST, W1: W1, W2: W2 };   // for moba-art-cast.js
   A.wira = {
-    part: part, ensure: ensure, weapons: Object.keys(POSES),
+    part: part, ensure: ensure, whose: whose, weapons: Object.keys(POSES),
     keep: function (scene, who, kinds) { KEEP[who] = kinds.filter(part); KEEP[who].forEach(function (k) { ensure(scene, k); }); },   // who: 'match' or 'room'
     // small pictures by themselves, for the page where you change your look: only a face, or somebody who stands there
     small: function (scene, look, weapon) {

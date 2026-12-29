@@ -467,6 +467,7 @@ window.LC = window.LC || {};
       }
       if (this.cast) {   // kept for a moment, so a press just before it is ready still counts
         if (h.cds[this.cast.slot] > 1 || this.time.now > this.cast.until) this.cast = null;
+        else if (S.bound(h, this.cast.slot)) { if (h.cds[this.cast.slot] <= 0) this.refuse(this.cast.slot); this.cast = null; }   // tied: no leaping away
         else { out.cast = { slot: this.cast.slot, ax: this.cast.ax, ay: this.cast.ay, press: this.cast.press }; if (h.cds[this.cast.slot] <= 0 && !h.root && !S.effect(h, 'stun')) this.cast = null; }
       }
       if (this.wantSpell) { if (h.spellCd > 1 || this.time.now > this.wantSpell) this.wantSpell = 0; else { out.spell = true; if (h.spellCd <= 0 && !h.root && !h.dash && !S.effect(h, 'stun')) this.wantSpell = 0; } }
@@ -645,13 +646,14 @@ window.LC = window.LC || {};
       if (low && !this.panel) { var a = W.calm ? 0.22 : 0.16 + 0.16 * Math.sin(time / 1000 * Math.PI * 2); for (i = 0; i < 5; i++) e.lineStyle(12, 0xe0342c, a * (1 - i / 5)).strokeRect(6 + i * 11, 6 + i * 11, this.W - 12 - i * 22, this.H - 12 - i * 22); }
     }
     drawButtons(m, dt, time) {
-      var L = this.round, P = this.pies, h = this.hero(), self = this, show = this.playing() && h.hp > 0 && !this.trialOn(), stun = !!S.effect(h, 'stun'), fadeRow = 1;
+      var L = this.round, P = this.pies, h = this.hero(), self = this, show = this.playing() && h.hp > 0 && !this.trialOn(), all = !!S.effect(h, 'stun'), fadeRow = 1;
       if (this.device === 'keys') {   // an enemy behind the row? let them be seen
         m.heroes.forEach(function (u) { if (u.team !== self.world.side && u.hp > 0) { var q = self.world.toScreen(u.x, u.y - 12); if (q.y > self.H - 96 && Math.abs(q.x - self.W / 2 + 34) < 234) fadeRow = 0.4; } });
       }
       L.begin(); P.begin();
       this.btns.forEach(function (b) {
         var vis = b.on && (b.d.top ? !self.panel && m.phase === 'play' || b.id === 'menu' && !self.panel : show) && (!b.d.aim || !!self.aimBy && self.aimBy.drag);
+        var stun = all || S.bound(h, b.slot !== undefined ? b.slot : b.id === 'spell' ? 3 : -1);   // tied: only the skills that need free feet
         b.showing = vis;
         b.icon.setVisible(vis); b.label.setVisible(false); b.badge.setVisible(vis && self.device === 'keys' && !!b.d.key);
         if (!vis) return;
@@ -688,7 +690,7 @@ window.LC = window.LC || {};
         if (b.glow > 0) { b.glow = Math.max(0, b.glow - dt * 3); L.ring(x, y, b.r + 5 + (1 - b.glow) * 9, 0xffe9a8, b.glow * f, 4); }
         b.label.setPosition(x, b.id === 'attack' ? y + Math.round(b.r * 0.62) : y).setAlpha(f); b.badge.setAlpha(f);
       });
-      if (stun && show) { this.btns.forEach(function (b) { if ((b.slot !== undefined || b.id === 'spell') && b.on) P.tex(self.chainTex(), b.x, b.y, 0xffffff, 1); }); }
+      if (show) { this.btns.forEach(function (b) { if ((b.slot !== undefined || b.id === 'spell') && b.on && (all || S.bound(h, b.slot !== undefined ? b.slot : 3))) P.tex(self.chainTex(), b.x, b.y, 0xffffff, 1); }); }
       if (this.device === 'touch' && show) {
         var s = this.stick, q = s || this.stickHome, kx = s ? s.x : q.x, ky = s ? s.y : q.y;
         if (s) { q = { x: s.bx, y: s.by }; }
@@ -820,7 +822,7 @@ window.LC = window.LC || {};
     appear() { this.screen.setAlpha(0); this.tweens.add({ targets: this.screen, alpha: 1, duration: 160 }); }   // a panel opens in 160 ms, and closes in 100
     closePanel() { this.panel = null; if (this.screen) { var old = this.screen; this.tweens.add({ targets: old, alpha: 0, duration: 100, onComplete: function () { old.destroy(); } }); this.screen = null; } this.zones = []; this.hover = this.focus = -1; this.screenTick = null; this.focusG.clear(); this.hideTip(); }
     label(x, y, s, size, color, o) { var t = this.text(x, y, s, size, color, o); this.screen.add(t); return t; }
-    pic(x, y, frame, scale) { if (frame.lastIndexOf('wira_', 0) === 0) LC.MobaArt.wira.ensure(this, frame.split('_', 3).join('_')); var i = this.add.image(x, y, 'moba', frame).setScale(scale); this.screen.add(i); return i; }
+    pic(x, y, frame, scale) { var page = LC.MobaArt.wira.whose(frame); if (page) LC.MobaArt.wira.ensure(this, page); var i = this.add.image(x, y, 'moba', frame).setScale(scale); this.screen.add(i); return i; }
     zone(x, y, w, h, fn, o) { this.zones.push(Object.assign({ x: x, y: y, w: w, h: h, fn: fn }, o || {})); }
     zoneAt(x, y) { for (var i = this.zones.length - 1; i >= 0; i--) { var z = this.zones[i]; if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) return i; } return -1; }
     drawFocus() {
@@ -875,21 +877,22 @@ window.LC = window.LC || {};
       this.team.filter(function (p) { return p.team === 0; }).reverse().forEach(function (p) {
         x -= 48; g.fillStyle(p.bot ? C.row : C.pick, 0.95).fillRoundedRect(x, T + 2, 44, 44, 10); g.lineStyle(2, p.bot ? D.teams[0].color : C.gold, 1).strokeRoundedRect(x + 1, T + 3, 42, 42, 10); self.pic(x + 22, T + 24, p.kind + '_face', 1.5);
       });
-      // eight cards
-      var top = T + 62, foot = 62, cw = wide * (wide < 1000 ? 0.565 : 0.54), gap = wide < 1000 ? 7 : 10, cardW = (cw - gap * 3) / 4, cardH = Math.min(210, (Bt - foot - 12 - top - gap) / 2), colX = L;
+      // a card for each hero, role by role: three rows, and one more when there are many
+      var top = T + 62, foot = 62, cw = wide * (wide < 1000 ? 0.565 : 0.54), gap = wide < 1000 ? 7 : 10, cols = this.gridCols(), rows = Math.ceil(D.order.length / cols), cardW = (cw - gap * (cols - 1)) / cols, cardH = Math.min(210, (Bt - foot - 12 - top - gap * (rows - 1)) / rows), colX = L, says = cardH >= 140, big = cardH >= 172 && cardW >= 146 ? 3 : 2;   // says: there is room for the role under the name
       if (mix) this.drawOwn(g, L, top, cw, Bt - foot - 12 - top);
       else D.order.forEach(function (k, i) {
-        var q = D.heroes[k], open = !!q.hp, by = room && room.takenBy(k), cx = colX + (i % 4) * (cardW + gap), cy = top + Math.floor(i / 4) * (cardH + gap), on = k === self.kind;
+        var q = D.heroes[k], open = !!q.hp, by = room && room.takenBy(k), cx = colX + (i % cols) * (cardW + gap), cy = top + Math.floor(i / cols) * (cardH + gap), on = k === self.kind, floor = cy + cardH - (says ? 54 : 32), G = D.rise.gifts[LC.MobaRise.cat({ kind: k })];
         g.fillStyle(on ? C.pick : C.panel, open ? 0.95 : 0.72).fillRoundedRect(cx, cy, cardW, cardH, 12); g.lineStyle(on ? 3 : 2, on ? C.gold : open ? C.edge : C.inner, 1).strokeRoundedRect(cx + 1, cy + 1, cardW - 2, cardH - 2, 12);
         if (open) {
-          g.fillStyle(0x181425, 0.35).fillEllipse(cx + cardW / 2, cy + cardH - 62, 70, 16);
-          var im = self.pic(cx + cardW / 2, cy + cardH - 60, k + '_stand0', 3); im.setOrigin(0.5, LC.MobaArt.anchor[k + '_stand0']);
-          self.label(cx + cardW / 2, cy + cardH - 38, q.short, 24, on ? '#fff2d2' : TXT, { ox: 0.5 }); self.label(cx + cardW / 2, cy + cardH - 15, by ? by.name : q.role, 22, by ? '#79e6da' : QUIET, { ox: 0.5 });
+          g.fillStyle(0x181425, 0.35).fillEllipse(cx + cardW / 2, floor - 1, 23 * big, 5 * big);
+          var im = self.figure(cx + cardW / 2 - (big > 2 ? 4 : 2), floor, k, big), name = by && !says ? by.name : q.short;
+          self.label(cx + cardW / 2, cy + cardH - (says ? 37 : 15), name, says && cardW > 134 ? 24 : 22, by && !says ? '#79e6da' : on ? '#fff2d2' : TXT, { ox: 0.5 }); if (says) self.label(cx + cardW / 2, cy + cardH - 14, by ? by.name : q.role, 22, by ? '#79e6da' : QUIET, { ox: 0.5 });
+          g.fillStyle(0x181425, 1).fillCircle(cx + 14, cy + 14, 7.5).fillStyle(G.color, 1).fillCircle(cx + 14, cy + 14, 5.5);   // the colour of the aura this hero can win
           if (by) im.setAlpha(0.35);   // a teammate has this one
           self.zone(cx, cy, cardW, cardH, function () { if (by) LC.MobaSound.play('no'); else self.choose(k); }, { card: k });
         } else { self.pic(cx + cardW / 2, cy + cardH * 0.34, 'ic_lock', 2).setAlpha(0.6); self.label(cx + cardW / 2, cy + cardH - 52, q.short, 24, QUIET, { ox: 0.5 }); self.label(cx + cardW / 2, cy + cardH - 24, cardW < 135 ? 'Soon' : 'Coming soon', 22, '#9a8a7c', { ox: 0.5 }); }
       });
-      var cardsEnd = top + cardH * 2 + gap;
+      var cardsEnd = top + (cardH + gap) * rows - gap;
       // the chosen one
       var dx = L + wide * 0.58, dw = R - dx, dh = Bt - foot - 12 - top;
       this.frame(g, { x: dx, y: top, w: dw, h: dh });
@@ -928,22 +931,32 @@ window.LC = window.LC || {};
         if (c === 'KeyR') { LC.Audio.sfx('click'); self.openAuras(); return true; }
         if (mix && c === 'KeyL') { LC.Audio.sfx('click'); self.openLook(); return true; }
         if (mix && self.ownKey(c)) return true;
-        var ready = D.order.filter(function (k) { return D.heroes[k].hp && (k === self.kind || !(room && room.takenBy(k))); }), at = ready.indexOf(self.kind), n = /^(Digit|Numpad)[1-7]$/.test(c) ? +c.slice(-1) : 0;
+        function go2(by) { for (var N = D.order.length, i = D.order.indexOf(self.kind), t = 0; t < N; t++) { i = (i + by + N) % N; if (D.heroes[D.order[i]].hp && !(room && room.takenBy(D.order[i]))) { self.choose(D.order[i]); return; } } }   // past those a friend has
+        var n = /^(Digit|Numpad)[1-7]$/.test(c) ? +c.slice(-1) : 0;
         if (n > 4) { self.spell = D.spellOrder[n - 5]; LC.Audio.sfx('click'); self.drawPick(); return true; }
         if (n) { self.job = JOBS[n - 1][0]; LC.Audio.sfx('click'); self.drawPick(); return true; }
-        if (/^(ArrowRight|ArrowDown|KeyD|KeyS)$/.test(c)) { LC.Audio.sfx('click'); self.choose(ready[(at + 1) % ready.length]); return true; }
-        if (/^(ArrowLeft|ArrowUp|KeyA|KeyW)$/.test(c)) { LC.Audio.sfx('click'); self.choose(ready[(at + ready.length - 1) % ready.length]); return true; }
+        var step = { ArrowRight: 1, KeyD: 1, ArrowLeft: -1, KeyA: -1, ArrowDown: cols, KeyS: cols, ArrowUp: -cols, KeyW: -cols }[c];
+        if (step) { LC.Audio.sfx('click'); go2(step); return true; }
         if (/^(Enter|NumpadEnter|Space)$/.test(c)) { LC.Audio.sfx('click'); go(); return true; }
         if (c === 'Escape') { back(); return true; }
         return true;
       };
       this.drawFocus();
     }
+    gridCols() { return D.order.length > 12 && this.W >= 1000 ? 5 : 4; }
+    figure(x, y, k, scale) {   // a hero who stands there, for a card. The later ones have a picture for it, so that nobody has to paint their whole page
+      var f = k + (LC.MobaCast.heroes[k] ? '_card' : '_stand0'), im = this.pic(x, y, f, scale); return im.setOrigin(0.5, LC.MobaArt.anchor[f]);
+    }
     numbersOf(H, sk, i) {
       var t = sk.name + '\n', dmg = sk.dmg ? 'Damage ' + sk.dmg[0] + ', +' + sk.dmg[1] + ' a level, +' + Math.round(sk.dmg[2] * 100) + '% of Power.\n' : '';
       if (sk.shield) dmg = 'Shield ' + sk.shield[0] + ', +' + sk.shield[1] + ' a level, for ' + sk.last + ' s.\n';
       if (sk.tiger) dmg += 'A tiger for ' + sk.tiger + ' s: claws hit ' + Math.round((H.tiger.blow - 1) * 100) + '% harder, you run ' + Math.round(H.tiger.fast * 100) + '% faster, and ' + H.skills[0].name + ' becomes a leap.\nSlows and stuns on friends end.\n';
       if (sk.heal) dmg = 'Heals ' + sk.heal[0] + ', +' + sk.heal[1] + ' a level, +' + Math.round(sk.heal[2] * 100) + '% of Power.\n';
+      if (sk.veil) dmg = 'Shield ' + sk.veil[0] + ', +' + sk.veil[1] + ' a level, +' + Math.round(sk.veil[2] * 100) + '% of Power, for ' + sk.last + ' s. ' + Math.round(sk.haste * 100) + '% faster for ' + sk.hasteFor + ' s.\n';
+      if (sk.parry) dmg = 'Blocks for ' + sk.wait + ' s. After a block: damage ' + sk.back.dmg[0] + ', +' + sk.back.dmg[1] + ' a level, +' + Math.round(sk.back.dmg[2] * 100) + '% of Power, and a stun of ' + sk.back.stun + ' s.\n';
+      if (sk.mend) dmg += 'Friends in it heal ' + sk.mend[0] + ', +' + sk.mend[1] + ' a level, in ' + sk.last + ' s.\n';
+      if (sk.bind) dmg += 'Tied for ' + sk.bind + ' s: no walking, no leaping.\n';
+      if (sk.refund) dmg += 'If it hits a hero, ready again after ' + (sk.cd * sk.refund).toFixed(0) + ' s.\n';
       if (sk.fury) dmg = 'Attacks ' + Math.round(sk.fury * 100) + '% faster and heals ' + Math.round(sk.drain * 100) + '% of the damage done, for ' + sk.last + ' s.\n';
       return t + dmg + (sk.stun ? (sk.draw ? 'In the air for ' : 'Stuns for ') + sk.stun + ' s.\n' : '') + (sk.slow ? 'Slows by ' + Math.round(sk.slow * 100) + '% for ' + sk.slowFor + ' s.\n' : '') + 'Ready again after ' + sk.cd + ' s.' + (D.unlock[i] > 1 ? '\nOpens at level ' + D.unlock[i] + '.' : '');
     }
@@ -1078,6 +1091,8 @@ window.LC = window.LC || {};
       if (this.world.replay) { this.skipReel(); return; }
       if (this.panel === this.drawMvp) { this.toTable(); return; }
       if (this.panel === this.drawAuras) { this.closeAuras(); return; }
+      if (this.panel === this.drawSkills) { this.closeSkills(); return; }
+      if (this.panel === this.drawLook) { this.closeLook(false); return; }
       if (this.world.mode === 'play') { if (this.panel) this.resume(); else this.openMenu(); } else if (this.room && (this.panel === this.drawPick || this.panel === this.drawLead)) this.toRoom(false); else this.world.leave();
     }
     resume() { this.closePanel(); this.panelKeys = null; this.world.paused = false; this.deadW = ''; this.cursorIs = null; }
@@ -1091,7 +1106,7 @@ window.LC = window.LC || {};
       LC.MobaStore.save(s); this.countMvp();   // moba-ui-badges.js
       if (!show) { this.time.delayedCall(s.talk === 'off' ? 500 : 3400, function () { self.openResult(); }); return; }   // Sang Murai has the last word
       this.bands = 0; this.showMatchParts();
-      this.says = [{ text: this.world.m.winner === this.world.side ? 'The enemy Tiang Seri falls!' : 'Your Tiang Seri falls!', tone: this.world.m.winner < 0 ? 2 : this.world.m.winner }];
+      this.says = [{ text: (this.world.m.reason === 'core' ? '' : 'Time is up. ') + (this.world.m.winner === this.world.side ? 'The enemy Tiang Seri falls!' : 'Your Tiang Seri falls!'), tone: this.world.m.winner < 0 ? 2 : this.world.m.winner }];
     }
     openResult() {
       if (this.world.mode !== 'done' || this.world.replay || this.panel === this.drawResult || this.panel === this.drawMvp || this.openReel(true)) return;   // the replay first: moba-ui-replay.js

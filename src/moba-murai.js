@@ -19,6 +19,10 @@ window.LC = window.LC || {};
     hero_kancil: ['Sang Kancil!|Bijak sungguh, jangan leka!', 'Sang Kancil!|So clever. Don\'t look away!', 'glad'],
     hero_kesuma: ['Kesuma!|Lihat langkah silatnya!', 'Kesuma!|Watch that silat footwork!', 'glad'],
     hero_bualang: ['Sang Bualang!|Angin pun ikut katanya!', 'Sang Bualang!|Even the wind obeys!', 'glad'],
+    hero_tuah: ['Hang Tuah!|Penjaga gunung sudah turun!', 'Hang Tuah!|The guardian has come down from the mountain!', 'glad'],
+    hero_taruna: ['Laksamana Kebo Taruna!|Ombak pun memberi laluan!', 'Admiral Kebo Taruna!|Even the waves make way!', 'glad'],
+    hero_damit: ['Pak Damit!|Tutup telinga, meriam berbunyi!', 'Pak Damit!|Cover your ears, here comes the cannon!', 'glad'],
+    hero_santubong: ['Puteri Santubong!|Halus benangnya, kukuh ikatannya!', 'Puteri Santubong!|Such fine thread, such strong knots!', 'glad'],
     hero_wira: ['Wira kampung kita!|Tunjukkan gayamu!', 'The hero of our village!|Show us your style!', 'glad'],   // your own hero
     chief_nakhoda: ['Nakhoda sudah di haluan!|Meriam pun sedia!', 'The Nakhoda is at the bow!|The guns are ready!', 'glad'],
     chief_panglima: ['Panglima sudah di atas pokok!|Dari sana semuanya nampak!', 'The Panglima is up in the tree!|You can see it all from there!', 'glad'],

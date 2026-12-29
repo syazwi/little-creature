@@ -58,6 +58,10 @@ Only the hero you chose is called.
 | `hero_kancil` | Sang Kancil | Sang Kancil! Bijak sungguh, jangan leka! | Sang Kancil! So clever. Don't look away! | Sly, with a smile |
 | `hero_kesuma` | Kesuma | Kesuma! Lihat langkah silatnya! | Kesuma! Watch that silat footwork! | Proud and respectful |
 | `hero_bualang` | Sang Bualang | Sang Bualang! Angin pun ikut katanya! | Sang Bualang! Even the wind obeys! | Airy, in wonder |
+| `hero_tuah` | Hang Tuah | Hang Tuah! Penjaga gunung sudah turun! | Hang Tuah! The guardian has come down from the mountain! | Deep respect |
+| `hero_taruna` | Kebo Taruna | Laksamana Kebo Taruna! Ombak pun memberi laluan! | Admiral Kebo Taruna! Even the waves make way! | Grand, like a herald |
+| `hero_damit` | Pak Damit | Pak Damit! Tutup telinga, meriam berbunyi! | Pak Damit! Cover your ears, here comes the cannon! | Loud and laughing |
+| `hero_santubong` | Puteri Santubong | Puteri Santubong! Halus benangnya, kukuh ikatannya! | Puteri Santubong! Such fine thread, such strong knots! | Gentle, in admiration |
 | `hero_wira` | Your own hero | Wira kampung kita! Tunjukkan gayamu! | The hero of our village! Show us your style! | Warm and proud |
 
 ### The Commanders

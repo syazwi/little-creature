@@ -75,9 +75,9 @@ window.LC = window.LC || {};
     drawMail: function (g, o, q, dt, time) {
       var t = q.t, c = this.m.crews[t.team], on = this.sees(t.x, t.y - 20, 70), part = t.armour / t.armourMax, self = this, i, n;
       // it comes down and goes up with the news of it. Where that was missed (you joined in the middle) it simply is so after a moment
-      q.odd = t.armour > 0 === q.up ? 0 : q.odd + dt; if (q.odd > 1.2) { q.up = t.armour > 0; q.odd = 0; }
+      q.odd = t.armour > 0 === q.up || q.last ? 0 : q.odd + dt; if (q.odd > 1.2) { q.up = t.armour > 0; q.odd = 0; }
       var up = q.up;
-      if (t.armour < q.had - 0.5 && up) {   // it was hit: it jumps, rings and throws sparks
+      if (t.armour < q.had - 0.5 && up && !q.last) {   // it was hit: it jumps, rings and throws sparks
         q.jolt = 1;
         if (on && time - q.rang > 95) {
           q.rang = time; i = Math.floor(Math.random() * 5); var hx = t.x + PLATES[i][1] + some(-6, 6), hy = t.y - some(4, 34);
@@ -89,7 +89,7 @@ window.LC = window.LC || {};
       var work = !!c && c.act === 'work' && !up, whole = up ? 5 : work ? c.done * 5 : 0, state = up && part <= 0.28 ? 2 : up && part <= 0.55 ? 1 : 0; n = Math.min(5, Math.floor(whole + 1e-6));
       if (n > q.shown && on && !up) { var p = PLATES[n - 1]; this.burst(t.x + p[1], t.y - 14, 9, [0xffffff, STEEL[t.team][1], STEEL[t.team][0]], 70); for (i = 0; i < 3; i++) this.cloud(2, t.x + p[1] + some(-8, 8), t.y + 4, some(-14, 14), -14, 0.6, 0.7, 0.85, t.y + 9); this.say('tukul', 1, t.x, t.y); }
       q.shown = n; q.jolt = Math.max(0, q.jolt - dt * 7);
-      var jig = this.calm ? 0 : Math.sin(time / 13) * q.jolt * 1.5, gone = t.hp <= 0;
+      var jig = this.calm ? 0 : Math.sin(time / 13) * q.jolt * 1.5, gone = t.hp <= 0 && !q.last;   // last: the match is over, and it waits for the camera (MobaFall.js)
       q.plates.forEach(function (im, k) {
         var p = PLATES[k], rise = up ? 1 : part01(whole - k);   // the next one is let down slowly from the bamboo
         im.setVisible(on && !gone && rise > 0.03); if (!im.visible) return;
@@ -124,15 +124,18 @@ window.LC = window.LC || {};
     },
     // the mallets: sawdust and chips
     chips: function (x, y, way) { this.cloud(2, x, y, way * 8, -12, some(0.32, 0.46), 0.5, 0.85, y + 14); if (Math.random() < 0.55) this.scrap('serpai' + Math.floor(Math.random() * 3), x, y, way * some(-50, 40), some(-150, -80), y + some(9, 16), some(0.8, 1.3)); },
+    mailDown: function (q, team, x, y, on) {   // on: somebody can see it
+      q.fall = { t: 0, n: 0 }; q.had = 0; q.up = false; q.odd = 0;
+      if (on) { this.ring(x, y - 16, 12, 96, 0.55, 0xffffff, 8, this.calm ? 0.2 : 0.6); this.ring(x, y + 2, 8, 70, 0.7, STEEL[team][1], 5); this.burst(x, y - 20, 46, [0xffffff, STEEL[team][1], STEEL[team][0], 0xffb45a], 190); this.motif('pantul', x, y - 18, 46, 1, STEEL[team][0]); this.shake(8, 420);
+        for (var j = 0; j < 7; j++) this.cloud(0, x + (j - 3) * 12, y - some(0, 26), (j - 3) * some(7, 13), some(-46, -22), some(1.1, 1.6), some(1.2, 1.9), 0.95, y + 8.4); }
+      this.say('runtuh', 0, x, y, true);
+    },
     playArmour: function (e) {   // the armour has come down, or stands again. true when that was the news
       if (e.type !== 'armour') return false;
       var q = this.mailOf(e.tower), t = q && q.t, ours = e.team === this.side, on = this.sees(e.x, e.y - 20, 40), ui = this.ui, village = this.villages[e.team];
       if (!q) return true;
       if (!e.on) {
-        q.fall = { t: 0, n: 0 }; q.had = 0; q.up = false; q.odd = 0;
-        if (on) { this.ring(e.x, e.y - 16, 12, 96, 0.55, 0xffffff, 8, this.calm ? 0.2 : 0.6); this.ring(e.x, e.y + 2, 8, 70, 0.7, STEEL[e.team][1], 5); this.burst(e.x, e.y - 20, 46, [0xffffff, STEEL[e.team][1], STEEL[e.team][0], 0xffb45a], 190); this.motif('pantul', e.x, e.y - 18, 46, 1, STEEL[e.team][0]); this.shake(8, 420);
-          for (var j = 0; j < 7; j++) this.cloud(0, e.x + (j - 3) * 12, e.y - some(0, 26), (j - 3) * some(7, 13), some(-46, -22), some(1.1, 1.6), some(1.2, 1.9), 0.95, e.y + 8.4); }
-        this.say('runtuh', 0, e.x, e.y, true);
+        this.mailDown(q, e.team, e.x, e.y, on);
         if (ours) ui.alarm(e.x, e.y);
         if (ours && this.chief) ui.announce('Your armour is down!', null, 1 - e.team);
         else if (!this.told) ui.announce(ours ? 'Your armour is down!' : 'Their armour is down! Strike!', null, 1 - e.team);

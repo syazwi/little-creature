@@ -37,13 +37,17 @@ window.LC = window.LC || {};
   // Your own hero is called 'wira_<weapon>_<look>' (moba-art-wira.js). Everything but the pictures goes by 'wira_<weapon>'
   function own(kind) { return kind.lastIndexOf('wira_', 0) === 0; }
   function base(kind) { return own(kind) ? kind.slice(0, kind.lastIndexOf('_')) : kind; }
-  function blows(kind) { return own(kind) ? 3 : BLOWS[kind] || 2; }
+  // styles: the heroes of moba-art-cast.js. They have three blows and a picture for both skills, as your own hero has
+  var STYLES = {};
+  function full(kind) { return own(kind) || !!STYLES[kind]; }
+  function blows(kind) { return full(kind) ? 3 : BLOWS[kind] || 2; }
 
   // ------------------------------------------------------------------ the pictures in between
-  var SHOW = { arc: 1, pow: 1, dash: 1, puff: 1, glow: 1, spark: 1, dust: 1, smoke: 1, halo: 1, rock: 1, flat: 1, besi: 1 };   // belongs to one moment, not to the way there
+  var SHOW = { arc: 1, pow: 1, dash: 1, puff: 1, glow: 1, spark: 1, dust: 1, smoke: 1, halo: 1, rock: 1, flat: 1, besi: 1, fire: 1, thread: 1, cloth: 1, keg: 1 };   // belongs to one moment, not to the way there
   function mixed(a, b, k) {
     if (typeof a === 'number' && typeof b === 'number') return Math.round(a + (b - a) * k);
     if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return a.map(function (v, i) { return mixed(v, b[i], k); });
+    if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) return between(a, b, k);   // one of three friends
     return k < 0.5 ? a : b;
   }
   function turned(a, b, k) {   // what the hand holds swings round, it does not shrink
@@ -108,14 +112,14 @@ window.LC = window.LC || {};
       var L = o.land || 0.26, a = o.big && !o.steep ? 'big' : 'attack' + (o.steep || letter(kind, o.turn));
       return kind + '_' + a + (t < L * 0.2 ? '_in' : t < L * 0.58 ? '0' : t < L - 0.05 ? '0m' : t < L + 0.075 ? '1' : t < L + 0.105 ? '1m' : t < L + 0.145 ? '2' : '_out');
     }
-    if (act === 'cast') act = o.part ? THREE[kind] || own(kind) ? o.part === 1 ? 'castc' : 'castd' : o.part === 1 ? 'attackb' : 'big' : o.slot === 1 && (TWO[kind] || own(kind)) ? 'castb' : 'cast' + (o.steep || '');
+    if (act === 'cast') act = o.part ? THREE[kind] || full(kind) ? o.part === 1 ? 'castc' : 'castd' : o.part === 1 ? 'attackb' : 'big' : o.slot === 1 && (TWO[kind] || full(kind)) ? 'castb' : 'cast' + (o.steep || '');
     if (act === 'hurt') return kind + '_hurt0';
     if (LINES[act]) return kind + '_' + act + at(LINES[kind + '_' + act] || LINES[act], t);
     return kind + '_stand' + ['0', '0m', '1', '0m'][turns(t * 5.5 + (o.id || 0), 4)];
   }
   function steep(kind, fy) { return kind === 'belalang' && Math.abs(fy) > 0.62 ? fy < 0 ? 'hi' : 'lo' : ''; }   // the blowpipe points where the dart goes
   var STEP = { badang: 40, belalang: 36, lampai: 36, semaun: 38, pelita: 44, kancil: 46, kesuma: 36, bualang: 44, rimau: 62 };   // rimau: Pelita as the tiger. px on the ground for one round of the walk
-  function stride(kind) { return own(kind) ? 37 : STEP[kind]; }
+  function stride(kind) { return own(kind) ? 37 : STYLES[kind] ? STYLES[kind].stride : STEP[kind] || 37; }
   var THREE = { semaun: 1, kesuma: 1 };   // who has pictures of their own for a skill of three moves. The others use their blows (a mixed hero)
   var TWO = { badang: 1, belalang: 1, semaun: 1, pelita: 1, kancil: 1, kesuma: 1, bualang: 1, rimau: 1 };   // the first three have one picture for both skills
 
@@ -132,7 +136,7 @@ window.LC = window.LC || {};
     for (i = 0; i < blows(kind); i++) { list.push(['attack', three ? 0.32 : 0.45, { turn: i }]); if (three) list.push(['cast', i === 2 ? 0.5 : 0.27, { part: i }]); }
     list.push(['attack', 0.5, { big: 1 }]);
     if (!three) list.push(['cast', 0.4, { slot: 0 }]);
-    if (TWO[kind] || own(kind)) list.push(['cast', 0.4, { slot: 1 }]);
+    if (TWO[kind] || full(kind)) list.push(['cast', 0.4, { slot: 1 }]);
     list.push(['ult', spec.tiger ? RISE : 0.75]);
     if (spec.tiger) [['ult', 0.75, null, RISE], ['walk', 0.9], ['attack', 0.45, { turn: 0 }], ['attack', 0.45, { turn: 1 }], ['cast', 0.4, { slot: 0 }]].forEach(function (q) { q[4] = 'rimau'; list.push(q); });
     list.forEach(function (q) { n += q[1]; }); k = Math.max(0, t) % n;
@@ -140,5 +144,5 @@ window.LC = window.LC || {};
     return frame(list[i][4] || kind, list[i][0], k + (list[i][3] || 0), list[i][2]);
   }
 
-  LC.MobaMoves = { preview: preview, look: look, tall: tall, frames: frames, frame: frame, blows: blows, letter: letter, steep: steep, turns: turns, stride: stride, base: base, own: own, knots: KNOTS };
+  LC.MobaMoves = { preview: preview, look: look, tall: tall, frames: frames, frame: frame, blows: blows, letter: letter, steep: steep, turns: turns, stride: stride, base: base, own: own, styles: STYLES, two: function (kind) { return !!TWO[kind] || full(kind); }, knots: KNOTS };
 })(window.LC);

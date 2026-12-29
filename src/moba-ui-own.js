@@ -1,4 +1,4 @@
-/* Lima Pendekar, before the match: three tabs (one of the eight heroes, your own, or a Commander), the page where you
+/* Lima Pendekar, before the match: three tabs (one of the heroes, your own, or a Commander), the page where you
  * build your own hero, the page where you change your look, and the page where you choose how your aura looks. Added to the
  * scene in moba-ui.js. The numbers of an own hero are in moba-own.js, its pictures in moba-art-wira.js, the auras in moba-art-aura.js. */
 window.LC = window.LC || {};
@@ -42,17 +42,11 @@ window.LC = window.LC || {};
     },
     setSkill: function (slot, k) { var s = this.mix.skills.slice(); s[slot] = k; this.setOwn({ skills: s }); },
     drawOwn: function (g, x, y, w, h) {
-      var self = this, mix = this.mix, spec = LC.MobaOwn.spec(mix), bars = LC.MobaOwn.bars(mix), keys = this.device === 'keys', pad = 14, gap = w < 520 ? 4 : 7, cw = (w - pad * 2 - gap * 7) / 8, last = 98, step = (h - 20 - last) / 4, ch = Math.min(58, step - 34), row = this.ownRow || 0;
+      var self = this, mix = this.mix, spec = LC.MobaOwn.spec(mix), bars = LC.MobaOwn.bars(mix), keys = this.device === 'keys', pad = 14, gap = w < 520 ? 4 : 7, last = 98, step = (h - 20 - last) / 4, ch = Math.min(58, step - 34), row = this.ownRow || 0;
       this.frame(g, { x: x, y: y, w: w, h: h });
       function head(n, top, name, what) {   // what the row is for, and what you have chosen
         if (keys && n === row) g.fillStyle(C.gold, 1).fillTriangle(x + pad, top + 6, x + pad, top + 20, x + pad + 9, top + 13);
         var t = self.label(x + pad + (keys ? 16 : 2), top + 13, name, 22, QUIET); self.label(t.x + t.width + 10, top + 13, what, 22, GOLD);
-      }
-      function cell(n, top, i, on, frame, scale, ring, fn, tip) {
-        var cx = x + pad + i * (cw + gap), cy = top + 27;
-        g.fillStyle(on ? C.pick : C.row, 1).fillRoundedRect(cx, cy, cw, ch, 10); g.lineStyle(on ? 3 : 2, on ? C.gold : C.inner, 1).strokeRoundedRect(cx + 1, cy + 1, cw - 2, ch - 2, 10);
-        self.pic(cx + cw / 2, cy + ch / 2, frame, scale).setAlpha(on ? 1 : 0.72);
-        self.zone(cx, cy, cw, ch, function () { self.ownRow = n; fn(); }, { tip: tip, row: n, own: i });
       }
       // the weapon: melee or ranged, and the five styles of it
       var W = O.weapons[mix.weapon], group = W.near ? O.near : O.far, sw = w < 520 ? [82, 94] : [100, 112], from = pad + sw[0] + sw[1] + gap * 2 + 4, ww = (w - from - pad - gap * 4) / 5;
@@ -71,11 +65,13 @@ window.LC = window.LC || {};
       });
       O.slots.forEach(function (name, slot) {
         var top = y + 10 + step * (slot + 1);
-        head(slot + 1, top, name, spec.skills[slot].name);
-        D.order.filter(real).forEach(function (k, i) {
-          var sk = D.heroes[k].skills[slot];
-          cell(slot + 1, top, i, k === mix.skills[slot], 'ic_' + sk.id, 2, true, function () { self.setSkill(slot, k); }, function () { return sk.name + ', from ' + D.heroes[k].short + '\n' + sk.text; });
-        });
+        // one wide button: what you have, whose it is, and the way to all the others
+        var sk = spec.skills[slot], who = D.heroes[mix.skills[slot]], cx = x + pad, cy = top + 27, all = w - pad * 2;
+        head(slot + 1, top, name, 'from ' + who.short);
+        g.fillStyle(C.row, 1).fillRoundedRect(cx, cy, all, ch, 10); g.lineStyle(2, slot === 2 ? 0xffc94a : C.edge, 1).strokeRoundedRect(cx + 1, cy + 1, all - 2, ch - 2, 10);
+        self.pic(cx + 30, cy + ch / 2, 'ic_' + sk.id, 2); self.label(cx + 62, cy + ch / 2, sk.name, 24, slot === 2 ? '#ffd166' : TXT);
+        self.label(cx + all - 34, cy + ch / 2, 'Change', 22, QUIET, { ox: 1 }); g.fillStyle(C.gold, 1).fillTriangle(cx + all - 24, cy + ch / 2 - 8, cx + all - 24, cy + ch / 2 + 8, cx + all - 13, cy + ch / 2);
+        self.zone(cx, cy, all, ch, function () { self.ownRow = slot + 1; self.openSkills(slot); }, { row: slot + 1, skills: slot });
       });
       // the five categories. The bar shows how much of it your hero has now
       var top = y + 10 + step * 4, bw = (w - pad * 2 - gap * 4) / 5, bh = last - 34;
@@ -87,6 +83,43 @@ window.LC = window.LC || {};
         g.fillStyle(C.dark, 1).fillRoundedRect(cx + 11, cy + bh - 23, all + 2, 12, 6); g.fillStyle(G.color, 1).fillRoundedRect(cx + 12, cy + bh - 22, Math.max(10, all * bars[c]), 10, 5);
         self.zone(cx, cy, bw, bh, function () { self.ownRow = 4; self.setOwn({ cat: c }); }, { tip: function () { return G.name + '\n' + O.cats[c].text + '\nEach Bangkit win: ' + G.text + '.'; }, row: 4, own: i });
       });
+    },
+    // ------------------------------------------------------------------ every skill there is for one place: tap one, read it, Done
+    openSkills: function (slot) { this.skillSlot = slot; this.focus = -1; this.panel = this.drawSkills; this.drawSkills(); this.appear(); },
+    closeSkills: function () { this.focus = -1; this.previewAt = this.time.now; this.panel = this.drawPick; this.drawPick(); },
+    pickSkill: function (k) {
+      var s = this.mix.skills.slice(); s[this.skillSlot] = k;
+      this.mix = this.store.own = LC.MobaOwn.clean(Object.assign({}, this.mix, { skills: s })); LC.MobaStore.save(this.store); this.drawSkills();
+    },
+    drawSkills: function () {
+      var self = this, slot = this.skillSlot, w = this.W, h = this.H, s = this.safe, L = 20 + s.l, R1 = w - 20 - s.r, T = 14 + s.t, Bt = h - 16 - s.b, wide = R1 - L, list = D.order.filter(real), now = this.mix.skills[slot], sk = LC.MobaOwn.spec(this.mix).skills[slot], cols = this.gridCols(), rows = Math.ceil(list.length / cols), focus = this.focus;
+      function done() { self.closeSkills(); }
+      this.clearScreen(); this.panel = this.drawSkills; this.focus = focus;
+      var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);
+      g.fillStyle(0x0f0b16, 0.66).fillRect(0, 0, w, h);
+      this.button(g, L, T, 54, 48, '<', done, { size: 30, back: 1 });
+      this.label(L + 72, T + 25, O.slots[slot] + ': choose one', 32, GOLD, { stroke: 4 });
+      var top = T + 62, foot = 84, gap = 10, cw = (wide - gap * (cols - 1)) / cols, ch = Math.min(150, (Bt - foot - 12 - top - gap * (rows - 1)) / rows);
+      list.forEach(function (k, i) {
+        var q = D.heroes[k], one = q.skills[slot], on = k === now, x = L + (i % cols) * (cw + gap), y = top + Math.floor(i / cols) * (ch + gap), at = Math.min(44, ch * 0.42);
+        g.fillStyle(on ? C.pick : C.panel, 0.96).fillRoundedRect(x, y, cw, ch, 12); g.lineStyle(on ? 3 : 2, on ? C.gold : C.edge, 1).strokeRoundedRect(x + 1, y + 1, cw - 2, ch - 2, 12);
+        g.fillStyle(C.dark, 0.6).fillCircle(x + 38, y + at, 27); g.lineStyle(2, slot === 2 ? 0xffc94a : C.inner, 1).strokeCircle(x + 38, y + at, 27); self.pic(x + 38, y + at, 'ic_' + one.id, 2);
+        var t = self.label(x + 74, y + at, one.name, 22, on ? BRIGHT : TXT, { wrap: cw - 82 }); if (t.height > 30) t.setLineSpacing(-3);
+        self.pic(x + 38, y + ch - 21, k + '_face', 1.3); self.label(x + 74, y + ch - 19, q.short, 22, on ? GOLD : QUIET);
+        self.zone(x, y, cw, ch, function () { self.pickSkill(k); }, { skill: k });
+      });
+      // what the chosen one does
+      var by = Bt - foot, bw = Math.min(260, wide * 0.26), N = this.numbersOf(LC.MobaOwn.spec(this.mix), sk, slot).split('\n').slice(1).join(' ');
+      this.frame(g, { x: L, y: by, w: wide - bw - 12, h: foot }); this.pic(L + 40, by + foot / 2, 'ic_' + sk.id, 2);
+      var say = this.label(L + 78, by + 10, sk.text + ' ' + N, 22, TXT, { oy: 0, wrap: wide - bw - 104 }); if (say.height > foot - 14) this.put(say, sk.text);
+      this.button(g, R1 - bw, by, bw, foot, 'Done', done, { main: 1, size: 30, start: 1 });
+      this.panelKeys = function (c) {
+        var at = list.indexOf(now), by = { ArrowRight: 1, KeyD: 1, ArrowLeft: -1, KeyA: -1, ArrowDown: cols, KeyS: cols, ArrowUp: -cols, KeyW: -cols }[c], n = list.length;
+        if (by) { LC.Audio.sfx('click'); self.pickSkill(list[(at + by + n) % n]); return true; }
+        if (/^(Enter|NumpadEnter|Space|Escape)$/.test(c)) { LC.Audio.sfx('click'); done(); return true; }
+        return true;
+      };
+      this.drawFocus();
     },
     ownKey: function (c) {   // up and down: the row. Left and right: the choice in it
       var row = this.ownRow || 0, mix = this.mix, by = /^(ArrowRight|KeyD)$/.test(c) ? 1 : /^(ArrowLeft|KeyA)$/.test(c) ? -1 : 0, down = /^(ArrowDown|KeyS)$/.test(c) ? 1 : /^(ArrowUp|KeyW)$/.test(c) ? -1 : 0, list = row === 4 ? O.catOrder : row ? D.order.filter(real) : ALL;

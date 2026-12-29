@@ -21,6 +21,7 @@ window.LC = window.LC || {};
     RISES = /^belalang_ult(0m|1|1m|2)$/,   // pictures in which he is far off the ground
     COLOR = { badang: 0xff9a3c, semaun: GOLD, kesuma: 0xff7a5c, kancil: 0xffd23f, belalang: 0xeafff2, lampai: 0x9ae06c, pelita: 0xffa53d, bualang: 0x9ccfff, rimau: 0xffc94a,
       wira_silat: 0xffe0b0, wira_keris: 0xbfe0ff, wira_parang: GOLD, wira_tombak: 0xff8a5c, wira_gada: 0xff9a3c, wira_sumpit: 0xeafff2, wira_panah: 0xfff0c8, wira_lastik: 0xff9a8a, wira_seligi: 0xffe0a0, wira_tongkat: 0xffd24a };
+  Object.keys(LC.MobaCast.heroes).forEach(function (k) { var q = LC.MobaCast.heroes[k]; if (q.strokes) STROKES[k] = q.strokes; COLOR[k] = q.color; });
   // cloth: where it is tied (see knots in moba-moves.js), its two colours, how long, how wide
   var CLOTH = {
     kesuma: { c: 0xd2443a, d: 0x7a1e1a, long: 16, wide: 3.2, two: true },
@@ -45,6 +46,9 @@ window.LC = window.LC || {};
     frameOf: function (h, v) {
       var k = h.act;
       if (this.finale && h.hp > 0) return MV.frame(kindOf(h), 'stand', this.time.now / 1000, { id: h.id });   // the match is over
+      if (h.hp > 0 && MV.two(kindOf(h)) && !(k === 'ult' && h.actT < 0.5)) {   // Patah Serangan: the blade is held across until he strikes back
+        if (S.effect(h, 'parry')) return kindOf(h) + '_castb0'; if (this.time.now < (v.strikeT || 0)) return kindOf(h) + '_castb1';
+      }
       if (h.hold && h.root > 0) return h.kind + (h.kind === 'kesuma' || MV.own(h.kind) ? '_ult2' : '_ult1');   // Kunci: he does not let go
       if (h.hp > 0 && this.time.now - v.flinchAt < 160 && (k === 'stand' || k === 'walk')) return MV.frame(kindOf(h), 'hurt', 0);   // just hit. A blow or a skill of their own goes on
       return MV.frame(kindOf(h), k, k === 'stand' ? this.m.t : this.since(h.actT), { land: k === 'attack' ? this.landing(h) : 0, turn: v.turn, big: v.big, steep: MV.steep(kindOf(h), h.fy), slot: v.slot, part: v.part, far: v.far, id: h.id });
@@ -92,6 +96,7 @@ window.LC = window.LC || {};
       var h = v.h, kind = likeOf(h), at = this.since(h.actT), way = v.flip ? -1 : 1, speed = part01(Math.hypot(v.mx, v.my) / 90), side = v.mx > 0 ? 1 : -1, land, k, sk;
       w.r = 0; w.sx = 1; w.sy = 1; w.up = 0;
       if (h.hp <= 0) return w;
+      if (S.effect(h, 'parry')) { w.sx = 1.04; w.sy = 0.95; return w; }
       if (S.effect(h, 'stun')) { w.r = Math.sin(this.time.now / 70 + h.id) * 0.06; return w; }
       if (h.dash && h.dash.slot === undefined) { w.r = 0.2 * side; w.sx = 1.12; w.sy = 0.9; return w; }   // a battle spell, or hopping away
       if (h.act === 'attack') {

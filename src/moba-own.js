@@ -3,13 +3,13 @@
  * Your own hero is a mix: { look, weapon, skills: [first, second, ultimate], cat }.
  *   look: the player as they are in the story, a number of LC.Avatar (hair, outfit and skin). Only to look at. The pictures are in moba-art-wira.js.
  *   weapon: one of ten, five for close up and five from afar (weapons below). It gives the attack and the passive.
- *   skills: whose first skill, whose second and whose ultimate, of the eight heroes. A skill keeps its button, so cooldowns and the levels that open them fit.
+ *   skills: whose first skill, whose second and whose ultimate, of all the heroes. A skill keeps its button, so cooldowns and the levels that open them fit.
  *   cat: the category. It gives health, Power, defence and speed, and says what grows with Bangkit.
  * spec() turns a mix into the same kind of numbers as a hero in moba-data.js, so the match, the bots and the screens need to know nothing more.
  *
  * Close up beats afar when both stand face to face: more health, more defence, harder blows and a quicker step. Afar pays for it with reach, so all
  * in all both win about as often. No mix may be a sure winner: a choice that wins more than the others in matches of bots gives
- * something back, and a weak one gets a little more. The skills in `other` only count in a mix: the eight heroes stay as they are.
+ * something back, and a weak one gets a little more. The skills in `other` only count in a mix: the heroes themselves stay as they are.
  * Plain data and no Phaser. */
 window.LC = window.LC || {};
 (function (LC) {
@@ -18,11 +18,11 @@ window.LC = window.LC || {};
   var O = D.own = {
     name: 'My Hero', short: 'Own hero', slots: ['First skill', 'Second skill', 'Ultimate'],
     cats: {
-      health: { hp: [850, 98], power: [50, 6], def: [20, 3], speed: 80, rate: 1, build: ['gelang', 'jamu', 'perisai', 'keris', 'loket'], job: 'top', text: 'A lot of health. It stays in the fight.' },
+      health: { hp: [870, 100.5], power: [50, 6], def: [20, 3], speed: 80, rate: 1, build: ['gelang', 'jamu', 'perisai', 'keris', 'loket'], job: 'top', text: 'A lot of health. It stays in the fight.' },
       defence: { hp: [800, 94], power: [48, 5.5], def: [30, 4], speed: 78, rate: 1, build: ['perisai', 'gelang', 'landak', 'loket', 'jamu'], job: 'top', text: 'Blows hurt it less.' },
       power: { hp: [840, 97], power: [74, 10], def: [25, 3], speed: 80, rate: 1, build: ['keris', 'kitab', 'lembing', 'rantai', 'gelang'], job: 'mid', text: 'Skills and attacks hurt more.' },
       speed: { hp: [705, 80], power: [55, 7], def: [18, 2], speed: 87, rate: 1.06, build: ['selendang', 'keris', 'rantai', 'gelang', 'lembing'], job: 'roam', text: 'Walks and hits faster.' },
-      range: { hp: [810, 93], power: [66, 8.3], def: [23, 2.5], speed: 81, rate: 1.08, reach: 5, build: ['busur', 'keris', 'rantai', 'lembing', 'selendang'], job: 'bottom', text: 'Reaches further.' }
+      range: { hp: [805, 92], power: [64.5, 8.1], def: [23, 2.5], speed: 81, rate: 1.08, reach: 5, build: ['busur', 'keris', 'rantai', 'lembing', 'selendang'], job: 'bottom', text: 'Reaches further.' }
     },
     catOrder: ['health', 'defence', 'power', 'speed', 'range'],
     most: 105,   // no attack reaches further, or towers could be hit from where they do not reach
@@ -55,8 +55,10 @@ window.LC = window.LC || {};
     // harm: as a part of what it is. Everything else is the number itself
     other: {
       pusaran: { cd: 27, stun: 0.35, pull: 70, harm: 0.7 }, bumi: { cd: 74, stun: 0.5, harm: 0.8 }, buaya: { cd: 54, stun: 0.6, harm: 0.88 }, cahaya: { cd: 66 },
-      batu: { cd: 11 }, sumpit: { cd: 9.5, harm: 0.85 }, lada: { cd: 9.5, harm: 0.86 }, bulatan: { cd: 15, harm: 0.8 }, besi: { cd: 16 },
-      undur: { cd: 6.5 }, bayang: { cd: 8, harm: 1.6 }, langkah: { cd: 7.5, harm: 1.3 }, tumbuk: { cd: 6, harm: 1.55 }, sapu: { cd: 7, harm: 1.2 }, janji: { cd: 24, fury: 0.6, drain: 0.4, last: 8 }, kunci: { cd: 22, stun: 1.1, harm: 1.85 }
+      batu: { cd: 11 }, sumpit: { cd: 9.5, harm: 0.8 }, lada: { cd: 9.5, harm: 0.86 }, bulatan: { cd: 15, harm: 0.8 }, besi: { cd: 16 },
+      undur: { cd: 6.5 }, bayang: { cd: 8, harm: 1.6 }, langkah: { cd: 7.5, harm: 1.2 }, tumbuk: { cd: 6, harm: 1.55 }, sapu: { cd: 7, harm: 1.2 }, janji: { cd: 24, fury: 0.6, drain: 0.4, last: 8 }, kunci: { cd: 22, stun: 1.1, harm: 1.85 },
+      // the heroes of v3.89
+      tenun: { cd: 70, bind: 1, harm: 0.78, mend: [45, 9, 0.34] }, setia: { cd: 38, fury: 0.6, drain: 0.4 }, sauh: { cd: 10, harm: 1.25 }, layar: { cd: 12, shield: [75, 17] }, tong: { cd: 14.5, harm: 0.86 }, patah: { cd: 13, harm: 0.92 }, benang: { cd: 10, harm: 0.92 }
     }
   };
   function known(k) { return typeof k === 'string' && Object.prototype.hasOwnProperty.call(D.heroes, k) && !!D.heroes[k].hp; }

@@ -14,7 +14,7 @@ window.LC = window.LC || {};
     safe: { name: 'Untouched', how: 'Be the MVP and never be knocked out', test: function (q) { return q.falls === 0; } },
     run: { name: 'Three in a row', how: 'Be the MVP in three matches in a row', test: function (q, s) { return s.run >= 3; } },
     sweep: { name: 'Sapu Gelanggang', how: 'Knock out all five in one go, and be the MVP', test: function (q) { return q.most >= 5; } },
-    eight: { name: 'All eight', how: 'Be the MVP with each of the eight heroes', test: function (q, s) { return heroes().every(function (k) { return s.by[k] > 0; }); } }
+    eight: { name: 'Eight heroes', how: 'Be the MVP with eight different heroes', test: function (q, s) { return heroes().filter(function (k) { return s.by[k] > 0; }).length >= 8; } }
   }, ORDER = Object.keys(SPECIAL), listeners = [];
 
   function heroes() { return LC.MobaData.order.filter(function (k) { return LC.MobaData.heroes[k].hp; }); }

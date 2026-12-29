@@ -237,7 +237,7 @@ The court with its stands is 320 wide, so all of it fits across the screen on bo
 | 1:30 | A boss comes to the upper ring of the gelanggang: sea ghosts, tiger, crab, dragon or scorpion. 120 s after it is beaten another one comes |
 | 4:00 | The Gergasi appears in the lower ring, asleep. It returns after 150 s |
 | 7:00 | **Senja akhir (last dusk):** laskar hit six times as hard, those who set out from then on have 60% more health, and towers and cores lose their defence (7:30 from v3.73 to v3.77, and until v3.72: 8:30, five times, the same health, a fifth kept) |
-| 13:00 | Time is up. The winner has more towers standing, then more knockouts, then more core health. Otherwise a draw |
+| 13:00 | Time is up. The winner has more towers standing, then more knockouts, then more core health. The Tiang Seri of the side that lost comes down, and everyone watches it (v3.89). Otherwise a draw |
 
 You win at once when the enemy Tiang Seri falls.
 
@@ -452,13 +452,17 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 | Hero | Role | Health | Power | Defence | Attacks per second | Range | Speed | Difficulty | Phase |
 |---|---|---|---|---|---|---|---|---|---|
 | Badang | Tank | 900 +110 | 48 +5 | 30 +4 | 0.80 | 22 | 76 | Easy | 1 |
-| Belalang | Marksman | 570 +68 | 58 +6 | 14 +2 | 1.00 | 105 | 78 | Easy | 1 |
+| Belalang | Marksman | 565 +67 | 57 +5.9 | 14 +2 | 1.00 | 105 | 78 | Easy | 1 |
 | Nek Lampai | Mage | 590 +65 | 56 +8 | 14 +2 | 0.75 | 90 | 76 | Medium | 1 |
-| Awang Semaun | Fighter | 790 +94 | 58 +7 | 24 +3 | 0.95 | 22 | 82 | Easy | 2A |
+| Awang Semaun | Fighter | 820 +98 | 61 +7.3 | 24 +3 | 0.95 | 22 | 82 | Easy | 2A |
 | Pelita | Support | 620 +68 | 44 +5 | 18 +2 | 0.80 | 85 | 79 | Medium | 2A |
 | Sang Kancil | Trickster | 690 +79 | 60 +8 | 16 +2 | 1.05 | 20 | 90 | Hard | 2A |
-| Kesuma | Fighter | 750 +90 | 58 +7 | 22 +3 | 1.00 | 20 | 85 | Medium | 2A |
-| Sang Bualang | Mage | 630 +70 | 54 +7 | 15 +2 | 0.80 | 88 | 80 | Medium | 2A |
+| Kesuma | Fighter | 772 +94 | 60 +7.2 | 22 +3 | 1.00 | 20 | 85 | Medium | 2A |
+| Sang Bualang | Mage | 615 +68 | 53 +6.9 | 15 +2 | 0.80 | 88 | 80 | Medium | 2A |
+| Hang Tuah | Fighter | 795 +96 | 61 +7.3 | 23 +3 | 0.98 | 22 | 84 | Medium | v3.89 |
+| Laksamana Kebo Taruna | Tank | 880 +107 | 47 +5 | 29 +4 | 0.78 | 24 | 76 | Medium | v3.89 |
+| Pak Damit | Marksman | 580 +69 | 61 +6.4 | 15 +2 | 0.86 | 103 | 76 | Medium | v3.89 |
+| Puteri Santubong | Support | 610 +67 | 46 +5.4 | 17 +2 | 0.80 | 88 | 79 | Medium | v3.89 |
 
 **Badang**, the strongman of the river
 - Passive, *Kulit Batu:* after 6 s without being hit, the next hit does half damage.
@@ -480,9 +484,9 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 
 **Awang Semaun**, the swift warrior
 - Passive, *Semangat:* each hit on a hero gives 5% attack speed for 4 s, up to 25%.
-- Skill 1, *Langkah Semaun* (10 s, three moves, v3.62): press it three times. Twice a dash of 40 px that cuts everyone passed: 26 + 5/lv + 26%. Then a leap of 46 px that lands on a circle of 38 px: 40 + 7/lv + 40% and a 0.6 s stun.
+- Skill 1, *Langkah Semaun* (9 s, three moves, v3.62): press it three times. Twice a dash of 40 px that cuts everyone passed: 26 + 5/lv + 26%. Then a leap of 46 px that lands on a circle of 38 px: 40 + 7/lv + 40% and a 0.6 s stun.
 - Skill 2, *Libas* (7 s): a spin 43 px around him: 70 + 10/lv + 70%.
-- Ultimate, *Janji Pendekar* (50 s): for 6 s, 28% attack speed and he heals for 17% of the damage he deals.
+- Ultimate, *Janji Pendekar* (50 s): for 7 s, 30% attack speed and he heals for 20% of the damage he deals.
 
 **Pelita**, your little lantern
 - Passive, *Hangat:* allies within 70 px regain 0.6% health a second.
@@ -513,6 +517,30 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
   - Towers and the big ones (the Gergasi, the bosses) are only hurt. Someone in the middle of a leap is not touched.
 - Ultimate, *Ribut* (55 s): a storm of radius 55 within 110 px for 2 s: 120 + 19/lv + 70% in total and a 30% slow. Best where the whirlwind has put them.
 
+**Hang Tuah**, the guardian of Gunung Ledang (v3.89)
+- Passive, *Semangat Waja:* the less health he has, the more he does, up to 30%.
+- Skill 1, *Tikam Taming Sari* (9 s): dash 62 px and cut everyone passed: 58 + 9/lv + 55%. Hitting a hero leaves only 55% of the cooldown.
+- Skill 2, *Patah Serangan* (12 s): for 0.75 s everything is turned away: blows, shots, pushes, stuns. Then a strike 46 px all round: 50 + 8/lv + 45%. If he blocked something: 80 + 13/lv + 70% and a 0.8 s stun. He can walk meanwhile.
+- Ultimate, *Sumpah Setia* (60 s): for 3 s he cannot fall below 1 health. He strikes 25% faster and heals for 12% of what he does.
+
+**Laksamana Kebo Taruna**, the admiral of the great jong (v3.89)
+- Passive, *Benteng Jong:* 6 more defence for each enemy hero within 120 px.
+- Skill 1, *Lontar Sauh* (12 s): the anchor flies 115 px and pulls the first enemy to him: 55 + 9/lv + 50% and a 0.4 s stun. The big ones do not move.
+- Skill 2, *Layar Perisai* (15 s): he and every friend within 80 px get a shield of 60 + 14/lv for 3 s, and slows, stuns and threads end.
+- Ultimate, *Serbuan Jong* (52 s): after 0.45 s a ship rushes 120 px ahead: 140 + 22/lv + 75%, and everyone in its way is thrown up for 0.9 s.
+
+**Pak Damit**, the cannon master of Kampong Ayer (v3.89)
+- Passive, *Peluru Pecah:* every fourth shot bursts, and does 60% to everyone within 32 px.
+- Skill 1, *Peluru Berantai* (8 s): two balls on a chain, 118 px: 75 + 11/lv + 70% and a 40% slow for 1.5 s.
+- Skill 2, *Tong Bedil* (13 s): a barrel within 85 px. It waits 8 s for an enemy hero and blows up over 36 px: 80 + 11/lv + 60% and a 0.5 s stun.
+- Ultimate, *Meriam Kampong Ayer* (50 s): a cannonball through everyone for 240 px, the one thing that reaches further than a tower: 160 + 25/lv + 95%.
+
+**Puteri Santubong**, the weaving princess (v3.89)
+- Passive, *Sulaman:* after a skill the nearest friend within 110 px gets a shield of 18 + 5/lv for 3 s.
+- Skill 1, *Benang Emas* (9 s): a thread 112 px long ties the first enemy for 1 s: 60 + 9/lv + 50%. Whoever is tied cannot walk, dash or leap, but can strike.
+- Skill 2, *Kain Pelindung* (11 s): the friend within 105 px with the least health gets a shield of 60 + 12/lv + 38% for 3.5 s and walks 20% faster for 2 s.
+- Ultimate, *Tenunan Agung* (55 s): a web of radius 54 within 110 px: 110 + 18/lv + 70%, tied for 1.3 s. It lies there for 3 s and heals friends in it by 55 + 11/lv + 42% in all.
+
 **How long fights should last** (one hero against one, all skills landing, equal level): one light hero (Belalang, Nek Lampai, Sang Kancil, Sang Bualang) beats another in 7 to 13 s at level 1 and 4 to 9 s from level 5. Badang lasts 11 to 24 s against anyone. If a single hero can remove another from full health in under 3 s before level 10, lower the damage.
 
 **Bots choose items in this order**
@@ -525,6 +553,10 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 - Sang Kancil: Keris Pusaka, Gelang Rotan, Selendang Angin, Kitab Mantera, Lembing Buluh
 - Kesuma: Gelang Rotan, Keris Pusaka, Perisai Belulang, Rantai Mutiara, Lembing Buluh
 - Sang Bualang: Kitab Mantera, Gelang Rotan, Keris Pusaka, Terompah Kayu, Lembing Buluh
+- Hang Tuah: Keris Pusaka, Gelang Rotan, Rantai Mutiara, Perisai Belulang, Lembing Buluh
+- Kebo Taruna: Perisai Belulang, Gelang Rotan, Baju Landak, Loket Fajar, Mangkuk Jamu
+- Pak Damit: Busur Nibong, Keris Pusaka, Lembing Buluh, Rantai Mutiara, Kitab Mantera
+- Puteri Santubong: Kitab Mantera, Loket Fajar, Mangkuk Jamu, Gelang Rotan, Terompah Kayu
 
 Upgrades come in between: the first two items, the first to level 2, the third item, then the rest by turns (`wishes` in `moba-data.js`). The same order is the suggestion shown to the player.
 
@@ -536,7 +568,7 @@ The tab **My Hero** builds a hero of your own. One is kept on the device. Since 
 |---|---|---|
 | Look | hair, outfit and skin of the story | only the pictures. Either the same as in the story, and then saving it here changes it there, or a second look only for the 5v5 |
 | Weapon | five for melee, five for ranged | the attack (how far, how fast, how hard), and the passive |
-| First skill, second skill, ultimate | one of the eight heroes each | the skill, on its usual button, open from the usual level |
+| First skill, second skill, ultimate | any hero | the skill, on its usual button, open from the usual level |
 | Category | Health, Defence, Power, Speed, Range | health, Power, defence and speed, which Bangkit game comes, what grows with each win, the colour of the aura, and what the shop suggests |
 
 The weapons. Reach in px, and attacks a second, before the category and items:
@@ -577,10 +609,10 @@ Every empty place is filled by a bot, so a match is always 5v5. Offline you play
 
 | Job | Suits | What the bot does |
 |---|---|---|
-| Top | Badang, Awang Semaun, Kesuma | Holds the lane alone, joins fights after level 4 |
+| Top | Badang, Awang Semaun, Kesuma, Hang Tuah, Kebo Taruna | Holds the lane alone, joins fights after level 4 |
 | Middle | Nek Lampai, Sang Bualang | Clears waves, helps the nearest lane |
-| Bottom (2) | Belalang with Pelita or Badang | Farms safely, then pushes together |
-| Roam | Sang Kancil, Kesuma | Phase 1: helps whichever lane is losing. From Phase 2A: clears the jungle and leads the team to the giant |
+| Bottom (2) | Belalang or Pak Damit with Pelita, Puteri Santubong, Badang or Kebo Taruna | Farms safely, then pushes together |
+| Roam | Sang Kancil, Kesuma, Hang Tuah | Phase 1: helps whichever lane is losing. From Phase 2A: clears the jungle and leads the team to the giant |
 
 The player picks a job before the match and the bots take the rest. After the first two outer towers fall, or at 6:00, bots stop holding lanes and group up in threes to fives. Teammate bots follow pings.
 
@@ -682,7 +714,7 @@ Home > GELANGGANG RIMBA > [ Duel 1v1 ]  [ Lima Pendekar 5v5 ]
 +----------------------------------------------------------------------+
 ```
 
-- Cards take 54% of the width in two rows of four, and the details 40%. Cards use the short name (Semaun, Lampai, Kancil, Bualang). Tapping a card shows the hero moving and using Skill 1.
+- Cards take 54% of the width, the heroes role by role (v3.89: three rows of four, and five in a row on a wide screen once there are more than twelve), and the details 40%. Cards use the short name (Semaun, Lampai, Kancil, Bualang). Tapping a card shows the hero moving and using Skill 1.
 - One short sentence per skill. Hold a skill icon, or point at it with the mouse, for the numbers.
 - On a computer, the arrows choose a hero, 1 to 4 choose a job, Enter starts and Esc goes back.
 - The last hero and job you played are already chosen, so START works with one tap. Picking a hero suggests a job that suits it.
@@ -871,6 +903,9 @@ src/scenes/MobaFall.js  more of the same scene: towers that break down, the end 
 src/scenes/MobaPerisai.js  more of the same scene (v3.78): the armour of the Tiang Seri, how it comes down, smoke and debris, and the orang kampung who put it up again
 src/scenes/MobaTukang.js  more of the same scene (v3.88): Pak Mat and Jah run to a hurt tower, hammer and run home, and the knockout by a Commander's strike
 src/moba-art-tukang.js  their pictures: running, hammering, glad and ducking, for each side. Loaded right after moba-art-perisai.js
+src/moba-art-cast.js  the heroes who came after the first eight (v3.89): how a person is drawn, their clothes, and the page with all faces, icons and thrown things
+src/moba-art-heroes1.js  Hang Tuah, Kebo Taruna, Pak Damit and Puteri Santubong: poses and drawing
+src/scenes/MobaCast.js  their skills on screen, one entry each, and what is seen on a hero (tied, blocking, the oath)
 src/moba-art-perisai.js  its pictures: the plates whole, dented and nearly through, three villagers for each side, their house, the bamboo, three kinds of smoke, scraps and splinters
 src/scenes/MobaClub.js  more of the same scene: the Gergasi, wild or marching, and his club
 src/scenes/MobaWind.js  more of the same scene: the wind in crowns, bushes, grass and banners

@@ -12,7 +12,7 @@ window.LC = window.LC || {};
   var D = LC.MobaData, M = LC.MobaMap, S = LC.Moba, C = LC.MobaCommand, Q = D.command, STEP = D.step;
   var NEAR = 400, HEAR = 440, ROAM = 200, POSTS = 1, UNITS = 2, DOTS = 4, TOWERS = 8, STATS = 16, SHOTS = 32, HITS = 64, EVENTS = 128;
   var ACTS = ['stand', 'walk', 'attack', 'cast', 'ult', 'hurt', 'ko', 'sleep'], LASKAR = ['spear', 'pipe', 'giant', 'tank'];
-  var MARKS = ['stun', 'slow', 'burn', 'fury', 'shown', 'run', 'haste', 'tiger'];   // effects that can be seen, one bit each
+  var MARKS = ['stun', 'slow', 'burn', 'fury', 'shown', 'run', 'haste', 'tiger', 'tied', 'parry', 'setia'];   // effects that can be seen, one bit each, 16 at the most
   var WHAT = ['attack', 'laskar', 'tower', 'burn', 'claw', 'wail', 'hentak', 'ayunan', 'duri'];
   D.order.forEach(function (k) { (D.heroes[k].skills || []).forEach(function (sk) { WHAT.push(sk.id); }); if (D.heroes[k].tiger) WHAT.push(D.heroes[k].tiger.leap.id); });
   WHAT.push('manjanik', 'sinar');
@@ -160,13 +160,13 @@ window.LC = window.LC || {};
         u8((hide ? 1 : 0) | (u.seen || g.film ? 2 : 0) | (u.recall > 0 ? 4 : 0) | (u.shield >= 1 ? 8 : 0) | (run ? 16 : 0) | (run && run.slot !== undefined ? 32 : 0) | (run && run.over ? 64 : 0) | (u.hold && u.root > 0 ? 128 : 0));
         if (hide) continue;   // where a hidden enemy is stays with the host
         for (k = 0; k < u.effects.length; k++) { var b = MARKS.indexOf(u.effects[k].kind); if (b >= 0) marks |= 1 << b; }
-        u8(marks); u8(ACTS.indexOf(u.act) | u.level << 3); u8(u.actT * 40); u16(u.x * 32); u16(u.y * 32); u16(Math.ceil(u.hp)); u8((Math.atan2(u.fy, u.fx) / Math.PI + 1) * 127.5);
+        u16(marks); u8(ACTS.indexOf(u.act) | u.level << 3); u8(u.actT * 40); u16(u.x * 32); u16(u.y * 32); u16(Math.ceil(u.hp)); u8((Math.atan2(u.fy, u.fx) / Math.PI + 1) * 127.5);
         if (u.shield >= 1) u16(u.shield);
         if (u.hold && u.root > 0) u8(u.hold);
       }
       if (L) { u16(Math.floor(L.bekal)); u16(L.strikeCd * 400); u8(L.send.reduce(function (n, q, k) { return n | Q.sendOrder.indexOf(q) + 1 << 2 * k; }, L.called ? 64 : 0)); u8((L.pingT - m.t) * 20); u8(m.behind[g.side]); }
       else for (i = 0; i < 3; i++) u16(h.cds[i] * 400);
-      if (h) { u16(h.spellCd * 400); u16(S.speed(m, h) * 64); u8((S.effect(h, 'stun') ? 1 : 0) | (h.root > 0 ? 2 : 0) | (h.dash ? 4 : 0) | (h.wind > 0 ? 8 : 0)); u16(Math.floor(h.manik)); u16(h.xp); u8(h.stepCd > 0 ? h.step | h.stepOn << 2 : 0); u8(h.stepCd > 0 ? h.stepT * 50 : 0); u8(h.heat * 200); u8(h.charge * 50); u8(h.spirit * 250); }
+      if (h) { u16(h.spellCd * 400); u16(S.speed(m, h) * 64); u8((S.effect(h, 'stun') ? 1 : 0) | (h.root > 0 ? 2 : 0) | (h.dash ? 4 : 0) | (h.wind > 0 ? 8 : 0) | (S.effect(h, 'tied') ? 16 : 0)); u16(Math.floor(h.manik)); u16(h.xp); u8(h.stepCd > 0 ? h.step | h.stepOn << 2 : 0); u8(h.stepCd > 0 ? h.stepT * 50 : 0); u8(h.heat * 200); u8(h.charge * 50); u8(h.spirit * 250); }
       if (parts & UNITS) {
         list = m.laskar.filter(function (l) { return all || Math.hypot(l.x - w.x, l.y - w.y) < NEAR || l.kind === 'giant'; });
         u8(list.length);
@@ -238,7 +238,7 @@ window.LC = window.LC || {};
         var f = r.u8(), h = { hidden: !!(f & 1), seen: !!(f & 2), recall: !!(f & 4), dash: f & 16 ? { slot: !!(f & 32), over: !!(f & 64) } : null, shield: 0, hold: 0 };
         s.heroes.push(h);
         if (h.hidden) continue;
-        h.marks = r.u8(); k = r.u8(); h.act = ACTS[k & 7]; h.level = clamp(k >> 3, 1, 10); h.actT = r.u8() / 40; h.x = r.u16() / 32; h.y = r.u16() / 32; h.hp = r.u16(); h.face = (r.u8() / 127.5 - 1) * Math.PI;
+        h.marks = r.u16(); k = r.u8(); h.act = ACTS[k & 7]; h.level = clamp(k >> 3, 1, 10); h.actT = r.u8() / 40; h.x = r.u16() / 32; h.y = r.u16() / 32; h.hp = r.u16(); h.face = (r.u8() / 127.5 - 1) * Math.PI;
         if (f & 8) h.shield = r.u16();
         if (f & 128) h.hold = r.u8();
       }
@@ -373,7 +373,7 @@ window.LC = window.LC || {};
       this.pred = p;
       if (before) { this.off.x = before.x - p.x; this.off.y = before.y - p.y; if (Math.hypot(this.off.x, this.off.y) > 70) this.off.x = this.off.y = 0; }   // far off: a dash home, or a return. No slide
     },
-    free: function (q) { return q.hp > 0 && !(this.stuck & 7) && !(this.stuck & 8) && q.act !== 'ko'; },
+    free: function (q) { return q.hp > 0 && !(this.stuck & 31) && q.act !== 'ko'; },
     walk: function (p, v) {
       if (!v.x && !v.y) return;
       p.vx = v.x; p.vy = v.y;
@@ -601,6 +601,7 @@ window.LC = window.LC || {};
         case 'wave': m.waves = 1; break;
         case 'spell': if (!D.spells[e.spell]) return; break;
         case 'whirled': if (!who || !who.effects || !(e.last > 0 && e.last < 3) || !Number.isFinite(e.x + e.y)) return; break;
+        case 'tied': case 'parried': case 'gift': if (!who || who.type !== 'hero' || !Number.isFinite(e.x + e.y)) return; break;
         case 'finisher': case 'rose': if (!who || who.type !== 'hero') return; break;
         case 'trial': if (!who || who !== this.me || !Number.isInteger(e.game) || !Number.isFinite(e.seed) || !(e.stage >= 0 && e.stage < D.rise.most)) return; break;
         case 'buy': case 'sell': if (!D.items[e.item]) return; break;

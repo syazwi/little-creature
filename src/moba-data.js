@@ -111,8 +111,8 @@ window.LC = window.LC || {};
     // games: a list holds one number for each win before it. need: how many must be right. slips: how many presses too many are forgiven. near: how close counts. time: seconds, where it is less than `last`
     rise: {
       from: 120, most: 3, low: 0.3, need: 5, taken: 1, aid: 0.8, fair: 0.34, stale: 0.25, ready: 1.4, last: 5, grace: 1.8, read: 12,
-      of: { badang: 'defence', belalang: 'range', lampai: 'power', semaun: 'health', pelita: 'health', kancil: 'speed', kesuma: 'health', bualang: 'power' },
-      pace: { badang: 0.68, belalang: 1.27, lampai: 1.3, semaun: 0.8, pelita: 1.06, kancil: 0.97, kesuma: 0.78, bualang: 1.15 },   // some heroes deal and take much more than others in every match: so much is expected of them, and all fill it alike
+      of: { badang: 'defence', belalang: 'range', lampai: 'power', semaun: 'health', pelita: 'health', kancil: 'speed', kesuma: 'health', bualang: 'power', tuah: 'power', taruna: 'defence', damit: 'range', santubong: 'health' },
+      pace: { tuah: 0.8, taruna: 0.7, damit: 1.25, santubong: 0.95, badang: 0.68, belalang: 1.27, lampai: 1.3, semaun: 0.8, pelita: 1.06, kancil: 0.97, kesuma: 0.78, bualang: 1.15 },   // some heroes deal and take much more than others in every match: so much is expected of them, and all fill it alike
       gifts: {
         health: { name: 'Health', color: 0x4fd65a, light: 0xc9ffb8, css: '#8ff08a', gives: { hp: 0.05 }, text: '+5% health', title: 'Tap with the heartbeat' },
         defence: { name: 'Defence', color: 0x3d7bff, light: 0xb8d2ff, css: '#9fc0ff', gives: { def: 8 }, text: '+8 defence', title: 'Block left and right' },
@@ -133,6 +133,7 @@ window.LC = window.LC || {};
     // Jumping over trees, stands and pillars, for every leap, and for a hop or a kick marked `over`. reach: the furthest anyone flies to the open
     // ground behind. edge: aimed no deeper than this into the trees, he comes down in front of them. time: seconds in the air for a hop or a kick
     jump: { reach: 150, edge: 14, time: 0.26 },
+    reel: 0.2,   // seconds to be drawn in by an anchor
     teams: [
       { name: 'Pasukan Sungai', short: 'River', color: 0x79e6da, css: '#79e6da', mark: 'diamond' },
       { name: 'Pasukan Rimba', short: 'Forest', color: 0xff9276, css: '#ff9276', mark: 'circle' }
@@ -212,12 +213,14 @@ window.LC = window.LC || {};
     // heroes without laskar do 35% to a tower while one of its own heroes is near (within `by` px), and all of it when nobody defends it
     towerRamp: 0.25, towerRampMax: 1.5, alone: 0.35, open: 1, by: 190,
     jobs: {
-      top: { name: 'Top', lane: 0, suits: ['badang', 'semaun', 'kesuma'] }, mid: { name: 'Middle', lane: 1, suits: ['lampai', 'bualang'] },
-      bottom: { name: 'Bottom', lane: 2, suits: ['belalang', 'lampai', 'bualang'] }, bottom2: { name: 'Bottom', lane: 2, suits: ['pelita', 'badang'] },
-      roam: { name: 'Roam', lane: -1, suits: ['kancil', 'kesuma', 'semaun'] }
+      top: { name: 'Top', lane: 0, suits: ['badang', 'semaun', 'kesuma', 'tuah', 'taruna'] }, mid: { name: 'Middle', lane: 1, suits: ['lampai', 'bualang'] },
+      bottom: { name: 'Bottom', lane: 2, suits: ['belalang', 'damit', 'lampai', 'bualang'] }, bottom2: { name: 'Bottom', lane: 2, suits: ['pelita', 'santubong', 'badang', 'taruna'] },
+      roam: { name: 'Roam', lane: -1, suits: ['kancil', 'kesuma', 'semaun', 'tuah'] }
     },
     jobOrder: ['top', 'mid', 'bottom', 'bottom2', 'roam'],
-    order: ['badang', 'belalang', 'lampai', 'semaun', 'pelita', 'kancil', 'kesuma', 'bualang'],
+    // in the order of the cards: role by role
+    order: ['badang', 'taruna', 'semaun', 'kesuma', 'tuah', 'belalang', 'damit', 'lampai', 'bualang', 'pelita', 'santubong', 'kancil'],
+    roles: ['Tank', 'Fighter', 'Marksman', 'Mage', 'Support', 'Trickster'],
     // Skills: shape is how the simulation runs it (moba-sim.js) and how the aim is drawn (scenes/Moba.js).
     //   bolt: flies `range`, hits within `width`; pierce goes through everyone. cone: `range` long, `half` radians each side.
     //   lob: a circle of `r` within `range`; wait before it lands, or `last` seconds in `ticks` parts. slam: a circle round you.
@@ -227,6 +230,9 @@ window.LC = window.LC || {};
     //   grab: the nearest hero within `range`. drift: a circle that travels `range` and stands still for the
     //   last `rest` seconds; it draws in everyone within `draw` at up to `pull` a second, throws whoever it touches into the air, and takes
     //   them along at up to `carry` a second. heal, ward: for friends. `tiger`: seconds as the tiger.
+    // More that a skill can do: bind: seconds tied to the spot, who can still strike. reel: drawn to the one who threw it. refund: hitting a hero leaves only this part of
+    //   the cooldown. parry: while it waits, every blow is turned away, and `back` is what it does instead if it turned one away. stand: nobody can take the last of their
+    //   health. veil: a shield for the friend who needs it most. trap: it lies there until an enemy hero comes near. lay: after it has landed it stays, and `mend` heals friends in it.
     // parts: a skill of three moves, each on its own press. `again` seconds to press again, `gap` seconds between two. The cooldown counts
     //   from the first, and after each the next attack comes at once, so blows and moves run into each other.
     heroes: {
@@ -246,7 +252,7 @@ window.LC = window.LC || {};
       belalang: {
         name: 'Belalang', short: 'Belalang', role: 'Marksman', title: 'the kampung sharpshooter', level: 'Easy', job: 'bottom', phase: 1,
         build: ['busur', 'keris', 'rantai', 'lembing', 'selendang'], spell: 'langkah',
-        hp: [570, 68], power: [58, 6], def: [14, 2], rate: 1.00, range: 105, speed: 78, shot: 340,
+        hp: [565, 67], power: [57, 5.9], def: [14, 2], rate: 1.00, range: 105, speed: 78, shot: 340,
         passive: { name: 'Damak Berbisa', text: 'Every third attack slows.', every: 3, slow: 0.25, last: 1 },
         skills: [
           { id: 'sumpit', name: 'Sumpit Tembus', text: 'A dart that goes through everyone.', cd: 7, shape: 'bolt', range: 120, width: 8, speed: 420, pierce: true,
@@ -274,15 +280,15 @@ window.LC = window.LC || {};
       semaun: {
         name: 'Awang Semaun', short: 'Semaun', role: 'Fighter', title: 'the swift warrior', level: 'Easy', job: 'top', phase: 2,
         build: ['gelang', 'keris', 'rantai', 'perisai', 'lembing'], spell: 'penawar',
-        hp: [790, 94], power: [58, 7], def: [24, 3], rate: 0.95, range: 22, speed: 82,
+        hp: [820, 98], power: [61, 7.3], def: [24, 3], rate: 0.95, range: 22, speed: 82,
         passive: { name: 'Semangat', text: 'Each hit on a hero makes the next one come faster.', zeal: 0.05, most: 0.25, last: 4 },
         skills: [
-          { id: 'langkah', name: 'Langkah Semaun', text: 'Press 3 times: cut, cut, then leap and knock them up.', cd: 10, again: 3.5, gap: 0.42, parts: [
+          { id: 'langkah', name: 'Langkah Semaun', text: 'Press 3 times: cut, cut, then leap and knock them up.', cd: 9, again: 3.5, gap: 0.42, parts: [
             { shape: 'dash', range: 40, width: 15, time: 0.15, dmg: [26, 5, 0.26] },
             { shape: 'dash', range: 40, width: 15, time: 0.15, dmg: [26, 5, 0.26] },
             { shape: 'leap', range: 46, r: 38, time: 0.28, dmg: [40, 7, 0.4], stun: 0.6 }] },
           { id: 'libas', name: 'Libas', text: 'Spin and cut everyone round you.', cd: 7, shape: 'slam', r: 43, wait: 0.1, free: true, dmg: [70, 10, 0.7] },
-          { id: 'janji', name: 'Janji Pendekar', text: 'Strike faster, and heal from every hit.', cd: 50, shape: 'self', fury: 0.28, drain: 0.17, last: 6 }
+          { id: 'janji', name: 'Janji Pendekar', text: 'Strike faster, and heal from every hit.', cd: 50, shape: 'self', fury: 0.3, drain: 0.2, last: 7 }
         ]
       },
       pelita: {
@@ -315,7 +321,7 @@ window.LC = window.LC || {};
       kesuma: {
         name: 'Kesuma', short: 'Kesuma', role: 'Fighter', title: 'the silat master', level: 'Medium', job: 'top', phase: 2,
         build: ['gelang', 'keris', 'perisai', 'rantai', 'lembing'], spell: 'lari',
-        hp: [750, 90], power: [58, 7], def: [22, 3], rate: 1.00, range: 20, speed: 85,
+        hp: [772, 94], power: [60, 7.2], def: [22, 3], rate: 1.00, range: 20, speed: 85,
         passive: { name: 'Rentak', text: 'Every third hit in a row does more.', every: 3, more: 0.2 },
         skills: [
           { id: 'tumbuk', name: 'Tumbuk', text: 'Press 3 times: punch, kick, then a flying kick that knocks down.', cd: 9, again: 3.5, gap: 0.42, parts: [
@@ -326,10 +332,63 @@ window.LC = window.LC || {};
           { id: 'kunci', name: 'Kunci', text: 'Lock one hero. You both stand still.', cd: 45, shape: 'grab', range: 38, dmg: [100, 15, 0.55], stun: 0.8 }
         ]
       },
+      // ---- since v3.89: friends and guardians from the story
+      tuah: {
+        name: 'Hang Tuah', short: 'Hang Tuah', role: 'Fighter', title: 'the guardian of Gunung Ledang', level: 'Medium', job: 'top', phase: 9,
+        build: ['keris', 'gelang', 'rantai', 'perisai', 'lembing'], spell: 'penawar',
+        hp: [795, 96], power: [61, 7.3], def: [23, 3], rate: 0.98, range: 22, speed: 84,
+        passive: { name: 'Semangat Waja', text: 'The less health he has, the harder he hits.', brave: 0.3 },
+        skills: [
+          { id: 'tikam', name: 'Tikam Taming Sari', text: 'Dash and stab. Hit a hero, and it is ready again sooner.', cd: 9, shape: 'dash', range: 62, width: 15, time: 0.19, refund: 0.55,
+            dmg: [58, 9, 0.55] },
+          { id: 'patah', name: 'Patah Serangan', text: 'Block every blow, then strike back all round.', cd: 12, shape: 'slam', r: 46, wait: 0.75, free: true, parry: true,
+            dmg: [50, 8, 0.45], back: { dmg: [80, 13, 0.7], stun: 0.8 } },
+          { id: 'setia', name: 'Sumpah Setia', text: 'For 3 seconds nobody can knock him out. He strikes faster.', cd: 60, shape: 'self', stand: true, fury: 0.25, drain: 0.12, last: 3 }
+        ]
+      },
+      taruna: {
+        name: 'Kebo Taruna', short: 'Taruna', role: 'Tank', title: 'the admiral of the great jong', level: 'Medium', job: 'top', phase: 9,
+        build: ['perisai', 'gelang', 'landak', 'loket', 'jamu'], spell: 'lari',
+        hp: [880, 107], power: [47, 5], def: [29, 4], rate: 0.78, range: 24, speed: 76,
+        passive: { name: 'Benteng Jong', text: 'More defence for every enemy hero near him.', crowd: 6, near: 120 },
+        skills: [
+          { id: 'sauh', name: 'Lontar Sauh', text: 'Throw the anchor. It pulls the first enemy to you.', cd: 12, shape: 'bolt', range: 115, width: 9, speed: 270, reel: true,
+            dmg: [55, 9, 0.5], stun: 0.4 },
+          { id: 'layar', name: 'Layar Perisai', text: 'A sail of light shields you and the friends near you.', cd: 15, shape: 'ward', r: 80, shield: [60, 14], last: 3 },
+          { id: 'jong', name: 'Serbuan Jong', text: 'A great ship rushes ahead and knocks everyone up.', cd: 52, shape: 'line', range: 120, r: 24, wait: 0.45,
+            dmg: [140, 22, 0.75], stun: 0.9 }
+        ]
+      },
+      damit: {
+        name: 'Pak Damit', short: 'Pak Damit', role: 'Marksman', title: 'the cannon master of Kampong Ayer', level: 'Medium', job: 'bottom', phase: 9,
+        build: ['busur', 'keris', 'lembing', 'rantai', 'kitab'], spell: 'langkah',
+        hp: [580, 69], power: [61, 6.4], def: [15, 2], rate: 0.86, range: 103, speed: 76, shot: 360,
+        passive: { name: 'Peluru Pecah', text: 'Every fourth shot bursts and hits those around.', every: 4, splash: 32, spread: 0.6 },
+        skills: [
+          { id: 'berantai', name: 'Peluru Berantai', text: 'Two balls on a chain. They slow whoever they catch.', cd: 8, shape: 'bolt', range: 118, width: 13, speed: 380,
+            dmg: [75, 11, 0.7], slow: 0.4, slowFor: 1.5 },
+          { id: 'tong', name: 'Tong Bedil', text: 'A barrel of powder. It blows up when an enemy hero comes near.', cd: 13, shape: 'lob', trap: true, range: 85, r: 36, wait: 0.4, last: 8,
+            dmg: [80, 11, 0.6], stun: 0.5 },
+          { id: 'dentum', name: 'Meriam Kampong Ayer', text: 'A cannonball that flies very far, through everyone.', cd: 50, shape: 'bolt', range: 240, width: 13, speed: 470, pierce: true, push: 26,
+            dmg: [160, 25, 0.95] }
+        ]
+      },
+      santubong: {
+        name: 'Puteri Santubong', short: 'Santubong', role: 'Support', title: 'the weaving princess', level: 'Medium', job: 'bottom2', phase: 9,
+        build: ['kitab', 'loket', 'jamu', 'gelang', 'terompah'], spell: 'penawar',
+        hp: [610, 67], power: [46, 5.4], def: [17, 2], rate: 0.80, range: 88, speed: 79, shot: 260,
+        passive: { name: 'Sulaman', text: 'After a skill, the friend nearest her gets a small shield.', gift: [18, 5], near: 110, last: 3 },
+        skills: [
+          { id: 'benang', name: 'Benang Emas', text: 'A golden thread ties the first enemy to the ground.', cd: 9, shape: 'bolt', range: 112, width: 9, speed: 320, dmg: [60, 9, 0.5], bind: 1 },
+          { id: 'kain', name: 'Kain Pelindung', text: 'A cloth round the friend who needs it most: a shield, and quick feet.', cd: 11, shape: 'heal', range: 105, veil: [60, 12, 0.38], last: 3.5, haste: 0.2, hasteFor: 2 },
+          { id: 'tenun', name: 'Tenunan Agung', text: 'A great web ties every enemy in it, and heals friends.', cd: 55, shape: 'lob', range: 110, r: 54, wait: 0.45, last: 3, ticks: 6, lay: true,
+            dmg: [110, 18, 0.7], bind: 1.3, mend: [55, 11, 0.42] }
+        ]
+      },
       bualang: {
         name: 'Sang Bualang', short: 'Bualang', role: 'Mage', title: 'the wind that rides a kite', level: 'Medium', job: 'mid', phase: 2,
         build: ['kitab', 'gelang', 'keris', 'terompah', 'lembing'], spell: 'langkah',
-        hp: [630, 70], power: [54, 7], def: [15, 2], rate: 0.80, range: 88, speed: 80, shot: 270,
+        hp: [615, 68], power: [53, 6.9], def: [15, 2], rate: 0.80, range: 88, speed: 80, shot: 270,
         passive: { name: 'Angin Belakang', text: 'Friends near you walk faster.', aura: 80, breeze: 0.05 },
         skills: [
           { id: 'tiupan', name: 'Tiupan', text: 'A gust that pushes everyone back.', cd: 7, shape: 'bolt', range: 110, width: 13, speed: 320, pierce: true,

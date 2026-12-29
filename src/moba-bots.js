@@ -217,6 +217,16 @@ window.LC = window.LC || {};
       if (sk.shape === 'heal' || sk.shape === 'ward') continue;   // see support
       if (mode === 'camp' && (slot === 2 || sk.shape === 'hop' || sk.shape === 'decoy')) continue;
       if (sk.fury) { if (mode === 'fight' && d < 70 && hp > 0.25) return { slot: slot, ax: 0, ay: 0 }; continue; }
+      if (sk.stand) { if ((mode === 'fight' || mode === 'flee') && hp < 0.32 && m.t - h.hurtT < 1 && foes.some(function (f) { return S.dist(f, h) < 120; })) return { slot: slot, ax: 0, ay: 0 }; continue; }   // Sumpah Setia: when the end is near
+      if (sk.parry) {   // Patah Serangan: someone is striking, and near enough to get it back
+        if (mode !== 'wave' && m.t - h.hurtT < 0.7 && (foes.some(function (f) { return S.dist(f, h) < sk.r + 12; }) || mode === 'camp' && hp < 0.85)) return { slot: slot, ax: 0, ay: 0 };
+        continue;
+      }
+      if (sk.trap) {   // a barrel where the enemy must pass: before them in a fight, behind when running
+        hit = foes.find(function (f) { return S.dist(f, h) < (mode === 'flee' ? 130 : sk.range + 10); });
+        if (hit && mode !== 'wave' && mode !== 'camp') { var part = mode === 'flee' ? 0.25 : Math.min(1, S.dist(hit, h) / sk.range), q = S.dist(hit, h) || 1; return { slot: slot, ax: (hit.x - h.x) / q * part, ay: (hit.y - h.y) / q * part }; }
+        continue;
+      }
       if (sk.shape === 'grab') {
         if (mode === 'fight' && target && d <= sk.range && (target.hp < target.max * 0.7 || foes.length < 2)) return { slot: slot, ax: tx, ay: ty };
         continue;
@@ -287,8 +297,10 @@ window.LC = window.LC || {};
       var sk = S.skill(h, slot);
       if (sk.shape !== 'heal' && sk.shape !== 'ward' || !S.opened(h, slot) || h.cds[slot] > 0) continue;
       var r = S.form(sk).r, list = m.heroes.filter(function (o) { return o.team === h.team && o.hp > 0 && S.dist(o, h) <= r; });
+      if (sk.veil) { if (list.some(function (o) { return o.hp < o.max * 0.85 && m.t - o.hurtT < 1.2 && m.t - (o.hitHeroT || -9) < 4 || o.hp < o.max * 0.45 && m.t - o.hurtT < 2; })) return { slot: slot, ax: 0, ay: 0 }; continue; }
       if (sk.shape === 'heal') { if (list.some(function (o) { return o.hp < o.max * 0.7; })) return { slot: slot, ax: 0, ay: 0 }; continue; }
       var busy = list.filter(function (o) { return m.t - o.hurtT < 1.5 && m.t - o.fightT < 1.5; });
+      if (!sk.tiger && sk.cd < 30 && (busy.length > 1 || busy.some(function (o) { return o.hp < o.max * 0.7; })) && m.heroes.some(function (o) { return o.team !== h.team && o.hp > 0 && o.seen && S.dist(o, h) < 170; })) return { slot: slot, ax: 0, ay: 0 };   // a small shield that is soon ready again
       if (busy.length >= 2 && busy.some(function (o) { return o.hp < o.max * 0.65; }) || busy.some(function (o) { return o.hp < o.max * 0.35 || S.effect(o, 'stun') && busy.length > 1; })) return { slot: slot, ax: 0, ay: 0 };
     }
     return null;
@@ -719,7 +731,7 @@ window.LC = window.LC || {};
   }
   // Ten heroes: the people, with the heroes and jobs they chose, and a bot in every empty place. Nobody appears twice in
   // a team. The River team comes first, people before bots. The same seed always gives the same teams.
-  var NAMES = ['Awan', 'Melur', 'Jati', 'Suri', 'Damar', 'Kenanga', 'Rimau', 'Seroja', 'Tuah'], MORE = ['Sekar', 'Kasturi', 'Indera', 'Bayu', 'Cempaka', 'Lela', 'Wira', 'Puteri', 'Teja'];
+  var NAMES = ['Awan', 'Melur', 'Jati', 'Suri', 'Damar', 'Kenanga', 'Rimau', 'Seroja', 'Setia'], MORE = ['Sekar', 'Kasturi', 'Indera', 'Bayu', 'Cempaka', 'Lela', 'Wira', 'Puteri', 'Teja'];
   function roster(people, seed, others) {   // others: more people whose names are taken
     var pick = { rng: seed | 0 }, ready = D.order.filter(function (k) { return D.heroes[k].hp; }), list = [], styles = D.rise.styleOrder;   // styles: every bot has an aura of its own
     var taken = people.concat(others || []).map(function (p) { return String(p.name).toLowerCase(); }), names = NAMES.filter(function (n) { return taken.indexOf(n.toLowerCase()) < 0; });

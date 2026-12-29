@@ -22,6 +22,8 @@ window.LC = window.LC || {};
   var WOOD = [0x8a5f3f, 0xb98757, 0x5b3c30, 0x4b4652], DUST = [0xcbb088, 0xa98d6d, 0x8c7763];
   var STAR = { kancil: [16, 17], pelita: [0, 28] };   // where the stars go round, from the foot. Everyone else: just over the head
 
+  var MAIL = 0.95;   // seconds that the armour needs before the Tiang Seri itself gives way
+
   Object.assign(LC.MobaScene.prototype, {
     clearFalls: function () {
       (this.pieces || []).forEach(function (p) { p.im.destroy(); });
@@ -142,6 +144,8 @@ window.LC = window.LC || {};
       var far = Math.hypot(v.t.x - this.look.x, v.t.y - this.look.y), pan = this.calm ? 0.01 : 0.6 + Math.min(0.75, far / 1300);   // with reduced motion it cuts there instead
       this.finale = { v: v, t: 0, pan: pan, x: this.look.x, y: this.look.y, z: this.zoom, won: won, sung: false, last: pan + 0.1 + BREAK.core + (this.ui.store.talk === 'off' ? 2 : 4) };   // time for Sang Murai's last words
       v.fall.t = -pan - 0.1;
+      var mail = this.mailOf(v.t.id);   // the time was up and it still wore its armour: that goes first, when the camera is there
+      if (mail && mail.up && !mail.fall) { this.finale.mail = mail; mail.last = true; v.fall.t -= MAIL; this.finale.last += MAIL; }
       var self = this;
       this.shotViews.forEach(function (q) { q.spr.setVisible(false); self.shotPool.push(q); }); this.shotViews.clear();
       this.decals.forEach(function (d) { d.ims.forEach(function (im) { im.destroy(); }); }); this.decals.clear(); this.copies.length = 0; this.beams.length = 0;
@@ -150,6 +154,7 @@ window.LC = window.LC || {};
     stepFinale: function (dt) {
       var F = this.finale, v = F.v, c = D.teams[1 - v.t.team].color, w = this.view;
       F.t += dt;
+      if (F.mail && F.t >= F.pan) { F.mail.last = false; this.mailDown(F.mail, v.t.team, v.t.x, v.t.y, true); F.mail = null; }
       if (!v.fall.broke) return;
       if (!F.broke) { F.broke = F.t; this.ui.cueMurai('core_fall'); this.ui.cueMurai(F.won ? 'win' : 'lose'); }
       if (!F.sung && (F.shown || F.t > F.last - 1.55)) { F.sung = true; this.say(F.won ? 'win' : 'lose', 0, 0, 0, true); if (F.won) this.cheer(true); }
