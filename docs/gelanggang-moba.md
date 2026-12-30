@@ -265,17 +265,20 @@ Holding Attack picks a target within range in this order: your locked target, th
 
 ### Laskar
 
-A wave has 3 spears and 1 blowpipe in each lane, so 12 for each team. Never have more than 72 alive: hold back the next wave instead.
+A wave has 2 spears, 1 blowpipe and 1 archer (v3.100) in each lane, so 12 for each team. Never have more than 72 alive: hold back the next wave instead.
 
 Every second wave is led by **Laskar Perkasa** in place of one spear: a strongman, bare-chested, with a sash and headband in his team's colour. He walks in front and takes the blows meant for the rest.
 
 | | Health | Power | Defence | Attacks per second | Range | Speed |
 |---|---|---|---|---|---|---|
-| Spear | 320 | 14 | 0 | 1.0 | 18 | 42 |
+| Spear | 320 | 14 | 0 | 1.0 | 22 | 42 |
 | Blowpipe | 210 | 20 | 0 | 0.9 | 80 | 42 |
-| Laskar Perkasa | 950 | 30 | 20 | 0.7 | 20 | 42 |
+| Archer | 185 | 27 | 0 | 0.7 | 95 | 42 |
+| Laskar Perkasa | 950 | 30 | 20 | 0.7 | 28 | 42 |
 
 Each minute they gain 8% health and 6% power. They do four times their damage to towers and cores, Laskar Perkasa one and a half. He feels only half of what a tower does to him, so walk behind him. Everyone near when he falls earns double. They fight the nearest enemy laskar, then towers, then a hero within 62 px when nothing else is near, and turn on a hero who hits an allied hero near them.
+
+**They want a hero (v3.100).** While no living hero of their own team is within 190 px of a tower, laskar do half their damage to it, also to the Tiang Seri and to a Commander's tower. A small shield beside its health shows it. The beaten Gergasi is the exception.
 
 ### Towers and core
 
@@ -455,9 +458,9 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 | Badang | Tank | 900 +110 | 48 +5 | 30 +4 | 0.80 | 22 | 76 | Easy | 1 |
 | Belalang | Marksman | 562 +66.5 | 52 +5.35 | 14 +2 | 1.00 | 105 | 78 | Easy | 1 |
 | Nek Lampai | Mage | 580 +64 | 56 +8 | 14 +2 | 0.75 | 90 | 76 | Medium | 1 |
-| Awang Semaun | Fighter | 980 +119 | 61.5 +7.4 | 29 +3.6 | 0.95 | 22 | 84 | Easy | 2A |
-| Pelita | Support | 645 +71 | 44 +5 | 18 +2 | 0.80 | 85 | 79 | Medium | 2A |
-| Sang Kancil | Trickster | 775 +90 | 60.5 +8.1 | 16 +2 | 1.05 | 20 | 90 | Hard | 2A |
+| Awang Semaun | Fighter | 1040 +126 | 61.5 +7.4 | 29 +3.6 | 0.95 | 22 | 84 | Easy | 2A |
+| Pelita | Support | 665 +73 | 44 +5 | 18 +2 | 0.80 | 85 | 79 | Medium | 2A |
+| Sang Kancil | Trickster | 800 +93 | 60.5 +8.1 | 16 +2 | 1.05 | 20 | 90 | Hard | 2A |
 | Kesuma | Fighter | 955 +117 | 62 +7.55 | 29 +3.6 | 1.00 | 20 | 87 | Medium | 2A |
 | Sang Bualang | Mage | 600 +65.5 | 49 +6.2 | 15 +2 | 0.80 | 88 | 80 | Medium | 2A |
 | Hang Tuah | Fighter | 905 +109 | 62.5 +7.5 | 26 +3.3 | 0.98 | 22 | 84 | Medium | v3.89 |
@@ -468,7 +471,7 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 | Puteri Gunung Ledang | Support | 600 +66 | 46 +5.4 | 16 +2 | 0.82 | 90 | 80 | Medium | v3.90 |
 | Naga Kecil | Marksman | 575 +67 | 57 +6.1 | 14 +2 | 0.95 | 100 | 78 | Medium | v3.90 |
 | Si Tanggang | Mage | 625 +70 | 55 +7.5 | 16 +2.2 | 0.76 | 90 | 77 | Medium | v3.90 |
-| Puteri Bongsu | Support | 605 +66 | 46 +5.3 | 16 +2 | 0.82 | 90 | 80 | Medium | v3.91 |
+| Puteri Bongsu | Support | 570 +61 | 45 +5.1 | 16 +2 | 0.82 | 90 | 80 | Medium | v3.91 |
 | Maya | Mage | 690 +78 | 63.5 +8.8 | 17 +2.4 | 0.76 | 90 | 77 | Hard | v3.91 |
 | Kudin (of Kudin, Leman & Sani) | Tank | 725 +84, shared | 47 +5.6 | 31 +3.9 | 0.86 | 22 | 80 | Hard | v3.94 |
 | Leman (of Kudin, Leman & Sani) | Fighter | 725 +84, shared | 60 +7.6 | 21 +2.7 | 0.98 | 24 | 86 | Hard | v3.94 |
@@ -495,7 +498,7 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 
 **Awang Semaun**, the swift warrior
 - Passive, *Semangat:* each hit on a hero gives 5% attack speed for 4 s, up to 25%.
-- Skill 1, *Langkah Semaun* (7.1 s, three moves, v3.62): press it three times. Twice a dash of 40 px that cuts everyone passed: 26 + 5/lv + 26%. Then a leap of 46 px that lands on a circle of 38 px: 40 + 7/lv + 40% and a 0.7 s stun.
+- Skill 1, *Langkah Semaun* (6.8 s, three moves, v3.62): press it three times. Twice a dash of 40 px that cuts everyone passed: 26 + 5/lv + 26%. Then a leap of 46 px that lands on a circle of 38 px: 40 + 7/lv + 40% and a 0.7 s stun.
 - Skill 2, *Libas* (6.2 s): a spin 43 px around him: 70 + 10/lv + 70%.
 - Ultimate, *Janji Pendekar* (46 s): for 7 s, 30% attack speed and he heals for 30% of the damage he deals.
 
@@ -578,9 +581,9 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 
 **Puteri Bongsu**, the youngest of the seven sisters (v3.91)
 - Passive, *Arus Tenang:* skills of friends within 90 px are ready again 8% sooner.
-- Skill 1, *Kolam Mayang* (10.5 s): a pool of radius 36 within 105 px for 2.5 s: 54 + 8/lv + 45% to enemies and 38 + 7.5/lv + 30% of healing to friends, both in all.
+- Skill 1, *Kolam Mayang* (10.5 s): a pool of radius 36 within 105 px for 2.5 s: 54 + 8/lv + 45% to enemies and 35 + 7/lv + 30% of healing to friends, both in all.
 - Skill 2, *Lagu Laut* (13.5 s): a song 112 px long. The first enemy it reaches takes 50 + 8/lv + 45% and walks to her for 1 s.
-- Ultimate, *Tujuh Beradik* (61 s): for 5 s her sisters dance 62 px round her, wherever she goes: 130 + 21/lv + 70%, a 25% slow, and 95 + 17/lv + 50% of healing, both in all.
+- Ultimate, *Tujuh Beradik* (61 s): for 5 s her sisters dance 62 px round her, wherever she goes: 130 + 21/lv + 70%, a 25% slow, and 78 + 14/lv + 42% of healing, both in all.
 
 **Maya**, the laugh in the dark (v3.91)
 - Passive, *Gema Tawa:* enemy heroes within 75 px walk 8% slower.

@@ -659,15 +659,21 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi', 'v3.82-story-art', 'v3.83-pusaran', 'v3.84-own-hero', 'v3.85-this-is-you', 'v3.86-mvp-badges', 'v3.87-replay', 'v3.88-commander-strikes', 'v3.91-painted-heroes', 'v3.91.1-pixel-heroes', 'v3.92-balance', 'v3.93-deadly-blows', 'v3.94-rainbow-sekawan', 'v3.95-loading', 'v3.98-tanggang', 'v3.99-story-people'], seen;   // oldest first
+  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi', 'v3.82-story-art', 'v3.83-pusaran', 'v3.84-own-hero', 'v3.85-this-is-you', 'v3.86-mvp-badges', 'v3.87-replay', 'v3.88-commander-strikes', 'v3.91-painted-heroes', 'v3.91.1-pixel-heroes', 'v3.92-balance', 'v3.93-deadly-blows', 'v3.94-rainbow-sekawan', 'v3.95-loading', 'v3.98-tanggang', 'v3.99-story-people', 'v3.100-laskar'], seen;   // oldest first
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   var at = NOTES.indexOf(seen), caughtUp = at >= 0;
   function read(id) { return at >= NOTES.indexOf(id); }   // this note, or a later one, has been read
-  LC.NEWS = { id: NOTES[NOTES.length - 1], newest: 3, lines: [   // newest: how many lines are about this version
+  LC.NEWS = { id: NOTES[NOTES.length - 1], newest: 5, lines: [   // newest: how many lines are about this version
+    { text: '✦ New laskar march in Lima Pendekar! ✦  Lances, blowpipes and the strong Laskar Perkasa are drawn anew, like the heroes. River wears teal, Rimba wears red.' },
+    { text: 'Meet the ARCHER, the new laskar in every wave. Their arrows fly further than any blowpipe, but they fall quickly.' },
+    { text: 'Walk with your laskar! When no hero of their team is near a tower, they do only HALF the harm to it. A small shield beside the health of the tower tells you.' },
+    { text: 'Awang Semaun, Sang Kancil and Pelita are a little tougher, and Puteri Bongsu heals a little less.' },
+    { text: 'Playing with friends? Everyone needs this new version. And in the story, the rowers, the boat sellers and the last few faces are drawn anew too.' }
+  ].concat(read('v3.99-story-people') ? [] : [
     { text: '✦ The story looks like Lima Pendekar now! ✦  You, Nenek, every villager and everybody you meet in Chapters 1 to 20 are drawn anew, in the same style as the twenty heroes.' },
     { text: 'Everybody has something of their own: Pak Mat his rod, Abang Zul his wrench, Cik Siti her basket. And you have new moves for digging, watering, mining, fishing, silat and riding.' },
     { text: 'The two Commanders of Lima Pendekar, Nakhoda Idris and Panglima Jelutong, are drawn anew too.' }
-  ].concat(read('v3.98-tanggang') ? [] : [
+  ]).concat(read('v3.98-tanggang') ? [] : [
     { text: '✦ Si Tanggang has come home, a Malay nakhoda of the year 1800! ✦  A folded tengkolok with a branch of coral, a velvet baju sikap, a songket samping with a keris, and a brass teropong that shoots coral.' },
     { text: 'Jadi Batu is new: he turns to stone, heals, and nobody can attack him. Watch the cracks glow: then the stone EXPLODES and hurts every enemy around him!' },
     { text: 'The ghost of Si Tanggang in the story wears the same clothes.' },

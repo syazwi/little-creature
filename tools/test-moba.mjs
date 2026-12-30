@@ -1043,6 +1043,28 @@ test('Laskar Perkasa leads every second wave, in place of one spear', () => {
   run(n, D.times.wave + 95, [], () => { if (n.waves !== was) { was = n.waves; count.push(n.laskar.filter((l) => !ids.has(l.id) && l.kind === 'tank').length); n.laskar.forEach((l) => ids.add(l.id)); } });
   assert.deepEqual(count.slice(0, 4), [0, 6, 0, 6]);
 });
+test('laskar: every wave has an archer, who reaches further than a blowpipe but not as far as a tower', () => {
+  const L = D.laskar, m = match([['badang', 0, 60, 60]], { quiet: false }); run(m, D.times.wave + 0.2);
+  for (const team of [0, 1]) for (const lane of [0, 1, 2]) assert.equal(m.laskar.filter((l) => l.kind === 'panah' && l.team === team && l.lane === lane).length, 1);
+  for (const list of [D.wave, D.tankWave]) { assert.equal(list.length, 4); assert.equal(list.filter((k) => k === 'panah').length, 1); }
+  assert.ok(L.panah.range > L.pipe.range && L.panah.range + D.towers.outer.r < D.towers.outer.range && L.panah.hp < L.pipe.hp);
+});
+test('the archer draws the bow first, and the arrow does its harm when it gets there', () => {
+  const m = match([['badang', 0, 60, 60]]), a = laskar(m, 0, 700, 480, { kind: 'panah', hp: 185, max: 185, power: D.laskar.panah.power, cd: 0 }), b = laskar(m, 1, 790, 480, { hp: 5000, max: 5000 }); let flew = 0;
+  const w = D.laskar.panah.wind; run(m, w - 0.1); assert.equal(a.act, 'attack'); assert.equal(m.shots.length, 0, 'still drawing'); run(m, 1.1, [], () => { if (m.shots.some((s) => s.by === a.id && s.kind === 'laskar')) flew++; });
+  assert.ok(flew > 2, 'an arrow in the air'); near(5000 - b.hp, D.laskar.panah.power, 0.01); assert.ok(Math.abs(a.x - 700) < 12, 'it stays back');
+});
+test('laskar do half the harm to a tower while none of their own heroes is near it', () => {
+  const lost = (kind, hero, more = {}) => {
+    const m = match([['badang', 0, ...(hero || [60, 60])], ['badang', 1, 1500, 60]]), t = m.towers.find((o) => o.team === 1 && o.tier === 'outer' && o.lane === 1), S0 = D.laskar[kind], was = t.hp, h = m.heroes[0]; if (more.down) { h.hp = 0; h.back = 99; }
+    laskar(m, 0, t.x - S0.range + 2, t.y, { kind, hp: 1e5, max: 1e5, power: S0.power, cd: 0 }); let alone = false; run(m, 1.25, [], () => { alone = alone || S.unled(m, t); }); return [was - t.hp, alone];
+  };
+  const t = match([['badang', 0]]).towers.find((o) => o.team === 1 && o.tier === 'outer' && o.lane === 1), by = [t.x - D.by + 20, t.y], far = [t.x - D.by - 30, t.y];
+  for (const kind of ['spear', 'pipe', 'panah', 'tank']) {
+    const [full, one] = lost(kind, by), [half, two] = lost(kind, far); assert.ok(full > 0, kind); near(half, full * D.unled, 0.01, kind); assert.equal(one, false); assert.equal(two, true, `the shield shows for ${kind}`);
+  }
+  near(lost('spear', by, { down: true })[0], lost('spear', far)[0], 0.01, 'a hero who is knocked out leads nobody'); near(lost('giant', far)[0], lost('giant', by)[0], 0.01, 'the giant needs nobody');
+});
 test('Laskar Perkasa: towers do half to him, heroes do not, and everyone near earns double', () => {
   const m = match([['badang', 0, 100, 100], ['badang', 1, 700, 480]]), C = D.laskar.tank, a = m.heroes[0], tower = m.towers.find((t) => t.team === 0), get = () => laskar(m, 1, 720, 480, { kind: 'tank', hp: C.hp, max: C.hp });
   const l = get(), byTower = S.hurt(m, l, 100, tower, 'tower'), byHero = S.hurt(m, l, 100, a, 'attack'); near(byTower, byHero * C.brace, 0.01, 'from a tower');

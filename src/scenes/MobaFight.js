@@ -153,7 +153,7 @@ window.LC = window.LC || {};
       var l = v.l, T = D.teams[l.team], C = D.laskar.tank, spr = v.spr, at = this.since(l.actT), hit = l.act === 'attack', left = l.fx < 0, push = 0;
       g.fillStyle(0x1a1520, 0.34).fillEllipse(v.rx, v.ry + 1, 27, 9);
       if (!this.parts8) g.lineStyle(1.4, T.color, 0.75).strokeEllipse(v.rx, v.ry + 1, 30, 11);
-      var key = 'laskar' + l.team + '_tank_' + (hit ? 'attack' + (at < C.wind - 0.03 ? 0 : at < C.wind + 0.16 ? 1 : 2) : 'walk' + (l.act === 'walk' ? Math.floor(l.actT * 6 + l.id) % 4 : 0));
+      var key = 'laskar' + l.team + '_tank_' + (hit ? 'attack' + (at < C.wind - 0.03 ? 0 : at < C.wind + 0.16 ? 1 : 2) : l.act === 'walk' ? 'walk' + Math.floor(l.actT * 6 + l.id) % 4 : 'stand' + Math.floor(this.time.now / 560 + l.id * 0.37) % 2);
       if (key !== v.key) { v.key = key; spr.setFrame(key); }
       if (hit) {
         push = at < C.wind ? -2.5 * at / C.wind : 5 * part01(1 - (at - C.wind) / 0.25);
@@ -165,7 +165,7 @@ window.LC = window.LC || {};
         }
         v.fist = at;
       } else v.fist = 0;
-      spr.setOrigin(left ? 26 / 48 : 22 / 48, LC.MobaArt.anchor[key]).setFlipX(left).setPosition(v.rx + (left ? -push : push), v.ry + 2).setDepth(v.ry);
+      spr.setOrigin(0.5, LC.MobaArt.anchor[key]).setFlipX(left).setPosition(v.rx + (left ? -push : push), v.ry + 2).setDepth(v.ry);
       this.fade(v, dt);
     },
 

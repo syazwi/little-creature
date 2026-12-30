@@ -63,6 +63,8 @@ window.LC = window.LC || {};
       when: function (m, h, s) { return s.attack && m.t > 20 && S.near(h.x, h.y, S.range(h) + 10, 1 - h.team).length > 0; } },
     { id: 'tower', touch: 'Towers shoot laskar first. Let yours walk in before you', keys: 'Towers shoot laskar first. Let yours walk in before you', last: 7,
       when: function (m, h) { return m.towers.some(function (t) { return t.team !== h.team && t.hp > 0 && S.dist(t, h) < 165; }); } },
+    { id: 'lead', touch: 'Go with your laskar! With no hero near, they do only half the harm to a tower', keys: 'Go with your laskar! With no hero near, they do only half the harm to a tower', last: 8,
+      when: function (m, h) { return h.hp > 0 && m.t > 60 && m.towers.some(function (t) { return t.team !== h.team && S.dist(t, h) < 700 && S.unled(m, t); }); } },
     { id: 'guard', touch: 'Stay by your tower! Alone it falls much faster', keys: 'Stay by your tower! Alone it falls much faster', last: 6,
       when: function (m, h) { return m.towers.some(function (t) { return t.team === h.team && t.tier !== 'core' && t.hp > 0 && t.hp < t.max * 0.85 && S.dist(t, h) < 260 && S.near(t.x, t.y, 160, 1 - h.team).some(function (u) { return u.type === 'hero' && u.seen; }); }); } },
     { id: 'power', touch: 'Towers throw stones and burn lines. Step off the marked ground', keys: 'Towers throw stones and burn lines. Step off the marked ground', last: 6,
@@ -84,7 +86,7 @@ window.LC = window.LC || {};
       when: function (m, h) { return !h.items.length && !!S.nextItem(h) && S.canBuy(h, S.nextItem(h)); } }
   ];
 
-  LC.MobaTips = ['Tap the attack button fast, and your hero lands a finishing blow.', 'Towers shoot laskar first. Let yours walk in before you.', 'Stay by your tower! Alone it falls much faster.', 'Hurt? Stand by a Pancur, the jar with running water. It heals you.', 'Your leap can cross trees! Aim it straight at them.', 'At night, spirits guard the enemy\'s side. Yours are friendly.'];   // one of them on the loading screen (loading.js)
+  LC.MobaTips = ['Tap the attack button fast, and your hero lands a finishing blow.', 'Towers shoot laskar first. Let yours walk in before you.', 'Go with your laskar! With no hero near, they do only half the harm to a tower.', 'Stay by your tower! Alone it falls much faster.', 'Hurt? Stand by a Pancur, the jar with running water. It heals you.', 'Your leap can cross trees! Aim it straight at them.', 'At night, spirits guard the enemy\'s side. Yours are friendly.'];   // one of them on the loading screen (loading.js)
   LC.MobaHints = HINTS;   // moba-ui-command.js adds a Commander's
 
   LC.MobaUIScene = class extends Phaser.Scene {
@@ -343,6 +345,10 @@ window.LC = window.LC || {};
       this.poke = { id: id, at: now };
       if (S.dist(foe, h) <= S.range(h) + 60) this.tapped();
     }
+    shieldAt(g, x, y) {   // a small shield, half of it bright
+      function part(c, k, from, to) { g.fillStyle(c, 1).fillPoints([[from, -8 * k], [to, -8 * k], [to, to ? 1 * k : 9 * k], [0, 9 * k], [from, from ? 1 * k : 9 * k]].map(function (u) { return new Phaser.Geom.Point(x + u[0], y + u[1]); }), true); }
+      part(0x181425, 1.3, -10, 10); part(0x7d8a9c, 1, -7, 7); part(0xeaf2fb, 1, -7, 0);
+    }
     smallAt(x, y, r) {   // a laskar, a tower or a Commander's tower
       var best = 0, d = r, self = this, m = this.world.m;
       m.laskar.concat(m.towers, m.posts).forEach(function (u) {
@@ -558,13 +564,14 @@ window.LC = window.LC || {};
           return;
         }
         if (m.t - v.hurt > 4 || !W.sees(v.rx, v.ry, 0)) return;
-        var q = W.toScreen(v.rx, v.ry - (v.tank ? 41 : 27)), wide = v.tank ? 46 : 30; bar(Math.round(q.x - wide / 2), Math.round(q.y), wide, v.tank ? 6 : 4, v.l.hp / v.l.max, D.teams[v.l.team].color);
+        var q = W.toScreen(v.rx, v.ry - (v.tank ? 49 : 34)), wide = v.tank ? 46 : 30; bar(Math.round(q.x - wide / 2), Math.round(q.y), wide, v.tank ? 6 : 4, v.l.hp / v.l.max, D.teams[v.l.team].color);
       });
       m.towers.forEach(function (t) {
         var core = t.tier === 'core', up = core ? 98 : 68;
         if (t.hp <= 0 || !W.sees(t.x, t.y - 30, 30)) return;
         var q = W.toScreen(t.x, t.y - up), w = Math.round((core ? 132 : 92) * far); q.y = Math.max(q.y, core ? 15 : 4); bar(Math.round(q.x - w / 2), Math.round(q.y), w, 9, t.hp / t.max, S.guarded(m, t) ? 0x8d8a94 : D.teams[t.team].color); if (core) self.mailBar(g, m, t, Math.round(q.x - w / 2), Math.round(q.y) - 11, w);
         self.mark(g, t.team, q.x - w / 2 - 15, q.y + 4, 8, true);
+        if (S.unled(m, t)) self.shieldAt(g, q.x + w / 2 + 14, q.y + 4);   // laskar alone at it: they do half the harm
       });
       this.chiefBars(g, m, bar);
       var order = W.heroViews.concat(W.copies).sort(function (a, b) { return (a.h.id === me.id) - (b.h.id === me.id) || b.ry - a.ry; });

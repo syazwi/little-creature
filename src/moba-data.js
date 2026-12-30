@@ -146,15 +146,18 @@ window.LC = window.LC || {};
     ],
     // lane soldiers: health and power grow by a share of the first value each minute
     laskar: {
-      spear: { hp: 320, power: 14, def: 0, rate: 1.0, range: 18, speed: 42, r: 6 },
-      pipe: { hp: 210, power: 20, def: 0, rate: 0.9, range: 80, speed: 42, r: 6, shot: 230 },
+      spear: { hp: 320, power: 14, def: 0, rate: 1.0, range: 22, speed: 42, r: 6 },
+      pipe: { hp: 210, power: 20, def: 0, rate: 0.9, range: 80, speed: 42, r: 6, shot: 230, sight: 100 },
+      // the archer: reaches further than a blowpipe and hits harder, but shoots less often and is the first to fall. wind: how long the bow is drawn
+      panah: { hp: 185, power: 27, def: 0, rate: 0.7, range: 95, speed: 42, r: 6, shot: 280, sight: 116, wind: 0.34, swing: 0.7 },
       // Laskar Perkasa, the strongman. wind: how long he draws his fists back. brace: the share of a tower's harm that he feels. worth: his pay.
       // push: his harm to towers, in place of siege
-      tank: { hp: 950, power: 30, def: 20, rate: 0.7, range: 20, speed: 42, r: 9, wind: 0.36, swing: 0.8, brace: 0.5, worth: 2, push: 1.5 },
+      tank: { hp: 950, power: 30, def: 20, rate: 0.7, range: 28, speed: 42, r: 9, wind: 0.36, swing: 0.8, brace: 0.5, worth: 2, push: 1.5 },
       giant: { hp: 5500, power: 60, def: 0, rate: 0.5, range: 26, speed: 34, r: 16, siege: 280, splash: 26, sweep: 52, wind: 0.55, swing: 1.05 }   // the beaten Gergasi, on your side. sweep: how far his club reaches round him
     },
-    laskarGrow: { hp: 0.08, power: 0.06 }, siege: 4, wave: ['spear', 'spear', 'spear', 'pipe'],
-    tankWave: ['tank', 'spear', 'spear', 'pipe'], tankEvery: 2,   // a strongman leads every second wave
+    laskarGrow: { hp: 0.08, power: 0.06 }, siege: 4, wave: ['spear', 'spear', 'pipe', 'panah'],
+    unled: 0.5,   // what is left of a laskar's harm to a tower when none of its own heroes is within `by` px of that tower. Not for the giant
+    tankWave: ['tank', 'spear', 'pipe', 'panah'], tankEvery: 2,   // a strongman leads every second wave
     laskarPay: { xp: 30, manik: 12, last: 8 },
     fountain: { r: 60, heal: 0.15 },   // the round pool at home: how near, and the share of health that comes back each second
     towers: {
@@ -290,10 +293,10 @@ window.LC = window.LC || {};
       semaun: {
         name: 'Awang Semaun', short: 'Semaun', role: 'Fighter', title: 'the swift warrior', level: 'Easy', job: 'top', phase: 2,
         build: ['gelang', 'keris', 'rantai', 'perisai', 'lembing'], spell: 'penawar',
-        hp: [980, 119], power: [61.5, 7.4], def: [29, 3.6], rate: 0.95, range: 22, speed: 84,
+        hp: [1040, 126], power: [61.5, 7.4], def: [29, 3.6], rate: 0.95, range: 22, speed: 84,
         passive: { name: 'Semangat', text: 'Each hit on a hero makes the next one come faster.', zeal: 0.05, most: 0.25, last: 4 },
         skills: [
-          { id: 'langkah', name: 'Langkah Semaun', text: 'Press 3 times: cut, cut, then leap and knock them up.', cd: 7.1, again: 3.5, gap: 0.42, parts: [
+          { id: 'langkah', name: 'Langkah Semaun', text: 'Press 3 times: cut, cut, then leap and knock them up.', cd: 6.8, again: 3.5, gap: 0.42, parts: [
             { shape: 'dash', range: 40, width: 15, time: 0.15, dmg: [26, 5, 0.26] },
             { shape: 'dash', range: 40, width: 15, time: 0.15, dmg: [26, 5, 0.26] },
             { shape: 'leap', range: 46, r: 38, time: 0.28, dmg: [40, 7, 0.4], stun: 0.7 }] },
@@ -304,7 +307,7 @@ window.LC = window.LC || {};
       pelita: {
         name: 'Pelita', short: 'Pelita', role: 'Support', title: 'your little lantern', level: 'Medium', job: 'bottom2', phase: 2,
         build: ['kitab', 'gelang', 'loket', 'jamu', 'terompah'], spell: 'penawar',
-        hp: [645, 71], power: [44, 5], def: [18, 2], rate: 0.80, range: 85, speed: 79, shot: 260,
+        hp: [665, 73], power: [44, 5], def: [18, 2], rate: 0.80, range: 85, speed: 79, shot: 260,
         passive: { name: 'Hangat', text: 'Friends near you slowly heal.', aura: 70, mend: 0.007 },
         skills: [
           { id: 'percik', name: 'Percik', text: 'A spark that shows enemies hiding in bushes.', cd: 7.5, shape: 'bolt', range: 100, width: 9, speed: 300, pierce: true,
@@ -319,7 +322,7 @@ window.LC = window.LC || {};
       kancil: {
         name: 'Sang Kancil', short: 'Kancil', role: 'Trickster', title: 'the clever mousedeer', level: 'Hard', job: 'roam', phase: 2,
         build: ['keris', 'gelang', 'selendang', 'kitab', 'lembing'], spell: 'langkah',
-        hp: [775, 90], power: [60.5, 8.1], def: [16, 2], rate: 1.05, range: 20, speed: 90,
+        hp: [800, 93], power: [60.5, 8.1], def: [16, 2], rate: 1.05, range: 20, speed: 90,
         passive: { name: 'Helah', text: 'Faster for 2 seconds after a skill.', haste: 0.15, last: 2 },
         skills: [
           { id: 'lompat', name: 'Lompat', text: 'Leap over trees. Nothing hits you in the air.', cd: 7.2, shape: 'leap', range: 65, r: 28, time: 0.3, dmg: [80, 11, 0.65] },
@@ -444,13 +447,13 @@ window.LC = window.LC || {};
       bongsu: {
         name: 'Puteri Bongsu', short: 'Bongsu', role: 'Support', title: 'the youngest of the seven sisters', level: 'Medium', job: 'bottom2', phase: 9,
         build: ['kitab', 'gelang', 'jamu', 'loket', 'terompah'], spell: 'penawar',
-        hp: [605, 66], power: [46, 5.3], def: [16, 2], rate: 0.82, range: 90, speed: 80, shot: 265,
+        hp: [570, 61], power: [45, 5.1], def: [16, 2], rate: 0.82, range: 90, speed: 80, shot: 265,
         passive: { name: 'Arus Tenang', text: 'Skills of friends near you are ready again 8% sooner.', aura: 90, quick: 0.08 },
         skills: [
-          { id: 'kolam', name: 'Kolam Mayang', text: 'Palm blossom makes a pool. It splashes enemies and heals friends.', cd: 10.5, shape: 'lob', range: 105, r: 36, wait: 0.35, last: 2.5, ticks: 5, lay: true, dmg: [54, 8, 0.45], mend: [38, 7.5, 0.3] },
+          { id: 'kolam', name: 'Kolam Mayang', text: 'Palm blossom makes a pool. It splashes enemies and heals friends.', cd: 10.5, shape: 'lob', range: 105, r: 36, wait: 0.35, last: 2.5, ticks: 5, lay: true, dmg: [54, 8, 0.45], mend: [35, 7, 0.3] },
           { id: 'lagu', name: 'Lagu Laut', text: 'Her song reaches the first enemy. They walk to her.', cd: 13.5, shape: 'bolt', range: 112, width: 11, speed: 250, dmg: [50, 8, 0.45], charm: 1 },
           { id: 'beradik', name: 'Tujuh Beradik', text: 'Her sisters dance round her. They heal friends, and hurt and slow enemies.', cd: 61, shape: 'slam', free: true, follow: true, r: 62, wait: 0.2, last: 5, ticks: 10,
-            dmg: [130, 21, 0.7], slow: 0.25, slowFor: 0.7, mend: [95, 17, 0.5] }
+            dmg: [130, 21, 0.7], slow: 0.25, slowFor: 0.7, mend: [78, 14, 0.42] }
         ]
       },
       maya: {

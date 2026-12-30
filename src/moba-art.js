@@ -114,72 +114,6 @@ window.LC = window.LC || {};
     return s.c;
   }
 
-  // ------------------------------------------------------------------ laskar: little lantern bearers, 24 x 26, feet at 24
-  function drawLaskar(team, kind, act, f) {
-    var s = sheet(28, 28), cx = 12, g = 25, glow = team ? '#ff9276' : '#79e6da', deep = team ? '#b8503e' : '#2f8f8a', step = act === 'walk' ? [0, 2, 0, -2][f] : 0, hit = act === 'attack' && f === 1, up = act === 'walk' && f % 2 ? 1 : 0;
-    s.layer(function (p) {   // the lantern, on a pole over the shoulder
-      p.line(cx - 4, g - 7 - up, cx - 8, g - 17 - up, '#7a5338'); p.rect(cx - 11, g - 17 - up, 5, 1, '#7a5338');
-      p.rect(cx - 12, g - 15 - up, 4, 5, glow); p.rect(cx - 11, g - 14 - up, 2, 3, '#fffbe0'); p.rect(cx - 12, g - 16 - up, 4, 1, deep);
-    });
-    s.layer(function (p) {
-      p.rect(cx - 3 - step, g - 3, 3, 3, '#4a342e'); p.rect(cx + 1 + step, g - 3, 3, 3, '#5f4438');
-      p.rect(cx - 4, g - 10 - up, 8, 7, team ? '#6a4a3a' : '#40606a'); p.rect(cx - 4, g - 5 - up, 8, 2, deep); p.rect(cx - 1, g - 9 - up, 2, 3, glow);
-    });
-    s.layer(function (p) {
-      var y = g - 13 - up;
-      p.ell(cx + 0.5, y, 4.5, 4, '#c08a5e'); p.rect(cx + 1, y - 1, 1, 2, '#2a1a22'); p.rect(cx + 3, y - 1, 1, 2, '#2a1a22');
-      if (team) { p.ell(cx, y - 3, 5, 3, '#7a4632'); p.rect(cx - 5, y - 3, 10, 2, '#d9765c'); p.poly([[cx - 2, y - 5], [cx, y - 10], [cx + 2, y - 5]], '#6ba04c'); }   // a turban with a leaf
-      else { p.poly([[cx - 7, y - 1], [cx + 0.5, y - 9], [cx + 8, y - 1]], '#d9b36a'); p.line(cx - 6, y - 2, cx + 7, y - 2, '#a67c3f'); p.line(cx, y - 7, cx - 3, y - 3, '#f0d391'); }   // a pointed hat
-    });
-    s.layer(function (p) {
-      var y = g - 8 - up, reach = hit ? 6 : act === 'attack' ? -3 : 0;
-      if (kind === 'spear') { p.line(cx - 4 + reach, y + (hit ? 0 : 1), cx + 9 + reach, y - (hit ? 1 : 3), '#8a5f3c'); p.poly([[cx + 9 + reach, y - (hit ? 4 : 6)], [cx + 14 + reach, y - (hit ? 1 : 4)], [cx + 9 + reach, y + (hit ? 2 : 0)]], '#dfe3ea'); p.rect(cx + 1 + (hit ? 3 : 0), y - 1, 3, 3, '#c08a5e'); }
-      else if (act === 'attack') { p.line(cx + 4, y - 4, cx + 14, y - 5, '#d6a25a', 2); p.rect(cx + 6, y - 4, 3, 3, '#c08a5e'); if (hit) p.rect(cx + 15, y - 5, 1, 1, '#fff6dd'); }
-      else { p.line(cx - 2, y + 4, cx + 6, y - 8, '#d6a25a', 2); p.rect(cx + 1, y - 1, 3, 3, '#c08a5e'); }
-    });
-    return s.c;
-  }
-
-  // Laskar Perkasa, the strongman who leads every second wave: 48 x 44, feet on 41. Bare arms and chest, a sash and wristbands in
-  // his side's colour, its lantern on his belt. He has no tanjak, so nobody takes him for Badang
-  function drawTank(team, act, f) {
-    var s = sheet(48, 44), cx = 22, g = 41, glow = team ? '#ff9276' : '#79e6da', deep = team ? '#b8503e' : '#2f8f8a', skin = team ? '#a8683f' : '#bd7d50', dark = team ? '#7d4629' : '#935a38', light = team ? '#cb8a5b' : '#dfa274', hair = '#2a1a22';
-    var hit = act === 'attack', step = hit ? 0 : [0, 3, 0, -3][f], up = !hit && f % 2 ? 1 : 0, lean = hit ? [-2, 4, 3][f] : 1, low = hit ? [-1, 3, 2][f] : -up;
-    var hip = g - 11 + low, top = hip - 14, x = cx + lean;   // top: the line of the shoulders
-    var near = hit ? [[x + 8, top - 9], [x + 17, top + 11], [x + 14, top + 13]][f] : [[x + 12, top + 9], [x + 10, top + 10], [x + 8, top + 11], [x + 10, top + 10]][f];
-    var far = hit ? [[x - 1, top - 10], [x + 11, top + 12], [x + 9, top + 14]][f] : [[x - 13, top + 11], [x - 12, top + 10], [x - 11, top + 9], [x - 12, top + 10]][f];
-    function arm(p, sx, sy, at, c, hi, out) {   // a great shoulder, a round biceps, and a fist
-      var ex = (sx + at[0]) / 2 + out, ey = (sy + at[1]) / 2 + (hit && !f ? -1 : 1);
-      p.line(sx, sy, ex, ey, c, 6); p.line(ex, ey, at[0], at[1], c, 4); p.ell(sx, sy, 4.6, 4.2, c); p.ell((sx + ex) / 2 + out * 0.2, (sy + ey) / 2, 3.6, 3.4, c);
-      p.rect(sx - 2, sy - 3, 3, 2, hi); p.px((sx + ex) / 2 + out * 0.3, (sy + ey) / 2 - 1, hi);
-      p.rect(at[0] - 3, at[1] - 3, 7, 6, c); p.rect(at[0] - 3, at[1] - 3, 7, 1, hi); [-1, 1, 3].forEach(function (k) { p.px(at[0] + k, at[1] + 1, dark); });
-      var wx = at[0] + (ex - at[0]) * 0.36, wy = at[1] + (ey - at[1]) * 0.36; p.rect(wx - 2, wy - 2, 5, 3, glow); p.rect(wx - 2, wy, 5, 1, deep);   // the wristband
-    }
-    s.layer(function (p) { arm(p, x - 7, top + 3, far, dark, skin, -3); });
-    s.layer(function (p) {   // legs like posts, bare feet, a short wrap
-      var a = hit ? -7 : -4 - step, b = hit ? 6 : 4 + step;
-      p.line(x - 4, hip, cx + a, g - 3 - (step > 0 ? 1 : 0), dark, 6); p.rect(cx + a - 3, g - 3, 7, 3, dark);
-      p.line(x + 3, hip, cx + b, g - 3 - (step < 0 ? 1 : 0), skin, 6); p.rect(cx + b - 3, g - 3, 8, 3, skin);
-      p.poly([[x - 7, hip - 3], [x + 7, hip - 3], [x + 8, hip + 5], [x + 1, hip + 4], [x - 8, hip + 5]], team ? '#5f4438' : '#35525e'); p.line(x - 7, hip + 4, x + 7, hip + 4, '#2f2430');
-    });
-    s.layer(function (p) {   // the chest: wide at the shoulders, narrow at the waist
-      p.poly([[x - 11, top], [x + 11, top], [x + 9, top + 7], [x + 6, hip], [x - 6, hip], [x - 9, top + 7]], skin); p.poly([[x - 11, top], [x - 7, top], [x - 4, hip], [x - 6, hip], [x - 9, top + 7]], dark);
-      p.ell(x - 2.5, top + 4, 4.4, 3.2, light); p.ell(x + 5, top + 4, 4, 3.2, light); p.line(x - 6, top + 7, x, top + 7, dark); p.line(x + 2, top + 7, x + 8, top + 7, dark); p.line(x + 1, top + 1, x + 1, hip - 3, dark);
-      [9, 11].forEach(function (y) { p.rect(x - 3, top + y, 3, 1, dark); p.rect(x + 3, top + y, 3, 1, dark); });
-      p.rect(x - 7, hip - 3, 14, 3, glow); p.rect(x - 7, hip - 1, 14, 1, deep); p.poly([[x - 6, hip - 1], [x - 3, hip - 1], [x - 4, hip + 6], [x - 7, hip + 5]], glow);   // the sash, and its loose end
-      p.rect(x + 4, hip, 4, 5, glow); p.rect(x + 5, hip + 1, 2, 3, '#fffbe0'); p.rect(x + 4, hip - 1, 4, 1, deep);   // the lantern
-    });
-    s.layer(function (p) {   // a small head on a thick neck
-      var y = top - 5 + (hit && f ? 2 : 0), hx = x + 1 + (hit && f ? 1 : 0);
-      p.rect(hx - 4, y + 2, 8, 5, dark); p.ell(hx, y, 5, 4.8, skin); p.rect(hx - 3, y + 2, 7, 3, skin); p.rect(hx - 4, y + 4, 8, 1, dark);
-      p.poly([[hx - 5, y - 1], [hx - 5, y - 4], [hx - 1, y - 6], [hx + 4, y - 5], [hx + 5, y - 3], [hx, y - 3]], hair); p.ell(hx - 2, y - 7, 2.2, 2, hair);   // hair tied in a knot
-      p.line(hx - 5, y - 2, hx + 5, y - 3, glow, 2); p.px(hx - 6, y - 1, deep);
-      p.rect(hx + 1, y - 1, 1, 2, hair); p.rect(hx + 4, y - 1, 1, 2, hair); if (hit) p.rect(hx + 1, y + 2, 4, 2, hair); else p.rect(hx + 2, y + 2, 3, 1, dark);
-    });
-    s.layer(function (p) { arm(p, x + 8, top + 3, near, skin, light, 3); });
-    return s.c;
-  }
-
   // ------------------------------------------------------------------ towers: 48 x 72, standing on 66. state 0 whole, 1 cracked, 2 fallen
   // The outer ones throw stones (their arm is a picture of its own, 'arm'), the inner ones hold a crystal that burns
   function drawTower(team, tier, state) {
@@ -320,7 +254,7 @@ window.LC = window.LC || {};
   function ensure(scene) { whole(atlas(scene)); }
   function* atlas(scene) {
     if (scene.textures.exists('moba')) return;
-    var W = 2048, H = 2496, c = canvas(W, H), ctx = c.getContext('2d'), x = 1, y = 1, row = 0, spots = [], all = 170, m, kind, q, f, team, i, tier, st, t, k, b;
+    var W = 2048, H = 2560, c = canvas(W, H), ctx = c.getContext('2d'), x = 1, y = 1, row = 0, spots = [], all = 218, m, kind, q, f, team, i, tier, st, t, k, b;
     MORE.concat([{ poses: POSES }]).forEach(function (m) { Object.keys(m.poses).forEach(function (kind) { if (!painted(kind)) all += LC.MobaMoves.frames(kind, m.poses[kind]).length + 1; }); all += m.count || 0; });   // about how many pictures there will be
     function part() { return Math.min(1, spots.length / all); }
     function add(name, pic, foot) {
@@ -347,9 +281,8 @@ window.LC = window.LC || {};
       for (q of LC.MobaMoves.frames(kind, POSES[kind])) { add(q[0], drawHero(kind, q[1]), FLOOR); yield part(); }
       add(kind + '_face', faceOf(kind));
     }
+    t = LC.MobaLaskar.paint(add); while (!t.next().done) yield part();   // the laskar: moba-art-laskar.js
     for (team = 0; team < 2; team++) {
-      for (kind of ['spear', 'pipe']) for (i = 0; i < 4; i++) { add('laskar' + team + '_' + kind + '_walk' + i, drawLaskar(team, kind, 'walk', i), 25); if (i < 2) add('laskar' + team + '_' + kind + '_attack' + i, drawLaskar(team, kind, 'attack', i), 25); yield part(); }
-      for (i = 0; i < 4; i++) { add('laskar' + team + '_tank_walk' + i, drawTank(team, 'walk', i), 41); if (i < 3) add('laskar' + team + '_tank_attack' + i, drawTank(team, 'attack', i), 41); yield part(); }
       for (tier of ['outer', 'inner', 'core']) for (st = 0; st < 3; st++) { t = drawTower(team, tier, st); add('tower' + team + '_' + tier + st, t, t.height - 8); yield part(); }
     }
     for (k of Object.keys(PROPS)) { q = PROPS[k]; f = sheet(q[0], q[1]); f.layer(q[2], q[3] === false ? false : undefined); add(k, f.c, q[1] - 2); yield part(); }
@@ -357,7 +290,7 @@ window.LC = window.LC || {};
     for (k of Object.keys(ICONS)) { f = sheet(22, 22); f.layer(ICONS[k], '#241a2c'); add('ic_' + k, f.c); yield part(); }
     // the villagers of the lower stands, from behind: hat or hair, and shoulders, in two poses
     BACKS.forEach(function (b, i) { [0, 1].forEach(function (pose) { var s = sheet(16, 17); s.layer(function (p) { back(p, b, pose); }); add('back' + i + '_' + pose, s.c, 17); }); }); yield part();
-    if (y + row > H) throw new Error('The Lima Pendekar atlas is full');
+    if (y + row > H) throw new Error('The Lima Pendekar atlas is full: ' + (y + row));
     t = scene.textures.addCanvas('moba', c);
     spots.forEach(function (s) { t.add(s[0], 0, s[1], s[2], s[3], s[4]); });
     if (LC.MobaCast) LC.MobaCast.extra(t);

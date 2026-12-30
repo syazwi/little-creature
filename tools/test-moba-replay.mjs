@@ -30,7 +30,8 @@ function show(start, seg, was) {
 let best = null;
 await test('whole matches: the last ten seconds with the fall of the Tiang Seri, and every knockout of every clip', () => {
   let falls = 0;
-  for (const seed of [702, 705, 41]) {
+  for (const seed of [702, 705, 41, 7, 11, 23, 31, 58]) {
+    if (falls && ![702, 705, 41].includes(seed)) break;   // the first three, and then more until one of them ends with a Tiang Seri
     const q = whole(seed), clips = q.tape.clips(), kinds = plain(clips.map((c) => c.kind)); if (clips.length > 1 && q.m.reason === 'core') best = { ...q, clips };
     assert.deepEqual(kinds, [...kinds].sort((a, b) => R.KINDS.indexOf(a) - R.KINDS.indexOf(b)), 'in order'); assert.equal(new Set(kinds).size, kinds.length, 'one of each'); assert.equal(kinds[0] === 'last', q.m.reason === 'core');
     for (const c of clips) {

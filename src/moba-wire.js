@@ -11,7 +11,7 @@ window.LC = window.LC || {};
   'use strict';
   var D = LC.MobaData, M = LC.MobaMap, S = LC.Moba, C = LC.MobaCommand, Q = D.command, STEP = D.step;
   var NEAR = 400, HEAR = 440, ROAM = 200, POSTS = 1, UNITS = 2, DOTS = 4, TOWERS = 8, STATS = 16, SHOTS = 32, HITS = 64, EVENTS = 128;
-  var ACTS = ['stand', 'walk', 'attack', 'cast', 'ult', 'hurt', 'ko', 'sleep'], LASKAR = ['spear', 'pipe', 'giant', 'tank'];
+  var ACTS = ['stand', 'walk', 'attack', 'cast', 'ult', 'hurt', 'ko', 'sleep'], LASKAR = ['spear', 'pipe', 'giant', 'tank', 'panah'];   // up to 8 of them: two bits here, one there
   var MARKS = ['stun', 'slow', 'burn', 'fury', 'shown', 'run', 'haste', 'tiger', 'tied', 'parry', 'setia', 'cursed', 'stoned', 'fear', 'charm', 'mute'];   // effects that can be seen, one bit each, 16 at the most
   var WHAT = ['attack', 'laskar', 'tower', 'burn', 'claw', 'wail', 'hentak', 'ayunan', 'duri'];
   D.order.forEach(function (k) { (D.heroes[k].friends || []).forEach(function (f) { f.skills.slice(0, 2).forEach(function (sk) { WHAT.push(sk.id); }); }); (D.heroes[k].skills || []).forEach(function (sk) { WHAT.push(sk.id); (sk.parts || []).forEach(function (p) { if (p.id !== sk.id) WHAT.push(p.id); }); }); if (D.heroes[k].tiger) WHAT.push(D.heroes[k].tiger.leap.id); });
@@ -170,7 +170,7 @@ window.LC = window.LC || {};
       if (parts & UNITS) {
         list = m.laskar.filter(function (l) { return all || Math.hypot(l.x - w.x, l.y - w.y) < NEAR || l.kind === 'giant'; });
         u8(list.length);
-        list.forEach(function (l) { n16(l.id); u8(l.team | LASKAR.indexOf(l.kind) << 1 | (l.act === 'cast' ? 3 : l.act === 'attack' ? 2 : l.act === 'walk' ? 1 : 0) << 3 | (l.fx < 0 ? 0 : 32)); u16(l.x * 32); u16(l.y * 32); u8(Math.max(1, l.hp / l.max * 255)); });
+        list.forEach(function (l) { n16(l.id); u8(l.team | (LASKAR.indexOf(l.kind) & 3) << 1 | (LASKAR.indexOf(l.kind) & 4) << 4 | (l.act === 'cast' ? 3 : l.act === 'attack' ? 2 : l.act === 'walk' ? 1 : 0) << 3 | (l.fx < 0 ? 0 : 32)); u16(l.x * 32); u16(l.y * 32); u8(Math.max(1, l.hp / l.max * 255)); });
         count = at; u8(0); k = 0;
         m.camps.forEach(function (c, n) {
           if (c.hp <= 0 || !all && Math.hypot(c.x - w.x, c.y - w.y) >= NEAR) return;
@@ -247,7 +247,7 @@ window.LC = window.LC || {};
       if (!s.chief && s.me.stuck & 32) { s.me.who = Math.min(2, s.me.stuck >> 6); s.me.swapCd = r.u8() / 25; s.me.bench = [0, 1, 2].map(function () { return [r.u8() / 8, r.u8() / 8]; }); }
       if (s.parts & UNITS) {
         s.laskar = []; s.beasts = [];
-        for (n = r.u8(); n > 0; n--) { q = { id: r.u16() }; k = r.u8(); q.team = k & 1; q.kind = LASKAR[k >> 1 & 3] || 'spear'; q.act = ['stand', 'walk', 'attack', 'cast'][k >> 3 & 3]; q.fx = k & 32 ? 1 : -1; q.x = r.u16() / 32; q.y = r.u16() / 32; q.hp = r.u8(); s.laskar.push(q); }
+        for (n = r.u8(); n > 0; n--) { q = { id: r.u16() }; k = r.u8(); q.team = k & 1; q.kind = LASKAR[k >> 1 & 3 | k >> 4 & 4] || 'spear'; q.act = ['stand', 'walk', 'attack', 'cast'][k >> 3 & 3]; q.fx = k & 32 ? 1 : -1; q.x = r.u16() / 32; q.y = r.u16() / 32; q.hp = r.u8(); s.laskar.push(q); }
         for (n = r.u8(); n > 0; n--) { q = { i: r.u8() }; k = r.u8(); q.act = ACTS[k & 7]; q.fx = k & 8 ? 1 : -1; q.asleep = !!(k & 16); q.homeward = !!(k & 32); q.actT = r.u8() / 40; q.x = r.u16() / 32; q.y = r.u16() / 32; q.hp = r.u16(); q.max = r.u16(); if (q.i < camps) s.beasts.push(q); }
         s.alive = upOf(r, camps);
       }

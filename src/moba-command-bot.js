@@ -29,7 +29,7 @@ window.LC = window.LC || {};
       for (var k = 0, best = null; k < 3; k++) { var a = M.along(k, u.x, u.y); if (!best || a.off < best.off) best = { lane: k, off: a.off, d: a.d }; }
       if (best.off > 95) return;
       var len = M.laneLen[best.lane], far = (u.team ? len - best.d : best.d) / len;   // how far it has walked from its own core
-      if (u.team === foe) { heat[best.lane] += value(u) * Math.max(0, far - 0.3) * 2; if (u.type === 'laskar') { men[best.lane]++; if (u.kind !== 'spear' && u.kind !== 'pipe') tough[best.lane]++; } }
+      if (u.team === foe) { heat[best.lane] += value(u) * Math.max(0, far - 0.3) * 2; if (u.type === 'laskar') { men[best.lane]++; if (u.kind === 'tank' || u.kind === 'giant') tough[best.lane]++; } }
       else { push[best.lane] += value(u) * Math.max(0, far - 0.4) * 2; if (u.type === 'hero') sore[best.lane] += 1 - u.hp / u.max; }
     });
     ai.heat = ai.heat.map(function (h, k) { return h * 0.9 + heat[k] * 0.1; });   // what lasts counts more than one moment

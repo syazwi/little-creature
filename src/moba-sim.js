@@ -1074,13 +1074,21 @@ window.LC = window.LC || {};
     if (foe) return foe.id;
     for (i = 0; i < m.towers.length; i++) {
       var t = m.towers[i];
-      if (t.team !== l.team && t.hp > 0 && dist(l, t) < 92 && !guarded(m, t)) return t.id;
+      if (t.team !== l.team && t.hp > 0 && dist(l, t) < Math.max(92, sight) && !guarded(m, t)) return t.id;
     }
     for (i = 0; i < m.posts.length; i++) { t = m.posts[i]; if (t.team !== l.team && t.hp > 0 && dist(l, t) < 70) return t.id; }
     return hero ? hero.id : 0;
   }
+  // is there a hero of `team` near this tower? Without one, its laskar do less to it
+  function led(m, team, t) { for (var i = 0; i < m.heroes.length; i++) { var h = m.heroes[i]; if (h.team === team && h.hp > 0 && dist(h, t) < D.by) return true; } return false; }
+  // laskar are hitting this tower, and nobody leads them: for the shield beside its health, and for the hint
+  function unled(m, t) {
+    if (t.hp <= 0 || led(m, 1 - t.team, t)) return false;
+    return m.laskar.some(function (l) { return l.team !== t.team && l.hp > 0 && l.kind !== 'giant' && l.act === 'attack' && dist(l, t) < 112; });
+  }
   function blow(m, l, t, S) {   // what a laskar's hit does. The giant's club goes round him (attack) or comes down on his target (cast)
     var post = t.type === 'post', tower = t.type === 'tower' || post, power = S.siege ? (tower ? S.siege : l.power) : l.power * (m.dusk ? D.dusk.hit : 1) * (post ? D.command.siege : tower ? S.push || D.siege : 1);
+    if (tower && !S.siege && !led(m, l.team, t)) power *= D.unled;
     if (S.shot) return shoot(m, l, t, 'laskar', S.shot, power);
     if (S.sweep && l.act === 'attack') {
       near(l.x, l.y, S.sweep, 1 - l.team).slice().forEach(function (u) {
@@ -1100,7 +1108,7 @@ window.LC = window.LC || {};
     l.actT += dt; l.cd -= dt;
     for (i = l.effects.length - 1; i >= 0; i--) if ((l.effects[i].left -= dt) <= 0) l.effects.splice(i, 1);
     if (stun) { l.wind = 0; l.act = 'stand'; return; }
-    if (turn) l.target = lookFor(m, l, l.kind === 'pipe' ? 100 : 78);
+    if (turn) l.target = lookFor(m, l, S.sight || 78);
     var t = l.target ? find(m, l.target) : null;
     if (t && (t.hp <= 0 || t.rock || t.type === 'tower' && guarded(m, t))) t = null;
     if (l.wind > 0) {
@@ -1452,7 +1460,7 @@ window.LC = window.LC || {};
   C.wire({ emit: emit, near: near, effect: effect, afflict: afflict, zone: zone, shoot: shoot, ping: ping });
   Night.wire({ emit: emit, near: near, find: find, effect: effect, dist: dist, hurt: hurt, gain: gain, walk: walk });
   LC.Moba = { create: create, spec: spec, mates: mates, canSwap: canSwap, songOf: songOf, life: life, kos: kos, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill, drift: drift,
-    guarded: guarded, standing: standing, targetable: targetable, maxOf: maxOf, power: powerOf, defence: defenceOf, damage: damage, speed: speedOf,
+    guarded: guarded, led: led, unled: unled, standing: standing, targetable: targetable, maxOf: maxOf, power: powerOf, defence: defenceOf, damage: damage, speed: speedOf,
     skill: skillOf, kept: keptSkill, castOf: castOf, tiger: tigerOf, range: rangeOf, boon: boonOf, become: become, opened: opened, bound: bound, effect: effect, form: form, inZone: inZone, sight: sight, rate: rateOf, tempo: tempoOf, reach: reach, blow: function (h) { return blowOf(h) * lightness(h); }, mend: mend, heavy: heavy, landing: landing, dist: dist, clean: clean, hurt: hurt, gain: gain, random: random,
     xpPart: function (h) { return h.level >= 10 ? 1 : (h.xp - D.xp[h.level - 1]) / (D.xp[h.level] - D.xp[h.level - 1]); } };
 })(window.LC);

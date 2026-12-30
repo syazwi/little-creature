@@ -71,6 +71,7 @@ window.LC = window.LC || {};
     tebuk: function (t) { A.noise(t, 0.05, 0.5, 'bandpass', near(2100), 1100); A.tone(t, 'triangle', near(560), 300, 0.06, 0.3); [0.05, 0.1].forEach(function (d) { A.noise(t + d, 0.03, 0.2, 'bandpass', near(2600), 1500); }); },   // on the stone of a tower
     ayun: function (t) { A.noise(t, 0.14, 0.4, 'bandpass', near(600), near(2300)); },   // a fist or a blade on its way
     clash: function (t) { A.noise(t, 0.025, 0.4, 'bandpass', near(1900), 1200); A.tone(t, 'triangle', near(640), near(430), 0.05, 0.3); },   // the laskar's wooden spears
+    busur: function (t) { A.tone(t, 'triangle', near(330), 170, 0.07, 0.26); A.noise(t, 0.09, 0.3, 'bandpass', near(1500), 3000); },   // an archer lets go of the string
     // v3.91: Puteri Bongsu, Maya, Kudin with Leman and Sani, and Si Kelam
     kolam: function (t) { A.noise(t, 0.2, 0.38, 'bandpass', 800, 2800); A.tone(t, 'triangle', near(340), 640, 0.16, 0.26); [4, 7].forEach(function (d, i) { A.bell(A.freq(d + 5), t + i * 0.06, 0.4, 0.11); }); },
     mayangjatuh: function (t) { A.noise(t, 0.22, 0.48, 'bandpass', near(620), 2400); A.tone(t, 'triangle', near(260), 560, 0.12, 0.32); for (var i = 0; i < 5; i++) A.tone(t + 0.08 + i * 0.05, 'sine', near(700 + i * 140), 1300, 0.05, 0.13); A.bell(A.freq(9), t + 0.05, 0.4, 0.1); },

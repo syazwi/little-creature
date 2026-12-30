@@ -275,7 +275,7 @@ window.LC = window.LC || {};
         }
         v.px = v.x; v.py = v.y; v.x = l.x; v.y = l.y; v.seen = m.n;
         if (l.hp < v.hp) { v.hurt = m.t; v.hp = l.hp; }
-        if (l.act === 'attack' && l.kind !== 'pipe' && !v.tank && !v.giant && l.actT > 0.17 && !(v.actWas > 0.17)) self.clash(l);
+        if (l.act === 'attack' && l.kind === 'spear' && l.actT > 0.17 && !(v.actWas > 0.17)) self.clash(l);
         v.actWas = l.act === 'attack' ? l.actT : 0;
       });
       if (!this.replay) this.listen(m);
@@ -289,13 +289,13 @@ window.LC = window.LC || {};
         var v = self.shotViews.get(s.id);
         if (!v) {
           v = self.shotPool.pop() || { spr: self.add.image(0, 0, 'moba', 'dart') };
-          var by = S.find(m, s.by), art = castOf(s.kind), k = s.kind === 'attack' ? self.throwOf(by, s) : s.kind === 'tower' ? 'bolt' + s.team : art && art.fly || FLY[s.kind] || 'dart', gun = by && by.type === 'hero' && CAST.heroes[by.kind] && CAST.heroes[by.kind].muzzle && (s.kind === 'attack' || art && art.gun);
-          if (s.kind === 'attack') self.say(by && by.type === 'hero' && /^(damak|racun|anakpanah|guli|seligi)$/.test(k) ? 'dart' : k === 'peluru' ? 'das' : 'spell', s.by === self.myId ? 1 : 4, s.x, s.y); else if (s.kind === 'wail') self.say('wailing', 4, s.x, s.y);
+          var by = S.find(m, s.by), art = castOf(s.kind), k = s.kind === 'attack' ? self.throwOf(by, s) : s.kind === 'tower' ? 'bolt' + s.team : art && art.fly || (s.kind === 'laskar' && by && by.kind === 'panah' ? 'laskar_panah' + s.team : FLY[s.kind]) || 'dart', gun = by && by.type === 'hero' && CAST.heroes[by.kind] && CAST.heroes[by.kind].muzzle && (s.kind === 'attack' || art && art.gun);
+          if (s.kind === 'attack') self.say(by && by.type === 'hero' && /^(damak|racun|anakpanah|guli|seligi)$/.test(k) ? 'dart' : k === 'peluru' ? 'das' : 'spell', s.by === self.myId ? 1 : 4, s.x, s.y); else if (k.lastIndexOf('laskar_', 0) === 0) { if (self.time.now >= (self.bowAt || 0)) { self.bowAt = self.time.now + 160; self.say('busur', 7, s.x, s.y); } } else if (s.kind === 'wail') self.say('wailing', 4, s.x, s.y);
           v.lift = by && by.type === 'tower' ? self.lampOf(by) : k === 'rock' ? 16 : 14; v.high = gun ? 12 : by && (by.kind === 'belalang' || s.kind === 'attack' && by.type === 'hero' && by.mix) ? self.mouthOf(by, s.kind) : 0; if (v.high) { v.lift = v.high; v.x0 = s.x; v.y0 = s.y; } v.lift0 = v.lift; v.drawn = false; v.tx = undefined; v.flown = 0;
           v.x = s.x; v.y = s.y; v.kind = k; v.spin = k === 'rock' || k === 'net' ? 11 : art && art.spin || 0; v.chain = !!(art && art.chain); v.by = s.by; v.wake = art && art.wake; v.upright = !!(art && art.upright); v.spr.setFlipX(false);
           self.postShot(s, v);
           self.launch(v, s, by, 0);
-          v.spr.setFrame(k).setOrigin(0.5).setScale(s.big ? 1.9 : s.kind === 'laskar' ? 0.6 : s.kind === 'damak' ? 0.8 : 1).setRotation(0).setVisible(true)
+          v.spr.setFrame(k).setOrigin(0.5).setScale(s.big ? 1.9 : k === 'dart' && s.kind === 'laskar' ? 0.6 : s.kind === 'damak' ? 0.8 : 1).setRotation(0).setVisible(true)
             .setAlpha(s.team === self.side && s.by !== self.myId && s.kind !== 'attack' && s.kind !== 'tower' && !LC.MobaCommand.isPost(s.by) && !LC.MobaCommand.isGuard(s.by) ? 0.55 : 1);
           self.shotViews.set(s.id, v);
           if (s.hits > 1) self.volley(s);
@@ -414,11 +414,10 @@ window.LC = window.LC || {};
         }
         if (v.tank) { self.drawTank(g, o, v, dt); return; }
         g.fillStyle(0x1a1520, 0.3).fillEllipse(v.rx, v.ry + 1, 13, 5);
-        var n = l.act === 'attack' ? (l.actT < 0.16 ? 0 : l.actT < 0.32 ? 1 : 0) : l.act === 'walk' ? Math.floor(l.actT * 8 + l.id) % 4 : 0;
-        key = 'laskar' + l.team + '_' + l.kind + '_' + (l.act === 'attack' ? 'attack' : 'walk') + n;
-        if (key !== v.key) { v.key = key; spr.setFrame(key).setOrigin(12 / 28, LC.MobaArt.anchor[key]); }
+        var wind = D.laskar[l.kind].wind || 0.18, n = l.act === 'attack' ? (l.actT < wind - 0.03 ? 0 : l.actT < wind + 0.14 ? 1 : 2) : l.act === 'walk' ? Math.floor(l.actT * 8 + l.id) % 4 : Math.floor(time / 520 + l.id * 0.37) % 2;
+        key = 'laskar' + l.team + '_' + l.kind + '_' + (l.act === 'attack' || l.act === 'walk' ? l.act : 'stand') + n;
+        if (key !== v.key) { v.key = key; spr.setFrame(key).setOrigin(0.5, LC.MobaArt.anchor[key]); }
         spr.setPosition(v.rx, v.ry + 2 - (self.finale ? self.joy(l) : 0)).setDepth(v.ry).setFlipX(l.fx < 0);
-        if (spr.flipX) spr.setOrigin(16 / 28, spr.originY); else spr.setOrigin(12 / 28, spr.originY);
         self.fade(v, dt);
       });
       this.heroViews.forEach(function (v) {
