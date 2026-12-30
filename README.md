@@ -8,7 +8,11 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
-**v3.91.0:** The heroes are **painted anew**, in the story and in Lima Pendekar, and **twelve heroes from the story join Lima Pendekar**. Now there are twenty to choose from: new are Hang Tuah, Laksamana Kebo Taruna, Pak Damit, Puteri Santubong, Puteri Sejinjang, Puteri Gunung Ledang, Naga Kecil, Si Tanggang, Puteri Bongsu, Maya, Si Kelam, and Kudin, Leman & Sani (three friends, one hero). The new hero page shows them by role, and all their skills are in **My Hero** too, where the spear now slows on every third hit, as it always said it did. A match that runs out of time now ends with the losing Tiang Seri coming down, so everyone sees it fall, also as a Commander. In rooms, a boss no longer jumps back in the middle of a blow, and bots now step sideways out of a line of fire. Friends all need this version to share a room.
+**v3.92.0:** All twenty heroes of Lima Pendekar are **balanced again**: in 1,980 test matches between bots, every hero won between 45 and 55%. Friends all need this version to share a room.
+
+**v3.91.1:** The heroes are **pixel art** again, like the rest of the game, with clearer poses, livelier faces and more detail in clothes and weapons, in the story and in Lima Pendekar ([all twenty](docs/previews/pixel-heroes-3.91.1.png)).
+
+**v3.91.0:** **Twelve heroes from the story join Lima Pendekar**. Now there are twenty to choose from: new are Hang Tuah, Laksamana Kebo Taruna, Pak Damit, Puteri Santubong, Puteri Sejinjang, Puteri Gunung Ledang, Naga Kecil, Si Tanggang, Puteri Bongsu, Maya, Si Kelam, and Kudin, Leman & Sani (three friends, one hero). The new hero page shows them by role, and all their skills are in **My Hero** too, where the spear now slows on every third hit, as it always said it did. A match that runs out of time now ends with the losing Tiang Seri coming down, so everyone sees it fall, also as a Commander. In rooms, a boss no longer jumps back in the middle of a blow, and bots now step sideways out of a line of fire. Friends all need this version to share a room.
 
 **v3.88.1:** Itik are smaller and face the way they walk, both on the farm and in the wild.
 
@@ -450,7 +454,7 @@ Two teams of five heroes, three lanes, and one goal: bring down the enemy's Tian
 - **Look around while you wait (v3.72).** Knocked out? Drag the field, use WASD or tap the small map to see any part of it, or watch a teammate. Enemies in the bushes stay hidden. The box that shows who hurt you folds away with one tap (or `H`), and the game remembers it.
 - **Badang leaps (v3.71).** Badang is drawn anew, and his ultimate **Angkat Bumi** is a great leap: he comes down on your enemies, the ground cracks open and everyone near flies up into the air. A circle shows where he will land, so step out of it when he is on the other team.
 - **Belalang, the budak kampung (v3.70).** Belalang is drawn anew as a village boy with messy hair, bare feet, a checked kain pelikat round the waist and a long bamboo sumpit. Three shots follow each other: standing, down on one knee, and a hop with a green poisoned dart, which is the one that slows.
-- **Painted heroes (v3.91).** Sixteen of the twenty heroes have new pictures: standing, blinking, walking, striking, casting, hurt and knocked out. The same pictures serve the story, so Badang on your farm looks like Badang in the gelanggang. Pelita is painted from the lantern stage on, and still gets the flower, the crown and the ring of the full moon.
+- **One look everywhere (v3.91.1).** All twenty heroes are pixel art with clear poses and lively faces, and the story uses the same pictures, so Badang on your farm looks like Badang in the gelanggang.
 - **The last four heroes from the story (v3.91).** All of them need no unlocking:
   - **Puteri Bongsu**, Support. Friends near her have their skills back sooner. **Kolam Mayang** is a pool that hurts enemies and heals friends, **Lagu Laut** makes the first enemy it reaches walk to her, and in **Tujuh Beradik** her six sisters dance round her wherever she goes.
   - **Maya**, Mage. Enemy heroes near her walk slower. **Hilai Tawa** makes everyone in front of her run away, **Hilang Sekejap** puts her somewhere else at once, and **Jeritan Malam** sends everyone round her running.

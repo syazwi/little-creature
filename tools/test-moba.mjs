@@ -448,7 +448,7 @@ test('a leap never ends inside a wall, wherever it starts', () => {
 });
 test('Kesuma: every third hit is harder, Tumbuk closes in, Kunci holds both, and does nothing without anyone near', () => {
   const m = match([['kesuma', 0, 800, 480], ['badang', 1, 818, 480]]), [a, b] = m.heroes; level(m, a, 4); b.hurtT = 0;
-  const hits = seen(m, 3.4, [{ attack: true }]).filter((e) => e.type === 'hit').map((e) => e.amount); near(hits[2] / hits[0], 1.2, 0.03);
+  const hits = seen(m, 3.4, [{ attack: true }]).filter((e) => e.type === 'hit').map((e) => e.amount); near(hits[2] / hits[0], 1 + D.heroes.kesuma.passive.more, 0.03);
   b.x = 850; once(m, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); const e = seen(m, 0.3); assert.ok(e.some((x) => x.what === 'tumbuk')); near(a.x, 833, 3);
   b.x = 1000; once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } }); assert.equal(a.cds[2], 0, 'the cooldown is kept'); assert.ok(m.events.some((x) => x.type === 'none'));
   b.x = a.x + 24; once(m, 0, { cast: { slot: 2, ax: 0, ay: 0 } }); const held = D.heroes.kesuma.skills[2].stun; assert.ok(S.effect(b, 'stun') && a.root > held - 0.1 && a.hold === 2);
@@ -632,12 +632,12 @@ test('Baju Landak pricks an attacker, Lembing Buluh goes through defence, Mangku
 });
 test('items: also while waiting to come back, with full health on return', () => {
   const m = rich([['lampai', 0, 800, 480], ['badang', 1]]), h = m.heroes[0]; S.hurt(m, h, 1e5, m.heroes[1], 'attack');
-  once(m, 0, { buy: 'gelang' }); assert.equal(h.items.length, 1); assert.equal(h.hp, 0); run(m, 6); assert.equal(h.hp, h.max); assert.equal(h.max, 840);
+  once(m, 0, { buy: 'gelang' }); assert.equal(h.items.length, 1); assert.equal(h.hp, 0); run(m, 6); assert.equal(h.hp, h.max); assert.equal(h.max, D.heroes[h.kind].hp[0] + 250);
 });
 test('items: speed, attack speed, cooldowns, healing from hits, and what a level adds', () => {
   const m = rich([['belalang', 0, 700, 480], ['badang', 1, 780, 480]]), [a, b] = m.heroes, was = S.rate(a);
   once(m, 0, { buy: 'busur' }); near(S.rate(a), was * 1.25, 0.001); once(m, 0, { buy: 'selendang' }); near(S.rate(a), was * 1.4, 0.001); near(S.speed(m, a), 88, 0.01);
-  once(m, 0, { sell: 'busur' }); once(m, 0, { buy: 'kitab' }); near(S.cooldown(a, 0), 7 * 0.85, 0.001); once(m, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); near(a.cds[0], 7 * 0.85, 0.05);
+  once(m, 0, { sell: 'busur' }); once(m, 0, { buy: 'kitab' }); near(S.cooldown(a, 0), D.heroes.belalang.skills[0].cd * 0.85, 0.001); once(m, 0, { cast: { slot: 0, ax: 1, ay: 0 } }); near(a.cds[0], D.heroes.belalang.skills[0].cd * 0.85, 0.05);
   once(m, 0, { buy: 'rantai' }); a.hp = 100; b.hurtT = m.t; const did = S.hurt(m, b, 200, a, 'attack'); near(a.hp, 100 + did * 0.12, 0.01);
   const n = rich([['badang', 0]]), h = n.heroes[0]; once(n, 0, { buy: 'gelang' }); level(n, h, 3); assert.equal(h.max, 900 + 220 + 250);
 });
@@ -1229,7 +1229,7 @@ test('Puteri Bongsu: skills of friends come back sooner, a pool for friends, a s
   const n = match([['bongsu', 0, 700, 480], ['kesuma', 0, 720, 500], ['badang', 1, 1000, 480]]), [a, f, far] = n.heroes; ups(n, 4); f.hp = f.max * 0.4; const was = f.hp; once(n, 0, cast(2, 0)); run(n, 1.2); assert.ok(f.hp > was + 20); run(n, 2.4, [{ x: 1, y: 0 }]); near(n.zones[0].x, a.x, 3, 'they go with her'); Object.assign(far, { x: a.x + 30, y: a.y }); run(n, 0.7); assert.ok(far.hp < far.max && S.effect(far, 'slow')); run(n, 2); assert.ok(!n.zones.length);
 });
 test('Maya: enemies near her are slower; her laugh makes them run and nothing else; she is gone in a moment', () => {
-  const m = match([['maya', 0, 700, 480], ['badang', 1, 750, 480]]), [h, foe] = m.heroes; ups(m, 4); const v = S.speed(m, foe); run(m, 0.4); near(S.speed(m, foe) / v, 0.92, 1e-6); once(m, 0, cast(0)); assert.ok(S.effect(foe, 'fear')); const x = foe.x; run(m, 0.6, [undefined, { x: -1, y: 0, attack: true }]); assert.ok(foe.x > x + 14, 'away from her: ' + (foe.x - x)); assert.equal(h.hp, h.max); run(m, 0.4); assert.ok(!S.effect(foe, 'fear'));
+  const m = match([['maya', 0, 700, 480], ['badang', 1, 750, 480]]), [h, foe] = m.heroes; ups(m, 4); const v = S.speed(m, foe); run(m, 0.4); near(S.speed(m, foe) / v, 0.92, 1e-6); once(m, 0, cast(0)); assert.ok(S.effect(foe, 'fear')); const x = foe.x; run(m, 0.6, [undefined, { x: -1, y: 0, attack: true }]); assert.ok(foe.x > x + 14, 'away from her: ' + (foe.x - x)); assert.equal(h.hp, h.max); run(m, D.heroes.maya.skills[0].fear - 0.55); assert.ok(!S.effect(foe, 'fear'));
   const y = h.y; once(m, 0, cast(1, 0, 1)); run(m, 0.25); near(h.y, y + 80, 12, 'gone'); const n = match([['maya', 0, 700, 480], ['badang', 1, 740, 480], ['kesuma', 1, 660, 480]]), [a, l, r] = n.heroes; ups(n, 4); once(n, 0, cast(2, 0)); run(n, 1); assert.ok(l.x > 748 && r.x < 652, 'to both sides'); assert.ok(l.hp < l.max && r.hp < r.max && a.x === 700);
   const w = match([['maya', 0, 700, 480], ['santubong', 1, 760, 480]]); once(w, 0, cast(0)); assert.ok(S.effect(w.heroes[1], 'fear') && w.heroes[1].held === 0); S.fill(w); const l2 = laskar(w, 1, 740, 470); w.heroes[0].cds = [0, 0, 0]; once(w, 0, cast(0)); assert.ok(S.effect(l2, 'stun') && !S.effect(l2, 'fear'), 'a laskar only stands still');
 });
@@ -1244,7 +1244,7 @@ test('Kudin, Leman and Sani: smoke, durian and song in one skill; the push; and 
 test('Si Kelam: stronger at night, drinks light, melts away and strikes hard, and nobody uses a skill in his dark', () => {
   const m = match([['kelam', 0, 700, 480], ['badang', 1, 735, 480]]), [h, foe] = m.heroes; ups(m, 4); m.night = false; run(m, 0.05); const day = S.power(h), v = S.speed(m, h); m.night = true; h.dark = D.heroes.kelam.passive.night; near(S.power(h) / day, 1.08, 1e-6); assert.ok(S.speed(m, h) > v); h.dark = 0; m.night = false;
   foe.hurtT = m.t; h.hp = h.max * 0.5; const low = h.hp; once(m, 0, cast(0)); assert.ok(h.hp > low + 15, 'light: ' + (h.hp - low)); assert.ok(foe.hp < foe.max);
-  Object.assign(foe, { x: 900, y: 480 }); once(m, 0, cast(1, 0)); run(m, 0.3); assert.ok(!h.seen, 'melted away'); assert.ok(S.effect(h, 'haste')); Object.assign(foe, { x: 722, y: 480 }); foe.hp = foe.max; foe.hurtT = m.t; const seenAt = []; run(m, 0.7, [{ x: 0, y: 0, attack: true, target: 2 }], () => { if (foe.hp < foe.max && !seenAt.length) seenAt.push(foe.max - foe.hp); }); assert.ok(seenAt[0] > S.power(h) * 1.6 * 100 / (100 + S.defence(m, foe)) - 2, 'out of the shadow: ' + seenAt[0]); assert.ok(!S.effect(h, 'hidden') && !S.effect(h, 'ambush'));
+  Object.assign(foe, { x: 900, y: 480 }); once(m, 0, cast(1, 0)); run(m, 0.3); assert.ok(!h.seen, 'melted away'); assert.ok(S.effect(h, 'haste')); Object.assign(foe, { x: 722, y: 480 }); foe.hp = foe.max; foe.hurtT = m.t; const seenAt = []; run(m, 0.7, [{ x: 0, y: 0, attack: true, target: 2 }], () => { if (foe.hp < foe.max && !seenAt.length) seenAt.push(foe.max - foe.hp); }); assert.ok(seenAt[0] > S.power(h) * (1 + D.heroes.kelam.skills[1].ambush) * 100 / (100 + S.defence(m, foe)) - 2, 'out of the shadow: ' + seenAt[0]); assert.ok(!S.effect(h, 'hidden') && !S.effect(h, 'ambush'));
   const n = match([['kelam', 0, 700, 480], ['lampai', 1, 740, 480]]), [a, b] = n.heroes; ups(n, 4); once(n, 0, cast(2, 0)); run(n, 0.6); assert.ok(S.effect(b, 'mute') && S.bound(b, 0) && S.bound(b, 2) && !S.bound(b, 3)); once(n, 1, cast(0, -1)); assert.equal(b.cds[0], 0, 'no skill'); a.hp = a.max; run(n, 1.2, [undefined, { x: 0, y: 0, attack: true, target: 1 }]); assert.ok(a.hp < a.max, 'but blows'); Object.assign(b, { x: 900, y: 480 }); run(n, 0.8); once(n, 1, cast(0, -1)); assert.ok(b.cds[0] > 0, 'outside it is over');
 });
 test('bots use every skill of every hero', () => {

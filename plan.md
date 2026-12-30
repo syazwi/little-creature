@@ -377,7 +377,15 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
-### Painted heroes, for the story and Lima Pendekar (v3.91)
+### Balance of all twenty heroes (v3.92)
+The owner asked for all heroes to be balanced. Bots played every version of the numbers over 1,320 Normal matches with a Commander on each side, new matches each time.
+- **Before:** 43.5 to 54.9%. With what chance does taken out, heroes differed by 3.1 points from 50% on average. Weak in every run: Si Tanggang, Hang Tuah, Awang Semaun, Si Kelam, Pelita, Maya, Kesuma. Strong: Sang Bualang, Puteri Gunung Ledang, Puteri Bongsu, Pak Damit, Nek Lampai.
+- **Changes:** mostly how long skills take to be ready, and health and defence for those who fight up close. More Power for Awang Semaun was tried and taken back: he beat a marksman in 2.5 s, and nobody may beat a hero with full health in under 3 s before level 10.
+- **After:** 1,320 matches, all but Kesuma between 46.5 and 54.1%, and the part that is not chance went from 3.1 to 1.4 points. Kesuma won 44.2%, so he got more health, a longer slow and a sweep that heals him, and then 45.7% in 660 more matches with him in every one. In all 1,980 matches, the River side 49%, 11:19 on average, 30% to 13:00. In a run of this size chance alone moves a hero by about 2 points. `VERSION` 28.
+- **Who is weak with bots may be strong with people:** the last ones on the list (Kesuma, Sang Kancil, Pelita) need good timing. Watch real matches before making them stronger again.
+
+### Painted heroes, for the story and Lima Pendekar (v3.91.0 only)
+**Not in the game since v3.91.1:** the owner found that they did not match the rest of the game, which is simpler pixel art. The pixel heroes got their clearer poses, faces and details instead. The sheets and the code below stay in the repository, but `index.html` does not load them.
 The owner approved painted designs for sixteen heroes. Codex drew the pose sheets of thirteen of them. Maya, the three friends and Si Kelam were cut from the approved design page and posed from there. All of it is in the game now.
 - **The sheets:** `docs/art-source/heroes/*.webp`, one for each hero, 16 poses in rows of four (the three friends have 20 together, and four each for the story). `node tools/bake-hero-art.cjs docs/art-source/heroes` packs them into `src/hero-sheets.js` (needs Playwright, like the story test). It cuts away what is empty and keeps three painted pixels for one of the game.
 - **In the game:** `src/hero-art.js`. The game goes on counting in its own small pixels. Only the pictures have more, so nothing else had to change: names, sizes, feet, timing and what blows reach are the same. It says which pose serves which move, for each hero.
