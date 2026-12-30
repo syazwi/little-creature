@@ -49,6 +49,7 @@ window.LC = window.LC || {};
       }
       ctx.putImageData(img, 0, 0);
       ctx.fillStyle = '#ff3b4f';
+      if (eyes && eyes.length && from.mirrorEyes) eyes = from.mirrorEyes;
       (eyes || []).forEach(function (e) { ctx.fillRect(e[0], e[1], 1, 1); });
     });
   };

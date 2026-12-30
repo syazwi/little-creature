@@ -42,7 +42,7 @@ window.LC = window.LC || {};
   var UP = [0.12, -1], OUTWARD = [0.98, -0.1];   // which way the ladle points
   var POSES = {
     lampai: {
-      stand: [{ f: [[-3, 0], [3, 0]], n: [9, 6], r: [-6, 8], w: UP }, { b: 1, f: [[-3, 0], [3, 0]], n: [9, 6], r: [-7, 8], w: UP }],
+      stand: [{ f: [[-4, 0], [4, 0]], n: [12, 5], r: [-7, 6], w: [0.35, -0.94] }, { b: 1, f: [[-4, 0], [4, 0]], n: [12, 4], r: [-8, 6], w: [0.4, -0.92] }],
       walk: walk([[[8, 6], [-7, 7]], [[9, 5], [-6, 8]], [[10, 5], [-4, 8]], [[9, 5], [-6, 8]]], UP),
       attack: [{ l: -3, f: STAND, n: [-7, -9], r: [7, 5], w: [-0.6, -0.7] }, { l: 4, b: 1, f: [[-6, 0], [6, 0]], n: [13, -2], r: [-7, 5], w: OUTWARD }, { l: 2, b: 1, f: STAND, n: [10, 8], r: [-6, 8], w: [0.75, 0.55] }],
       cast: [{ l: -3, b: 1, f: STAND, n: [-6, 2], r: [4, 4], w: 'none' }, { l: 4, b: 1, f: [[-7, 0], [6, 0]], n: [15, -3], r: [-8, 3], w: 'none', dust: 1 }],
@@ -63,7 +63,7 @@ window.LC = window.LC || {};
       p.line(x - 9, y + 2, x - 10, y + 11, '#b9b2c8', 2); p.line(x - 5, y + 4, x - 6, y + 12, '#f7f4fa'); p.line(x - 5, y - 10, x - 1, y - 11, '#c9544a', 2);
       p.ell(x + 1.5, y + 1, 5.5, 5.5, L.skin); p.line(x - 4, y - 4, x + 6, y - 3, '#f7f4fa', 2);
       eye(x + 1); eye(x + 5); p.rect(x + 1, y - 3, 2, 1, '#8d859c'); p.rect(x + 5, y - 3, 2, 1, '#8d859c');
-      p.rect(x + 7, y + 1, 2, 2, L.dark); p.rect(x + 2, y + 4, 4, 1, '#8a4a48'); p.px(x + 1, y + 2, L.dark);
+      p.rect(x + 7, y + 1, 2, 2, L.dark); p.rect(x + 2, y + 4, 4, 1, '#8a4a48'); p.px(x + 1, y + 2, L.dark); if (!shut) { p.px(x + 1, y + 3, '#8a4a48'); p.rect(x - 2, y + 2, 2, 1, '#da8661'); }
     }
   }
   function drawHero(kind, q) {
@@ -73,7 +73,7 @@ window.LC = window.LC || {};
     function hand(p, at) { p.rect(at[0] - 1, at[1] - 1, 3, 3, L.skin); }
     function ladle(p, at, dx, dy) {
       p.line(at[0] - dx * 5, at[1] - dy * 5, at[0] + dx * 11, at[1] + dy * 11, '#8a5a34', 2);
-      p.ell(at[0] + dx * 13 + 1, at[1] + dy * 13, 4.5, 4, '#7d8794'); p.ell(at[0] + dx * 13 + 1, at[1] + dy * 13 - 1, 3, 2, '#7bd06a');
+      p.ell(at[0] + dx * 13 + 1, at[1] + dy * 13, 4.5, 4, '#7d8794'); p.rect(at[0] + dx * 13 - 1, at[1] + dy * 13 + 2, 4, 1, '#d3e6ee'); p.ell(at[0] + dx * 13 + 1, at[1] + dy * 13 - 1, 3, 2, '#7bd06a');
     }
     // 1: whatever is behind: the far arm, the far leg, a weapon on the back
     s.layer(function (p) {
@@ -88,6 +88,8 @@ window.LC = window.LC || {};
         p.poly([[x - 5, hip - 4], [x + 5 + lap, hip - 4 + lap / 3], [x + 8 + sway + lap, ground - 1], [x - 9 + sway, ground - 1]], '#59483f'); p.line(x - 2, hip, x - 4 + sway, ground - 2, '#43352f'); p.line(x + 3, hip, x + 4 + sway, ground - 2, '#74604f');
         p.poly([[sx - 5, sy - 1], [sx + 5, sy - 1], [x + 7, hip + 2], [x - 7, hip + 2]], '#7c9280'); p.line(sx - 4, sy + 1, x - 6, hip + 1, '#5b6f60', 2); p.line(sx + 1, sy, x + 2, hip + 1, '#a6b8a2');
         p.rect(x - 7, hip + 1, 14, 1, '#c9544a');
+        p.rect(x - 7, hip - 2, 5, 5, '#713832'); p.rect(x - 7, hip - 2, 5, 1, '#ffd166');
+        p.line(x - 6, hip - 3, x - 8, hip - 5, '#dd4537', 2); p.px(x - 8, hip - 6, '#83b750');
       }
     });
     // 3: the head
@@ -136,7 +138,7 @@ window.LC = window.LC || {};
   }
 
   // Laskar Perkasa, the strongman who leads every second wave: 48 x 44, feet on 41. Bare arms and chest, a sash and wristbands in
-  // his side's colour, its lantern on his belt. He has no tanjak and no moustache, so nobody takes him for Badang
+  // his side's colour, its lantern on his belt. He has no tanjak, so nobody takes him for Badang
   function drawTank(team, act, f) {
     var s = sheet(48, 44), cx = 22, g = 41, glow = team ? '#ff9276' : '#79e6da', deep = team ? '#b8503e' : '#2f8f8a', skin = team ? '#a8683f' : '#bd7d50', dark = team ? '#7d4629' : '#935a38', light = team ? '#cb8a5b' : '#dfa274', hair = '#2a1a22';
     var hit = act === 'attack', step = hit ? 0 : [0, 3, 0, -3][f], up = !hit && f % 2 ? 1 : 0, lean = hit ? [-2, 4, 3][f] : 1, low = hit ? [-1, 3, 2][f] : -up;
@@ -497,6 +499,13 @@ window.LC = window.LC || {};
   LC.MobaArt = {
     // Story mode uses the same painters without allocating the arena atlas or ground.
     actorFrames: function (kind, action) {
+      var K = LC.MobaCast, P = LC.MobaArt.pen, friend = K.friends[kind], hero = K.heroes[friend ? 'sekawan' : kind];
+      if (hero) return (hero.poses[action] || hero.poses.stand).map(function (q) {
+        var sheet = friend ? friend[0](q[friend[1]]) : hero.draw(q);
+        var c = P.picture(sheet, P.W, P.H);
+        if (friend) c.eyes = sheet.eyes;
+        return c;
+      });
       for (var i = MORE.length - 1; i >= 0; i--) {
         var m = MORE[i], poses = m.poses[kind];
         if (poses) return (poses[action] || poses.stand).map(function (q) { return m.draw(kind, q); });

@@ -15,6 +15,10 @@ window.LC = window.LC || {};
     pts.push(at(0, 3)); for (i = -4; i < 5; i++) { pts.push(at(i * 0.14 - 0.05, i % 2 ? 15 : 17)); pts.push(at(i * 0.14 + 0.05, 13.5)); }
     p.poly(pts, '#f6e2a4'); for (i = -3; i < 4; i += 2) { a = at(i * 0.13, 6); p.line(a[0], a[1], at(i * 0.14, 13)[0], at(i * 0.14, 13)[1], '#dcc07c'); }
     for (i = -4; i < 5; i += 2) { a = at(i * 0.14, 15.5); p.rect(a[0], a[1], 2, 2, '#ffffff'); a = at(i * 0.12, 9.5); p.px(a[0], a[1], '#ffffff'); }
+    for (i = -2; i <= 2; i += 2) {
+      a = at(i * 0.17, 15);
+      p.line(a[0], a[1], a[0], a[1] + 4, '#dcc07c'); p.rect(a[0], a[1] + 4, 2, 2, '#ffffff');
+    }
     P.seg(p, h, d, -4, 6, '#5f9a4a', 3); P.seg(p, h, d, 3, 7, '#c9a26a', 3);   // the stalk, and the sheath it comes out of
   }
   function sea(q) { return Object.assign({ y: 3, f: [[-3, 0], [3, 0]], w: [0.75, -0.66] }, q); }
@@ -39,7 +43,7 @@ window.LC = window.LC || {};
   };
   K.add('bongsu', {
     poses: {
-      stand: [sea({ n: [9, 6], r: [3, 6], w: [0.9, -0.42], m: 'glad' }), sea({ y: 4, n: [9, 6], r: [3, 6], w: [0.92, -0.36], m: 'glad', hs: 1 })],
+      stand: [sea({ n: [10, 5], r: [-8, 4], w: [0.77, -0.64], m: 'glad' }), sea({ y: 4, n: [10, 4], r: [-9, 3], w: [0.72, -0.69], m: 'sing', hs: 1 })],
       walk: [sea({ l: 3, n: [10, 5], r: [-5, 4], w: [0.94, -0.34], hs: 4 }), sea({ y: 4, l: 3, n: [10, 4], r: [-5, 5], w: [0.94, -0.34], hs: 5 }), sea({ y: 5, l: 3, n: [10, 4], r: [-5, 5], w: [0.94, -0.34], hs: 4 }), sea({ y: 4, l: 3, n: [10, 5], r: [-5, 4], w: [0.94, -0.34], hs: 3 })],
       attack: [sea({ l: -3, b: 1, n: [-7, -6], r: [8, 3], w: [-0.7, -0.7] }), sea({ l: 4, b: 1, n: [14, -1], r: [-7, 2], w: [1, 0], arc: [-1.7, 0.4, 22], petal: 1, hs: 3 }), sea({ l: 1, n: [10, 3], r: [-4, 5], w: [0.9, 0.2] })],
       attackb: [sea({ b: 2, n: [-4, 8], r: [8, 1], w: [-0.7, 0.6] }), sea({ y: 5, l: 3, n: [12, -9], r: [-8, 1], w: [0.7, -0.7], arc: [1.3, -0.9, 21], petal: 1, hs: 1 }), sea({ l: 1, n: [10, -4], r: [-5, 4], w: [0.6, -0.8] })],
@@ -71,7 +75,8 @@ window.LC = window.LC || {};
   };
   K.add('maya', {
     poses: {
-      stand: [pale({ n: [7, 6], r: [5, 7], m: 'glad' }), pale({ y: 4, n: [7, 6], r: [5, 7], m: 'glad', hs: 1 })],
+      sad: [pale({ y: 1, nod: [1, 2], n: [4, 5], r: [5, 5], m: 'sad' })],
+      stand: [pale({ n: [5, 2], r: [10, 6], m: 'glad' }), pale({ y: 4, n: [6, 0], r: [11, 4], m: 'laugh', ring: 1, hs: 1 })],
       walk: [pale({ l: 4, n: [8, 4], r: [-6, 4], hs: 5 }), pale({ y: 4, l: 4, n: [8, 3], r: [-6, 5], hs: 6 }), pale({ y: 5, l: 4, n: [8, 3], r: [-6, 5], hs: 5 }), pale({ y: 4, l: 4, n: [8, 4], r: [-6, 4], hs: 4 })],
       attack: [pale({ l: -3, b: 1, n: [-6, -3], r: [8, 1], m: 'glad' }), pale({ l: 5, b: 1, n: [15, -3], r: [-8, 1], glow: 1, hs: 4, m: 'glad' }), pale({ l: 2, n: [10, 1], r: [-3, 5], hs: 1 })],
       attackb: [pale({ l: -1, b: 2, n: [-3, 7], r: [8, 0] }), pale({ y: 5, l: 4, n: [13, -10], r: [-8, 0], arc: [1.2, -0.9, 20], glow: 1, hs: 2, m: 'glad' }), pale({ l: 1, n: [9, -4], r: [-3, 5] })],
@@ -88,8 +93,17 @@ window.LC = window.LC || {};
   });
 
   // ------------------------------------------------------------------ Kudin, Leman and Sani: three friends, one hero. Kudin has the tall yellow hat, Leman a top-knot and an orange shirt, Sani hair that stands on end
-  function keg(p, h, d) { p.ell(h[0] + d[0] * 5, h[1] + d[1] * 5, 4.6, 4.6, '#7a9a3a'); p.ell(h[0] + d[0] * 5 - 1, h[1] + d[1] * 5 - 1, 2.6, 2.4, '#a8c45a'); for (var i = 0; i < 7; i++) p.px(h[0] + d[0] * 5 + Math.cos(i * 0.9) * 5, h[1] + d[1] * 5 + Math.sin(i * 0.9) * 5, '#5a7426'); }
-  function rebab(p, h, d) { P.seg(p, h, d, -4, 12, '#6a4029', 2); p.ell(h[0] - d[0] * 6, h[1] - d[1] * 6, 4.6, 4, '#a86a3a'); p.ell(h[0] - d[0] * 6, h[1] - d[1] * 6, 3, 2.4, '#e0b070'); P.seg(p, h, d, -6, 11, '#fff3c4', 1, 0.6); }
+  function keg(p, h, d) {
+    var x = h[0] + d[0] * 6, y = h[1] + d[1] * 6;
+    p.line(x, y - 4, x + 2, y - 8, '#83552a', 2);
+    p.ell(x, y, 5, 5.5, '#648532');
+    for (var j = -1; j <= 1; j++) for (var i = -1; i <= 1; i++) {
+      var a = x + i * 3 + (j ? 0 : 1), b = y + j * 3;
+      p.rect(a - 1, b, 3, 1, '#a2bb42'); p.rect(a, b - 2, 1, 2, '#d4de67');
+    }
+    [-1, 1].forEach(function (side) { p.rect(x + side * 6, y - 1, 2, 1, '#91ad38'); });
+  }
+  function rebab(p, h, d) { P.seg(p, h, d, -4, 12, '#6a4029', 2); p.ell(h[0] - d[0] * 6, h[1] - d[1] * 6, 4.6, 4, '#a86a3a'); p.ell(h[0] - d[0] * 6, h[1] - d[1] * 6, 3, 2.4, '#e0b070'); P.seg(p, h, d, -6, 11, '#fff3c4', 1, 0.6); P.seg(p, h, d, 9, 10, '#e8a552', 5); P.seg(p, h, d, 12, 13, '#ffe08a', 4); }
   function pouch(p, h, d) { p.ell(h[0] + d[0] * 4, h[1] + d[1] * 4, 3.4, 3.4, '#c9a8ff'); p.ell(h[0] + d[0] * 4 - 1, h[1] + d[1] * 4 - 1, 1.6, 1.6, '#ffffff'); }
   var small = { leg: 7, torso: 7, sh: 5, arm: 3, reach: 5 };
   var KU = clone(small, {
@@ -114,6 +128,8 @@ window.LC = window.LC || {};
   function trio(q) {
     var s = P.sheet(W, H), at = q.at; q.z.forEach(function (n) { var o = q[n]; if (!o) return; s.shift(at[n === 'k' ? 0 : n === 'l' ? 1 : 2], 0); (n === 'k' ? kudin : n === 'l' ? leman : sani)(o, s); }); s.shift(0, 0); return s;
   }
+  // The friends appear separately in Story.
+  K.friends = { kudin: [kudin, 'k'], leman: [leman, 'l'], sani: [sani, 's'] };
   function ku(q) { return Object.assign({ f: ST, n: [7, 5], r: [-5, 7], w: 'none' }, q); }
   function le(q) { return Object.assign({ f: ST, n: [6, 6], r: [-6, 7], w: 'none' }, q); }
   function sa(q) { return Object.assign({ f: ST, n: [5, 6], r: [8, 2], w: [0.75, -0.66], two: 1 }, q); }
@@ -121,7 +137,10 @@ window.LC = window.LC || {};
   function threeWalk(i) { var f = [[[-6, 1], [5, 2]], [[-2, 2], [2, 0]], [[5, 2], [-6, 1]], [[2, 0], [-2, 2]]], g = function (j) { return f[(i + j) % 4]; }; return { k: ku({ l: 2, f: g(0), y: i % 2, n: [7, 4], r: [-5, 6], hs: 2 }), l: le({ l: 2, f: g(1), y: (i + 1) % 2, n: [7, 5], r: [-4, 6], hs: 2 }), s: sa({ l: 2, f: g(2), y: i % 2, hs: 2 }) }; }
   K.add('sekawan', {
     poses: three({
-      stand: [{ k: ku({ m: 'glad' }), l: le({ b: 1, m: 'glad' }), s: sa({ m: 'glad' }) }, { k: ku({ b: 1, m: 'glad' }), l: le({ m: 'glad' }), s: sa({ b: 1, m: 'glad' }) }],
+      stand: [0, 1].map(function (f) {
+        return { k: ku({ b: f, n: [7, 5], w: [1, -0.3], m: 'glad' }),
+          l: le({ b: 1 - f, n: [-8, 5], w: [-0.95, -0.3], m: 'glad' }), s: sa({ b: f, m: f ? 'sing' : 'glad' }) };
+      }),
       walk: [0, 1, 2, 3].map(threeWalk),
       // by turns: Kudin throws a puff of smoke, Leman a durian, Sani plays a note
       attack: [{ k: ku({ l: -3, b: 2, f: W1, n: [-7, -4], r: [8, 2], w: [-0.7, -0.7], m: 'fight' }), l: le({ b: 1 }), s: sa({}) }, { k: ku({ l: 5, b: 2, f: W2, n: [14, -2], r: [-7, 3], hs: 3, m: 'fight', glow: 1 }), l: le({ m: 'glad' }), s: sa({ b: 1 }) }, { k: ku({ l: 2, n: [9, 3] }), l: le({}), s: sa({}) }],
@@ -163,6 +182,7 @@ window.LC = window.LC || {};
       p.poly([[sx - 6, sy - 3], [sx - 2, sy - 3], [x - 3 - t * 0.6, g - 4], [L + 1, g], [sx - 8 - k * 0.5 - t * 0.4, sy + 6]], DK.d); p.line(sx + 5, sy, R - 2, g - 5, DK.g); p.line(sx + 1, sy + 3, x + 3 - t * 0.5, g - 5, DK.l); [[2, 6], [-1, 10], [5, 9]].forEach(function (v) { p.px(x + v[0], sy + v[1], DK.c); });
     });
     s.layer(function (p) { kelamHead(p, Math.round(hx), Math.round(hy), q); });
+    s.layer(function (p) { p.rect(sx - 1, sy + 1, 5, 1, DK.g); p.rect(sx, sy, 3, 3, DK.c); p.px(sx + 1, sy + 1, DK.e); });
     if (q.n) s.layer(function (p) { hand(p, [sx - 2, sy + 2], [sx + q.n[0], sy + q.n[1]], true); });
     s.layer(function (p) {
       if (q.arc) P.arc(p, sx, sy + 5, q.arc[0], q.arc[1], q.arc[2], q.flat);
@@ -175,7 +195,7 @@ window.LC = window.LC || {};
   }
   K.add('kelam', {
     poses: {
-      stand: [{ y: 2 }, { y: 3, s: 1, hs: 1 }],
+      stand: [{ y: 2, n: [12, 6], r: [-12, 8] }, { y: 3, s: 1, hs: 1, n: [13, 4], r: [-13, 7], eye: 0 }],
       walk: [{ y: 3, l: 5, hs: 4 }, { y: 4, l: 5, hs: 5, s: 1 }, { y: 3, l: 5, hs: 4 }, { y: 2, l: 5, hs: 3 }],
       attack: [{ y: 2, l: -4, n: [-9, -5], r: [8, 1], eye: 0 }, { y: 2, l: 7, b: 3, n: [16, 2], r: [-8, 1], arc: [-1.6, 0.6, 22], hs: 4 }, { y: 2, l: 3, n: [10, 5] }],
       attackb: [{ y: 1, l: -1, b: 4, n: [-7, 7], r: [7, 0], eye: 0 }, { y: 5, l: 6, n: [13, -9], r: [-7, 2], arc: [1.3, -0.9, 21], hs: 2 }, { y: 3, l: 2, n: [9, -3] }],

@@ -14,7 +14,7 @@ window.LC = window.LC || {};
   var WIDE = [[-9, 0], [7, 0]];
   var POSES = {
     badang: {
-      stand: [{ f: [[-6, 0], [5, 0]], n: [-10, 12], r: [10, 11] }, { b: 1, f: [[-6, 0], [5, 0]], n: [-11, 12], r: [11, 11] }],
+      stand: [{ l: 1, t: 1, f: [[-8, 0], [6, 0]], n: [-9, 9], r: [15, 0] }, { b: 1, l: 1, t: 1, f: [[-8, 0], [6, 0]], n: [-8, 8], r: [15, -1] }],
       // heavy strides: heel first, the body over it, and the arms against the legs
       walk: [{ b: 1, l: 3, f: [[-10, 2], [9, 1]], n: [-13, 8], r: [14, 5] }, { l: 4, f: [[-1, 4], [2, 0]], n: [-8, 12], r: [10, 10] }, { b: 1, l: 3, t: 3, f: [[9, 1], [-10, 2]], n: [7, 7], r: [-2, 11] }, { l: 4, t: 1, f: [[2, 0], [-1, 4]], n: [-3, 12], r: [7, 11] }],
       // a straight from the back, a hook from below, and both fists together
@@ -42,8 +42,9 @@ window.LC = window.LC || {};
     if (q.e) { p.rect(x + 1, y + 1, 2, 1, E); p.rect(x + 5, y + 1, 2, 1, E); }
     else { p.rect(x + 1, y - 1, 2, 3, E); p.px(x + 1, y - 1, '#fff6e0'); p.rect(x + 5, y - 1, 2, 3, E); p.px(x + 5, y - 1, '#fff6e0'); }
     p.line(x, y - 2, x + 3, y - 2, E); p.line(x + 5, y - 2, x + 7, y - 3, E); p.rect(x + 7, y + 1, 1, 2, SKIN); p.px(x + 4, y + 2, DARK);
-    if (q.roar) { p.rect(x + 2, y + 5, 5, 2, '#7a2e2c'); p.rect(x + 3, y + 5, 3, 1, '#fff6e0'); }
-    p.rect(x + 1, y + 3, 7, 2, E); p.px(x, y + 2, E); p.px(x + 8, y + 2, E); p.px(x, y + 4, E); p.px(x + 4, y + 3, DARK);   // the moustache, its ends turned up
+    if (q.roar) { p.rect(x + 2, y + 3, 5, 4, '#642332'); p.rect(x + 2, y + 3, 5, 1, '#fff6e0'); p.rect(x + 3, y + 6, 3, 1, '#d76558'); }
+    else if (q.e) p.rect(x + 2, y + 4, 4, 1, E);
+    else { p.rect(x + 2, y + 4, 5, 2, '#742e26'); p.rect(x + 2, y + 4, 5, 1, '#fff6e0'); p.px(x + 1, y + 3, E); }
   }
   function man(kind, q) {
     var s = T.sheet(T.w, T.h), b = q.b || 0, l = q.l || 0, t = q.t || 0, g = FLOOR - 1 - (q.y || 0), hip = g - 12 + Math.min(b, 7), sy = hip - 11 + Math.max(0, b - 7), x = CX + Math.round(l / 2), sx = CX + l, nod = q.nod || [0, 0];
@@ -77,6 +78,10 @@ window.LC = window.LC || {};
       var lap = q.sit ? 7 : 0;
       p.poly([[x - 7, hip - 1], [x + 7, hip - 1], [x + 8 + lap, hip + 4 - lap / 7], [x + 5 + lap, hip + 5 - lap / 3], [x - 1, hip + 4], [x - 8, hip + 5]], G[0]);
       for (i = -6; i < 8 + lap; i += 4) { p.line(x + i, hip + 1, x + i + 1, hip + 3, G[2]); } p.line(x - 7, hip + 4, x - 1, hip + 3, G[1]); p.line(x + 3, hip + 1, x + 2, hip + 5, G[1]);
+      for (i = -5; i <= 5; i += 5) {
+        p.px(x + i, hip, GOLD); p.px(x + i - 1, hip + 1, GOLD);
+        p.px(x + i + 1, hip + 1, GOLD); p.px(x + i, hip + 2, GOLD);
+      }
       p.rect(x - 7, hip - 2, 14, 2, GOLD); p.rect(x + 2, hip - 2, 3, 3, SHINE); p.px(x + 3, hip - 1, '#a5681f');
     });
     s.layer(function (p) { head(p, sx + 2 + nod[0], sy - 8 + nod[1], q); });   // 3

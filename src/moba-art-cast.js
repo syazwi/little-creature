@@ -16,8 +16,16 @@ window.LC = window.LC || {};
     p.ell(x + 0.6, y + 0.9, 6.4, 5.7, C.skin); p.rect(x - 2, y + 6, 6, 1, C.dark); p.rect(x - 5, y + 1, 2, 3, C.skin); p.px(x - 4, y + 2, C.dark); p.line(x + 2, y - 3, x + 5, y - 3, C.light);
     if (C.beard) C.beard(p, x, y, q);
     if (m === 'ouch') { p.line(x, y, x + 2, y + 1, E); p.line(x, y + 2, x + 2, y + 1, E); p.line(x + 6, y, x + 5, y + 1, E); p.line(x + 6, y + 2, x + 5, y + 1, E); if (!C.beard) p.rect(x + 2, y + 4, 3, 2, '#7a2e2c'); return; }
-    eye(x + 1); if (m === 'aim') p.line(x + 5, y + 2, x + 6, y + 1, E); else eye(x + 5);
-    if (m === 'fight' || C.stern) { p.rect(x, y - 3, 3, 1, brow); p.rect(x + 5, y - 3, 2, 1, brow); if (C.stern) { p.px(x + 2, y - 2, brow); p.px(x + 5, y - 2, brow); } }
+    if (m === 'laugh' || m === 'sad') {
+      var tilt = m === 'laugh' ? -1 : 1;
+      [x + 1, x + 5].forEach(function (ex) {
+        p.rect(ex, y + 1 + tilt, 2, 1, E); p.px(ex - 1, y + 1, E); p.px(ex + 2, y + 1, E);
+      });
+      if (m === 'sad') { p.rect(x + 2, y + 4, 3, 1, E); p.px(x + 1, y + 5, E); p.px(x + 5, y + 5, E); return; }
+    } else {
+      eye(x + 1); if (m === 'aim') p.line(x + 5, y + 2, x + 6, y + 1, E); else eye(x + 5);
+    }
+    if (m === 'fight' || C.stern || m === 'aim') { p.rect(x, y - 3, 3, 1, brow); p.rect(x + 5, y - 3, 2, 1, brow); if (C.stern || m === 'fight') { p.px(x + 2, y - 2, brow); p.px(x + 5, y - 2, brow); } }
     if (!C.beard) { p.px(x - 1, y + 3, C.blush || '#ee8f72'); p.px(x, y + 3, C.blush || '#ee8f72'); }
     if (C.mouth) { C.mouth(p, x, y, m); return; }
     if (C.beard) return;
@@ -48,7 +56,15 @@ window.LC = window.LC || {};
     var w = T.w || 5, v = T.v || 5;
     p.poly([[o.sx - w, o.sy], [o.sx + w, o.sy], [o.x + v, o.hip], [o.x - v, o.hip]], T.b); p.line(o.sx - w, o.sy + 1, o.x - v, o.hip - 1, T.a, 2); p.rect(o.sx, o.sy, w - 1, 1, T.c);
   }
-  function sash(p, o, a, b, w, up) { w = w || 5; p.rect(o.x - w, o.hip - (up || 2), w * 2 + 1, 3, a); p.rect(o.x - w, o.hip - (up || 2), w * 2 + 1, 1, b); }
+  function sash(p, o, a, b, w, up) {
+    w = w || 5;
+    var y = o.hip - (up || 2);
+    p.rect(o.x - w, y, w * 2 + 1, 3, a); p.rect(o.x - w, y, w * 2 + 1, 1, b);
+    for (var i = -w + 1; i < w; i += 4) {
+      p.px(o.x + i, y + 1, b); p.px(o.x + i + 1, y + 2, b);
+    }
+    p.rect(o.x + 1, y, 2, 2, '#ffdd84'); p.px(o.x + 1, y, '#fff2c6');
+  }
   function tanjak(p, x, y, T, h) {   // folded songket: a band round the head, and a point that stands up. T: a dark, b main, c light, d the band
     var k = Math.round((h || 0) * 0.4);
     p.poly([[x - 9, y - 2], [x - 9, y - 6], [x - 7, y - 9], [x - 3, y - 10], [x + 2, y - 10], [x + 7, y - 8], [x + 9, y - 5], [x + 9, y - 3]], T.b);   // the folds lie close to the head
@@ -107,6 +123,7 @@ window.LC = window.LC || {};
         if (C.air) C.air(p, o, end, c);
         if (q.glow) [[-8, -20], [10, -17], [-11, -8], [14, -7], [2, -26], [-13, 2], [16, 3]].slice(0, 3 + q.glow * 2).forEach(function (u, j) { p.rect(sx + u[0], sy + u[1], 1 + j % 2, 1 + j % 2, c[j % 2]); });
       }, false);
+      if (!on) s.eyes = [[o.hx + 1, o.hy], [o.hx + 5, o.hy]];
       return s;
     };
   }

@@ -27,7 +27,7 @@ window.LC = window.LC || {};
   var POSES = {
     belalang: {
       // at ease: the blowpipe stands on the ground like a staff, the other hand on his hip
-      stand: [hold({ f: [[-5, 0], [3, 0]], n: [-3, 8], o: [12, 16], w: [0.02, -1], el: 'back', m: 'grin', toy: 'lastik' }, null, 14), hold({ b: 1, f: [[-5, 0], [3, 0]], n: [-3, 8], o: [12, 15], w: [0.02, -1], el: 'back', m: 'grin', toy: 'lastik' }, null, 13)],
+      stand: [hold({ f: [[-6, 0], [4, 0]], n: [-6, 6], o: [4, 9], w: [0.78, -0.63], el: 'back', m: 'grin', toy: 'lastik' }, null, 8), hold({ b: 1, f: [[-6, 0], [4, 0]], n: [-6, 6], o: [4, 9], w: [0.74, -0.67], el: 'back', m: 'grin', toy: 'lastik' }, null, 8)],
       // a boy who runs everywhere: both feet off the ground at each stride
       walk: [run([[-11, 4], [9, 2]], 2, 0, [8, 4], 2, 0), run([[-4, 5], [2, 0]], 0, 1, [4, 7], 1, 1), run([[9, 2], [-11, 4]], 2, 0, [-4, 6], 2, 0), run([[2, 0], [-4, 5]], 0, 1, [4, 7], 1, 1)],
       // three shots in turn: standing, down on one knee, and the poisoned one out of a hop
@@ -58,7 +58,7 @@ window.LC = window.LC || {};
     function dot(k, c) { var a = at(k); p.rect(a[0], a[1], 2, 2, c); }
     var a = at(0), b = at(LONG);
     p.line(a[0], a[1], b[0], b[1], '#c08a3e', 2); p.line(a[0], a[1], b[0], b[1], '#f6d58c', 1);
-    dot(0, '#fff3d0'); dot(1, '#fff3d0'); [6, 12].forEach(function (k) { dot(k, '#8a5a2a'); }); dot(LONG - 5, G[0]); dot(LONG - 4, G[2]); dot(LONG - 1, '#5a3826');
+    dot(5, '#ffe095'); dot(11, '#ffe095'); dot(LONG - 2, '#ffd166'); dot(0, '#fff3d0'); dot(1, '#fff3d0'); [6, 12].forEach(function (k) { dot(k, '#8a5a2a'); }); dot(LONG - 5, G[0]); dot(LONG - 4, G[2]); dot(LONG - 1, '#5a3826');
     b = at(LONG); p.rect(b[0] - (Math.abs(w[0]) > 0.7 ? 0 : 1), b[1] - (Math.abs(w[0]) > 0.7 ? 1 : 0), Math.abs(w[0]) > 0.7 ? 2 : 4, Math.abs(w[0]) > 0.7 ? 4 : 2, '#5a3826');
   }
   function head(p, x, y, q) {   // round (x, y), the middle of the face

@@ -21,7 +21,7 @@ window.LC = window.LC || {};
   };
   K.add('tuah', {
     poses: K.only(KERIS, {
-      stand: [{ b: 1, f: [[-7, 0], [5, 0]], n: [9, 3], r: [-6, 8], w: [0.72, -0.7], two: 0 }, { b: 2, f: [[-7, 0], [5, 0]], n: [9, 3], r: [-6, 8], w: [0.76, -0.66], two: 0 }],
+      stand: [{ b: 1, f: [[-7, 0], [5, 0]], n: [11, 2], r: [-8, 6], w: [0.5, -0.87], two: 0 }, { b: 2, f: [[-7, 0], [5, 0]], n: [11, 2], r: [-8, 6], w: [0.55, -0.84], two: 0 }],
       // Patah Serangan: the blade across, and the open hand before it. Then round, low and fast
       castb: [{ l: -1, b: 4, f: [[-9, 0], [7, 0]], n: [8, -4], r: [11, 2], w: [-0.12, -1], m: 'fight', glow: 1 }, { l: 6, b: 4, f: [[-13, 0], [9, 0]], n: [14, 2], r: [-9, 0], w: [1, 0.12], arc: [-2.3, 0.9, 27], flat: 1, pow: 1, m: 'fight', hs: 3 }],
       // Sumpah Setia: he sets his feet, and lifts the blade before his face
@@ -60,7 +60,7 @@ window.LC = window.LC || {};
   };
   K.add('taruna', {
     poses: K.only(Object.assign({}, CLUB, SWINGS), {
-      stand: [{ b: 1, f: [[-8, 0], [7, 0]], n: [12, 9], r: [-9, 9], w: [0.66, -0.75], two: 0 }, { b: 2, f: [[-8, 0], [7, 0]], n: [12, 8], r: [-9, 9], w: [0.68, -0.73], two: 0 }],
+      stand: [{ b: 1, f: [[-8, 0], [7, 0]], n: [11, 6], r: [-10, 5], w: [0.82, -0.57], two: 0 }, { b: 2, f: [[-8, 0], [7, 0]], n: [11, 5], r: [-10, 6], w: [0.84, -0.54], two: 0 }],
       walk: P.steps(1, [[[11, 8], [-8, 7]], [[11, 7], [-4, 9]], [[12, 7], [4, 8]]], [0.8, -0.6], { two: 0 }),
       // Lontar Sauh: swung back, and out of the hand it goes
       cast: [{ l: -6, b: 3, f: [[-10, 0], [6, 0]], n: [-9, -7], r: [9, 0], w: [-0.7, -0.7], m: 'fight' }, { l: 7, b: 4, f: [[-13, 0], [10, 0]], n: [16, -1], r: [-9, 4], w: 'none', dash: 1, m: 'fight' }],
@@ -103,7 +103,7 @@ window.LC = window.LC || {};
   };
   K.add('damit', {
     poses: {
-      stand: [gun({ b: 1, f: ST, m: '' }, -0.24), gun({ b: 2, f: ST, m: '' }, -0.2)],
+      stand: [gun({ b: 1, f: [[-6, 0], [5, 0]], m: 'aim' }, -0.42), gun({ b: 2, f: [[-6, 0], [5, 0]], m: 'aim' }, -0.38)],
       walk: P.steps(1, [[[4, 5], [11, 3]], [[4, 4], [11, 2]], [[5, 5], [12, 3]]], [0.95, -0.3], { two: 1 }),
       attack: [gun({ l: -1, b: 2, f: W1, m: 'aim' }, -0.04), gun({ l: -5, b: 2, f: [[-12, 0], [6, 0]], fire: 1, hs: -2 }, -0.2, 2), gun({ l: -2, b: 1, f: W1 }, -0.34)],
       attackb: [gun({ l: -1, b: 5, f: [[-10, 0], [7, 0]], m: 'aim' }, -0.08), gun({ l: -4, b: 5, f: [[-12, 0], [7, 0]], fire: 1, hs: -2 }, -0.24, 2), gun({ l: -1, b: 3, f: W1 }, -0.3)],   // on one knee
@@ -142,7 +142,7 @@ window.LC = window.LC || {};
   };
   K.add('santubong', {
     poses: {
-      stand: [robe({ n: [7, 4], r: [5, 5], thread: 1, m: 'glad' }), robe({ b: 1, n: [7, 3], r: [4, 5], thread: 1, m: 'glad' })],
+      stand: [robe({ n: [12, 1], r: [-7, 5], thread: 1, m: 'glad' }), robe({ b: 1, n: [12, 0], r: [-7, 6], thread: 1, m: 'glad' })],
       walk: P.steps(0, [[[7, 4], [-5, 6]], [[7, 3], [-2, 7]], [[8, 4], [3, 6]]], 'none').map(function (q, i) { q.f = [[[-6, 1], [6, 2]], [[-2, 3], [2, 0]], [[6, 2], [-6, 1]], [[2, 0], [-2, 3]]][i]; return q; }),
       attack: [robe({ l: -2, b: 1, f: [[-5, 0], [4, 0]], n: [-5, -2], r: [8, 2], thread: 1 }), robe({ l: 4, b: 1, f: [[-8, 0], [6, 0]], n: [14, -3], r: [-6, 4], thread: 2, hs: 3 }), robe({ l: 1, n: [9, 1], r: [-3, 6] })],
       attackb: [robe({ b: 2, f: [[-5, 0], [4, 0]], n: [2, 8], r: [9, 0], thread: 1 }), robe({ l: 3, f: [[-7, 0], [5, 0]], n: [12, -10], r: [-8, 1], thread: 2, hs: -1 }), robe({ l: 1, n: [9, -3], r: [-4, 5] })],

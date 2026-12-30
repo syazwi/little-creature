@@ -31,6 +31,14 @@ const server = http.createServer((req, res) => {
           if (!LC.game.anims.exists('story_' + prefix + '_' + move)) missing.push(prefix + move);
         });
       });
+      for (const [key, kind] of Object.entries(LC.StoryArt.keys)) {
+        if (!textures.exists(key) || textures.get(key).getSourceImage().width !== LC.StoryArt.pack(kind).w) missing.push(key);
+      }
+      for (const who of ['kudin', 'leman', 'sani']) for (const suffix of ['_0', '_w1', '_w2']) {
+        const key = who + suffix, eyes = textures.get('npc18_' + key).getSourceImage().mirrorEyes;
+        const mirror = textures.get('mirror18_' + key).getSourceImage().getContext('2d');
+        if (!eyes || eyes.some(([x, y]) => mirror.getImageData(x, y, 1, 1).data[0] !== 255)) missing.push('mirror18_' + key);
+      }
       return { missing, tree: [textures.get('tualang').getSourceImage().width, textures.get('tualang').getSourceImage().height], arenaAllocated: textures.exists('moba') };
     });
     assert.deepEqual(art.missing, []); assert.deepEqual(art.tree, [80, 128]); assert.equal(art.arenaAllocated, false);
@@ -119,7 +127,12 @@ const server = http.createServer((req, res) => {
     const bare = await page.evaluate(() => {
       const D = LC.MobaData, M = LC.MobaMoves, tex = LC.game.scene.getScene('World').textures.get('moba'), out = new Set();
       D.order.forEach(kind => {
-        const cast = !(LC.HeroArt && LC.HeroArt.has(kind)) && LC.MobaCast.heroes[kind], own = cast && new Set(M.frames(kind, cast.poses).map(f => f[0])), has = f => own ? own.has(f) : tex.has(f);
+        LC.MobaArt.wira.ensure(LC.game.scene.getScene('World'), kind);
+        const has = id => {
+          if (!tex.has(id)) return false;
+          const f = tex.get(id);
+          return f.cutY + f.cutHeight <= f.source.image.height && f.cutX + f.cutWidth <= f.source.image.width;
+        };
         const see = (act, o) => { for (let t = 0; t < 1.2; t += 0.01) { const f = M.frame(kind, act, t, o); if (!has(f)) out.add(f); } };
         ['stand', 'walk', 'hurt', 'ko', 'ult'].forEach(act => see(act, {}));
         for (let turn = 0; turn < M.blows(kind); turn++) see('attack', { turn }); see('attack', { big: 1 });

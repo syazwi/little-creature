@@ -1,43 +1,50 @@
-/* The story and Lima Pendekar share their cast and rainforest palette. Whoever has a painted sheet (hero-art.js) is painted here too: see `repaint`.
+/* The story and Lima Pendekar share their cast and rainforest palette.
  * Only pictures change: map footprints, harvest positions and story forms remain intact. */
 (function (LC) {
   'use strict';
-  var Art = LC.Art, packs = {}, keys = {}, poses = {};
+  var Art = LC.Art, packs = {}, keys = {};
   var cast = {
     npc_badangK: 'badang', npc_belalang: 'belalang', npc_lampir: 'lampai',
     npc_semaun: 'semaun', npc_kesuma: 'kesuma', npc_bualang: 'bualang',
     maklampir: 'lampai', lampir6: 'lampai', bualang7: 'bualang'
   };
-  function painted(kind) { return !!LC.HeroArt && LC.HeroArt.has(kind); }
-  function size(kind) { return kind === 'kancil' ? 0.6 : 0.75; }
-  var MOVES = { stand: [0, 1], walk: [2, 3, 4, 5], attack: [6, 7, 8], cast: [9, 10, 11] };   // the poses of a painted sheet
+  var sizes = { kancil: 0.6, naga: 0.52, kelam: 1.15, kudin: 0.68, leman: 0.68, sani: 0.68, maya: 0.68 };
+  var guests = {
+    npc_puteri_ledang: 'ledang', npc_sejinjang: 'sejinjang', npc_puteri_bongsu: 'bongsu',
+    npc_tanggang: 'tanggang', npc19_maya: 'maya', npc18_kudin: 'kudin', npc18_leman: 'leman', npc18_sani: 'sani'
+  };
   function pack(kind) {
     if (packs[kind]) return packs[kind];
-    if (painted(kind)) { var b = LC.HeroArt.box(kind, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], size(kind)); return packs[kind] = { frames: MOVES, painted: true, scale: size(kind), w: b.w, h: b.h }; }
-    var frames = {}, left = 44, top = 66, right = 44;
-    ['stand', 'walk', 'attack', 'cast'].forEach(function (move) {
+    var frames = {}, radius = 0, top = LC.MobaArt.tools.floor, moves = ['stand'];
+    if (Object.values(cast).includes(kind)) moves.push('walk', 'attack', 'cast');
+    else if (kind === 'maya') moves.push('walk', 'sad');
+    else if (kind === 'kancil' || LC.MobaCast.friends[kind]) moves.push('walk');
+    moves.forEach(function (move) {
       frames[move] = LC.MobaArt.actorFrames(kind, move);
       frames[move].forEach(function (c) {
         var d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
         for (var y = 0; y < c.height; y++) for (var x = 0; x < c.width; x++) {
-          if (d[(y * c.width + x) * 4 + 3]) { left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); }
+          if (d[(y * c.width + x) * 4 + 3]) { radius = Math.max(radius, Math.abs(x + 0.5 - c.width / 2) + 0.5); top = Math.min(top, y); }
         }
       });
     });
-    var scale = size(kind);
+    var scale = sizes[kind] || (LC.MobaCast.heroes[kind] ? 0.7 : 0.75);
     return packs[kind] = { frames: frames, scale: scale,
-      w: Math.ceil(Math.max(44 - left, right - 44 + 1) * scale) * 2 + 2,
-      h: Math.ceil((66 - top) * scale) + 2 };
+      w: Math.ceil(radius * scale) * 2 + 2,
+      h: Math.ceil((LC.MobaArt.tools.floor - top) * scale) + 2 };
   }
   function paintActor(p, kind, move, frame) {
     var a = pack(kind), pics = a.frames[move], c = pics[frame % pics.length], ctx = p.ctx;
-    if (a.painted) return;   // repaint() does it, once every picture is there
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(c, Math.round(p.w / 2 - 44 * a.scale), Math.round(p.h - 1 - 66 * a.scale),
-      Math.round(c.width * a.scale), Math.round(c.height * a.scale));
+    var w = Math.round(c.width * a.scale), h = Math.round(c.height * a.scale);
+    var x = Math.round((p.w - w) / 2), y = Math.round(p.h - 1 - LC.MobaArt.tools.floor * h / c.height);
+    ctx.drawImage(c, x, y, w, h);
+    // The mirror twins' red eyes follow the head through each walking pose.
+    if (c.eyes) ctx.canvas.mirrorEyes = c.eyes.map(function (eye) {
+      return [x + Math.floor((eye[0] + 1) * w / c.width), y + Math.floor((eye[1] + 1) * h / c.height)];
+    });
   }
   function actor(key, kind, move, frame) {
-    poses[key] = [kind, move, frame];
     // The getter is evaluated at boot, after every hero painter has registered.
     Art.FOLK[key] = { get w() { return pack(kind).w; }, get h() { return pack(kind).h; },
       draw: function (p) { paintActor(p, kind, move, frame); } };
@@ -48,6 +55,20 @@
   });
   actor('kancil20_0', 'kancil', 'stand', 0);
   actor('kancil20_w1', 'kancil', 'walk', 0); actor('kancil20_w2', 'kancil', 'walk', 2);
+
+  Object.keys(guests).forEach(function (key) {
+    var kind = guests[key];
+    actor(key + '_0', kind, 'stand', 0);
+    actor(key + '_1', kind, 'stand', 1);
+    if (kind === 'maya' || LC.MobaCast.friends[kind]) {
+      actor(key + '_w1', kind, 'walk', 0);
+      actor(key + '_w2', kind, 'walk', 2);
+    }
+  });
+  actor('npc19_maya_sad', 'maya', 'sad', 0);
+  actor('sp_naga', 'naga', 'stand', 0);
+  actor('sikelam_0', 'kelam', 'stand', 0);
+  actor('sikelam_1', 'kelam', 'stand', 1);
 
   function honey(p, x, y, full) {
     p.line(x - 6, y - 4, x + 6, y - 5, '#352b25', 3);
@@ -112,40 +133,6 @@
     });
   }
 
-  // ------------------------------------------------------------------ the painted ones
-  // others of the story who are heroes of Lima Pendekar as well: [sheet, size, width, height, { key ending: pose }]. Their wild and human forms stay as they were
-  var ALSO = {
-    npc_puteri_ledang: ['ledang', 0.7, 18, 28, { _0: 0, _1: 1 }], npc_sejinjang: ['sejinjang', 0.7, 18, 29, { _0: 0, _1: 1 }], npc_puteri_bongsu: ['bongsu', 0.7, 18, 28, { _0: 0, _1: 1 }],
-    npc_tanggang: ['tanggang', 0.7, 18, 27, { _0: 0, _1: 1 }], npc19_maya: ['maya', 0.68, 18, 27, { _0: 0, _1: 1, _w1: 2, _w2: 4, _sad: 13 }],
-    npc18_kudin: ['kudin', 0.68, 18, 25, { _0: 0, _1: 1, _w1: 2, _w2: 3 }], npc18_leman: ['leman', 0.68, 18, 24, { _0: 0, _1: 1, _w1: 2, _w2: 3 }], npc18_sani: ['sani', 0.68, 18, 24, { _0: 0, _1: 1, _w1: 2, _w2: 3 }],
-    sp_naga: ['naga', 0.56, 24, 22, { '': 0 }], kelam: ['kelam', 0.6, 18, 25, { _0: 2, _1: 4 }], sikelam: ['kelam', 1.3, 44, 52, { _0: 2, _1: 4 }]
-  }, FACES = { bongsu_face: ['bongsu', 24, 24], maklampir_face: ['lampai', 24, 26], sikelam_face: ['kelam', 24, 26] };
-  // Pelita, once there is a lantern (stage 2). Every mood is a pose, and every stage keeps what it brought: the flower, the crown, the ring of the full moon, the white light
-  var MOOD = { normal: 0, happy: 1, sad: 13, sleepy: 14, look: 2, bite: 2, bliss: 10, yuck: 12 }, GROWN = { 2: 0.56, 3: 0.59, 4: 0.6, 5: 0.6, 6: 0.62 };
-  function dot(g, x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
-  function shape(g, pts, fill, line) { g.beginPath(); pts.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 0.7; g.strokeStyle = line; g.fillStyle = fill; g.stroke(); g.fill(); }
-  function pelita(stage, mood) {
-    var low = mood === 'sad' || mood === 'sleepy' ? 5 : 0, k = GROWN[stage], top = -21.5 * k / 0.56 * 0.92 + low;
-    return {
-      under: stage < 5 ? null : function (g) {   // the ring, in pieces as before
-        var white = stage === 6, cy = -10; g.fillStyle = white ? 'rgba(255,255,255,0.3)' : 'rgba(255,240,190,0.22)'; g.beginPath(); g.arc(0, cy, 11.5, 0, 7); g.fill();
-        g.lineWidth = 1.1; g.strokeStyle = white ? '#ffc94a' : '#fff0b8'; for (var i = 0; i < 10; i++) { g.beginPath(); g.arc(0, cy, 12, i * Math.PI / 5 + 0.1, i * Math.PI / 5 + 0.46); g.stroke(); }
-      },
-      over: function (g) {
-        if (stage === 3) { for (var i = 0; i < 5; i++) dot(g, -4.2 + Math.cos(i * 1.257) * 1.5, top + 7.6 + Math.sin(i * 1.257) * 1.5, 1.25, '#fff6f2'); dot(g, -4.2, top + 7.6, 1, '#ffd166'); shape(g, [[-6.8, top + 8.6], [-8.8, top + 7.6], [-7.6, top + 9.8]], '#5fa04a', '#2f5a2c'); }
-        if (stage === 4 || stage === 5) { shape(g, [[-4.6, top + 7.4], [-5, top + 3.4], [-2.6, top + 5], [-0.4, top + 1.8], [1.8, top + 5], [4.2, top + 3.4], [3.8, top + 7.4]], '#ffcf4a', '#8a5a1c'); dot(g, -0.4, top + 5.7, 0.8, '#e0463c'); }
-        if (mood === 'bite') { g.fillStyle = '#4a1f34'; g.beginPath(); g.ellipse(2.7, -8.6, 1.9, 2.3, 0, 0, 7); g.fill(); g.fillStyle = '#ff7a8a'; g.beginPath(); g.ellipse(2.7, -7.3, 1.2, 0.9, 0, 0, 7); g.fill(); }
-      }
-    };
-  }
-  function repaint(scene) {
-    var H = LC.HeroArt; if (!H) return;
-    Object.keys(poses).forEach(function (key) { var q = poses[key], a = pack(q[0]); if (!a.painted || !scene.textures.exists(key)) return; var list = MOVES[q[1]]; H.sprite(scene, key, q[0], [list[q[2] % list.length]], a.scale, a.w, a.h, a.h - 1); });
-    Object.keys(ALSO).forEach(function (key) { var q = ALSO[key]; if (H.has(q[0])) Object.keys(q[4]).forEach(function (end) { if (scene.textures.exists(key + end)) H.sprite(scene, key + end, q[0], [q[4][end]], q[1], q[2], q[3], q[3] - 1); }); });
-    Object.keys(FACES).forEach(function (key) { var q = FACES[key]; if (H.has(q[0]) && scene.textures.exists(key)) H.face(scene, key, q[0], q[1], q[2]); });
-    if (H.has('pelita')) Object.keys(GROWN).forEach(function (stage) { Art.GHOST_EXPR.forEach(function (mood) { var key = 'ghost_' + stage + '_' + mood; if (scene.textures.exists(key)) H.sprite(scene, key, 'pelita', [MOOD[mood] || 0], GROWN[stage], 20, 22, 21, pelita(+stage, mood)); }); });
-  }
-
   var landmarks = Art.paintLandmarks;
   Art.paintLandmarks = function (scene) { landmarks(scene); paintTrees(scene); };
   var generate = Art.generate;
@@ -157,14 +144,13 @@
         var frames = a.frames[move].map(function (_, i) {
           var key = 'story_' + prefix + '_' + move + i;
           Art.make(scene, key, a.w, a.h, function (p) { paintActor(p, kind, move, i); });
-          keys[key] = kind; poses[key] = [kind, move, i];
+          keys[key] = kind;
           return { key: key };
         });
         scene.anims.create({ key: 'story_' + prefix + '_' + move, frames: frames,
           frameRate: move === 'walk' ? 8 : 9, repeat: move === 'walk' ? -1 : 0 });
       });
     });
-    repaint(scene);
   };
   LC.StoryArt = { cast: cast, keys: keys, pack: pack };   // its What's new note (v3.82) is in scenes/TitleLobby.js, with all the others
 })(window.LC);

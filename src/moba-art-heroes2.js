@@ -10,6 +10,7 @@ window.LC = window.LC || {};
   function antan(p, h, d) {   // held near its middle: thick at both ends, slim where the hands go
     P.seg(p, h, d, -13, 17, '#6a4029', 3); P.seg(p, h, d, -13, 17, '#9a6640', 1, -0.6);
     P.seg(p, h, d, 9, 19, '#7a4a2c', 5); P.seg(p, h, d, 9, 19, '#a87048', 2, -1.2); P.seg(p, h, d, -14, -9, '#7a4a2c', 4); P.seg(p, h, d, 8, 9, '#e9c46a', 5); P.seg(p, h, d, 18, 19.4, '#ead9b0', 5); P.seg(p, h, d, -9, -8, '#e9c46a', 4);
+    P.seg(p, h, d, 13, 15, '#9a263c', 5); P.seg(p, h, d, 15, 16, '#ffda79', 5);
   }
   var sejinjang = {
     skin: '#cf9464', dark: '#a06a44', light: '#e6b384', brow: '#33202a', lash: 1, lip: '#b8403a', blush: '#e08a6a', torso: 9, sh: 6, arm: 3, reach: 6, sleeve: ['#8f2434', '#661826'], cuff: '#e9c46a', shine: ['#fff0b0', '#ffb45a'], end: 18, gear: antan,
@@ -32,7 +33,7 @@ window.LC = window.LC || {};
   var SPEAR = P.POSES.tombak, CLUB = P.POSES.gada;
   K.add('sejinjang', {
     poses: K.only(SPEAR, {
-      stand: [{ b: 0, f: [[-6, 0], [5, 0]], n: [14, 5], r: [-5, 8], w: [0.06, -1], two: 0, m: 'glad' }, { b: 1, f: [[-6, 0], [5, 0]], n: [14, 4], r: [-5, 8], w: [0.06, -1], two: 0, m: 'glad' }],
+      stand: [{ f: [[-7, 0], [6, 0]], n: [7, 4], r: [11, -3], w: [0.48, -0.88], two: 1, m: 'glad' }, { b: 1, f: [[-7, 0], [6, 0]], n: [7, 4], r: [11, -3], w: [0.53, -0.85], two: 1, m: 'glad' }],
       walk: P.steps(1, [[[7, 5], [-6, 6]], [[7, 4], [-2, 8]], [[8, 4], [4, 7]]], [0.86, -0.5], { two: 0 }),
       // up, and down on them: as she does with the rice
       attack: [{ l: -3, b: 1, f: W1, n: [11, -9], r: [14, -14], w: [0.42, 0.9], two: 0, m: 'fight', hs: -1 }, { l: 5, b: 5, f: [[-11, 0], [8, 0]], n: [14, -3], r: [12, -8], w: [0.42, 0.9], two: 0, pow: 1, dust: 1, m: 'fight', hs: 2 }, { l: 2, b: 3, f: W1, n: [13, -2], r: [11, -7], w: [0.42, 0.9], two: 0, m: 'fight' }],
@@ -57,6 +58,10 @@ window.LC = window.LC || {};
     var a0 = Math.atan2(d[1], d[0]), i, a, b, u, v;
     for (i = -3; i < 3; i++) { a = a0 + i * 0.28; b = a0 + (i + 1) * 0.28; u = [h[0] + Math.cos(a) * 13, h[1] + Math.sin(a) * 13]; v = [h[0] + Math.cos(b) * 13, h[1] + Math.sin(b) * 13]; p.poly([[h[0], h[1]], u, v], i % 2 ? '#ffe08a' : '#f0b83a'); }
     for (i = -3; i < 4; i++) { a = a0 + i * 0.28; p.line(h[0], h[1], h[0] + Math.cos(a) * 12, h[1] + Math.sin(a) * 12, '#b57c22'); p.px(h[0] + Math.cos(a) * 13, h[1] + Math.sin(a) * 13, '#ff9ac8'); }
+    for (i = -2; i <= 2; i += 2) {
+      a = a0 + i * 0.28;
+      p.rect(h[0] + Math.cos(a) * 9, h[1] + Math.sin(a) * 9, 2, 2, '#c64267');
+    }
     p.rect(h[0] - 1, h[1] - 1, 2, 2, '#8a5a22');
   }
   function fan(q) { return Object.assign({ f: [[-3, 0], [3, 0]], w: [0.7, -0.7] }, q); }
@@ -80,7 +85,7 @@ window.LC = window.LC || {};
   };
   K.add('ledang', {
     poses: {
-      stand: [fan({ n: [10, 7], r: [3, 7], w: [0.95, -0.3], m: 'glad' }), fan({ b: 1, n: [10, 6], r: [3, 7], w: [0.97, -0.22], m: 'glad' })],
+      stand: [fan({ n: [11, 4], r: [-8, 6], w: [0.75, -0.66], m: 'glad' }), fan({ b: 1, n: [11, 4], r: [-8, 6], w: [0.82, -0.57], m: 'glad' })],
       walk: P.steps(0, [[[9, 6], [-5, 6]], [[9, 5], [-2, 7]], [[10, 6], [3, 6]]], [0.96, -0.28]).map(function (q, i) { q.f = [[[-6, 1], [6, 2]], [[-2, 3], [2, 0]], [[6, 2], [-6, 1]], [[2, 0], [-2, 3]]][i]; return q; }),
       attack: [fan({ l: -3, b: 1, f: [[-5, 0], [4, 0]], n: [-6, -6], r: [8, 3], w: [-0.6, -0.8] }), fan({ l: 4, b: 1, f: [[-8, 0], [6, 0]], n: [13, 0], r: [-7, 3], w: [1, 0.1], arc: [-1.7, 0.4, 22], petal: 1, hs: 3 }), fan({ l: 1, n: [9, 3], r: [-4, 6], w: [0.8, 0.3] })],
       attackb: [fan({ b: 2, f: [[-5, 0], [4, 0]], n: [-3, 8], r: [8, 1], w: [-0.6, 0.6] }), fan({ l: 3, f: [[-7, 0], [5, 0]], n: [11, -9], r: [-8, 2], w: [0.6, -0.8], arc: [1.3, -0.9, 21], petal: 1, hs: -1 }), fan({ l: 1, n: [9, -5], r: [-5, 5], w: [0.4, -0.9] })],
@@ -109,6 +114,7 @@ window.LC = window.LC || {};
     p.ell(x, y - 2, 7.4, 6.8, SC.m); p.poly([[x + 2, y - 5], [x + 9, y - 3], [x + 13, y - 1], [x + 13, y + 2], [x + 3, y + 3]], SC.m); if (!o) p.poly([[x + 1, y + 2], [x + 12, y + 2], [x + 10, y + 5], [x + 1, y + 5]], SC.b);
     p.ell(x - 1.5, y - 5, 4.4, 2.6, SC.l); p.line(x + 8, y - 3, x + 12, y - 1, SC.l); p.px(x + 11, y, '#16323c'); p.line(x + 4, y + 2, x + 13, y + 2, SC.d); p.ell(x - 5, y + 1, 2, 2.4, SC.f);
     p.line(x + 10, y + 3, x + 12, y + 6 + s, SC.g); p.px(x + 13, y + 7 + s, SC.gl);   // a whisker
+    p.line(x + 9, y + 2, x + 16, y + 3 + s, SC.g); p.line(x + 16, y + 3 + s, x + 18, y + s, SC.gl);
     if (q.e) { p.line(x + 1, y - 4, x + 4, y - 2, '#16323c'); p.line(x + 1, y - 1, x + 4, y - 2, '#16323c'); return; }
     p.rect(x + 1, y - 5, 4, 5, '#ffffff'); p.rect(x + 3, y - 4, 2, 4, '#16323c'); p.px(x + 3, y - 4, '#ffffff'); p.rect(x + 1, y - 6, 4, 1, SC.d); if (q.m !== 0 || q.fight) p.line(x, y - 7, x + 5, y - 5, SC.d);
     for (i = 0; i < 2; i++) p.px(x - 3 + i * 2, y - 1 + i, SC.l);
@@ -141,7 +147,7 @@ window.LC = window.LC || {};
   }
   K.add('naga', {
     poses: {
-      stand: [{ h: [3, -33] }, { h: [3, -32], c: 1 }],
+      stand: [{ h: [4, -33], m: 0 }, { h: [5, -32], c: 1, m: 1 }],
       walk: [{ h: [7, -30], r: 3, u: 3, hs: 2 }, { h: [8, -28], r: 4, c: 1, u: 6, hs: 3, y: 0 }, { h: [7, -30], r: 3, u: 2, hs: 2, y: 1 }, { h: [8, -29], r: 4, c: 1, u: 5, hs: 3 }],
       attack: [{ h: [-4, -34], m: 1, bend: 2, fight: 1, hs: -1 }, { h: [11, -29], m: 2, r: 3, spray: 1, hs: 3 }, { h: [6, -31], m: 1, hs: 1, fight: 1 }],
       attackb: [{ h: [-2, -27], c: 1, bend: 5, fight: 1, m: 0 }, { h: [9, -34], m: 2, r: 2, spray: 1, hs: 2 }, { h: [5, -32], fight: 1, m: 0 }],
@@ -180,14 +186,20 @@ window.LC = window.LC || {};
       if (o.q.e && o.q.sit) return; var x = Math.round(o.r[0]), y = Math.round(o.r[1]) + 1; p.rect(x - 1, y, 3, 1, '#c98f2e'); p.rect(x - 2, y + 1, 5, 1, '#8a5a22'); p.rect(x - 2, y + 2, 5, 5, o.q.glow ? '#ffffff' : '#bff4ff'); p.rect(x - 1, y + 3, 3, 3, '#7fe8ff'); p.rect(x - 2, y + 7, 5, 1, '#8a5a22'); p.px(x, y + 4, '#ffffff');
     },
     air: function (p, o) {   // spikes of coral at his fingers
-      var c = o.q.coral, n = o.n, i; if (!c) return;
+      var c = o.q.coral, n = o.n, i;
+      if (!c) {
+        if (!o.q.e && o.q.n[0] >= 12) {
+          p.line(n[0], n[1], n[0] + 3, n[1] - 1, '#bff4ff'); p.px(n[0], n[1] - 2, '#bff4ff');
+        }
+        return;
+      }
       for (i = 0; i < 2 + c * 2; i++) p.poly([[n[0] + 2 + i * 3, n[1] + 2 - (i % 2) * 5], [n[0] + 9 + i * 3, n[1] - (i % 2) * 5], [n[0] + 2 + i * 3, n[1] - 2 - (i % 2) * 5]], i % 2 ? '#ffb0bc' : '#e8788e');
     }
   };
   function mist(q) { return Object.assign({ y: 3, f: ST, w: 'none' }, q); }
   K.add('tanggang', {
     poses: {
-      stand: [mist({ n: [7, 6], r: [10, 2] }), mist({ y: 4, n: [7, 6], r: [10, 3], hs: 1 })],
+      stand: [mist({ n: [12, -1], r: [-9, 2] }), mist({ y: 4, n: [13, -2], r: [-9, 3], hs: 1 })],
       walk: [mist({ l: 4, n: [8, 5], r: [11, 0], hs: 4 }), mist({ y: 4, l: 4, n: [8, 4], r: [11, 1], hs: 5 }), mist({ l: 4, y: 5, n: [8, 4], r: [11, 0], hs: 4 }), mist({ y: 4, l: 4, n: [8, 5], r: [11, -1], hs: 3 })],
       attack: [mist({ l: -3, b: 1, n: [-6, -4], r: [9, 3], m: 'fight' }), mist({ l: 5, b: 1, n: [15, -2], r: [-6, 3], coral: 1, m: 'fight', hs: 4 }), mist({ l: 2, n: [10, 2], r: [-2, 5], m: 'fight', hs: 1 })],
       attackb: [mist({ l: -1, b: 3, n: [-4, 7], r: [9, 0], m: 'fight' }), mist({ y: 5, l: 4, n: [12, -10], r: [-7, 2], coral: 1, arc: [1.2, -0.9, 20], m: 'fight', hs: 2 }), mist({ l: 2, n: [9, -4], r: [-3, 5], m: 'fight' })],

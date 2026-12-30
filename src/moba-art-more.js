@@ -17,7 +17,7 @@ window.LC = window.LC || {};
   var ST = [[-5, 0], [4, 0]], LOW = [[-11, 0], [9, 0]];
   var POSES = {
     semaun: {   // the blade is always up: his mark
-      stand: [{ f: ST, n: [9, 1], r: [-7, 8], w: [0.25, -1] }, { b: 1, f: ST, n: [9, 1], r: [-8, 8], w: [0.3, -1] }],
+      stand: [{ l: 1, f: [[-7, 0], [6, 0]], n: [10, 3], r: [-8, 6], w: [0.64, -0.77] }, { l: 1, b: 1, f: [[-7, 0], [6, 0]], n: [10, 3], r: [-8, 6], w: [0.68, -0.74] }],
       walk: steps(1, 1, [[[9, 1], [-3, 8]], [[9, 0], [-7, 7]], [[10, 1], [-9, 5]], [[9, 0], [-6, 7]]], [0.42, -1]),
       attack: [{ l: -3, f: [[-7, 0], [5, 0]], n: [-6, -9], r: [8, 3], w: [-0.9, -0.5] }, { l: 5, b: 2, f: [[-10, 0], [8, 0]], n: [14, 2], r: [-8, 5], w: [1, 0.25], arc: [-1.9, 0.5, 21] }, { l: 3, b: 1, f: [[-8, 0], [6, 0]], n: [11, 8], r: [-7, 7], w: [0.7, 0.7] }],
       cast: [{ l: -2, b: 4, f: [[-9, 0], [7, 0]], n: [-7, 3], r: [8, 3], w: [-1, 0.1] }, { l: 8, b: 4, f: [[-14, 1], [9, 0]], n: [14, 1], r: [-9, 2], w: [1, 0], dash: 1 }],
@@ -27,7 +27,7 @@ window.LC = window.LC || {};
       ko: [{ b: 8, l: 2, f: [[-9, 0], [6, 0]], n: [10, 10], r: [-5, 10], w: [1, 0.05], e: 1 }, { b: 5, l: -2, f: [[9, 3], [16, 0]], n: [9, 7], r: [-9, 10], w: [1, 0.16], nod: [2, 2], e: 1 }]
     },
     kesuma: {   // low, wide and open-handed
-      stand: [{ b: 5, f: LOW, n: [12, -3], r: [6, 4] }, { b: 6, f: LOW, n: [12, -2], r: [5, 5] }],
+      stand: [{ b: 4, l: 2, f: LOW, n: [13, -3], r: [-9, 3] }, { b: 5, l: 2, f: LOW, n: [13, -2], r: [-10, 2] }],
       walk: steps(4, 1, [[[11, -2], [4, 4]], [[12, -2], [3, 4]], [[11, -1], [5, 4]], [[12, -2], [4, 5]]]),
       attack: [{ l: -3, b: 5, f: LOW, n: [2, 3], r: [9, -1] }, { l: 6, b: 5, f: [[-13, 0], [10, 0]], n: [16, 0], r: [-4, 4], pow: 1 }, { l: 2, b: 5, f: LOW, n: [12, 1], r: [2, 4] }],
       cast: [{ l: -2, b: 6, f: [[-11, 0], [5, 0]], n: [0, 4], r: [8, 0] }, { l: 8, b: 4, f: [[-15, 0], [11, 0]], n: [16, -3], r: [13, 3], pow: 1, dash: 1 }],
@@ -37,7 +37,7 @@ window.LC = window.LC || {};
       ko: [{ b: 9, l: 2, f: [[-9, 0], [7, 0]], n: [9, 8], r: [-6, 9], e: 1 }, { b: 5, l: -2, f: [[9, 3], [16, 0]], n: [9, 6], r: [-9, 10], nod: [2, 2], e: 1 }]
     },
     bualang: {   // light on his feet, his kite behind him
-      stand: [{ y: 1, f: [[-3, 0], [3, 1]], n: [8, 6], r: [-8, 2], kite: [-17, -9] }, { y: 2, f: [[-3, 0], [3, 1]], n: [8, 5], r: [-8, 1], kite: [-17, -11] }],
+      stand: [{ y: 1, f: [[-3, 0], [3, 1]], n: [8, 6], r: [-8, 2], kite: [-22, -13] }, { y: 2, f: [[-3, 0], [3, 1]], n: [8, 5], r: [-8, 1], kite: [-22, -15] }],
       walk: steps(0, 1, [[[8, 5], [-9, 1]], [[9, 4], [-9, 0]], [[8, 5], [-9, 1]], [[9, 4], [-9, 0]]]).map(function (q, i) { q.y = 2; q.l = 4; q.kite = [-20, -7 - i % 2 * 2]; return q; }),
       attack: [{ y: 1, l: -3, f: ST, n: [-5, -2], r: [-9, 2], kite: [-16, -11] }, { y: 1, l: 4, f: [[-7, 0], [6, 0]], n: [15, -3], r: [-9, 1], kite: [-20, -8], puff: 1 }, { y: 1, l: 2, f: ST, n: [11, 2], r: [-9, 2], kite: [-18, -10] }],
       cast: [{ y: 1, l: -4, f: ST, n: [-4, -4], r: [-10, -3], kite: [-15, -12] }, { y: 1, l: 5, f: [[-8, 0], [6, 0]], n: [15, -4], r: [14, 2], kite: [-21, -7], puff: 2 }],
@@ -67,12 +67,16 @@ window.LC = window.LC || {};
       p.poly([[x + 6, y - 5], [x + 1, y - 9], [x - 4, y - 8], [x - 9, y - 11], [x - 8, y - 7], [x - 14, y - 7], [x - 9, y - 3], [x - 13, y], [x - 7, y], [x - 8, y + 4], [x - 4, y + 3]], '#a8c4ec');   // hair blown back
       p.ell(x, y + 0.5, 6, 5.5, L.skin); p.poly([[x - 6, y + 1], [x - 6, y - 5], [x, y - 9], [x + 7, y - 6], [x + 7, y - 3], [x + 2, y - 4], [x - 2, y - 2], [x - 4, y + 2]], '#d6e6fb');
       p.line(x - 4, y - 5, x + 3, y - 7, '#ffffff'); p.line(x - 10, y - 6, x - 6, y - 5, '#e6f1ff');
-      eye(x + 1); eye(x + 4); p.rect(x + 2, y + 4, 2, 1, '#b0808a');
+      eye(x + 1); eye(x + 4); p.rect(x + 2, y + 4, 2, 1, '#924859'); if (!shut) { p.px(x + 1, y + 3, '#924859'); p.rect(x - 2, y + 2, 2, 1, '#e99d95'); }
     }
   }
   function wau(p, x, y) {   // a wau: wings above, a crescent moon below
     p.poly([[x - 9, y - 2], [x - 3, y - 6], [x, y - 8], [x + 3, y - 6], [x + 9, y - 2], [x + 3, y + 1], [x, y + 1], [x - 3, y + 1]], '#2f8f9a'); p.line(x - 7, y - 2, x + 7, y - 2, '#e9c46a'); p.poly([[x - 3, y - 4], [x, y - 7], [x + 3, y - 4], [x, y - 3]], '#e2645a');
     p.line(x, y - 7, x, y + 8, '#6a4632'); [[-7, 3], [-7, 4], [-6, 5], [-5, 6], [-4, 7], [-2, 8], [0, 8], [2, 8], [4, 7], [5, 6], [6, 5], [7, 4], [7, 3]].forEach(function (o) { p.rect(x + o[0] - 1, y + o[1] - 1, 2, 2, '#ffce5a'); });
+    [-1, 1].forEach(function (side) {
+      p.rect(x + side * 5, y - 3, 2, 2, '#ffe397');
+      p.line(x + side * 8, y - 1, x + side * 10, y + 3, '#df5448', 2);
+    });
   }
   function arc(p, x, y, from, to, r, flat) {   // the bright trail of a blow
     for (var i = 0, n = Math.abs(to - from) / 0.06; i <= n; i++) {   // brightest where it ends, whichever way it goes
@@ -98,7 +102,7 @@ window.LC = window.LC || {};
       bend(p, x + 3, hip, near[0], near[1] - 2, -knee, 4, L.leg); p.rect(near[0] - 2, near[1] - 1, 5, 2, L.skin);
       p.poly([[sx - 6, sy], [sx + 6, sy], [x + 5, hip], [x - 5, hip]], L.coat); p.line(sx - 5, sy + 1, x - 4, hip - 1, L.coatD, 2); p.line(sx + 3, sy + 1, x + 3, hip - 2, L.coatL); p.line(sx + 1, sy + 1, x + 1, hip - 2, L.coatD);
       p.poly([[x - 6, hip - 3], [x + 6, hip - 3], [x + 7, hip + 3], [x + 2, hip + 4], [x - 7, hip + 3]], L.wrap); p.line(x - 6, hip + 2, x + 6, hip + 2, L.wrapD); p.rect(x - 6, hip - 3, 12, 1, L.band);
-      if (kind !== 'bualang') for (var i = -5; i < 6; i += 4) p.px(x + i, hip, L.band); else p.rect(x - 1, hip - 2, 2, 5, L.band);
+      if (kind !== 'bualang') for (var i = -5; i < 6; i += 4) { p.px(x + i, hip, L.band); p.rect(x + i + 1, hip + 1, 2, 1, L.band); } else p.rect(x - 1, hip - 2, 2, 5, L.band);
     });
     s.layer(function (p) { head(kind, p, hx, hy, q.e); });
     s.layer(function (p) {   // 4: the near arm, and the blade
@@ -108,6 +112,10 @@ window.LC = window.LC || {};
         p.line(n[0] + dx * 2 - dy * 3, n[1] + dy * 2 + dx * 3, n[0] + dx * 2 + dy * 3, n[1] + dy * 2 - dx * 3, '#e9c46a', 2);
       }
       arm(p, [sx + 4, sy + 2], n, L.coat, -2);
+      if (kind === 'kesuma' && q.n[1] < 0) {
+        p.rect(n[0], n[1] - 4, 2, 4, L.skin); p.px(n[0] - 2, n[1] - 2, L.skin);
+        p.rect(n[0] - 3, n[1] + 1, 2, 2, L.band);
+      }
     });
     s.layer(function (p) {   // 5: a little air
       if (q.arc) arc(p, sx, sy + 5, q.arc[0], q.arc[1], q.arc[2], q.flat);
@@ -125,7 +133,7 @@ window.LC = window.LC || {};
   // ------------------------------------------------------------------ Pelita: floats, with a red lantern in front
   // y: how high, l: lean, lamp: where the lantern hangs from the middle of the face, m: mood, dim: the light is out
   POSES.pelita = {
-    stand: [{ y: 5, lamp: [15, 4] }, { y: 6, lamp: [15, 5] }],
+    stand: [{ y: 5, lamp: [15, 4] }, { y: 6, lamp: [16, 4], m: 'happy' }],
     walk: [{ y: 6, l: 3, t: 4, lamp: [16, 5] }, { y: 7, l: 3, t: 6, lamp: [16, 4] }, { y: 6, l: 3, t: 5, lamp: [16, 3] }, { y: 5, l: 3, t: 3, lamp: [16, 4] }],
     attack: [{ y: 6, l: -3, lamp: [9, 7] }, { y: 6, l: 5, t: 4, lamp: [19, -2], spark: 1 }, { y: 6, l: 2, lamp: [17, 2] }],
     cast: [{ y: 5, l: -3, lamp: [8, -8] }, { y: 7, l: 5, t: 4, lamp: [19, 0], spark: 2 }],
@@ -135,7 +143,7 @@ window.LC = window.LC || {};
     ko: [{ y: 2, lamp: [13, 9], m: 'sleepy', dim: 1 }, { y: 0, lamp: [14, 12], m: 'sleepy', dim: 2 }]
   };
   function lantern(p, x, y, out) {
-    p.line(x, y - 5, x, y - 3, '#d9a73a'); p.rect(x - 2, y - 3, 5, 1, '#e9b84a'); p.ell(x + 0.5, y + 1.5, 4, 4, out ? '#6a4a4a' : '#d8452f'); p.rect(x - 1, y - 1, 3, 5, out ? '#8a6a62' : '#ffb84a'); if (!out) p.rect(x, y, 1, 3, '#fff3c0'); p.rect(x - 2, y + 5, 5, 1, '#e9b84a'); p.px(x, y + 6, '#d9a73a'); p.px(x, y + 7, '#d9a73a');
+    p.line(x, y - 5, x, y - 3, '#d9a73a'); p.rect(x - 2, y - 3, 5, 1, '#e9b84a'); p.ell(x + 0.5, y + 1.5, 4, 4, out ? '#6a4a4a' : '#d8452f'); p.rect(x - 1, y - 1, 3, 5, out ? '#8a6a62' : '#ffb84a'); if (!out) { p.rect(x - 1, y + 1, 3, 2, '#fff3c0'); p.rect(x, y - 1, 1, 3, '#ffffff'); p.px(x + 1, y - 2, '#fff3c0'); } p.rect(x - 2, y + 5, 5, 1, '#e9b84a'); p.px(x, y + 6, '#d9a73a'); p.px(x, y + 7, '#d9a73a');
   }
   function face(p, x, y, m) {   // her face, looking right
     var EYE = '#3b2f5c', a = x, b = x + 6;
@@ -168,7 +176,7 @@ window.LC = window.LC || {};
   // ------------------------------------------------------------------ Sang Kancil: four thin legs, big eyes, a red kerchief
   // f: four feet [x, lift], far hind, near hind, far fore, near fore. b: body down, t: nose up, h: the head [x, y]
   POSES.kancil = {
-    stand: [{ f: [[-9, 0], [-6, 0], [4, 0], [8, 0]] }, { b: 1, f: [[-9, 0], [-6, 0], [4, 0], [8, 0]], h: [0, 1] }],
+    stand: [{ f: [[-9, 0], [-6, 0], [4, 0], [10, 4]] }, { b: 1, f: [[-9, 0], [-6, 0], [4, 0], [11, 5]], h: [0, 1] }],
     walk: [{ f: [[-14, 3], [-11, 4], [11, 4], [14, 3]], h: [1, 0], y: 2 }, { f: [[-7, 0], [-3, 2], [6, 3], [10, 1]], b: 1, h: [1, 1] }, { f: [[-3, 1], [0, 0], [1, 2], [4, 1]], b: 1, t: -1, h: [0, 1] }, { f: [[-10, 1], [-8, 0], [7, 4], [10, 5]], t: 1, h: [1, -1] }],
     attack: [{ f: [[-9, 0], [-6, 0], [1, 0], [5, 0]], b: 2, t: -1, h: [-4, 2] }, { f: [[-14, 0], [-11, 0], [8, 3], [12, 4]], h: [6, 4], t: -1, pow: 1 }, { f: [[-10, 0], [-7, 0], [5, 0], [9, 0]], h: [2, 2] }],
     cast: [{ f: [[-6, 0], [-3, 0], [3, 0], [6, 0]], b: 4, h: [0, 3] }, { f: [[-17, 4], [-14, 5], [13, 6], [16, 5]], y: 7, h: [2, 0], t: 1, dash: 1 }],
@@ -192,6 +200,8 @@ window.LC = window.LC || {};
       p.poly([[hx - 7, hy + 3], [hx + 2, hy + 5], [hx + 1, hy + 8], [hx - 2, hy + 11], [hx - 8, hy + 6]], '#c33a32'); p.line(hx - 7, hy + 4, hx + 1, hy + 6, '#e9c46a');
       p.poly([[hx - 5, hy - 3], [hx - 9, hy - 10], [hx - 4, hy - 9], [hx - 1, hy - 4]], C2); p.poly([[hx - 1, hy - 4], [hx - 1, hy - 11], [hx + 3, hy - 8], [hx + 3, hy - 3]], C1); p.line(hx, hy - 8, hx + 1, hy - 5, '#f0b8a0');
       p.ell(hx, hy, 5.5, 4.5, C1); p.poly([[hx + 3, hy - 2], [hx + 10, hy + 1], [hx + 10, hy + 3], [hx + 3, hy + 4]], C3); p.rect(hx + 9, hy + 1, 2, 2, '#2a1a10'); p.line(hx + 1, hy + 4, hx + 8, hy + 4, W);
+      p.rect(hx - 8, hy + 4, 3, 3, '#f46244'); p.px(hx - 7, hy + 4, '#ffdb84');
+      p.line(hx - 1, hy - 3, hx + 2, hy - 4, C2);
       if (q.e) p.rect(hx, hy, 4, 1, '#2a1a10'); else { p.rect(hx, hy - 2, 3, 4, '#1a1210'); p.rect(hx, hy - 2, 1, 2, '#fff2d0'); }
     });
     s.layer(function (p) {

@@ -18,8 +18,8 @@ android {
         applicationId 'com.syazwi.littlecreature'
         minSdk 24
         targetSdk 36
-        versionCode 191
-        versionName '3.91.0'
+        versionCode 192
+        versionName '3.91.1'
     }
 
     signingConfigs {
@@ -95,6 +95,7 @@ abstract class SyncWebAssets extends DefaultTask {
         fs.sync { spec ->
             spec.from(webRoot) {
                 it.include('index.html', 'src/**', 'lib/**', 'icons/**')
+                it.exclude('src/hero-sheets.js', 'src/hero-art.js')
                 if (m != 'developer') it.exclude('src/dev-*.js')
                 if (m != 'play') it.exclude('src/store-*.js')
             }
@@ -124,6 +125,7 @@ def registerWebAssets = { String name, String kind ->
         webRoot.set(webRootDir)
         webFiles.from(fileTree(webRootDir) {
             include 'index.html', 'src/**', 'lib/**', 'icons/**'
+            exclude 'src/hero-sheets.js', 'src/hero-art.js'
             if (kind != 'developer') exclude 'src/dev-*.js'
             if (kind != 'play') exclude 'src/store-*.js'
         })
