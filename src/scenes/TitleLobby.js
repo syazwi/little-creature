@@ -663,10 +663,11 @@ window.LC = window.LC || {};
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   var at = NOTES.indexOf(seen), caughtUp = at >= 0;
   function read(id) { return at >= NOTES.indexOf(id); }   // this note, or a later one, has been read
-  LC.NEWS = { id: NOTES[NOTES.length - 1], newest: 4, lines: [   // newest: how many lines are about this version
+  LC.NEWS = { id: NOTES[NOTES.length - 1], newest: 5, lines: [   // newest: how many lines are about this version
     { text: '✦ Si Tanggang has come home, a Malay nakhoda of the year 1800! ✦  A folded tengkolok with a branch of coral, a velvet baju sikap, a songket samping with a keris, and a brass teropong that shoots coral.' },
     { text: 'Jadi Batu is new: he turns to stone, heals, and nobody can attack him. Watch the cracks glow: then the stone EXPLODES and hurts every enemy around him!' },
     { text: 'The ghost of Si Tanggang in the story wears the same clothes.' },
+    { text: 'In Lima Pendekar, sword cuts now leave an arc that follows the blade, spells trace a bright crescent, and shots kick back and whistle past.' },
     { text: 'Playing with friends? Everyone needs this new version.' }
   ].concat(read('v3.95-loading') ? [] : [
     { text: '✦ See how far it is! ✦  Gelanggang Rimba and Lima Pendekar now open with a loading page: Pelita flies along the bar, the percentage climbs, and every ten percent rings a higher note.' },
