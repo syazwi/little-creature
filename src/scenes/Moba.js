@@ -294,6 +294,7 @@ window.LC = window.LC || {};
           v.lift = by && by.type === 'tower' ? self.lampOf(by) : k === 'rock' ? 16 : 14; v.high = gun ? 12 : by && (by.kind === 'belalang' || s.kind === 'attack' && by.type === 'hero' && by.mix) ? self.mouthOf(by, s.kind) : 0; if (v.high) { v.lift = v.high; v.x0 = s.x; v.y0 = s.y; } v.lift0 = v.lift; v.drawn = false; v.tx = undefined; v.flown = 0;
           v.x = s.x; v.y = s.y; v.kind = k; v.spin = k === 'rock' || k === 'net' ? 11 : art && art.spin || 0; v.chain = !!(art && art.chain); v.by = s.by; v.wake = art && art.wake; v.upright = !!(art && art.upright); v.spr.setFlipX(false);
           self.postShot(s, v);
+          self.launch(v, s, by, 0);
           v.spr.setFrame(k).setOrigin(0.5).setScale(s.big ? 1.9 : s.kind === 'laskar' ? 0.6 : s.kind === 'damak' ? 0.8 : 1).setRotation(0).setVisible(true)
             .setAlpha(s.team === self.side && s.by !== self.myId && s.kind !== 'attack' && s.kind !== 'tower' && !LC.MobaCommand.isPost(s.by) && !LC.MobaCommand.isGuard(s.by) ? 0.55 : 1);
           self.shotViews.set(s.id, v);
@@ -587,8 +588,9 @@ window.LC = window.LC || {};
         if (p.t >= p.life) continue;
         k = p.t / p.life; this.rings[n++] = p;
         if (p.turn) {
-          var head = p.from + p.turn * Math.min(1, k * 1.5), long = p.turn * 0.5 * (1 - k * 0.55), few = this.parts8;
-          LC.CombatArt.strands(o, head - long, head, p.r1 + 1, Math.min(15, p.r1 * 0.42), 2.8, p.c, Math.min(1, (1 - k) * 2.6), { seed: p.seed, many: few ? few < 5 ? 4 : 5 : 7, parts: few ? 9 : 16, torn: Math.max(0, (k - 0.4) / 0.6), dark: 0.36, cx: p.x, cy: p.y, flat: p.flat });
+          var drive = Math.min(1, k * 1.5), fade = Math.min(1, (1 - k) * 3);
+          var head = p.from + p.turn * drive, long = p.turn * Math.min(drive, 0.5) * fade;
+          LC.CombatArt.swipe(o, head - long, head, p.r1, p.c, fade, k, { seed: p.seed, parts: this.parts8, cx: p.x, cy: p.y, flat: p.flat });
           continue;
         }
         if (p.fill) o.fillStyle(p.c, p.fill * (1 - k)).fillCircle(p.x, p.y, ease(p.r0, p.r1, 1 - (1 - k) * (1 - k)));
@@ -772,6 +774,7 @@ window.LC = window.LC || {};
       if (mine) this.ui.did('skill' + e.slot);
       if (view) { view.slot = e.slot; view.part = e.part || 0; }
       if (!on) return;
+      if (view && (who.seen || who.team === this.side)) this.spellGesture(view, sk, e);
       if (e.tx !== undefined && this.sees(e.tx, e.ty, 60) && !M.clear(e.x, e.y, e.tx, e.ty, 8) && /leap|hop|step/.test(sk.shape)) this.overTrees(e, mine);
       if (e.part !== undefined) { this.moveArt(sk.id, e, who, who.team === this.side && !mine); return; }
       this.castArt(sk.id, e, who, who.team === this.side && !mine);
@@ -809,6 +812,9 @@ window.LC = window.LC || {};
     playKo(e, who, me) {
       var by = e.by ? S.find(this.m, e.by) : null, mine = e.who === me.id && !this.replay, near = Math.hypot(me.x - 800, me.y - 480) < 300 + 128;
       this.burst(e.x, e.y - 14, 18, [0xffffff, D.teams[who.team].color, 0xfff0c8], 90); this.ring(e.x, e.y - 8, 6, 30, 0.4, 0xffffff, 3);
+      if (by && by.type === 'hero' && (e.what === 'attack' && !CLOSE[kindOf(by)] || /^(sumpit|berantai|dentum|pancut|percik|tiupan|benang|lagu)$/.test(e.what))) {
+        this.shotFall(this.heroViews[who.id - 1], e.x - by.x, e.y - by.y);
+      }
       if (e.what === D.command.strike.id) this.struckDown(e, who);   // MobaTukang.js
       if (e.court) { if (near) this.cheer(false); else this.cheerUntil = this.time.now + 1700; }
       if (mine) { this.say('down', 0, 0, 0, true); this.grey(true); this.aiming = null; this.ui.knockedOut(e); }

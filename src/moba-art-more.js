@@ -87,6 +87,7 @@ window.LC = window.LC || {};
   function person(kind, q) {
     var s = sheet(HW, HH), L = LOOKS[kind], b = q.b || 0, l = q.l || 0, ground = FLOOR - 1 - (q.y || 0), hip = ground - 8 + Math.min(b, 5), sy = hip - 9 + Math.max(0, b - 5), x = CX + Math.round(l / 2), sx = CX + l;
     var n = [sx + q.n[0], sy + q.n[1]], r = [sx + q.r[0], sy + q.r[1]], nod = q.nod || [b > 7 ? 2 : 0, b > 7 ? 2 : 0], hx = sx + nod[0], hy = sy - 8 + nod[1];
+    if (kind === 'bualang') s.c.tip = [n[0] - CX, n[1] - FLOOR];
     function arm(p, from, to, c, out) {
       var ex = from[0] + (to[0] - from[0]) * 0.72, ey = from[1] + (to[1] - from[1]) * 0.72;
       bend(p, from[0], from[1], ex, ey, out, 4, c); p.line(ex, ey, to[0], to[1], L.skin, 2); p.rect(to[0] - 1, to[1] - 1, 3, 3, L.skin);
@@ -108,6 +109,7 @@ window.LC = window.LC || {};
     s.layer(function (p) {   // 4: the near arm, and the blade
       if (q.w) {
         var d = Math.hypot(q.w[0], q.w[1]), dx = q.w[0] / d, dy = q.w[1] / d;
+        s.c.tip = [n[0] + dx * 20 - dy - CX, n[1] + dy * 20 + dx - FLOOR];
         p.line(n[0] - dx * 4, n[1] - dy * 4, n[0], n[1], '#6a4632', 3); p.line(n[0] + dx * 3, n[1] + dy * 3, n[0] + dx * 18, n[1] + dy * 18, q.glow ? '#ffe9a0' : '#c9d3de', 3); p.line(n[0] + dx * 4 - dy, n[1] + dy * 4 + dx, n[0] + dx * 20 - dy, n[1] + dy * 20 + dx, '#ffffff', 1);
         p.line(n[0] + dx * 2 - dy * 3, n[1] + dy * 2 + dx * 3, n[0] + dx * 2 + dy * 3, n[1] + dy * 2 - dx * 3, '#e9c46a', 2);
       }
@@ -155,6 +157,7 @@ window.LC = window.LC || {};
   }
   function pelita(q) {
     var s = sheet(HW, HH), l = q.l || 0, base = FLOOR - 1 - q.y, cx = CX + l, cy = base - 15, B = q.dim ? '#c9c4d4' : '#fbf8ff', S = q.dim ? '#a49fb4' : '#d3cbf2', lx = cx + q.lamp[0], ly = cy + q.lamp[1];
+    s.c.tip = [lx - CX, ly - FLOOR];
     if (q.dim === 2) { cy = base - 11; ly = base - 8; }
     s.layer(function (p) { if (q.halo) for (var a = 0; a < 6.28; a += 0.1) { var r = q.halo === 2 ? 25 : 20; p.px(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.9, a % 0.4 < 0.2 ? '#fff6c8' : '#ffd166'); } }, false);
     s.layer(function (p) {

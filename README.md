@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.97.0** [Watch Semaun, Nek Lampai and Pak Damit in slow motion](docs/previews/swipes-3.97.gif). In Lima Pendekar, sword cuts leave a fading arc that follows the blade. Spells trace a bright crescent from the caster’s hand or staff. Shots kick back, whistle past and scatter sparks, with a short tumble on a knockout. These effects keep the same damage, range and timing.
+
 **v3.95.0:** **A loading page with a percentage, and buttons you can hear.** Opening **Gelanggang Rimba**, opening **Lima Pendekar 5v5** (with bots or friends) and starting a match now show a page with a bar, a percentage and Pelita flying along ([see it](docs/previews/loading-3.95.png)). Before, the screen stood still for 2 seconds on a computer and much longer on a small phone. Every ten percent rings a higher note. The buttons of the home screen and of the pages before a match have a new, much clearer sound. Friends on v3.94.0 can still share a room with you.
 
 **v3.94.0:** **The Rainbow aura, and three friends who take turns.** Win your small game a fourth time in Lima Pendekar and your aura turns into a **rainbow**: seven colours, and every attribute grows. **Kudin, Leman & Sani** no longer fight as a crowd: one of them is on the field, and you switch between **Kudin the Tank, Leman the Fighter and Sani the Mage** with `Z` and `X`, or by tapping their faces. In their ultimate all three strike at the same moment ([see it](docs/previews/rainbow-sekawan-3.94.png)). Friends all need this version to share a room.

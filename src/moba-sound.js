@@ -5,9 +5,14 @@ window.LC = window.LC || {};
   'use strict';
   var A = LC.Audio;
   function near(f) { return f * (0.94 + Math.random() * 0.12); }   // a little different every time
+  function whiz(t, metal) {
+    A.noise(t + 0.035, 0.11, 0.19, 'bandpass', near(3500), 780);
+    A.tone(t + 0.04, 'sine', near(metal ? 1620 : 1240), 480, 0.1, 0.07);
+    if (metal) A.bell(near(2350), t + 0.17, 0.13, 0.09);
+  }
   var S = {
     punch: function (t) { A.noise(t, 0.02, 0.4, 'highpass', 2600, 3800); A.tone(t, 'triangle', near(330), 95, 0.11, 0.5); A.noise(t, 0.09, 0.5, 'bandpass', near(950), 380); A.tone(t, 'sine', 150, 58, 0.13, 0.4); },
-    dart: function (t) { A.noise(t, 0.07, 0.4, 'bandpass', near(2600), 1100); A.tone(t, 'triangle', near(760), 330, 0.06, 0.2); A.tone(t, 'sine', near(190), 120, 0.05, 0.14); },
+    dart: function (t) { A.noise(t, 0.07, 0.4, 'bandpass', near(2600), 1100); A.tone(t, 'triangle', near(760), 330, 0.06, 0.2); A.tone(t, 'sine', near(190), 120, 0.05, 0.14); whiz(t, false); },
     spell: function (t) { A.tone(t, 'triangle', near(440), 900, 0.12, 0.2); A.bell(near(1250), t + 0.03, 0.2, 0.08); A.noise(t, 0.09, 0.2, 'bandpass', 1900, 900); },
     hit: function (t) { A.noise(t, 0.05, 0.45, 'bandpass', near(1600), 600); A.tone(t, 'triangle', near(360), 140, 0.08, 0.32); },
     ouch: function (t) { A.noise(t, 0.1, 0.5, 'lowpass', 1700, 420); A.tone(t, 'triangle', near(470), 190, 0.11, 0.34); A.tone(t, 'sawtooth', near(230), 105, 0.14, 0.14); },
@@ -124,7 +129,7 @@ window.LC = window.LC || {};
     layar: function (t) { [0, 0.09, 0.17].forEach(function (d, i) { A.noise(t + d, 0.08, 0.44 - i * 0.08, 'bandpass', near(520), 1500); }); [0, 4, 7].forEach(function (d, i) { A.bell(A.freq(d + 4), t + 0.05 + i * 0.07, 0.6, 0.1); }); A.tone(t, 'triangle', 200, 330, 0.24, 0.2); },
     jong: function (t) { A.tone(t, 'sawtooth', 98, 104, 0.46, 0.16); A.tone(t, 'triangle', 196, 208, 0.46, 0.26); A.tone(t + 0.02, 'triangle', 588, 622, 0.42, 0.16); A.tone(t + 0.02, 'sawtooth', 392, 415, 0.4, 0.07); A.noise(t, 0.4, 0.26, 'bandpass', 300, 1500); },   // the horn of the ship
     gelora: function (t) { A.noise(t, 0.5, 0.5, 'bandpass', 420, 2600); A.noise(t + 0.1, 0.5, 0.36, 'lowpass', 1600, 300); A.tone(t, 'sine', 96, 36, 0.5, 0.44); A.tone(t + 0.05, 'triangle', near(300), 80, 0.24, 0.4); for (var i = 0; i < 6; i++) A.tone(t + 0.14 + i * 0.06, 'sine', near(500 + i * 90), 900 + i * 60, 0.06, 0.1); },   // and the ship
-    das: function (t) { A.noise(t, 0.02, 0.44, 'highpass', 2400, 3800); A.tone(t, 'sine', near(190), 60, 0.12, 0.44); A.tone(t, 'triangle', near(420), 120, 0.07, 0.34); A.noise(t, 0.12, 0.44, 'bandpass', near(1100), 320); },   // his little cannon
+    das: function (t) { A.noise(t, 0.02, 0.44, 'highpass', 2400, 3800); A.tone(t, 'sine', near(190), 60, 0.12, 0.44); A.tone(t, 'triangle', near(420), 120, 0.07, 0.34); A.noise(t, 0.12, 0.44, 'bandpass', near(1100), 320); whiz(t, true); },   // his little cannon
     berantai: function (t) { A.noise(t, 0.03, 0.46, 'highpass', 2200, 3800); A.tone(t, 'sine', 160, 48, 0.2, 0.46); A.noise(t, 0.2, 0.48, 'bandpass', 1200, 300); [0.05, 0.11, 0.17].forEach(function (d) { A.bell(near(1700), t + d, 0.12, 0.12); }); },
     tong: function (t) { A.noise(t, 0.2, 0.34, 'bandpass', 500, 1700); A.tone(t, 'triangle', near(260), 420, 0.16, 0.26); [0.38, 0.45].forEach(function (d, i) { A.tone(t + d, 'triangle', near(230), 120, 0.08, 0.4 - i * 0.16); A.noise(t + d, 0.04, 0.34, 'bandpass', 800, 360); }); },   // it lands on the ground
     ledak: function (t) { A.noise(t, 0.03, 0.5, 'highpass', 2000, 4200); A.tone(t, 'sine', 130, 32, 0.46, 0.48); A.tone(t, 'triangle', near(300), 56, 0.26, 0.46); A.noise(t, 0.46, 0.54, 'bandpass', 1300, 180); for (var i = 0; i < 6; i++) A.noise(t + 0.12 + i * 0.05, 0.03, 0.3 - i * 0.03, 'bandpass', near(1900), 900); },

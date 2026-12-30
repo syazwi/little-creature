@@ -79,6 +79,52 @@
       }
     }
   }
+  // Polar strip from hilt to tip. Each pair of triangles is one texel of a repeating brush.
+  // Sample it in angle space so it stays on the blade path as the transparent tail catches up.
+  // This works on the Canvas renderer as well as WebGL.
+  var BRUSH = [1, 0.96, 0.74, 0.25, 0.06, 0.32, 0.84, 0.88, 0.42, 0.15, 0.5, 0.92];
+  function brush(u) { return BRUSH[(Math.floor(u) % BRUSH.length + BRUSH.length) % BRUSH.length]; }
+  function swipe(g, tail, head, r, color, alpha, phase, o) {
+    var span = head - tail, steps = Math.ceil(Math.abs(span) * (o.parts ? 4 : 7));
+    if (!steps || alpha <= 0) return;
+    var cx = o.cx || 0, cy = o.cy || 0, flat = o.flat || 1, magic = o.magic;
+    // A hand extends as it swings. Pull the old samples in towards the shoulder.
+    var curl = o.extend ? 0.36 * Math.min(1, Math.abs(span)) : 0;
+    var c0 = Math.cos(tail) * (1 - curl), s0 = Math.sin(tail) * flat * (1 - curl), c, s, i, u, a, mask, fade, inner, band, scale;
+    function strip(lo, hi, ink, opacity) {
+      if (opacity < 0.025) return;
+      g.fillStyle(ink, opacity)
+        .fillTriangle(cx + c0 * hi, cy + s0 * hi, cx + c * hi, cy + s * hi, cx + c * lo, cy + s * lo)
+        .fillTriangle(cx + c0 * hi, cy + s0 * hi, cx + c * lo, cy + s * lo, cx + c0 * lo, cy + s0 * lo);
+    }
+    for (i = 1; i <= steps; i++) {
+      u = (i - 0.5) / steps; a = tail + span * i / steps;
+      scale = 1 - curl * (1 - i / steps) * (1 - i / steps);
+      c = Math.cos(a) * scale; s = Math.sin(a) * flat * scale;
+      // Pan a second mask along the tiled streaks. Leave the outer cutting edge unbroken.
+      mask = brush(a * 6) * brush(a * (span < 0 ? -5 : 5) - phase * 16 + (o.seed || 0));
+      fade = alpha * u; inner = r * (0.74 - 0.38 * u); band = 1 + u * 2.5;
+      strip(inner, r, color, fade * (0.32 + 0.48 * mask));
+      strip(r - band - 1, r + 1.5, 0x321e3e, 0.42 * fade);
+      strip(r - band, r + 0.5, color, Math.min(1, 1.6 * fade));
+      strip(r - band * 0.55, r, 0xfffdf5, fade);
+      strip(r * 0.76, r * 0.81, 0xffffff, fade * (0.12 + mask));
+      if (!o.parts) {
+        strip(r + 2, r + 3, color, fade * (0.3 + mask));
+        strip(r * 0.55, r * 0.61, color, fade * (0.25 + mask));
+        strip(r * 0.85, r * 0.92, 0xffffff, fade * mask);
+      }
+      c0 = c; s0 = s;
+    }
+    var x = cx + c * r, y = cy + s * r, size = magic ? 5 : 3;
+    thorn(g, cx + c * r * 0.32, cy + s * r * 0.32, x + c * 2, y + s * 2, magic ? 2 : 3.5, 0xfffef3, alpha);
+    if (magic) {
+      g.fillStyle(color, alpha * 0.46).fillCircle(x, y, 6);
+      thorn(g, x - 6, y, x + 6, y, 3, 0xffffff, alpha);
+      thorn(g, x, y - 7, x, y + 7, 3, 0xffffff, alpha);
+    }
+    g.fillStyle(0xffffff, alpha).fillCircle(x, y, size * 0.44);
+  }
   function thorn(g, x0, y0, x1, y1, w, color, alpha) {   // a line that is pointed at both ends
     var dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, mx = x0 + dx * 0.62, my = y0 + dy * 0.62, nx = -dy / d * w / 2, ny = dx / d * w / 2;
     g.fillStyle(color, alpha).fillTriangle(x0, y0, mx + nx, my + ny, mx - nx, my - ny).fillTriangle(x1, y1, mx + nx, my + ny, mx - nx, my - ny);
@@ -122,6 +168,10 @@
     if (b.straight) {
       var tip = (kind === 'release' ? 16 : reach) * (0.25 + 0.75 * b.snap) + 2; o.many = kind === 'release' ? 3 : few || 5;
       needles(g, tip, (kind === 'release' ? 5 : 7) * (0.4 + 0.6 * k), 1.1 + 0.6 * k, color, alpha, o);
+    } else if (kind === 'cut' || kind === 'magic') {
+      o.magic = kind === 'magic'; o.extend = true;
+      var length = Math.min(b.snap * b.sweep * 2, 2.45) * b.fade;
+      swipe(g, b.local - sign * length, b.local, reach, color, b.fade * (dim || 1), b.drive + torn, o);
     } else {
       var tail = sign * Math.min(b.snap * b.sweep * 2, 2.05) * (0.55 + 0.45 * b.fade); o.many = (few || 6) + (heavy || wide ? 1 : 0);
       strands(g, b.local - tail, b.local, reach + 1.5, (heavy ? 8 : 6) * (0.45 + 0.6 * k), 1 + 0.72 * k * (heavy ? 1.25 : 1), color, alpha, o);
@@ -244,5 +294,5 @@
     }
   }
   LC.CombatArt = { style: style, pose: pose, strike: strike, shotTrail: shotTrail, cast: cast, playerCast: playerCast, statusMark: statusMark,
-    ribbon: ribbon, strands: strands, needles: needles, splinters: splinters, rough: rough, beat: beat, swing: swing, impact: impact, motif: motif, colors: colors, lasts: lasts };
+    ribbon: ribbon, strands: strands, swipe: swipe, needles: needles, splinters: splinters, rough: rough, beat: beat, swing: swing, impact: impact, motif: motif, colors: colors, lasts: lasts };
 })(window.LC);

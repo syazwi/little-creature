@@ -116,6 +116,7 @@ window.LC = window.LC || {};
       if (C.front) s.layer(function (p) { C.front(p, o); });
       s.layer(function (p) {   // a little air
         var end = held ? P.at(n, d, C.end || 14) : [n[0] + 4, n[1]], c = C.shine || ['#fff6c8', '#ffd166'];
+        s.tip = [end[0] - CX, end[1] - FLOOR];
         if (q.arc) P.arc(p, sx, sy + 5, q.arc[0], q.arc[1], q.arc[2], q.flat);
         if (q.dash) for (i = 0; i < 4; i++) p.line(sx - 14 - i % 2 * 5, sy - 6 + i * 6, sx - 22 - i % 2 * 5, sy - 6 + i * 6, i % 2 ? c[0] : '#ffffff');
         if (q.pow) { p.px(end[0] + 2, end[1] - 4, c[0]); p.px(end[0] + 3, end[1] + 3, c[0]); p.rect(end[0] + 2, end[1] - 1, 2, 2, c[1]); }

@@ -97,7 +97,10 @@ window.LC = window.LC || {};
     // 4: the near arm, and what it holds
     s.layer(function (p) {
       if (kind === 'lampai') {
-        if (Array.isArray(q.w)) ladle(p, n, q.w[0], q.w[1]);
+        if (Array.isArray(q.w)) {
+          ladle(p, n, q.w[0], q.w[1]);
+          s.c.tip = [n[0] + q.w[0] * 13 + 1 - CX, n[1] + q.w[1] * 13 - FLOOR];
+        } else s.c.tip = [n[0] - CX, n[1] - FLOOR];
         var dx = n[0] - sx, dy = n[1] - sy, d = Math.hypot(dx, dy) || 1;                                                      // the wide sleeve
         p.poly([[sx, sy], [sx + 3, sy + 4], [n[0] - dy / d * 6, n[1] + Math.abs(dx) / d * 7 + 1], [n[0] + dy / d * 2, n[1] - 2]], '#8fa58f');
         p.line(n[0] - dy / d * 6, n[1] + Math.abs(dx) / d * 7, n[0], n[1], '#c9544a', 1); hand(p, n);
@@ -324,6 +327,7 @@ window.LC = window.LC || {};
       ctx.drawImage(pic, x, y);
       spots.push([name, x, y, pic.width, pic.height]);
       if (foot !== undefined) ANCHOR[name] = foot / pic.height;
+      if (pic.tip) LC.MobaArt.tips[name] = pic.tip;
       x += pic.width + 1; row = Math.max(row, pic.height);
     }
     for (m of MORE) {
@@ -519,6 +523,7 @@ window.LC = window.LC || {};
       return (POSES[kind][action] || POSES[kind].stand).map(function (q) { return drawHero(kind, q); });
     },
     brush: { canvas: canvas, tile: tile, polyline: polyline, light: light, rounded: rounded, ellipse: ellipse, crowns: crowns, crown: CROWN, sway: SWAY, onRoad: onRoad },   // for moba-art-land.js
+    tips: {},   // weapon ends relative to the feet, recorded by the same brush that paints them
     quick: quick, ensure: function (scene) { ensure(scene); whole(ground(scene)); }, atlas: ensure, painting: { heroes: atlas, ground: ground }, whole: whole, anchor: ANCHOR, torches: TORCHES, banners: BANNERS, backs: BACKS.length, crown: CROWN, sway: SWAY, tufts: TUFTS,
     tools: { sheet: sheet, bend: bend, joint: joint, w: HW, h: HH, cx: CX, floor: FLOOR }, add: more, height: HEIGHT,
     release: function (scene) { ['moba_ground', 'moba_map'].forEach(function (k) { if (scene.textures.exists(k)) scene.textures.remove(k); }); } };

@@ -71,6 +71,7 @@ window.LC = window.LC || {};
       var big = q.reach > 41, n = LC.Display.effectCount((big ? 9 : 4) * (q.dim < 0.8 ? 0.5 : 1)), kind = this.bitsOf(q.v.h), x = q.x + q.v.rx, y = q.y + q.v.ry, i, a, r;
       for (i = 0; i < n; i++) {
         a = q.face + (q.kind === 'thrust' ? some(-0.12, 0.12) : q.sign * some(-0.5, 1.1)); r = q.kind === 'thrust' ? q.reach * some(0.4, 1) : q.reach - some(0, 9);
+        if (q.radius) { a = q.angle - q.sign * some(0, 1.6); r = q.radius * some(0.68, 1); }
         this.scatter(kind, x + Math.cos(a) * r, q.v.ry + Math.sin(a) * r * 0.5, 1, { z: Math.max(3, q.v.ry - y - Math.sin(a) * r * 0.5), ux: q.kind === 'thrust' ? Math.cos(a) : -Math.sin(a) * q.sign, uy: q.kind === 'thrust' ? Math.sin(a) : Math.cos(a) * q.sign, speed: big ? 80 : 55, up: 26, wide: 1, dim: q.dim });
       }
     },

@@ -47,6 +47,7 @@ window.LC = window.LC || {};
       v.toX = first ? first.x : s.tx; v.toY = first ? first.y : s.ty;
       v.spr.setFrame(v.kind).setOrigin(0.5).setScale(0.9).setAlpha(1).setVisible(true);
       this.darts.push(v);
+      this.launch(v, s, by, n);
       if (view) this.again(view, n);
     },
     drawDarts: function (o, dt) {

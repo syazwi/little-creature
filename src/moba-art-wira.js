@@ -280,6 +280,7 @@ window.LC = window.LC || {};
     });
     s.layer(function (p) {   // a little air
       var end = weapon === 'silat' || !held ? [n[0] + 5, n[1]] : at(grip, d, END[weapon]), c = weapon === 'tongkat' ? ['#fffbe0', '#ffd24a'] : ['#fffdf0', '#ffe9b0'];
+      s.tip = [end[0] - CX, end[1] - FLOOR];
       if (q.arc) arc(p, sx, sy + 5, q.arc[0], q.arc[1], q.arc[2], q.flat);
       if (q.dash) for (i = 0; i < 4; i++) p.line(sx - 14 - i % 2 * 5, sy - 6 + i * 6, sx - 22 - i % 2 * 5, sy - 6 + i * 6, i % 2 ? '#fff0c0' : '#ffffff');
       if (q.pow) { var u = q.pow === 2 ? [r[0] + 4, r[1]] : q.pow === 3 ? [CX + q.f[1][0] + 4, g - q.f[1][1]] : end; p.px(u[0] + 2, u[1] - 4, '#fff3c0'); p.px(u[0] + 3, u[1] + 3, '#fff3c0'); p.rect(u[0] + 2, u[1] - 1, 2, 2, '#ffd166'); }
@@ -314,7 +315,9 @@ window.LC = window.LC || {};
     var L = q.cast ? null : person(q.look), spots = [];
     list.forEach(function (o) {
       if (x + W + 1 > wide) { x = 1; y += H + 1; }
-      (L ? draw(q.weapon, L, o[1]) : q.cast.draw(o[1])).put(ctx, x, y); spots.push([o[0], x, y, W, H]); A.anchor[o[0]] = FLOOR / H; x += W + 1;
+      var pic = L ? draw(q.weapon, L, o[1]) : q.cast.draw(o[1]);
+      if (pic.tip) A.tips[o[0]] = pic.tip;
+      pic.put(ctx, x, y); spots.push([o[0], x, y, W, H]); A.anchor[o[0]] = FLOOR / H; x += W + 1;
     });
     if (x + 25 > wide) { x = 1; y += H + 1; }
     if (L) { face(L).put(ctx, x, y); spots.push([kind + '_face', x, y, 24, 24]); A.height[kind] = 34; }

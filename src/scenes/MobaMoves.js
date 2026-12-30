@@ -66,10 +66,19 @@ window.LC = window.LC || {};
       if (h.hp <= 0 || h.act !== 'attack' && h.act !== 'stand') return;
       key = kind + '_attack' + (hi || MV.letter(kind, (v.turn || 0) + n)) + '1';
       v.key = key; v.spr.setFrame(key); v.hold = this.time.now + 62;
+      if (!list) return;   // extra projectiles already recoil in launch()
       if (v.body && !this.calm) { v.body.vkx += h.fx * 60; v.body.vky += h.fy * 36; v.body.vsx += 1.6; }
-      if (!list) return;
       B = list[((v.turn || 0) + n) % list.length];
       this.stroke(Math.cos(face) * 2, Math.sin(face) * 2 - (kind === 'kancil' ? 12 : 15), face, B[0], B[1] * 0.92, COLOR[like], 0.22, h.team === this.side && h.id !== this.myId ? 0.6 : 0.9, v, n % 2 ? -B[2] : B[2]);
+    },
+
+    // A caster draws a crescent with the hand or staff. A custom hero may carry a
+    // sword and still know a spell, so recognise the borrowed skill separately.
+    spellGesture: function (v, sk, e) {
+      var h = v.h, kind = h.mix ? h.mix.skills[e.slot] : likeOf(h), role = h.mix ? D.heroes[kind].role : S.spec(h).role;
+      if (role !== 'Mage' && role !== 'Support' || kind === 'rimau' || sk.id === 'sergap') return;
+      var face = Math.atan2(e.ay, e.ax), ult = e.slot === 2;
+      this.stroke(0, -16, face, 'magic', ult ? 35 : 26, COLOR[kind], ult ? 0.42 : 0.32, h.team === this.side && h.id !== this.myId ? 0.55 : 1, v, e.slot === 1 ? -1 : 1);
     },
 
     // ------------------------------------------------------------------ the body
@@ -80,13 +89,15 @@ window.LC = window.LC || {};
       if (h.act !== 'attack') return 0;
       list = STROKES[kind]; B = list ? list[(v.turn || 0) % list.length] : kind === 'belalang' ? SUMPIT[(v.turn || 0) % 3] : SHOOTS; land = this.landing(h);
       if (!v.struck && at > land - 0.1) {   // the ribbon starts just before the blow lands
-        var far = B[0] === 'release' ? 12 : 2, face = Math.atan2(h.fy, h.fx);
+        var far = B[0] === 'release' ? 12 : 2, face = Math.atan2(h.fy, h.fx), role = S.spec(h).role;
         v.struck = true;
-        if (kind === 'belalang') {   // out of the end of a long blowpipe
+        if (B[0] === 'release' && (h.mix ? kind === 'wira_tongkat' : role === 'Mage' || role === 'Support')) {
+          this.stroke(0, -16, face, 'magic', v.big ? 31 : 23, COLOR[kind], 0.32, dim, v, v.turn % 2 ? -1 : 1);
+        } else if (kind === 'belalang') {   // out of the end of a long blowpipe
           var hi = MV.steep(kind, h.fy), side = v.flip ? -1 : 1;
           this.stroke(side * (hi === 'hi' ? 16 : hi ? 23 : 30), hi === 'hi' ? -44 : hi ? -8 : h.fy * 14 - this.mouthOf(h, 'attack'), face, B[0], B[1], this.venom(h) ? 0x9be85a : COLOR[kind], 0.26, dim, v, 1);
           if (this.venom(h)) this.puffsAt(v.rx, v.ry + 2, 4, 26, 6, 0.4, 0.45);
-        } else this.stroke(Math.cos(face) * far, Math.sin(face) * far - (kind === 'kancil' ? 12 : 15), face, v.big && B[0] !== 'release' ? 'heavy' : B[0], B[1] * (v.big ? 1.45 : 1), COLOR[kind], (B[0] === 'heavy' ? 0.38 : B[0] === 'release' ? 0.26 : 0.34) + (v.big ? 0.1 : 0), dim, v, B[2]);
+        } else this.stroke(Math.cos(face) * far, Math.sin(face) * far - (kind === 'kancil' ? 12 : 15), face, v.big && B[0] !== 'release' && B[0] !== 'cut' ? 'heavy' : B[0], B[1] * (v.big ? 1.45 : 1), COLOR[kind], (B[0] === 'heavy' ? 0.38 : B[0] === 'release' ? 0.26 : 0.34) + (v.big ? 0.1 : 0), dim, v, B[2]);
       }
       if (at < land) return -3 * Math.sin(Math.PI / 2 * at / land);   // draw back, then in
       return B[3] * (v.big ? 1.7 : 1) * part01(1 - (at - land) / 0.2);
@@ -147,7 +158,23 @@ window.LC = window.LC || {};
       spr.setPosition(v.rx + h.fx * lean + b.kx, y + 2 - lift - (b.up || 0) + h.fy * lean * 0.6 + b.ky).setScale(b.sx * q, b.sy).setRotation(b.r).setFlipX(b.way < 0);
       v.over = (v.over || 0) + ((h.hp <= 0 ? 0 : RISES.test(v.key) ? 14 : lift > 4 ? lift + 7 : 0) - (v.over || 0)) * Math.min(1, dt * (lift > 4 ? 40 : 16));   // the health bar goes up with him
       this.airborne(v, dt);
+      if (v.knockout) {
+        var fall = v.knockout, t = part01((this.since(h.actT) - 0.055) / 0.32);
+        if (h.hp > 0 || t >= 1 || this.calm) v.knockout = null;
+        else {
+          var arc = 4 * t * (1 - t);
+          spr.x += fall.dx * arc * 10; spr.y += (fall.dy * 6 - 12) * arc;
+          spr.rotation += fall.dx * arc * 0.46;
+        }
+      }
       this.cloth(g, v, dt);
+    },
+    // Hold the contact frame, then let the KO pose tumble back to its real position.
+    shotFall: function (v, dx, dy) {
+      if (this.calm || !v || !v.on || v.fly || v.tossT > 0) return;
+      var d = Math.hypot(dx, dy) || 1;
+      v.hold = this.time.now + 55;
+      v.knockout = { dx: dx / d, dy: dy / d };
     },
     // a hit pushes the body away from where it came from. hard: 0 to 1
     jolt: function (v, from, hard) {

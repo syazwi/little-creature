@@ -24,9 +24,23 @@ window.LC = window.LC || {};
     },
     // v: the hero whose blow it is. It then moves along with them, and (x, y) is counted from their feet
     stroke: function (x, y, face, kind, reach, color, life, dim, v, turn) { if (this.strokes.length < 24) this.strokes.push({ x: x, y: y, face: face, kind: kind, reach: reach, color: color, t: 0, life: life, dim: dim || 1, v: v, sign: (turn || 1) * (Math.cos(face) < -0.01 ? -1 : 1), seed: 1 + Math.random() * 99 }); },
-    paintSwing: function (o, x, y, face, kind, t, sign, reach, color, dim, seed) {
+    paintSwing: function (o, x, y, face, kind, t, sign, reach, color, dim, seed, stroke) {
+      var beat = A.beat(kind, t, sign), v = stroke && stroke.v;
+      // A held hit frame also holds the tip. Follow the sprite through its lunge,
+      // flip and squash, then keep the last sample while the trail dissolves.
+      if (v && (kind === 'cut' || kind === 'magic')) {
+        var tip = LC.MobaArt.tips[v.key], spr = v.spr;
+        if (tip && /_(attack|big|cast|ult).*\dm?$/.test(v.key) && (kind === 'magic' || beat.fade === 1)) {
+          var tx = tip[0] * spr.scaleX * (spr.flipX ? -1 : 1), ty = tip[1] * spr.scaleY;
+          var c = Math.cos(spr.rotation), s = Math.sin(spr.rotation);
+          var dx = spr.x + c * tx - s * ty - x, dy = spr.y + s * tx + c * ty - y;
+          var r = Math.hypot(dx, dy);
+          if (r > 10) { stroke.angle = Math.atan2(dy, dx); stroke.radius = r; }
+        }
+        if (stroke.radius) { beat.local = stroke.angle - face; reach = stroke.radius; }
+      }
       o.save(); o.translateCanvas(x, y); o.rotateCanvas(face);
-      A.swing(o, kind, A.beat(kind, t, sign), sign, reach, color, false, dim, BOLD, this.parts8, seed);
+      A.swing(o, kind, beat, sign, reach, color, false, dim, BOLD, this.parts8, seed);
       o.restore();
     },
     // where a blow lands: white splinters, longest along the blow, in the colour of whoever gave it. local: you gave it or took it. big: a finishing blow
@@ -53,8 +67,8 @@ window.LC = window.LC || {};
       this.motifs.length = n; n = 0;
       for (i = 0; i < this.strokes.length; i++) {
         q = this.strokes[i]; q.t += dt;
-        if (q.t >= q.life) continue;
-        this.strokes[n++] = q; this.paintSwing(o, q.x + (q.v ? q.v.rx : 0), q.y + (q.v ? q.v.ry : 0), q.face, q.kind, q.t / q.life, q.sign, q.reach, q.color, q.dim, q.seed);
+        if (q.t >= q.life || q.v && !q.v.on) continue;
+        this.strokes[n++] = q; this.paintSwing(o, q.x + (q.v ? q.v.rx : 0), q.y + (q.v ? q.v.ry : 0), q.face, q.kind, q.t / q.life, q.sign, q.reach, q.color, q.dim, q.seed, q);
         if (!q.shed && q.t / q.life > 0.58) { q.shed = true; this.shed(q); }   // MobaSlash.js
       }
       this.strokes.length = n; n = 0;
@@ -74,6 +88,35 @@ window.LC = window.LC || {};
     // the time an action has run, smooth between two steps of the match
     since: function (actT) { return Math.max(0, actT - STEP + (this.paused ? STEP : Math.min(STEP, this.acc))); },
 
+    // Once per new shot, including extra darts in a volley. Recoil only moves the sprite.
+    launch: function (v, s, by, nth) {
+      v.tracer = null;
+      if (!by || by.type !== 'hero' || !TRAILS[v.kind] || v.kind === 'sauh' || v.kind === 'rock') return;
+      var gun = /^(peluru|peluru_besar|rantai2)$/.test(v.kind), color = TRAILS[v.kind][2];
+      v.tracer = { spread: nth ? (nth === 1 ? 1 : -1) : A.rough(s.id) * 2 - 1, gun: gun };
+      if (!this.sees(by.x, by.y, 40) || !by.seen && by.team !== this.side || by.hp <= 0) return;
+      var b = this.heroViews[by.id - 1].body, mine = by.id === this.myId && !this.replay;
+      var dx = s.line ? s.tx : s.tx - by.x, dy = s.line ? s.ty : s.ty - by.y, d = Math.hypot(dx, dy);
+      if (!d || !nth && Math.hypot(s.x - by.x, s.y - by.y) > 42) return;
+      dx /= d; dy /= d;
+      var quiet = by.team === this.side && !mine, power = (gun ? 1 : 0.47) * (nth ? 0.55 : s.big ? 1.45 : 1);
+      if (b && !this.calm) {
+        b.vkx -= dx * 132 * power; b.vky -= dy * 88 * power;
+        b.vr -= dx * 3 * power; b.vsx -= 2.8 * power; b.vsy += 2 * power;
+      }
+      if (mine && !nth && s.kind === 'attack' && this.time.now - this.hitShakeAt > 160) this.shake(gun ? 1.8 : 0.7, 65);
+      // The cannon skills already flash at cast time.
+      if (gun && s.kind !== 'attack') return;
+      var reach = gun ? 25 : v.high || v.kind === 'damak' || v.kind === 'racun' ? 26 : 18;
+      var x = by.x + dx * reach, y = by.y + dy * reach - v.lift;
+      if (gun && !nth && !this.calm) this.muzzle({ x: by.x, y: by.y, ax: dx, ay: dy }, 0.68, quiet);
+      if (!this.calm) {
+        this.flare(x, y + 8, gun ? 23 : 14, color, quiet ? 0.45 : 0.9, 0.14);
+        this.scatter(this.bitsOf(by), by.x, by.y, quiet || nth ? 1 : 3, { z: v.lift, ux: -dx, uy: -dy, speed: 48, up: 64, wide: 3 });
+      }
+      this.streaks(x, y, dx, dy, quiet || nth ? 2 : 5, [color, 0xffffff], 130, 5);
+    },
+
     // The same look as LC.CombatArt.trail, from triangles: a line costs Phaser several times as much, and here a volley has twenty
     streak: function (o, x, y, dx, dy, len, width, color, alpha, small) {
       var w = width / 2, n = len * 0.65;
@@ -86,7 +129,21 @@ window.LC = window.LC || {};
         var dx = x - v.wx, dy = y - v.wy, d = Math.hypot(dx, dy);
         if (d > 0.4) { v.tx = dx / d; v.ty = dy / d; }
         var thin = v.spr.scaleX < 0.85, big = v.spr.scaleX > 1.5 ? 1.8 : 1;   // a laskar's, and a finishing blow
-        if (v.tx !== undefined) { v.flown = Math.min(60, (v.flown || 0) + d); this.streak(o, x, y, v.tx, v.ty, Math.min(v.flown, T[0] * (thin ? 0.7 : 1.7) * big), thin ? 1.4 : T[1] * 2 * big, T[2], v.spr.alpha, thin); }
+        if (v.tx !== undefined) {
+          v.flown = (v.flown || 0) + d;
+          var len = Math.min(v.flown, T[0] * (thin ? 0.7 : 1.7) * big);
+          this.streak(o, x, y, v.tx, v.ty, len, thin ? 1.4 : T[1] * 2 * big, T[2], v.spr.alpha, thin);
+          if (v.tracer && !this.calm && len > 4) {
+            // Fan out the hot streaks behind the projectile, never the shot or its hit point.
+            var skew = v.tracer.spread * 0.16, ux = v.tx - v.ty * skew, uy = v.ty + v.tx * skew;
+            this.streak(o, x, y, ux, uy, len * 1.2, 2 * big, 0xfffced, v.spr.alpha, true);
+            if (this.parts8 !== 4) {
+              var tick = (v.flown / 21) % 1, off = (v.tracer.gun ? 6 : 4) * tick;
+              this.streak(o, x - ux * len * tick - uy * off, y - uy * len * tick + ux * off, ux, uy, 6, 2, T[2], (1 - tick) * v.spr.alpha, true);
+              this.streak(o, x - ux * len * 0.5 + uy * off, y - uy * len * 0.5 - ux * off, ux, uy, 4, 1.6, 0xffffff, tick * v.spr.alpha, true);
+            }
+          }
+        }
       }
       v.drawn = true; v.wx = x; v.wy = y;
     },
