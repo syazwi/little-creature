@@ -49,6 +49,7 @@ window.LC = window.LC || {};
       if (h.hp > 0 && MV.two(kindOf(h)) && !(k === 'ult' && h.actT < 0.5)) {   // Patah Serangan: the blade is held across until he strikes back
         if (S.effect(h, 'parry')) return kindOf(h) + '_castb0'; if (this.time.now < (v.strikeT || 0)) return kindOf(h) + '_castb1';
       }
+      if (h.rock && h.hp > 0 && this.carved(h)) return h.kind + '_stone' + this.stoneStep(v);   // Jadi Batu: a statue, and it cracks (MobaCast2.js)
       if (h.hold && h.root > 0) return h.kind + (h.kind === 'kesuma' || MV.own(h.kind) ? '_ult2' : '_ult1');   // Kunci: he does not let go
       if (h.hp > 0 && this.time.now - v.flinchAt < 160 && (k === 'stand' || k === 'walk')) return MV.frame(kindOf(h), 'hurt', 0);   // just hit. A blow or a skill of their own goes on
       return MV.frame(kindOf(h), k, k === 'stand' ? this.m.t : this.since(h.actT), { land: k === 'attack' ? this.landing(h) : 0, turn: v.turn, big: v.big, steep: MV.steep(kindOf(h), h.fy), slot: v.slot, part: v.part, far: v.far, id: h.id });

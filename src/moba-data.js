@@ -239,7 +239,7 @@ window.LC = window.LC || {};
     // More that a skill can do: bind: seconds tied to the spot, who can still strike. reel: drawn to the one who threw it. refund: hitting a hero leaves only this part of
     //   the cooldown. parry: while it waits, every blow is turned away, and `back` is what it does instead if it turned one away. stand: nobody can take the last of their
     //   health. pound: it comes down at every tick, and stuns for so long. guard: and a shield for whoever casts it. all: every friend in reach, not one. mist: friends in it
-    //   cannot be seen, enemies in it are slowed. fast: how much quicker friends are on it. stone: nobody can hurt him while it waits. petrify: those it stuns look like stone.
+    //   cannot be seen, enemies in it are slowed. fast: how much quicker friends are on it. stone: nobody can attack him while it waits. rest: [the share of his full health that comes back meanwhile, in so many steps]. petrify: those it stuns look like stone.
     //   fear, charm: seconds they run from whoever cast it, or walk to them. mute: no skills in it. sip: this part of the harm to heroes comes back as health. follow: it goes where
     //   whoever cast it goes. hide, fast, ambush: unseen for so long, quicker, and the next blow does so much more.
     //   away: for getting out, not in (the bots). veil: a shield for the friend who needs it most. trap: it lies there until an enemy hero comes near. lay: after it has landed it stays, and `mend` heals friends in it.
@@ -433,11 +433,11 @@ window.LC = window.LC || {};
       tanggang: {
         name: 'Si Tanggang', short: 'Tanggang', role: 'Mage', title: 'the captain who became stone', level: 'Medium', job: 'mid', phase: 9,
         build: ['kitab', 'keris', 'loket', 'lembing', 'jamu'], spell: 'langkah',
-        hp: [675, 76], power: [55, 7.5], def: [16, 2.2], rate: 0.76, range: 90, speed: 77, shot: 285,
+        hp: [625, 70], power: [55, 7.5], def: [16, 2.2], rate: 0.76, range: 90, speed: 77, shot: 285,
         passive: { name: 'Sumpahan', text: 'Whoever his skills hit takes 10% more harm from everyone for 3 s.', curse: [0.1, 3] },
         skills: [
           { id: 'karang', name: 'Karang Tajam', text: 'Coral shoots out of the ground and stuns.', cd: 6.8, shape: 'lob', range: 105, r: 27, wait: 0.4, dmg: [80, 12, 0.7], stun: 0.5 },
-          { id: 'jadibatu', name: 'Jadi Batu', text: 'Turn to stone. Nothing can hurt you. Then the stone bursts.', cd: 15, shape: 'slam', r: 50, wait: 1, stone: true, dmg: [60, 10, 0.55], slow: 0.35, slowFor: 1.5 },
+          { id: 'jadibatu', name: 'Jadi Batu', text: 'As stone you heal and nobody can attack you. Then it explodes.', cd: 18, shape: 'slam', r: 58, wait: 1.3, stone: true, rest: [0.2, 4], dmg: [60, 10, 0.55], slow: 0.35, slowFor: 1.5 },
           { id: 'sumpah', name: 'Sumpah Batu', text: 'His old curse turns everyone in front of him to stone.', cd: 50, shape: 'line', range: 110, r: 30, wait: 0.4, dmg: [122, 18, 0.72], stun: 1, petrify: true }
         ]
       },

@@ -115,7 +115,11 @@ window.LC = window.LC || {};
     karang: function (t) { A.noise(t, 0.13, 0.46, 'bandpass', 600, 2600); A.tone(t, 'triangle', near(330), 640, 0.13, 0.38); A.bell(near(1180), t + 0.04, 0.26, 0.1); },
     batukarang: function (t) { A.noise(t, 0.03, 0.5, 'highpass', 2400, 4600); A.noise(t, 0.14, 0.5, 'bandpass', near(1700), 480); A.tone(t, 'triangle', near(420), 90, 0.14, 0.46); [0.05, 0.1, 0.14].forEach(function (d, i) { A.bell(near(1500 + i * 320), t + d, 0.14, 0.13); }); },
     jadibatu: function (t) { [0, 0.07, 0.13, 0.18].forEach(function (d, i) { A.noise(t + d, 0.05, 0.62, 'bandpass', near(1900 - i * 230), 700); A.tone(t + d, 'triangle', near(330 - i * 40), 110, 0.06, 0.36); }); A.tone(t + 0.2, 'sine', 120, 62, 0.4, 0.36); A.bell(330, t + 0.2, 0.7, 0.12); },   // layer by layer
-    pecahbatu: function (t) { A.noise(t, 0.04, 0.62, 'highpass', 2000, 4200); A.noise(t, 0.22, 0.6, 'bandpass', near(2000), 480); A.tone(t, 'sine', 140, 42, 0.26, 0.44); A.tone(t, 'triangle', near(380), 70, 0.18, 0.46); for (var i = 0; i < 6; i++) A.noise(t + 0.1 + i * 0.045, 0.03, 0.34 - i * 0.04, 'bandpass', near(2100), 1000); },
+    retakbatu: function (t, n) { var up = n > 1 ? 1.35 : 1; A.noise(t, 0.03, 0.6, 'highpass', 2200, 4400); [0, 0.05, 0.09].forEach(function (d, i) { A.noise(t + d, 0.05, 0.56 - i * 0.1, 'bandpass', near(1700 - i * 200) * up, 680 * up); A.tone(t + d, 'triangle', near(360 - i * 40) * up, 130 * up, 0.05, 0.3); }); },   // a crack in him, and a higher one
+    pecahbatu: function (t) {   // it blows apart: the bang, the boom under it, and stones that come down
+      A.noise(t, 0.05, 0.7, 'highpass', 1800, 4200); A.noise(t, 0.34, 0.7, 'bandpass', near(1900), 320); A.noise(t + 0.02, 0.5, 0.4, 'bandpass', 700, 180); A.tone(t, 'sine', 150, 36, 0.42, 0.56); A.tone(t, 'triangle', near(400), 62, 0.26, 0.5); A.tone(t, 'sawtooth', near(210), 48, 0.2, 0.16);
+      for (var i = 0; i < 8; i++) { A.noise(t + 0.16 + i * 0.055, 0.035, 0.4 - i * 0.04, 'bandpass', near(1900), 800); A.tone(t + 0.16 + i * 0.055, 'triangle', near(300), 140, 0.03, 0.18 - i * 0.018); }
+    },
     sumpah: function (t) { A.gong(98, t, 1.2, 0.2); A.tone(t, 'sawtooth', 196, 185, 0.44, 0.1); A.tone(t, 'triangle', 392, 370, 0.44, 0.24); A.tone(t, 'triangle', 466, 440, 0.44, 0.16); A.noise(t, 0.4, 0.22, 'bandpass', 500, 2200); },   // the old curse
     sihir: function (t) { A.noise(t, 0.34, 0.46, 'bandpass', 2800, 520); A.tone(t, 'triangle', 880, 208, 0.34, 0.32); A.tone(t, 'sine', 110, 44, 0.5, 0.4); [0, 3, 6].forEach(function (d, i) { A.bell(A.freq(d + 9), t + 0.03 + i * 0.05, 0.5, 0.12); }); },
     bunga: function (t) { [4, 9].forEach(function (d, i) { A.bell(A.freq(d + 7), t + i * 0.06, 0.4, 0.13); A.tone(t + i * 0.06, 'triangle', A.freq(d + 7), A.freq(d + 7), 0.08, 0.14); }); },
@@ -321,7 +325,7 @@ window.LC = window.LC || {};
     panggil: 1.5, panggilFoe: 1.2, titian: 2.6, turun: 1.9, terima: 1.9, tolak: 2.3,
     tumpas: 2.2, dentang: 1.45, runtuh: 1.2, keping: 1.4, gotong: 1.05, palu: 2.7, perisai: 1,
     kolam: 2.4, mayangjatuh: 2.1, lagu: 2.1, terpikat: 1.7, beradik: 1.6, hilai: 2.1, takut: 2.3, hilang: 2.4, muncul: 2.3, jerit: 1.8, asap: 2.4, durian2: 2.6, sorak3: 2.1, rempuh: 2, empat: 1.8, durian: 2.6, sorak: 2.1, tukar: 2.2, nada: 2.1, luruh: 2.2, luruhjatuh: 2, tigasama: 1.7, telan: 2.2, gigit: 2.4, larut: 2.4, gelap: 1.8, kawan: 1.8,
-    antan: 2.2, belah: 2.6, retak: 1.8, tampi: 2.6, lesung: 1.9, jambatan: 1.8, emas: 1.6, embun: 1.9, kabus: 1.9, pancut: 2.5, selam: 2.4, percikair: 2.2, ombak: 1.9, karang: 2.6, batukarang: 2, jadibatu: 2, pecahbatu: 1.8, sumpah: 1.8, sihir: 1.7, bunga: 1.8,
+    antan: 2.2, belah: 2.6, retak: 1.8, tampi: 2.6, lesung: 1.9, jambatan: 1.8, emas: 1.6, embun: 1.9, kabus: 1.9, pancut: 2.5, selam: 2.4, percikair: 2.2, ombak: 1.9, karang: 2.6, batukarang: 2, jadibatu: 2, retakbatu: 2, pecahbatu: 1.8, sumpah: 1.8, sihir: 1.7, bunga: 1.8,
     tikam: 2.8, patah: 2, balas: 1.8, setia: 1.4, sauh: 2.7, tarik: 2, layar: 2.2, jong: 2, gelora: 1.7, das: 3, berantai: 2.5, tong: 2.3, ledak: 1.8, cebis: 2.8, dentum: 1.7, benang: 1.6, jerat: 1.7, kain: 2, tenun: 1.6
   };
   S.durian = S.durian2; S.sorak = S.sorak3;   // Leman and Sani do these by themselves, too

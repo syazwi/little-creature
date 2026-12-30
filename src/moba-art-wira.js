@@ -45,6 +45,8 @@ window.LC = window.LC || {};
         var i = y * w + x;
         if (d[i]) all[i] = d[i]; else if (outline !== false && (x > 0 && d[i - 1] || x < w - 1 && d[i + 1] || y > 0 && d[i - w] || y < h - 1 && d[i + w])) all[i] = out;
       }
+    }, each: function (fn) {   // every painted pixel once more: fn(r, g, b, x, y) gives its new colour
+      for (var i = 0; i < all.length; i++) if (all[i]) all[i] = ink(fn(all[i] & 255, all[i] >> 8 & 255, all[i] >> 16 & 255, i % w, Math.floor(i / w)));
     }, put: function (ctx, x, y) { ctx.putImageData(new ImageData(new Uint8ClampedArray(all.buffer), w, h), x, y); } };
   }
   function picture(s, w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; s.put(c.getContext('2d'), 0, 0); return c; }

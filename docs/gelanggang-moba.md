@@ -467,7 +467,7 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 | Puteri Sejinjang | Tank | 845 +102 | 48 +5.2 | 27 +4 | 0.80 | 26 | 76 | Easy | v3.90 |
 | Puteri Gunung Ledang | Support | 600 +66 | 46 +5.4 | 16 +2 | 0.82 | 90 | 80 | Medium | v3.90 |
 | Naga Kecil | Marksman | 575 +67 | 57 +6.1 | 14 +2 | 0.95 | 100 | 78 | Medium | v3.90 |
-| Si Tanggang | Mage | 675 +76 | 55 +7.5 | 16 +2.2 | 0.76 | 90 | 77 | Medium | v3.90 |
+| Si Tanggang | Mage | 625 +70 | 55 +7.5 | 16 +2.2 | 0.76 | 90 | 77 | Medium | v3.90 |
 | Puteri Bongsu | Support | 605 +66 | 46 +5.3 | 16 +2 | 0.82 | 90 | 80 | Medium | v3.91 |
 | Maya | Mage | 690 +78 | 63.5 +8.8 | 17 +2.4 | 0.76 | 90 | 77 | Hard | v3.91 |
 | Kudin (of Kudin, Leman & Sani) | Tank | 725 +84, shared | 47 +5.6 | 31 +3.9 | 0.86 | 22 | 80 | Hard | v3.94 |
@@ -573,7 +573,7 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 **Si Tanggang**, the captain who became stone (v3.90)
 - Passive, *Sumpahan:* a hero whom his skills hit takes 10% more harm from everyone for 3 s.
 - Skill 1, *Karang Tajam* (6.8 s): coral of radius 27 within 105 px: 80 + 12/lv + 70% and a 0.5 s stun.
-- Skill 2, *Jadi Batu* (15 s): stone for 1 s: he cannot move and nothing can hurt him. Then it bursts over 50 px: 60 + 10/lv + 55% and a 35% slow for 1.5 s.
+- Skill 2, *Jadi Batu* (18 s, since v3.98): stone for 1.3 s. He cannot move, nobody can choose him or hurt him, and he gets back 20% of his full health in four steps. Then it explodes over 58 px: 60 + 10/lv + 55% and a 35% slow for 1.5 s. A tower lets go of him at once, and a monster waits for him or turns to somebody else.
 - Ultimate, *Sumpah Batu* (50 s): 110 px ahead and 60 px wide: 122 + 18/lv + 72%, and everyone is stone for 1 s.
 
 **Puteri Bongsu**, the youngest of the seven sisters (v3.91)

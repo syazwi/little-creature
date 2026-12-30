@@ -95,10 +95,22 @@ window.LC = window.LC || {};
         this.movers.push({ im: im, t: 0, life: 0.95, step: function (k) { var up = k < 0.1 ? k * 10 * 1.12 : k < 0.18 ? 1.12 - (k - 0.1) * 1.5 : k > 0.75 ? 1 - (k - 0.75) * 4 : 1; im.setScale(1, Math.max(0.01, up)).setAlpha(k > 0.75 ? 1 - (k - 0.75) * 3.4 : 1); if (k > 0.72 && Math.random() < 0.5) self.part(e.x + some(-14, 14), e.y - some(4, 30), some(-20, 20), 20, 200, 0.4, 0xffb0bc, 2); } });
         for (i = 0; i < 9; i++) this.part(e.x + some(-12, 12), e.y - 6, some(-90, 90), some(-200, -90), 420, 0.5, [0xe8788e, 0xffd6dc, 0x5fb0c8][i % 3], 3);
       } },
-    jadibatu: { land: 'crash', cast: function (e, who, quiet) { this.ring(e.x, e.y - 14, 34, 12, 0.26, 0xc3cad8, 5, 0.3); this.burst(e.x, e.y - 14, quiet ? 8 : 16, STONE, 70); },
-      burst: function (e, near) {
-        var i, a; this.say('pecahbatu', near ? 1 : 3, e.x, e.y); this.ring(e.x, e.y - 4, 8, e.r + 4, 0.32, 0xc3cad8, 6, 0.4); this.ring(e.x, e.y - 4, 4, e.r * 0.6, 0.24, 0xffffff, 3, 0.3); this.crack(e.x, e.y, e.r * 0.6); this.puffsAt(e.x, e.y, 5, 40, 11, 0.7, 0.55); if (near) this.shake(4, 180);
-        for (i = 0; i < 26; i++) { a = i * 0.2417; this.part(e.x + Math.cos(a) * 10, e.y - 12 + Math.sin(a) * 8, Math.cos(a) * some(120, 240), Math.sin(a) * some(90, 180) - 40, 260, some(0.3, 0.5), pick(STONE), i % 2 ? 4 : 2); }
+    jadibatu: { land: 'crash', cast: function (e, who, quiet) {   // stone runs up him from the ground
+        var i, a, n = LC.Display.effectCount(quiet ? 10 : 20); this.ring(e.x, e.y - 14, 38, 12, 0.26, 0xc3cad8, 5, 0.3); this.puffsAt(e.x, e.y + 2, 4, 34, 8, 0.5, 0.5);
+        for (i = 0; i < n; i++) { a = i / n * 6.283; this.part(e.x + Math.cos(a) * 34, e.y - 10 + Math.sin(a) * 22, -Math.cos(a) * 130, -Math.sin(a) * 84, 0, 0.24, pick(STONE), i % 2 ? 3 : 2); }
+      },
+      burst: function (e, near) {   // and blows apart, as far as the circle goes
+        var self = this, i, n = LC.Display.effectCount(this.calm ? 8 : 15), a; this.say('pecahbatu', near ? 1 : 3, e.x, e.y); if (near) this.shake(7, 340);
+        this.flare(e.x, e.y, e.r * 1.6, 0xffb347, 1, 0.5); this.shatter(e.x, e.y, e.r * 0.5, 0xffb347);
+        this.ring(e.x, e.y - 4, 10, e.r + 4, 0.34, 0xffd166, 9, 0.5); this.ring(e.x, e.y - 6, 4, e.r * 0.66, 0.24, 0xffffff, 6, 0.6); this.ring(e.x, e.y - 2, e.r * 0.5, e.r + 14, 0.5, 0xc3cad8, 3); this.puffsAt(e.x, e.y, 7, e.r * 1.5, 13, 0.8, 0.6);
+        for (i = 0; i < n; i++) (function (a, far, high, k) {   // pieces of the statue. They bounce once and lie there
+          var im = self.add.image(e.x, e.y - 14, 'moba', 'bongkah' + k), spin = some(-9, 9), dx = Math.cos(a) * far, dy = Math.sin(a) * far * 0.8;
+          self.movers.push({ im: im, t: 0, life: some(0.75, 1.05), step: function (u) {
+            var v = Math.min(1, u * 1.9), z = v < 0.72 ? 14 * (1 - v / 0.72) + Math.sin(v / 0.72 * Math.PI) * high : Math.sin((v - 0.72) / 0.28 * Math.PI) * high * 0.2;
+            im.setPosition(e.x + dx * v, e.y + dy * v - z).setDepth(e.y + dy * v + 4).setRotation(spin * v).setAlpha(u > 0.75 ? (1 - u) * 4 : 1);
+          } });
+        })(i / n * 6.283 + some(-0.2, 0.2), e.r * some(0.5, 1.1), some(16, 44), i % 3);
+        for (i = 0; i < 24; i++) { a = i * 0.2618; this.part(e.x + Math.cos(a) * 10, e.y - 12 + Math.sin(a) * 8, Math.cos(a) * some(130, 270), Math.sin(a) * some(100, 200) - 40, 260, some(0.3, 0.5), i % 3 ? pick(STONE) : i % 2 ? 0xffe27a : 0xffb347, i % 2 ? 4 : 2); }
       } },
     sumpah: { land: 'crash', cast: function (e, who, quiet) { this.motif('suria', e.x, e.y - 8, 40, quiet ? 0.55 : 1, 0x7fd8ff); this.ring(e.x, e.y - 12, 44, 8, 0.34, 0xe2f6ff, 4); },
       burst: function (e, near) {   // a cold light, and dust of stone where it passed
@@ -121,16 +133,31 @@ window.LC = window.LC || {};
       }
       this.glares.length = n;
     },
+    // Jadi Batu: which picture of the statue. 0 whole, 1 cracked, 2 light in the cracks: it is about to burst
+    // Si Tanggang has a statue of his own. In My Hero anybody can have this skill: they turn grey instead
+    carved: function (h) { var o = K.heroes[h.kind]; return !!o && !!o.poses.stone; },
+    stoneStep: function (v) {
+      if (v.rockAt === undefined) { v.rockAt = this.m.t; v.rockN = 0; }
+      var k = (this.m.t - v.rockAt) / LC.MobaData.heroes.tanggang.skills[1].wait; return k < 0.38 ? 0 : k < 0.72 ? 1 : 2;
+    },
+    statue: function (g, v) {   // while he stands there: green for what he gets back, grit from every new crack, and at the end he trembles
+      var h = v.h, x = v.rx, y = v.ry, n = this.stoneStep(v), i, a = 0.2 + 0.1 * Math.sin(this.time.now / 110);
+      if (n < 2) { g.fillStyle(0x8fe388, a).fillEllipse(x, y + 2, 46, 20); g.fillStyle(0xd8ffc8, a).fillEllipse(x, y + 2, 28, 12); } else { g.fillStyle(0xffb347, a + 0.16).fillEllipse(x, y + 2, 50, 22); g.fillStyle(0xffe27a, a + 0.16).fillEllipse(x, y + 2, 30, 13); }
+      if (n < 2 && h.hp < h.max && Math.random() < 0.1 && this.parts.length < 200) this.parts.push({ x: x + some(15, 23) * (Math.random() < 0.5 ? -1 : 1), y: y - some(0, 16), vx: 0, vy: -34, g: 0, t: 0, life: some(0.5, 0.8), c: 0x8fe388, s: 1, plus: true });
+      if (n !== v.rockN) { v.rockN = n; this.say('retakbatu', h.id === this.myId ? 1 : 3, x, y, false, n); for (i = 0; i < 9; i++) this.part(x + some(-9, 9), y - some(6, 32), some(-60, 60), some(-70, -10), 420, 0.45, pick(STONE), i % 2 ? 3 : 2); }
+      if (n > 1 && !this.calm) v.spr.x += Math.sin(this.time.now / 14) * 1.3;
+    },
     // stone, a curse, under water. After the hero has been drawn
     moreMarks: function (g, o, v, time) {
       var h = v.h, x = v.rx, y = v.ry, tall = LC.MobaMoves.tall(h), i, a, stone = h.hp > 0 && !!S.effect(h, 'stoned');
       if (v.under) { if (this.m.t < v.under && h.hp > 0) v.spr.setAlpha(0); else v.under = 0; }
-      if (stone) {
+      if (h.rock && h.hp > 0) this.statue(g, v); else if (v.rockAt !== undefined) v.rockAt = undefined;
+      if (stone && !(h.rock && this.carved(h))) {
         if (!v.stony) { v.stony = true; this.ring(x, y - 14, 28, 12, 0.24, 0xc3cad8, 4); }
         if (!(v.hurtT > 0)) v.spr.setTint(0x8b93a4); v.hold = time + 70;   // not a finger moves
-        o.lineStyle(1.6, 0xc3cad8, 0.9); o.lineBetween(x - 5, y - tall * 0.72, x - 1, y - tall * 0.5).lineBetween(x - 1, y - tall * 0.5, x - 6, y - tall * 0.34).lineBetween(x + 6, y - tall * 0.44, x + 3, y - tall * 0.2);
+        o.lineStyle(1.6, h.rock && v.rockN > 1 ? 0xffd166 : 0xc3cad8, 0.9); o.lineBetween(x - 5, y - tall * 0.72, x - 1, y - tall * 0.5).lineBetween(x - 1, y - tall * 0.5, x - 6, y - tall * 0.34).lineBetween(x + 6, y - tall * 0.44, x + 3, y - tall * 0.2);
         g.fillStyle(0x6d7688, 0.95).fillEllipse(x, y + 2, 34, 12); g.fillStyle(0x9aa2b2, 0.95).fillEllipse(x - 2, y + 1, 26, 7);
-        for (i = 0; i < 4; i++) g.fillStyle(i % 2 ? 0x8d95a6 : 0xb4bccb, 1).fillTriangle(x - 17 + i * 11, y + 5, x - 13 + i * 11, y - 3 - i % 2 * 3, x - 8 + i * 11, y + 5);
+        for (i = 0; i < 4; i++) g.fillStyle(i % 2 ? 0x8d95a6 : 0xb4bccb, 1).fillTriangle(x - 17 + i * 8, y + 5, x - 13 + i * 8, y - 3 - i % 2 * 3, x - 8 + i * 8, y + 5);
       } else if (v.stony) {   // it falls off again
         v.stony = false; if (!(v.hurtT > 0)) v.spr.clearTint();
         if (v.on) for (i = 0; i < 12; i++) this.part(x + some(-9, 9), y - some(4, tall), some(-70, 70), some(-90, -20), 420, 0.5, pick(STONE), i % 2 ? 3 : 2);

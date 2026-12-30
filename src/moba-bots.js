@@ -236,9 +236,9 @@ window.LC = window.LC || {};
         if (mode === 'fight' && (hit.length > 1 || hit.length && (hit[0].hp < hit[0].max * 0.65 || hp < 0.5))) return { slot: slot, ax: 0, ay: 0 };
         continue;
       }
-      if (sk.stone) {   // Jadi Batu: when it gets too hot, or with two of them round him
-        hit = foes.filter(function (f) { return S.dist(f, h) < sk.r * 0.9; }).length;
-        if ((mode === 'fight' || mode === 'flee') && (hp < 0.4 && m.t - h.hurtT < 0.8 && foes.length || hit > 1)) return { slot: slot, ax: 0, ay: 0 };
+      if (sk.stone) {   // Jadi Batu: to get well when it gets too hot, with one of them close by who is not well either, or with two round him
+        hit = foes.filter(function (f) { return S.dist(f, h) < sk.r * 0.85; });
+        if ((mode === 'fight' || mode === 'flee') && (hp < 0.55 && m.t - h.hurtT < 0.8 && foes.length || hit.length > 1 || hit.length && hp < 0.85 && hit[0].hp < hit[0].max * 0.6)) return { slot: slot, ax: 0, ay: 0 };
         continue;
       }
       if (sk.mist) {   // Kabus Gunung: for two who fight together, or to get away
@@ -617,10 +617,11 @@ window.LC = window.LC || {};
 
     var range = S.range(h), ranged = range > 50, lane = assign(m, h, ai, view), go = { x: 0, y: 0 }, brave = false;
     ai.lane = lane;
-    // someone to fight?
-    if (foes.length) {
+    // someone to fight? Not a stone (Jadi Batu): nobody can attack that
+    if (foes.some(function (f) { return !f.rock; })) {
       var target = null, best = -1e9;
       foes.forEach(function (f) {
+        if (f.rock) return;
         var score = -(f.hp + f.shield) / S.power(h) * 6 - S.dist(f, h) + (h.lock === f.id ? 25 : 0) - (enemyTower(m, { team: h.team, x: f.x, y: f.y }, 0) && !safe ? 45 : 0) - (urgent ? S.dist(f, core) * 0.6 : 0) - (LC.MobaCommand.covered(m, f) ? 60 : 0) + (met && cry.foes.indexOf(f.id) >= 0 ? 60 : 0);
         if (score > best) { best = score; target = f; }
       });

@@ -509,7 +509,7 @@ window.LC = window.LC || {};
   LC.MobaArt = {
     // Story mode uses the same painters without allocating the arena atlas or ground.
     actorFrames: function (kind, action) {
-      var K = LC.MobaCast, P = LC.MobaArt.pen, friend = K.friends[kind], hero = K.heroes[friend ? 'sekawan' : kind];
+      var K = LC.MobaCast, P = LC.MobaArt.pen, friend = K.friends[kind], hero = K.heroes[friend ? 'sekawan' : kind] || K.story[kind];
       if (hero) return (hero.poses[action] || hero.poses.stand).map(function (q) {
         var sheet = friend ? friend[0](q[friend[1]]) : hero.draw(q);
         var c = P.picture(sheet, P.W, P.H);

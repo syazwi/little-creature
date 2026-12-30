@@ -355,7 +355,7 @@ window.LC = window.LC || {};
     foeAt(x, y, r) {   // an enemy hero or a monster
       var best = 0, d = r, self = this, m = this.world.m;
       m.heroes.concat(m.camps).forEach(function (u) {
-        if (u.team === self.world.side || u.home === self.world.side || u.hp <= 0 || u.seen === false) return;   // the spirits of your own side cannot be hurt
+        if (u.team === self.world.side || u.home === self.world.side || u.hp <= 0 || u.seen === false || u.rock) return;   // the spirits of your own side cannot be hurt, nor can a stone
         var big = u.type === 'beast' && !!D.camps[u.kind].blows, q = self.world.toScreen(u.x, u.y - (big ? 28 : 16)), n = Math.hypot(q.x - x, q.y - y) - (big ? 50 : 0) + (u.type === 'beast' ? 12 : 0);   // a hero first, when both are close
         if (n < d) { d = n; best = u.id; }
       });
@@ -932,7 +932,7 @@ window.LC = window.LC || {};
       // the chosen one
       var dx = L + wide * 0.58, dw = R - dx, dh = Bt - foot - 12 - top;
       this.frame(g, { x: dx, y: top, w: dw, h: dh });
-      var tall = mix ? Math.max(144, dh - (narrow ? 330 : 280)) : Math.max(96, dh - (narrow ? 330 : 300)), roomy = dw > 400 || tall > 200, px = dx + (body === 'belalang' ? 62 : body === 'sekawan' ? 92 : body === 'bualang' ? 94 : 76), py = top + tall - 12;   // a long blowpipe needs room
+      var tall = mix ? Math.max(144, dh - (narrow ? 330 : 280)) : Math.max(96, dh - (narrow ? 330 : 300)), roomy = dw > 400 || tall > 200, px = dx + (body === 'belalang' || body === 'tanggang' ? 62 : body === 'sekawan' ? 92 : body === 'bualang' ? 94 : 76), py = top + tall - 12;   // a long blowpipe needs room
       g.fillStyle(0x2f4a34, 1).fillRoundedRect(dx + 12, top + 12, 150, tall - 8, 10); g.fillStyle(0x181425, 0.4).fillEllipse(px, py, 84, 18);
       var F = H.friends, name = H.name; if (F) { H = F[this.pal = this.pal || 0]; body = H.key; }   // Sekawan: one of the three at a time, each with his own numbers and skills
       var show = this.pic(px, py, body + '_stand0', 3); show.setOrigin(0.5, LC.MobaArt.anchor[body + '_stand0']);
@@ -940,6 +940,7 @@ window.LC = window.LC || {};
         if (!show.active) return;
         var f = LC.MobaMoves.preview(body, (time - self.previewAt) / 1000, H), cat = f.indexOf('rimau') === 0;
         show.setFrame(f).setScale(cat ? 2 : 3).setX(cat ? dx + 87 : px);   // the tiger is long: smaller, to fit its box
+        var k = show.scaleX, w = show.width, from = Math.max(0, Math.ceil(w / 2 - (show.x - dx - 12) / k)), to = Math.min(w, Math.floor(w / 2 + (dx + 162 - show.x) / k)); show.setCrop(from, 0, to - from, show.height);   // the picture is a window: a long blow does not cover the words beside it
       };
       this.label(dx + 176, top + (mix ? 27 : 32), F ? 'Sekawan' : H.name, 30, GOLD);
       if (mix) { var comes = this.label(dx + 176, top + 43, H.title, 22, QUIET, { oy: 0, wrap: dw - 186 }); if (43 + comes.height > tall - 93) comes.destroy(); }   // what comes with the weapon, if there is room
@@ -1008,7 +1009,7 @@ window.LC = window.LC || {};
       if (sk.guard) dmg += 'A shield for you: ' + sk.guard[0] + ', +' + sk.guard[1] + ' a level, for ' + (sk.keep || sk.last) + ' s.\n';
       if (sk.join) dmg += 'Then the other two fight beside you for ' + sk.last + ' s: your blows hit ' + Math.round(sk.join * 100) + '% harder.\n';
       if (sk.pound) dmg += 'All that in ' + sk.ticks + ' blows. Each stuns for ' + sk.pound + ' s.\n';
-      if (sk.stone) dmg += 'Nothing hurts you for ' + sk.wait + ' s, but you cannot move.\n';
+      if (sk.stone) dmg += 'Stone for ' + sk.wait + ' s: nobody can attack you, you heal ' + Math.round(sk.rest[0] * 100) + '% of your full health, and you cannot move.\n';
       if (sk.heal) dmg = 'Heals ' + (sk.all ? 'each of you ' : '') + sk.heal[0] + ', +' + sk.heal[1] + ' a level, +' + Math.round(sk.heal[2] * 100) + '% of Power.\n';
       if (sk.veil) dmg = 'Shield ' + sk.veil[0] + ', +' + sk.veil[1] + ' a level, +' + Math.round(sk.veil[2] * 100) + '% of Power, for ' + sk.last + ' s. ' + Math.round(sk.haste * 100) + '% faster for ' + sk.hasteFor + ' s.\n';
       if (sk.parry) dmg = 'Blocks for ' + sk.wait + ' s. After a block: damage ' + sk.back.dmg[0] + ', +' + sk.back.dmg[1] + ' a level, +' + Math.round(sk.back.dmg[2] * 100) + '% of Power, and a stun of ' + sk.back.stun + ' s.\n';

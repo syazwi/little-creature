@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.98.0:** **Si Tanggang, a Malay nakhoda of the year 1800.** He is drawn anew in Lima Pendekar: a folded tengkolok with a branch of coral, a sea-green velvet baju sikap, a songket samping with a keris, and a brass spyglass (teropong) that shoots coral ([see him](docs/previews/tanggang-3.98.png)). His skill **Jadi Batu** is new too: he turns to stone, **heals** a fifth of his health, **nobody can attack him**, and then the stone **explodes** and hurts every enemy around him. His ghost in the story wears the same clothes. Friends all need this version to share a room.
+
 **v3.97.0** [Watch Semaun, Nek Lampai and Pak Damit in slow motion](docs/previews/swipes-3.97.gif). In Lima Pendekar, sword cuts leave a fading arc that follows the blade. Spells trace a bright crescent from the caster’s hand or staff. Shots kick back, whistle past and scatter sparks, with a short tumble on a knockout. These effects keep the same damage, range and timing.
 
 **v3.95.0:** **A loading page with a percentage, and buttons you can hear.** Opening **Gelanggang Rimba**, opening **Lima Pendekar 5v5** (with bots or friends) and starting a match now show a page with a bar, a percentage and Pelita flying along ([see it](docs/previews/loading-3.95.png)). Before, the screen stood still for 2 seconds on a computer and much longer on a small phone. Every ten percent rings a higher note. The buttons of the home screen and of the pages before a match have a new, much clearer sound. Friends on v3.94.0 can still share a room with you.
@@ -515,7 +517,6 @@ Choose **Gelanggang Rimba** on the title screen or at Nenek's jetty after the Se
 Choose **Fight AI** at the arena entrance or while waiting for a friend. Press **Start Now** when ready. Pendekar fights with the loadout you choose.
 
 Use **WASD** or the arrows to move, **E** or **Space** to attack, **Q** to summon your companion, **X** to heal, and **1** or **2** to cast an equipped ability. On mobile, drag the left side to move, tap **USE** to attack and **HEAL** to recover up to 30 HP once per match. Attacks aim at a nearby enemy automatically. Tap or click an enemy to lock on, then tap it again to return to automatic aim. Either injured fighter can walk over a green healing drop to recover up to 25 HP. Each fighter has two 100 HP bars. A gong warns when a monster is about to spawn. Monsters can attack either fighter, and the last one standing wins. **Try Again** reopens preparation for a rematch against the same opponent. In an online duel, both fighters accept the rematch. Duels are separate from farm health, inventory and story progress.
-
 
 Late on a night after Chapter 19 (after 9 PM), a white light flashes under the river behind the farm, and the water goes black. Nenek tells you why it matters: when her mother was a baby, a **white crocodile** carried her basket out of a great flood. Without her, there would be no Nenek, and no you. Built on the Malay folklore of the buaya putih (shown as a dignified guardian, with no offerings and no worship) and the old folk tales of **Sang Kancil**.
 

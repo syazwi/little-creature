@@ -106,6 +106,7 @@ window.LC = window.LC || {};
   }
   function put(u) { cells[clamp(Math.floor(u.y / GC), 0, GH - 1) * GW + clamp(Math.floor(u.x / GC), 0, GW - 1)].push(u); }
   // living heroes and laskar of `team` whose middle is within r. Monsters are team 2. With `foes`, everyone but `team` and the spirits of its own half
+  // Not in it: whoever has made himself stone (Jadi Batu). For everyone who looks for somebody to attack he is not there
   function near(x, y, r, team, foes) {
     var out = pools[pool = (pool + 1) % pools.length], q = r + 6;
     out.length = 0;
@@ -115,7 +116,7 @@ window.LC = window.LC || {};
       var list = cells[cy * GW + cx];
       for (var i = 0; i < list.length; i++) {
         var u = list[i], dx = u.x - x, dy = u.y - y;
-        if (u.hp > 0 && (foes ? u.team !== team && u.home !== team : u.team === team) && dx * dx + dy * dy <= r * r) out.push(u);
+        if (u.hp > 0 && !u.rock && (foes ? u.team !== team && u.home !== team : u.team === team) && dx * dx + dy * dy <= r * r) out.push(u);
       }
     }
     return out;
@@ -406,7 +407,7 @@ window.LC = window.LC || {};
       first: !!by && !m.firstKo, streak: by ? by.streak : 0, ended: e.streak >= K.streak, run: by && by.run.who.length > 1 ? by.run.who : undefined, court: M.inCourt(e.x, e.y), recap: recap });
     if (by) m.firstKo = true;
     e.falls++; e.slump++; e.streak = 0;
-    e.hp = 0; e.shield = e.shieldLeft = 0; e.effects = []; e.wind = e.root = e.recall = e.heat = e.charge = e.tapT = 0; e.big = false; e.dash = e.bridge = null; e.lock = 0; e.trio = 0;
+    e.hp = 0; e.shield = e.shieldLeft = 0; e.effects = []; e.rock = false; e.wind = e.root = e.recall = e.heat = e.charge = e.tapT = 0; e.big = false; e.dash = e.bridge = null; e.lock = 0; e.trio = 0;
     e.act = 'ko'; e.actT = 0; e.vx = e.vy = 0; e.hurtBy = {}; e.aid = {}; endSteps(e);
     e.back = m.t + K.back + K.backLevel * e.level + K.late * Math.max(0, m.t - D.times.group) / 60;
     Rise.down(m, e);
@@ -448,7 +449,7 @@ window.LC = window.LC || {};
   }
 
   // ------------------------------------------------------------------ attacking
-  function targetable(m, e, team) { return !!e && e.type !== 'guard' && e.type !== 'leader' && e.team !== team && e.home !== team && e.hp > 0 && !(e.type === 'tower' && guarded(m, e)) && !(e.type === 'hero' && !e.seen); }
+  function targetable(m, e, team) { return !!e && e.type !== 'guard' && e.type !== 'leader' && e.team !== team && e.home !== team && e.hp > 0 && !(e.type === 'tower' && guarded(m, e)) && !(e.type === 'hero' && (!e.seen || e.rock)); }
   // the order from the plan: locked, weakest hero, a laskar this hit finishes, weakest laskar, monster, tower, core
   function pickTarget(m, h, extra) {
     var range = rangeOf(h) + (extra || 0), locked = find(m, h.lock), hero = null, dying = null, weak = null, beast = null, hit = blowOf(h) * lightness(h);
@@ -652,7 +653,7 @@ window.LC = window.LC || {};
       zone(m, h, sk, keep, x, y).trap = !!sk.trap;
       if (sk.shape === 'slam' && !sk.free) h.root = sk.wait;
       if (sk.guard) cover(m, h, sk.guard[0] + sk.guard[1] * (h.level - 1), sk.keep, h);   // Gelang Asap: nobody hits well in the smoke
-      if (sk.stone) { h.effects = h.effects.filter(function (f) { return f.kind !== 'slow' && f.kind !== 'burn' && f.kind !== 'tied'; }); afflict(m, h, 'stoned', sk.wait + 0.02); afflict(m, h, 'aloft', sk.wait + 0.02); }   // Jadi Batu: nobody can hurt a stone
+      if (sk.stone) { h.effects = h.effects.filter(function (f) { return f.kind !== 'slow' && f.kind !== 'burn' && f.kind !== 'tied'; }); afflict(m, h, 'stoned', sk.wait + 0.02); afflict(m, h, 'aloft', sk.wait + 0.02); h.rock = true; }   // Jadi Batu: nobody can hurt a stone, or choose him to attack
       e.tx = Math.round(x); e.ty = Math.round(y);
     } else if (sk.shape === 'self') {
       if (sk.shield) { h.shield = Math.max(h.shield, sk.shield[0] + sk.shield[1] * (h.level - 1)); h.shieldLeft = sk.last; }
@@ -780,6 +781,7 @@ window.LC = window.LC || {};
       if (z.held && h.hp <= 0) return false;   // the Gergasi is beaten with his club in the air
       if (z.bound) { if (h.hp <= 0 || effect(h, 'stun')) return false; z.x = h.x; z.y = h.y; }
       z.wait -= dt;
+      if (sk.rest) for (var due = Math.min(sk.rest[1], Math.floor((1 - Math.max(0, z.wait) / z.full) * sk.rest[1] + 1e-6)); (z.rested || 0) < due;) { z.rested = (z.rested || 0) + 1; mend(m, h, h.max * sk.rest[0] / sk.rest[1], h); }   // Jadi Batu: he gets well as a stone
       if (z.wait > 0) return true;
       z.wait = 0;
       if (sk.join && h.hp > 0) { h.trio = m.t + sk.last; h.join = sk.join; }   // from now on the other two stand by him
@@ -955,6 +957,7 @@ window.LC = window.LC || {};
       f.left -= dt;
       if (f.left <= 0) h.effects.splice(i, 1);
     }
+    if (h.rock && !effect(h, 'aloft')) h.rock = false;
     if (h.bridge && C.bridge(m, h, input.answer, dt)) return;   // in the light of the rainbow bridge
     var target = input.target ? find(m, input.target) : null;
     h.lock = target && targetable(m, target, h.team) && dist(h, target) < 300 ? target.id : 0;
@@ -1099,7 +1102,7 @@ window.LC = window.LC || {};
     if (stun) { l.wind = 0; l.act = 'stand'; return; }
     if (turn) l.target = lookFor(m, l, l.kind === 'pipe' ? 100 : 78);
     var t = l.target ? find(m, l.target) : null;
-    if (t && (t.hp <= 0 || t.type === 'tower' && guarded(m, t))) t = null;
+    if (t && (t.hp <= 0 || t.rock || t.type === 'tower' && guarded(m, t))) t = null;
     if (l.wind > 0) {
       if ((l.wind -= dt) > 0) return;
       l.wind = 0;
@@ -1219,6 +1222,10 @@ window.LC = window.LC || {};
       return;
     }
     var t = find(m, b.target);
+    if (t && t.rock) {   // he is stone: somebody else, or it waits until he is himself again
+      if (!near(b.x, b.y, 120, 2, true).some(function (u) { return u.type === 'hero' && u.seen; })) { b.wind = 0; if (b.act === 'walk') b.act = 'stand'; return; }
+      t = null;
+    }
     if (!t || t.hp <= 0 || !t.seen || dist(t, b) > 170 || C.blows && b.cd <= 0 && dist(t, b) > C.range) {   // the nearest one who is still about, or home
       t = null;
       var list = m.t - b.hurtT < (C.heavy ? 10 : 6) ? near(b.x, b.y, 120, 2, true) : [];
@@ -1299,8 +1306,10 @@ window.LC = window.LC || {};
     }
     if (T.mend && t.hp < t.max && m.t - t.hurtT > T.mend.after && m.n % 15 === 0) t.hp = Math.min(t.max, t.hp + t.max * T.mend.part * 15 * dt);   // twice a second, so that guests need no more packets
     t.cd -= dt; t.powerCd -= dt;
+    var target = t.target ? find(m, t.target) : null;
+    if (target && target.rock) { target = null; t.target = 0; t.ramp = 0; }   // it lets go of a stone at once
     if (t.cd > 0) return;
-    var target = find(m, t.target), pick = null, angry = null, best = 1e9;
+    var pick = null, angry = null, best = 1e9;
     list = near(t.x, t.y, range, foe);
     for (i = 0; i < list.length; i++) {
       u = list[i];

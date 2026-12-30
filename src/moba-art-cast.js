@@ -7,7 +7,7 @@ window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var A = LC.MobaArt, P = A.pen, joint = A.tools.joint, W = P.W, H = P.H, CX = P.CX, FLOOR = P.FLOOR, E = '#2a1a22';
-  var heroes = {}, props = {}, icons = {}, skills = {};
+  var heroes = {}, props = {}, icons = {}, skills = {}, story = {};   // story: looks that only the story needs ({ poses, draw }: story-art.js)
 
   // ------------------------------------------------------------------ a face, seen from the side they look to
   function face(p, C, x, y, q) {   // round (x, y), the middle of the face. C: skin, dark, light, brow, lash, beard
@@ -149,5 +149,5 @@ window.LC = window.LC || {};
     var n = tex.source.length; tex.source.push(new Phaser.Textures.TextureSource(tex, c, w, c.height));
     list.forEach(function (o) { var cut = /_card$/.test(o[0]) ? Math.round((W - narrow) / 2) : 0; tex.add(o[0], n, o[2] + cut, o[3], o[4] - cut * 2, o[5]); });
   }
-  LC.MobaCast = { heroes: heroes, skills: skills, props: props, icons: icons, add: add, only: only, extra: extra, human: human, portrait: portrait, wear: { trousers: trousers, skirt: skirt, shirt: shirt, sash: sash, tanjak: tanjak, longHair: longHair, fringe: fringe, flower: flower, face: face } };
+  LC.MobaCast = { heroes: heroes, story: story, skills: skills, props: props, icons: icons, add: add, only: only, extra: extra, human: human, portrait: portrait, wear: { trousers: trousers, skirt: skirt, shirt: shirt, sash: sash, tanjak: tanjak, longHair: longHair, fringe: fringe, flower: flower, face: face } };
 })(window.LC);

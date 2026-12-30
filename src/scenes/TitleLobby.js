@@ -659,14 +659,19 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi', 'v3.82-story-art', 'v3.83-pusaran', 'v3.84-own-hero', 'v3.85-this-is-you', 'v3.86-mvp-badges', 'v3.87-replay', 'v3.88-commander-strikes', 'v3.91-painted-heroes', 'v3.91.1-pixel-heroes', 'v3.92-balance', 'v3.93-deadly-blows', 'v3.94-rainbow-sekawan', 'v3.95-loading'], seen;   // oldest first
+  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi', 'v3.82-story-art', 'v3.83-pusaran', 'v3.84-own-hero', 'v3.85-this-is-you', 'v3.86-mvp-badges', 'v3.87-replay', 'v3.88-commander-strikes', 'v3.91-painted-heroes', 'v3.91.1-pixel-heroes', 'v3.92-balance', 'v3.93-deadly-blows', 'v3.94-rainbow-sekawan', 'v3.95-loading', 'v3.98-tanggang'], seen;   // oldest first
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   var at = NOTES.indexOf(seen), caughtUp = at >= 0;
   function read(id) { return at >= NOTES.indexOf(id); }   // this note, or a later one, has been read
-  LC.NEWS = { id: NOTES[NOTES.length - 1], newest: 2, lines: [   // newest: how many lines are about this version
+  LC.NEWS = { id: NOTES[NOTES.length - 1], newest: 4, lines: [   // newest: how many lines are about this version
+    { text: '✦ Si Tanggang has come home, a Malay nakhoda of the year 1800! ✦  A folded tengkolok with a branch of coral, a velvet baju sikap, a songket samping with a keris, and a brass teropong that shoots coral.' },
+    { text: 'Jadi Batu is new: he turns to stone, heals, and nobody can attack him. Watch the cracks glow: then the stone EXPLODES and hurts every enemy around him!' },
+    { text: 'The ghost of Si Tanggang in the story wears the same clothes.' },
+    { text: 'Playing with friends? Everyone needs this new version.' }
+  ].concat(read('v3.95-loading') ? [] : [
     { text: '✦ See how far it is! ✦  Gelanggang Rimba and Lima Pendekar now open with a loading page: Pelita flies along the bar, the percentage climbs, and every ten percent rings a higher note.' },
     { text: 'Buttons on the home screen and before a match have a new, clearer sound.' }
-  ].concat(read('v3.94-rainbow-sekawan') ? [] : [
+  ]).concat(read('v3.94-rainbow-sekawan') ? [] : [
     { text: '✦ A fourth aura: the RAINBOW! ✦  In Lima Pendekar, win your small game a fourth time. Seven colours, and every attribute grows!' },
     { text: 'Kudin, Leman & Sani now take turns: Kudin is the Tank, Leman the Fighter and Sani the Mage. Switch in the middle of a fight with Z and X, or tap their faces.' },
     { text: 'Their ultimate: all three strike at the same moment, and then fight beside you for five seconds.' },

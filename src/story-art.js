@@ -8,10 +8,10 @@
     npc_semaun: 'semaun', npc_kesuma: 'kesuma', npc_bualang: 'bualang',
     maklampir: 'lampai', lampir6: 'lampai', bualang7: 'bualang'
   };
-  var sizes = { kancil: 0.6, naga: 0.52, kelam: 1.15, kudin: 0.68, leman: 0.68, sani: 0.68, maya: 0.68 };
+  var sizes = { kancil: 0.6, naga: 0.52, kelam: 1.15, kudin: 0.68, leman: 0.68, sani: 0.68, maya: 0.68, tanggang_arwah: 0.7 };
   var guests = {
     npc_puteri_ledang: 'ledang', npc_sejinjang: 'sejinjang', npc_puteri_bongsu: 'bongsu',
-    npc_tanggang: 'tanggang', npc19_maya: 'maya', npc18_kudin: 'kudin', npc18_leman: 'leman', npc18_sani: 'sani'
+    npc_tanggang: 'tanggang_arwah', npc19_maya: 'maya', npc18_kudin: 'kudin', npc18_leman: 'leman', npc18_sani: 'sani'
   };
   function pack(kind) {
     if (packs[kind]) return packs[kind];

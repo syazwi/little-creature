@@ -455,7 +455,7 @@ window.LC = window.LC || {};
         else { h.x = p.x; h.y = p.y; }
         h.seen = p.seen; h.hp = p.hp; h.shield = p.shield; h.level = p.level;
         if (h.hp > 0 && h.max < h.hp) h.max = h.hp;
-        if (p.marks !== h.mask) { h.mask = p.marks; h.effects = MARKS.filter(function (n, bit) { return p.marks & 1 << bit; }).map(function (n) { return { kind: n, left: 1, amount: 0 }; }); }
+        if (p.marks !== h.mask) { h.mask = p.marks; h.effects = MARKS.filter(function (n, bit) { return p.marks & 1 << bit; }).map(function (n) { return { kind: n, left: 1, amount: 0 }; }); h.rock = !!(p.marks & 1 << 12) && !(p.marks & 1); }   // stoned, and not stunned: his own doing
         h.hold = p.hold; h.root = p.hold ? 0.1 : mine && self.stuck & 2 ? 0.1 : 0;
         h.recall = p.recall ? Math.min(D.times.recall, (h.recall || 0) + STEP) : 0;
         if (!p.dash) h.dash = null;

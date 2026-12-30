@@ -163,57 +163,114 @@ window.LC = window.LC || {};
     tall: 38, stride: 40, shot: 'air', trail: [14, 3, 0x9fe8ff], blow: 'splash', color: 0x6fd3dc, light: [0x4ab8e0, 0xeafcff], like: 'kancil', chest: 24, still: 1
   });
 
-  // ------------------------------------------------------------------ Si Tanggang: a captain's ghost, blue as deep water, with the lantern of his lost ship. Below the coat there is only mist
-  var GH = { d: '#3f6f9c', m: '#6fa6cf', l: '#a9d4ec', w: '#e2f6ff', n: '#223f66', n2: '#33588a' };
-  var tanggang = {
-    skin: '#9cc9e4', dark: '#6b9dc2', light: '#dff4ff', brow: '#2a4a70', stern: 1, sleeve: ['#33588a', '#223f66'], cuff: '#e9c46a', shine: ['#e2f6ff', '#7fd8ff'], end: 4, torso: 9, sh: 6,
-    low: function (p, o) {   // where the legs were
-      var s = Math.round((o.q.hs || 0) * 1.1), g = o.g + 1, x = o.x;
-      p.poly([[x - 6, o.hip - 2], [x + 6, o.hip - 2], [x + 6 - s * 0.4, g - 5], [x + 3 - s, g], [x + 1 - s * 0.6, g - 4], [x - 3 - s, g + 1], [x - 4 - s * 0.6, g - 4], [x - 8 - s, g - 1]], GH.d);
-      p.poly([[x - 2, o.hip - 1], [x + 5, o.hip - 1], [x + 4 - s * 0.4, g - 6], [x + 1 - s * 0.5, g - 5], [x - s * 0.4, g - 7]], GH.m);
-    },
-    coat: function (p, o) {
-      X.shirt(p, o, { a: GH.n, b: GH.n2, c: '#5a86b8', w: 6, v: 6 }); p.poly([[o.x - 7, o.hip - 2], [o.x - 1, o.hip - 2], [o.x - 3, o.hip + 5], [o.x - 8, o.hip + 4]], GH.n); p.poly([[o.x + 2, o.hip - 2], [o.x + 7, o.hip - 2], [o.x + 8, o.hip + 4], [o.x + 4, o.hip + 4]], GH.n2);
-      p.poly([[o.sx, o.sy], [o.sx + 5, o.sy], [o.sx + 3, o.sy + 6]], GH.w); p.line(o.sx, o.sy, o.sx + 2, o.sy + 7, '#e9c46a'); for (var i = 0; i < 3; i++) p.px(o.sx - 1, o.sy + 2 + i * 3, '#ffe08a'); p.rect(o.sx - 6, o.sy, 4, 2, '#e9c46a'); X.sash(p, o, '#7a3040', '#b0505c', 6, 3);
-    },
-    hair: function (p, x, y) { p.ell(x - 1, y - 1.6, 7.6, 7, '#4f7fae'); p.rect(x - 8, y - 1, 4, 6, '#3f6f9c'); },
-    hat: function (p, x, y) {   // his captain's hat
-      p.poly([[x - 9, y - 5], [x - 9, y - 11], [x - 4, y - 14], [x + 4, y - 14], [x + 9, y - 10], [x + 9, y - 5]], GH.n2); p.poly([[x - 9, y - 5], [x - 9, y - 11], [x - 5, y - 13], [x - 6, y - 5]], GH.n); p.line(x - 3, y - 13, x + 4, y - 13, '#5a86b8');
-      p.rect(x - 9, y - 6, 19, 2, '#16294a'); p.rect(x - 9, y - 7, 19, 1, '#e9c46a'); p.rect(x + 2, y - 11, 3, 3, '#ffe08a'); p.px(x + 3, y - 10, '#ffffff'); p.line(x + 3, y - 4, x + 12, y - 3, '#16294a', 2);
-      p.px(x - 7, y - 12, '#e88aa0'); p.px(x - 8, y - 13, '#e88aa0'); p.px(x - 6, y - 13, '#e88aa0');   // coral has begun to grow on it
-    },
-    front: function (p, o) {   // the lantern in his other hand
-      if (o.q.e && o.q.sit) return; var x = Math.round(o.r[0]), y = Math.round(o.r[1]) + 1; p.rect(x - 1, y, 3, 1, '#c98f2e'); p.rect(x - 2, y + 1, 5, 1, '#8a5a22'); p.rect(x - 2, y + 2, 5, 5, o.q.glow ? '#ffffff' : '#bff4ff'); p.rect(x - 1, y + 3, 3, 3, '#7fe8ff'); p.rect(x - 2, y + 7, 5, 1, '#8a5a22'); p.px(x, y + 4, '#ffffff');
-    },
-    air: function (p, o) {   // spikes of coral at his fingers
-      var c = o.q.coral, n = o.n, i;
-      if (!c) {
-        if (!o.q.e && o.q.n[0] >= 12) {
-          p.line(n[0], n[1], n[0] + 3, n[1] - 1, '#bff4ff'); p.px(n[0], n[1] - 2, '#bff4ff');
+  // ------------------------------------------------------------------ Si Tanggang, a Malay nakhoda of about 1800, rich and proud: a songket tengkolok with one fold standing and a branch of coral in it,
+  // a short velvet jacket (baju sikap) with gold along its edges, a songket samping with a keris and a gold pending, silk trousers, sandals, and a brass spyglass (teropong).
+  // C: the colours. The story paints the same man as a ghost: see GHOST
+  var LIFE = { skin: '#b87848', dark: '#8a5432', light: '#d99a68', hair: '#2e1d22', hair2: '#4a3038', coat: '#1f6a64', coat2: '#134844', coat3: '#4fa898', gold: '#e9c46a', gold2: '#ffe59a', gold3: '#a8741e', kain: '#8a2442', kain2: '#5c1630', kain3: '#b8405e', silk: '#efe0b8', silk2: '#bfa678', shoe: '#6a3e26', shoe2: '#4a2a1c', coral: '#ff8a9c', brass: '#d99f3c', brass2: '#ffe08a', brass3: '#8a5a22', hide: '#7a3a2c' };
+  var GHOST = { skin: '#9cc9e4', dark: '#6b9dc2', light: '#dff4ff', hair: '#3f6f9c', hair2: '#5a8fc0', coat: '#33588a', coat2: '#223f66', coat3: '#5a86b8', gold: '#c8dcea', gold2: '#ffffff', gold3: '#7f9ec0', kain: '#5c6fae', kain2: '#43528a', kain3: '#8798d0', silk: '#6fa6cf', silk2: '#3f6f9c', shoe: '#3f6f9c', shoe2: '#33588a', coral: '#e88aa0', brass: '#8fb8d8', brass2: '#e2f6ff', brass3: '#4f7fae', hide: '#3f6f9c' };
+  var CRACKS = [[[-6, -30], [-3, -26], [-5, -22], [-1, -18]], [[4, -33], [2, -28], [5, -24]], [[-1, -18], [3, -14], [0, -10], [4, -6]], [[-5, -14], [-3, -9], [-6, -4]], [[5, -20], [8, -17]]];
+  function nakhoda(C, ghost) {
+    return {
+      skin: C.skin, dark: C.dark, light: C.light, brow: C.hair, torso: 9, sh: 6, arm: 3, reach: 6, sleeve: [C.coat, C.coat2], cuff: C.gold, shine: ghost ? ['#e2f6ff', '#7fd8ff'] : ['#ffffff', '#8fe8e0'], end: 17,
+      gear: function (p, h, d) {   // the teropong: a slim eyepiece, leather, and a brass tube
+        P.seg(p, h, d, -5, 1, C.brass3, 2); P.dot(p, h, d, -5, 0, 2, C.brass2); P.seg(p, h, d, 1, 6, C.hide, 3); P.seg(p, h, d, 2, 5, ghost ? C.brass : '#b0604a', 1, -1);
+        P.seg(p, h, d, 6, 13, C.brass3, 4); P.seg(p, h, d, 6, 13, C.brass, 2, -0.5); P.seg(p, h, d, 7, 12, C.brass2, 1, -1.2); P.dot(p, h, d, 7, 0, 4, C.brass2); P.dot(p, h, d, 14.4, 0, 4, C.brass3); P.dot(p, h, d, 15, 0, 3, '#7fd8f0'); P.dot(p, h, d, 15, -0.7, 1, '#ffffff');
+      },
+      back: function (p, o) {   // the loose end of his belt cloth: it flies behind him
+        var s = o.q.hs || 0, x = o.x - 5, y = o.hip - 3;
+        p.poly([[x, y], [x + 3, y + 2], [x - 1 - s, y + 6], [x - 4 - s * 1.7, y + 10 - Math.max(0, s) * 1.2], [x - 8 - s * 1.8, y + 8 - Math.max(0, s) * 1.2], [x - 4 - s, y + 4]], C.kain); p.line(x, y + 1, x - 5 - s * 1.5, y + 7 - Math.max(0, s), C.kain2);
+        p.line(x - 4 - s * 1.7, y + 10 - Math.max(0, s) * 1.2, x - 8 - s * 1.8, y + 8 - Math.max(0, s) * 1.2, C.gold, 2);
+      },
+      low: function (p, o) {
+        var s = Math.round((o.q.hs || 0) * 1.1), g = o.g + 1, x = o.x;
+        if (!ghost) {   // silk trousers, narrow at the ankle, with a gold hem; sandals on bare feet
+          X.trousers(p, o, { a: C.silk, b: C.silk2, boot: C.skin, boot2: C.dark });
+          o.q.f.forEach(function (f, i) { var a = CX + f[0], b = o.g - f[1]; p.rect(a - 2, b, 7, 1, i ? C.shoe : C.shoe2); p.px(a + 2, b - 1, i ? C.shoe : C.shoe2); p.rect(a - 2, b - 4, 4, 1, i ? C.gold : C.gold3); });
+          return;
         }
-        return;
+        p.poly([[x - 6, o.hip - 2], [x + 6, o.hip - 2], [x + 6 - s * 0.4, g - 5], [x + 3 - s, g], [x + 1 - s * 0.6, g - 4], [x - 3 - s, g + 1], [x - 4 - s * 0.6, g - 4], [x - 8 - s, g - 1]], C.silk2);   // below the samping of a ghost there is only mist
+        p.poly([[x - 2, o.hip - 1], [x + 5, o.hip - 1], [x + 4 - s * 0.4, g - 6], [x + 1 - s * 0.5, g - 5], [x - s * 0.4, g - 7]], C.silk);
+      },
+      coat: function (p, o) {
+        var x = o.x, y = o.hip, sx = o.sx, sy = o.sy, s = Math.max(-2, Math.min(5, o.q.hs || 0)), i;
+        // the samping: songket from the waist to the knee, folded over in front, its edge lower on one side
+        p.poly([[x - 6, y - 3], [x + 6, y - 3], [x + 8 - s * 0.2, y + 3], [x + 2, y + 6], [x - 8 - s * 0.6, y + 4]], C.kain); p.poly([[x - 6, y - 3], [x - 2, y - 3], [x - 4 - s * 0.4, y + 5], [x - 8 - s * 0.6, y + 4]], C.kain2);
+        p.line(x + 3, y - 2, x + 1, y + 5, C.kain2); p.line(x + 4, y - 2, x + 2, y + 5, C.kain3); p.line(x - 8 - s * 0.6, y + 4, x + 2, y + 6, C.gold); p.line(x + 2, y + 6, x + 8 - s * 0.2, y + 3, C.gold);
+        [[-5, 1], [-3, 3], [-1, 1], [0, 3], [5, 0], [6, 2]].forEach(function (u) { p.px(x + u[0] - (u[0] < 0 ? Math.round(s * 0.3) : 0), y + u[1], C.gold2); });
+        // bare chest under the jacket, with a gold chain
+        X.shirt(p, o, { a: C.coat2, b: C.coat, c: C.coat3, w: 6, v: 5 });
+        p.poly([[sx + 1, sy], [sx + 6, sy], [x + 5, y - 3], [x + 1, y - 3]], C.skin); p.line(sx + 1, sy, x + 1, y - 3, C.dark); p.px(sx + 4, sy + 4, C.dark); p.line(sx + 1, sy + 1, sx + 3, sy + 3, C.gold); p.line(sx + 3, sy + 3, sx + 5, sy + 1, C.gold); p.px(sx + 3, sy + 4, C.gold2);
+        p.line(sx, sy, x, y - 3, C.gold); p.line(sx + 6, sy + 1, x + 6, y - 3, C.gold3); for (i = 0; i < 2; i++) p.px(sx - 2, sy + 3 + i * 3, C.gold2);   // gold along the edges, gold thread on the velvet
+        p.rect(x - 6, y - 4, 13, 2, C.kain2); p.rect(x - 6, y - 4, 13, 1, C.gold3); p.rect(x + 1, y - 5, 4, 4, C.gold); p.rect(x + 2, y - 4, 2, 2, C.gold2);   // the belt and its pending
+        p.line(x - 1, y - 2, x - 4, y - 5, C.hide, 2); p.line(x - 5, y - 5, x - 7, y - 6, ghost ? C.gold2 : '#fff2d8', 2); p.px(x - 4, y - 5, C.gold2);   // the keris at his side: an ivory hilt
+      },
+      hair: function (p, x, y) { p.ell(x - 1, y - 1.6, 7.6, 7, C.hair); p.poly([[x - 8, y - 1], [x - 4, y - 1], [x - 5, y + 6], [x - 9, y + 5]], C.hair); return function () { p.rect(x - 5, y - 4, 2, 6, C.hair); p.px(x - 6, y - 2, C.hair2); p.px(x - 7, y + 2, C.hair2); }; },
+      beard: function (p, x, y, q) {   // a thin moustache, turned up at the ends, and what he says under it
+        var c = ghost ? C.hair : '#2e1d22';
+        if (q.e) { p.rect(x + 1, y + 3, 5, 1, c); p.rect(x + 2, y + 4, 3, 2, '#7a2e2c'); return; }
+        p.rect(x + 2, y + 3, 4, 1, c); p.px(x + 1, y + 2, c); p.px(x + 6, y + 2, c);
+        if (q.m === 'glad') p.rect(x + 3, y + 5, 3, 1, '#ffffff'); else p.rect(x + 3, y + 5, 2, 1, ghost ? C.dark : '#7a3a30');
+      },
+      hat: function (p, x, y, q) {   // the tengkolok: songket wound low round the head, one narrow fold of it standing up behind, the end tied at the back, and a branch of coral
+        var k = Math.round((q.hs || 0) * 0.4);
+        p.poly([[x - 8, y - 4], [x - 12 - k, y - 6], [x - 13 - k, y - 2], [x - 10 - k, y - 1], [x - 8, y - 2]], C.kain); p.line(x - 12 - k, y - 6, x - 13 - k, y - 2, C.gold);   // the tied end
+        p.poly([[x - 7, y - 7], [x - 8 - k * 0.5, y - 13], [x - 6 - k, y - 20], [x - 2 - k * 0.5, y - 15], [x, y - 10], [x, y - 7]], C.coat); p.poly([[x - 7, y - 7], [x - 8 - k * 0.5, y - 13], [x - 6 - k, y - 20], [x - 5 - k * 0.5, y - 13], [x - 4, y - 7]], C.coat2);   // the fold that stands
+        p.line(x - 6 - k, y - 20, x - 2 - k * 0.5, y - 15, C.gold); p.line(x - 2 - k * 0.5, y - 15, x, y - 10, C.gold); p.line(x - 6 - k, y - 20, x - 8 - k * 0.5, y - 13, C.gold3);
+        p.poly([[x - 9, y - 2], [x - 9, y - 6], [x - 8, y - 9], [x - 3, y - 11], [x + 3, y - 11], [x + 7, y - 9], [x + 8, y - 5], [x + 8, y - 3]], C.coat); p.poly([[x - 9, y - 2], [x - 9, y - 6], [x - 8, y - 9], [x - 4, y - 10], [x - 6, y - 5]], C.coat2);   // the folds round the head
+        p.line(x - 9, y - 6, x - 1, y - 11, C.gold3); p.line(x - 5, y - 6, x + 4, y - 11, C.coat3); p.line(x - 1, y - 6, x + 7, y - 9, C.gold3); p.line(x + 3, y - 11, x + 7, y - 9, C.coat3);
+        p.rect(x - 8, y - 5, 17, 2, C.kain); p.rect(x - 8, y - 5, 17, 1, C.gold); for (var i = 0; i < 4; i++) p.px(x - 6 + i * 4, y - 4, C.gold2);
+        p.px(x - 4 - k, y - 14, C.gold2); p.px(x - 3, y - 11, C.gold2); p.px(x - 6, y - 8, C.gold2); p.px(x, y - 9, C.gold2);
+        p.rect(x + 4, y - 11, 1, 6, C.coral); p.line(x + 4, y - 9, x + 7, y - 13, C.coral); p.line(x + 4, y - 9, x + 2, y - 13, C.coral); p.px(x + 7, y - 13, '#ffffff'); p.px(x + 2, y - 13, '#ffffff'); p.rect(x + 3, y - 6, 3, 2, C.gold2);
+      },
+      front: function (p, o) {   // gold thread on his shoulder, and stone at his feet when he is one
+        var r = o.q.rock, a = o.sx - 4, b = o.sy; p.rect(a - 1, b, 6, 1, C.gold); p.px(a, b + 2, C.gold2); p.px(a + 2, b + 2, C.gold2);
+        if (!r) return;
+        [[-12, 7, 4], [-6, 8, 6], [1, 7, 4], [7, 8, 5], [13, 6, 3]].forEach(function (u, j) { p.poly([[CX + u[0] - u[1] / 2 - 1, o.g + 2], [CX + u[0] - 1, o.g + 1 - u[2]], [CX + u[0] + 3, o.g + 2 - u[2] * 0.7], [CX + u[0] + u[1] / 2 + 2, o.g + 2]], j % 2 ? '#a0a8b4' : '#7a828e'); });
+      },
+      air: function (p, o, end) {   // spikes of coral out of the glass
+        var c = o.q.coral, d = o.d, i, a, k; if (!c) return;
+        for (i = 0; i < 2 + c * 2; i++) { a = [end[0] + d[0] * i * 3 - d[1] * (i % 2 ? 3 : -2), end[1] + d[1] * i * 3 + d[0] * (i % 2 ? 3 : -2)]; k = 7 + i % 3; p.poly([[a[0] - d[1] * 2.6, a[1] + d[0] * 2.6], [a[0] + d[0] * k, a[1] + d[1] * k], [a[0] + d[1] * 2.6, a[1] - d[0] * 2.6]], i % 2 ? '#ffd6dc' : '#e8788e'); }
       }
-      for (i = 0; i < 2 + c * 2; i++) p.poly([[n[0] + 2 + i * 3, n[1] + 2 - (i % 2) * 5], [n[0] + 9 + i * 3, n[1] - (i % 2) * 5], [n[0] + 2 + i * 3, n[1] - 2 - (i % 2) * 5]], i % 2 ? '#ffb0bc' : '#e8788e');
-    }
-  };
-  function mist(q) { return Object.assign({ y: 3, f: ST, w: 'none' }, q); }
+    };
+  }
+  // stone: grey, lighter where the light falls, with moss and salt on it. q.rock 1 whole, 2 cracked, 3 about to burst
+  function statue(s, q) {
+    var n = q.rock, lines = {}, y0 = FLOOR - 1;
+    CRACKS.slice(0, n === 1 ? 0 : n === 2 ? 3 : 5).forEach(function (l) { for (var i = 0; i < l.length - 1; i++) for (var k = 0; k <= 12; k++) lines[Math.round(CX + l[i][0] + (l[i + 1][0] - l[i][0]) * k / 12) + ',' + Math.round(y0 + l[i][1] + (l[i + 1][1] - l[i][1]) * k / 12)] = 1; });
+    s.each(function (r, g, b, x, y) {
+      var v = (r * 0.3 + g * 0.55 + b * 0.15) / 255, grain = (x * 7 + y * 13) % 23 === 0 ? -0.09 : (x * 5 + y * 3) % 29 === 0 ? 0.08 : 0;
+      if (v < 0.115) return '#181425';
+      if (lines[x + ',' + y]) return n > 2 ? '#ffe27a' : '#1c202a';
+      if (n > 2 && (lines[x + 1 + ',' + y] || lines[x - 1 + ',' + y])) return '#ff9a3c';
+      if (y > y0 - 8 && Math.sin(x * 0.9 + y * 0.7) + Math.sin(x * 0.37 - y * 1.3) > 1.35) return v > 0.45 ? '#93ae78' : '#6f8a5c';
+      v = 0.36 + v * 0.5 + grain; return v < 0.45 ? '#5a6272' : v < 0.55 ? '#747d8c' : v < 0.66 ? '#8f98a6' : v < 0.78 ? '#aab2bf' : '#ccd3dc';
+    });
+    return s;
+  }
+  var tanggang = nakhoda(LIFE), arwah = nakhoda(GHOST, true), body = K.human(tanggang);
+  function glass(q) { return Object.assign({ f: ST, w: [0.9, -0.44] }, q); }
+  var ROCK = { b: 0, f: [[-6, 0], [5, 0]], n: [9, 2], r: [-7, 5], w: [0.16, 0.98], nod: [0, -1] };
   K.add('tanggang', {
     poses: {
-      stand: [mist({ n: [12, -1], r: [-9, 2] }), mist({ y: 4, n: [13, -2], r: [-9, 3], hs: 1 })],
-      walk: [mist({ l: 4, n: [8, 5], r: [11, 0], hs: 4 }), mist({ y: 4, l: 4, n: [8, 4], r: [11, 1], hs: 5 }), mist({ l: 4, y: 5, n: [8, 4], r: [11, 0], hs: 4 }), mist({ y: 4, l: 4, n: [8, 5], r: [11, -1], hs: 3 })],
-      attack: [mist({ l: -3, b: 1, n: [-6, -4], r: [9, 3], m: 'fight' }), mist({ l: 5, b: 1, n: [15, -2], r: [-6, 3], coral: 1, m: 'fight', hs: 4 }), mist({ l: 2, n: [10, 2], r: [-2, 5], m: 'fight', hs: 1 })],
-      attackb: [mist({ l: -1, b: 3, n: [-4, 7], r: [9, 0], m: 'fight' }), mist({ y: 5, l: 4, n: [12, -10], r: [-7, 2], coral: 1, arc: [1.2, -0.9, 20], m: 'fight', hs: 2 }), mist({ l: 2, n: [9, -4], r: [-3, 5], m: 'fight' })],
-      attackc: [mist({ y: 6, l: -2, n: [-3, -11], r: [7, -7], glow: 1, m: 'fight', hs: -1 }), mist({ l: 6, b: 3, n: [15, 1], r: [12, 4], coral: 2, m: 'fight', hs: 5 }), mist({ l: 3, b: 1, n: [10, 3], r: [2, 5], m: 'fight' })],
-      big: [mist({ y: 9, l: -3, n: [-3, -13], r: [7, -12], glow: 2, m: 'fight', hs: -2 }), mist({ y: 2, l: 7, b: 4, n: [16, 1], r: [13, -4], coral: 3, glow: 1, m: 'fight', hs: 6 }), mist({ l: 3, b: 2, n: [11, 4], r: [3, 5], m: 'fight', hs: 2 })],
-      cast: [mist({ b: 4, l: 1, n: [8, 8], r: [-6, 2], glow: 1, m: 'fight' }), mist({ y: 5, l: 1, n: [11, -11], r: [-8, 1], glow: 1, m: 'fight', hs: -2 })],
-      // Jadi Batu: arms crossed, chin down, not a move
-      castb: [mist({ y: 0, b: 2, n: [6, 1], r: [2, 2], m: 'fight' }), mist({ y: 0, b: 3, n: [6, 0], r: [2, 1], m: 'aim' })],
-      ult: [mist({ b: 5, n: [5, 5], r: [-4, 5], glow: 1, m: 'fight' }), mist({ y: 10, l: -2, n: [9, -10], r: [-9, -9], glow: 3, m: 'fight', hs: -3 }), mist({ y: 4, l: 6, b: 1, n: [16, -2], r: [14, -7], glow: 2, m: 'fight', hs: 6 })],
-      hurt: [mist({ l: -5, n: [6, 5], r: [-10, -3], e: 1, hs: -4 })],
-      ko: [mist({ y: 0, b: 7, l: 3, nod: [2, 2], n: [9, 9], r: [6, 9], e: 1 }), mist({ y: 0, b: 9, l: 0, nod: [1, 1], n: [9, 8], r: [-7, 8], sit: 1, e: 1 })]
+      stand: [glass({ n: [8, 6], r: [-7, 5], w: [0.78, -0.62] }), glass({ b: 1, n: [8, 6], r: [-7, 5], w: [0.82, -0.57] })],
+      walk: P.steps(1, [[[8, 5], [-6, 6]], [[8, 4], [-2, 8]], [[9, 4], [4, 7]]], [0.7, -0.7]),
+      attack: [glass({ l: -3, b: 1, f: W1, n: [-5, -5], r: [8, 3], w: [-0.55, -0.83], m: 'fight', hs: -1 }), glass({ l: 5, b: 2, f: [[-10, 0], [8, 0]], n: [13, -1], r: [-7, 3], w: [1, 0.02], coral: 1, m: 'fight', hs: 3 }), glass({ l: 2, b: 1, f: W1, n: [10, 2], r: [-5, 5], w: [0.95, -0.3], m: 'fight', hs: 1 })],
+      attackb: [glass({ l: -1, b: 3, f: W1, n: [-5, 5], r: [8, 1], w: [-0.94, 0.34], m: 'fight' }), glass({ l: 4, f: [[-10, 0], [8, 1]], n: [12, -8], r: [-8, 3], w: [0.8, -0.6], coral: 1, arc: [1.2, -0.9, 21], m: 'fight', hs: 2 }), glass({ l: 2, f: W1, n: [9, -3], r: [-5, 5], w: [0.6, -0.8], m: 'fight' })],
+      attackc: [glass({ y: 4, l: -2, f: [[-5, 2], [6, 5]], n: [-2, -12], r: [6, -8], w: [-0.3, -0.95], glow: 1, m: 'fight', hs: -1 }), glass({ l: 6, b: 4, f: [[-12, 0], [9, 0]], n: [14, 2], r: [-8, 0], w: [0.97, 0.22], coral: 2, m: 'fight', hs: 4 }), glass({ l: 3, b: 2, f: W1, n: [10, 3], r: [-4, 5], w: [0.95, -0.2], m: 'fight' })],
+      big: [glass({ y: 7, l: -3, f: [[-5, 3], [6, 7]], n: [-3, -13], r: [-6, -9], w: [-0.4, -0.92], glow: 2, m: 'fight', hs: -2 }), glass({ y: 1, l: 7, b: 5, f: [[-14, 0], [10, 0]], n: [15, 1], r: [10, 3], w: [1, 0.05], two: 1, coral: 3, glow: 1, m: 'fight', hs: 5 }), glass({ l: 3, b: 3, f: W2, n: [11, 3], r: [6, 4], w: [0.95, -0.2], two: 1, m: 'fight', hs: 2 })],
+      // Karang Tajam: he points at the ground, and up it comes
+      cast: [glass({ l: 1, b: 3, f: W1, n: [9, 4], r: [-7, 4], w: [0.88, 0.47], glow: 1, m: 'fight' }), glass({ y: 1, l: 1, f: [[-8, 0], [6, 1]], n: [11, -10], r: [-9, 1], w: [0.35, -0.94], glow: 1, m: 'fight', hs: -2 })],
+      // Jadi Batu: he draws himself up, as proud as ever, and is a statue. stone: whole, cracked, about to burst
+      castb: [glass({ b: 2, f: [[-6, 0], [5, 0]], n: [8, 3], r: [-4, 5], w: [0.95, 0.3], glow: 1, m: 'fight' }), glass(ROCK)],
+      stone: [1, 2, 3].map(function (n) { return glass(Object.assign({ rock: n }, ROCK)); }),
+      ult: [glass({ b: 5, f: W1, n: [5, 5], r: [-5, 5], w: [0.3, -0.95], glow: 1, m: 'fight' }), glass({ y: 6, l: -2, f: [[-6, 1], [5, 4]], n: [8, -13], r: [-10, -10], w: [0.2, -0.98], glow: 3, m: 'fight', hs: -3 }), glass({ l: 6, b: 3, f: W2, n: [14, -2], r: [9, 0], w: [1, 0], two: 1, glow: 2, m: 'fight', hs: 5 })],
+      hurt: [glass({ l: -5, f: [[-7, 0], [6, 3]], n: [6, 5], r: [-10, -3], w: [0.5, 0.86], e: 1, hs: -4 })],
+      ko: [glass({ b: 7, l: 3, f: [[-9, 0], [4, 0]], nod: [2, 2], n: [9, 9], r: [6, 9], w: [1, 0.05], e: 1 }), glass({ b: 6, l: -2, f: [[9, 1], [14, 0]], nod: [1, 1], n: [9, 10], r: [-8, 10], w: [1, 0.05], sit: 1, e: 1 })]
     },
-    draw: K.human(tanggang), face: K.portrait(tanggang), tall: 37, stride: 42, shot: 'karang_s', trail: [13, 2.6, 0xffb0bc], blow: 'hit', color: 0x7fd8ff, light: [0x5a9ad8, 0xe2f6ff], like: 'lampai', still: 1
+    draw: function (q) { var s = body(q); return q.rock ? statue(s, q) : s; }, face: K.portrait(tanggang), tall: 39, stride: 40, shot: 'karang_s', trail: [22, 2.6, 0xffb0bc], blow: 'hit', color: 0x7fd8ff, light: [0x5a9ad8, 0xe2f6ff], like: 'lampai'
   });
+  // the same man in the story, before he finds his mother: a ghost, with mist where his legs were
+  K.story.tanggang_arwah = { poses: { stand: [{ y: 3, f: ST, n: [8, 6], r: [-7, 5], w: [0.78, -0.62] }, { y: 4, f: ST, n: [8, 6], r: [-7, 5], w: [0.82, -0.57], hs: 1 }] }, draw: K.human(arwah) };
 
   // ------------------------------------------------------------------ what they throw, and what stands on the ground
   function coral(p, x, y, h, c) { var w = Math.max(2, h * 0.16); p.poly([[x - w, y], [x + w, y], [x + 1, y - h], [x - 1, y - h]], c[0]); p.poly([[x - w, y], [x, y], [x - 1, y - h]], c[1]); p.line(x + w * 0.4, y - h * 0.45, x + w + h * 0.18, y - h * 0.8, c[0], 2); p.line(x - w * 0.4, y - h * 0.3, x - w - h * 0.14, y - h * 0.6, c[1], 2); p.rect(x - 1, y - h, 2, 2, c[2]); }
@@ -225,6 +282,9 @@ window.LC = window.LC || {};
     riak: [36, 22, function (p) {   // the ring on the water while Naga Kecil swims under it, and the top of his back
       p.ell(18, 15, 16, 5.6, '#2f8fb8'); p.ell(18, 15, 13, 4.2, '#8fe4ff'); p.ell(18, 15, 10.5, 3.1, '#2f7ea6'); p.poly([[11, 14], [14, 6], [18, 14]], '#e9a93c'); p.poly([[17, 14], [21, 4], [25, 14]], '#ffcf5a'); p.line(9, 15, 27, 15, '#c8f4ff');
     }],
+    bongkah0: [15, 13, function (p) { p.poly([[2, 7], [5, 2], [11, 2], [13, 7], [9, 11], [4, 10]], '#747d8c'); p.poly([[3, 6], [6, 2], [11, 3], [8, 6]], '#ccd3dc'); p.line(8, 6, 7, 10, '#ffb347'); }],
+    bongkah1: [12, 11, function (p) { p.poly([[2, 4], [7, 1], [10, 5], [7, 9], [3, 8]], '#8f98a6'); p.poly([[3, 4], [7, 2], [8, 4], [5, 5]], '#e2e7ee'); p.line(3, 7, 7, 8, '#5a6272'); }],
+    bongkah2: [10, 9, function (p) { p.poly([[1, 5], [4, 1], [8, 3], [7, 7], [3, 7]], '#5a6272'); p.poly([[2, 4], [4, 2], [7, 3], [5, 5]], '#aab2bf'); }],
     karang_s: [16, 11, function (p) { p.poly([[2, 3], [14, 5], [2, 9]], '#e8788e'); p.poly([[2, 3], [14, 5], [4, 5]], '#ffd6dc'); p.line(6, 8, 9, 10, '#b04a66'); }],
     karang: [44, 52, function (p) { coral(p, 12, 50, 26, SEA); coral(p, 33, 50, 30, SEA); coral(p, 22, 50, 46, ROSE); coral(p, 28, 51, 20, ROSE); coral(p, 16, 51, 16, ROSE); }],
     serpih: [9, 9, function (p) { p.poly([[1, 6], [4, 1], [8, 3], [6, 8]], '#8d95a6'); p.poly([[2, 6], [4, 2], [6, 3]], '#c3cad8'); }],
@@ -255,9 +315,13 @@ window.LC = window.LC || {};
     pancut: function (p) { p.poly([[2, 13], [12, 7], [18, 7], [20, 11], [17, 15], [11, 15]], '#2f9fc8'); p.poly([[7, 12], [13, 8], [18, 9], [17, 12]], '#c8f4ff'); p.px(4, 7, '#9fe8ff'); p.px(8, 5, '#9fe8ff'); p.px(5, 17, '#9fe8ff'); },
     selam: function (p) { p.ell(11, 17, 9, 3, '#4ab8e0'); p.ell(11, 16, 6, 1.6, '#c8f4ff'); p.poly([[8, 16], [6, 9], [10, 3], [15, 3], [18, 7], [14, 7], [12, 10], [13, 16]], '#2f9fb8'); p.line(12, 15, 13, 9, '#d9f4e0', 2); p.rect(13, 5, 1, 1, '#ffffff'); p.poly([[6, 9], [2, 5], [9, 4]], '#ffc93c'); },
     ombak: function (p) { p.poly([[1, 20], [3, 11], [8, 4], [15, 3], [20, 8], [19, 11], [15, 8], [13, 12], [16, 20]], '#2f8fb8'); p.poly([[5, 20], [7, 11], [12, 6], [11, 12], [12, 20]], '#8fe4ff'); p.line(8, 4, 15, 3, '#ffffff', 2); p.line(15, 3, 20, 8, '#ffffff', 2); p.rect(18, 13, 2, 2, '#ffffff'); },
-    hit_tanggang: function (p) { p.poly([[2, 14], [19, 5], [6, 18]], '#e8788e'); p.poly([[2, 14], [19, 5], [5, 14]], '#ffd6dc'); p.line(9, 14, 13, 17, '#b04a66', 2); },
+    hit_tanggang: function (p) { p.line(2, 19, 6, 15, '#8a5a22', 3); p.line(6, 15, 9, 12, '#7a3a2c', 4); p.line(9, 12, 14, 7, '#8a5a22', 5); p.line(9, 11, 13, 7, '#d99f3c', 3); p.line(9, 10, 12, 7, '#ffe08a'); p.rect(13, 4, 5, 5, '#8a5a22'); p.rect(14, 5, 3, 3, '#7fd8f0'); p.px(14, 5, '#ffffff'); p.poly([[17, 6], [21, 1], [20, 7]], '#ff8a9c'); p.poly([[16, 3], [16, 0], [18, 3]], '#ffd6dc'); },
     karang: function (p) { coral(p, 6, 20, 11, SEA); coral(p, 17, 20, 12, SEA); coral(p, 11, 20, 18, ROSE); },
-    jadibatu: function (p) { p.poly([[11, 1], [18, 5], [19, 14], [15, 20], [6, 20], [3, 13], [4, 5]], '#8d95a6'); p.poly([[11, 1], [18, 5], [14, 8], [8, 6], [4, 5]], '#c3cad8'); p.rect(7, 10, 2, 2, '#2a3040'); p.rect(13, 10, 2, 2, '#2a3040'); p.line(9, 15, 13, 15, '#5a6274'); p.line(12, 2, 10, 7, '#5a6274'); },
+    jadibatu: function (p) {   // his statue about to burst, and the green of getting well
+      p.poly([[5, 7], [5, 3], [7, 0], [10, 3], [11, 6]], '#747d8c'); p.line(7, 0, 10, 4, '#ccd3dc'); p.poly([[4, 8], [5, 5], [9, 3], [13, 4], [15, 8]], '#8f98a6'); p.line(9, 3, 13, 4, '#ccd3dc'); p.rect(4, 7, 12, 1, '#ccd3dc'); p.rect(5, 8, 10, 6, '#aab2bf'); p.rect(5, 8, 2, 6, '#747d8c'); p.rect(9, 9, 2, 2, '#2a3040'); p.rect(13, 9, 1, 2, '#2a3040'); p.rect(10, 12, 3, 1, '#5a6272');
+      p.poly([[3, 14], [16, 14], [18, 20], [1, 20]], '#747d8c'); p.line(4, 14, 15, 14, '#ccd3dc'); p.line(8, 3, 6, 7, '#ffb347'); p.line(6, 7, 8, 11, '#ffe27a'); p.line(8, 14, 11, 17, '#ffe27a'); p.line(11, 17, 8, 20, '#ffb347');
+      p.rect(15, 13, 3, 8, '#8fe388'); p.rect(13, 15, 7, 3, '#8fe388'); p.rect(16, 14, 1, 6, '#e2ffd8'); p.rect(14, 16, 5, 1, '#e2ffd8');
+    },
     sumpah: function (p) { p.poly([[1, 11], [20, 2], [20, 20]], '#5a86b8'); p.poly([[1, 11], [20, 6], [20, 16]], '#a9d4ec'); p.ell(15, 11, 4, 5, '#8d95a6'); p.ell(14, 9, 2, 2, '#c3cad8'); p.px(14, 11, '#2a3040'); p.px(17, 11, '#2a3040'); p.rect(1, 9, 4, 4, '#ffffff'); }
   });
 })(window.LC);

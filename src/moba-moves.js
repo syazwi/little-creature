@@ -73,11 +73,11 @@ window.LC = window.LC || {};
       keys.forEach(function (q, i) {
         var next = keys[i + 1] || round && keys[0];
         out.push([kind + '_' + act + i, q]);
-        if (!next) return;
+        if (!next || act === 'stone') return;   // a statue does not move
         var mid = between(q, next, act.indexOf('attack') ? 0.5 : i ? 0.55 : 0.6);
         out.push([kind + '_' + act + i + 'm', mid]);
       });
-      if (!/stand|walk|hurt|ko/.test(act)) { out.push([kind + '_' + act + '_in', between(stand, keys[0], 0.55)]); out.push([kind + '_' + act + '_out', between(keys[keys.length - 1], stand, 0.55)]); }
+      if (!/stand|walk|hurt|ko|stone/.test(act)) { out.push([kind + '_' + act + '_in', between(stand, keys[0], 0.55)]); out.push([kind + '_' + act + '_out', between(keys[keys.length - 1], stand, 0.55)]); }
     });
     out.forEach(function (o) { var k = knot(kind, o[1]); if (k) KNOTS[o[0]] = k; });
     return out;

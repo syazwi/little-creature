@@ -44,7 +44,7 @@ window.LC = window.LC || {};
   function rest(b) { b.act = 'ko'; b.actT = 0; b.hp = 0; b.target = 0; b.wind = 0; b.effects = []; }
   // an enemy hero in its own half, whom it can see, and not too far from its round
   function fits(b, t, far) {
-    return !!t && t.type === 'hero' && t.hp > 0 && t.seen && t.team !== b.home && S.dist(t, b) <= far && (b.home ? D.w - t.x : t.x) <= N.edge &&
+    return !!t && t.type === 'hero' && t.hp > 0 && t.seen && !t.rock && t.team !== b.home && S.dist(t, b) <= far && (b.home ? D.w - t.x : t.x) <= N.edge &&
       N.ways[b.way].some(function (q, leg) { var p = post(b, leg); return Math.hypot(t.x - p.x, t.y - p.y) <= N.leave; });
   }
   function prey(m, b) {

@@ -377,6 +377,15 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Si Tanggang from the year 1800, and a Jadi Batu that heals (v3.98)
+The owner: "si tanggang artwork need to redrawn, it should be from year 1800. i prefer when he become stone, he will heal himself and cannot be attack and then explode, damage enemy surrounding. update the 5v5", and after a first version in European clothes: "redraw si tanggang, he should be malay".
+- **The look** (`nakhoda` in `src/moba-art-heroes2.js`): a rich Malay nakhoda of about 1800. A songket tengkolok with one fold standing and a branch of coral in it, a short velvet jacket (baju sikap) with gold along its edges, a songket samping with a keris and a gold pending, silk trousers, sandals on bare feet, a thin moustache, and a brass spyglass (teropong) that shoots coral. The same painter in ghost blue makes `tanggang_arwah`, his ghost in the story (`LC.MobaCast.story`: looks that only the story needs).
+- **The statue** is painted from his own picture: `each(fn)` on a sheet goes over every painted pixel and turns it to stone, and `CRACKS` adds the cracks in three steps. `carved(h)` in `src/scenes/MobaCast2.js` says whose statue is drawn. My Hero with Jadi Batu, and heroes turned to stone by Sumpah Batu, have the grey tint instead.
+- **The rules** (`src/moba-sim.js`): `h.rock` is set while he is stone. `targetable` and `near` leave him out, so blows, skills, towers, laskar and monsters all let go of him. `rest: [0.2, 4]` gives back 20% of his full health in four steps, and then the blast hits everyone within 58 px. Anything new that chooses a target must leave out `rock` too.
+- **Balance:** the blast is as strong as before. A stronger one broke the rule that nobody falls from full health in under 3 s before level 10. He waits 18 s for it instead of 15, and his health went from 675 +76 to 625 +70, because the healing kept him alive too long: with bots he won 56.9% of 339, and 52.7% of 402 after that.
+- **The hero page:** the picture of the chosen hero is a window now, so a long blow does not cover the words beside it.
+- **Friends:** `VERSION` is 30.
+
 ### A loading page with a percentage, and clearer buttons (v3.95)
 The owner: "on the home screen, make the sound of click more obvious. when click play with bot, make the sound more obvious and include loader percentage so the user feels like its not lag, same goes for 5v5, same for gelanggang rimba", and sounds for the loader.
 - **Why it looked like lag:** all the pictures of Lima Pendekar are painted the first time it opens. That was one piece of work of 1.8 s on a computer (about 14 s with the processor slowed six times, like a weak phone), and the screen stood still.

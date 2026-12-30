@@ -38,7 +38,7 @@ window.LC = window.LC || {};
   }
   // where a strike catches most of them, away from what cannot be hurt
   function target(m, L, need) {
-    var foes = m.laskar.concat(m.heroes).filter(function (u) { return u.team !== L.team && u.hp > 0 && u.seen !== false; }), best = null, most = need;
+    var foes = m.laskar.concat(m.heroes).filter(function (u) { return u.team !== L.team && u.hp > 0 && u.seen !== false && !u.rock; }), best = null, most = need;
     foes.forEach(function (u) {
       var row = C.row(u.x, u.y), n = 0;
       foes.forEach(function (o) {
