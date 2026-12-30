@@ -38,6 +38,7 @@ LC.ArenaLobby = (function (LC) {
       '<div class="prep-actions"><button data-field="leave" class="alt">Leave arena</button>' +
       '<button data-field="start-now">Start Now</button></div><p class="status" data-field="prep-status" aria-live="polite" hidden></p></div>';
     document.body.appendChild(el);
+    LC.Audio.tapButtons(el, '[data-field="ai"],[data-field="host"],[data-field="join"],[data-field="start-now"],[data-field^="five-"]');
     node('host').onclick = function () { connect('host'); };
     node('join').onclick = function () { connect('guest'); };
     node('ai').onclick = practice;
@@ -91,13 +92,26 @@ LC.ArenaLobby = (function (LC) {
   // room: with friends (moba-net.js), already open. Without one it is you and nine bots
   function fiveVsFive(room) {
     if (!arena || arena.room || arena.leaving || pending && !room) return;
-    var manager = LC.game.scene, back = arena.returnTo;
+    var manager = LC.game.scene, from = arena, back = arena.returnTo, paint = LC.MobaArt.painting;
     remember('moba');
     arena.leaving = true;
     pending = null;   // the room goes along: reset() must not close it
     if (el.contains(document.activeElement)) document.activeElement.blur();
-    manager.stop('Arena');   // its shutdown calls reset() below, which closes this card
-    manager.start('Moba', { returnTo: back, room: room || null });
+    // v3.95: all its pictures are painted now, the first time this takes seconds. The shares are the time each step takes
+    LC.Loading.run({ title: 'Lima Pendekar 5v5', sub: room ? 'Room ' + room.code : 'You and nine bots', tips: LC.MobaTips, steps: [
+      { say: 'Painting twenty heroes…', share: 78, work: function () { return paint.heroes(from); } },
+      { say: 'Growing the forest and the river…', share: 9, work: function () { return paint.ground(from); } },
+      { say: 'Sharpening the blades…', share: 3, work: function () { LC.MobaSlashArt.ensure(from); } },
+      { say: 'Opening the gates…', share: 10, work: function* () {
+        manager.stop('Arena');   // its shutdown calls reset() below, which closes this card
+        manager.start('Moba', { returnTo: back, room: room || null });
+        for (var n = 0; n < 60 && !manager.isActive('MobaUI'); n++) yield;   // the buttons are a scene of their own, which starts a frame later
+      } }
+    ], fail: function () {
+      if (room) room.close();
+      if (arena !== from) return;
+      from.leaving = false; setBusy(false); status('Lima Pendekar could not open. Please try again.', true);
+    } });
   }
   function fiveRoom(role, onReady) {
     if (!arena || arena.room || arena.leaving || pending) return;
@@ -177,7 +191,8 @@ LC.ArenaLobby = (function (LC) {
     return { weapon: node('weapon').value, ally: node('ally').value,
       abilities: [node('ability1').value, node('ability2').value] };
   }
-  function open(fromWorld) {
+  // then: what to do once the card is there (it comes a moment later, behind the loading screen)
+  function open(fromWorld, then) {
     if (LC.Net.role) { fromWorld?.toast('Leave the farm co-op session before opening the arena.', 'ic_comp'); return; }
     if (arena || mobaOn()) return;
     if (!el) build();
@@ -190,8 +205,22 @@ LC.ArenaLobby = (function (LC) {
     }
     source.forEach(function (key) { manager.pause(key); });
     arena = manager.getScene('Arena');
-    manager.start('Arena', { returnTo: source });
-    manager.bringToTop('Arena');
+    var from = manager.getScene(source[0]);
+    LC.Loading.run({ title: 'Gelanggang Rimba', sub: 'Duel 1v1, or Lima Pendekar 5v5', steps: [
+      { say: 'Lighting the torches…', share: 30, work: function () { LC.Art.ensureSuria(from); LC.Art.ensurePlayer(from, LC.Avatar.saved()); } },
+      { say: 'Calling the crowd to their seats…', share: 70, work: function* () {
+        manager.start('Arena', { returnTo: source });
+        manager.bringToTop('Arena');
+        yield;
+        fillCard();
+        if (then) then();
+      } }
+    ], fail: function () {
+      manager.stop('Arena'); reset();
+      source.forEach(function (key) { manager.resume(key); });
+    } });
+  }
+  function fillCard() {
     var slots = [new Option('Practice loadout', 0)];
     for (var i = 1; i <= LC.SAVE_SLOTS; i++) {
       var info = LC.State.slotInfo(i);
@@ -295,23 +324,23 @@ LC.ArenaLobby = (function (LC) {
   // or open it and join the duel a friend invited you to. False when the arena could not open (co-op, or already open).
   function quick(role, code, fromWorld, onReady) {
     if (arena || mobaOn()) return false;
-    open(fromWorld || null);
-    if (!arena) return false;
-    showMode('duel');
-    node('code').value = code || '';
-    readyHook = onReady || null;
-    connect(role);
-    return true;
+    open(fromWorld || null, function () {
+      showMode('duel');
+      node('code').value = code || '';
+      readyHook = onReady || null;
+      connect(role);
+    });
+    return !!arena;
   }
   // the same for Lima Pendekar
   function quickFive(role, code, fromWorld, onReady) {
     if (arena || mobaOn()) return false;
-    open(fromWorld || null);
-    if (!arena) return false;
-    remember('moba');
-    node('five-code').value = code || '';
-    fiveRoom(role, onReady);
-    return true;
+    open(fromWorld || null, function () {
+      remember('moba');
+      node('five-code').value = code || '';
+      fiveRoom(role, onReady);
+    });
+    return !!arena;
   }
   return { open: open, reset: reset, practice: practice, showPrep: showPrep, syncKit: syncKit,
     host: function (fromWorld, onReady) { return quick('host', '', fromWorld, onReady); },

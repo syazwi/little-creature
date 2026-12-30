@@ -207,15 +207,15 @@ window.LC = window.LC || {};
       p.line(12, 21, 18, 13, '#c08a55', 2); p.line(14, 10, 21, 15, '#7a4a30', 5); p.line(15, 9, 21, 13, '#c08055', 1);
     },
     perisai: function (p) { p.poly([[11, 0], [20, 4], [20, 13], [11, 21], [2, 13], [2, 4]], '#d9a945'); p.poly([[11, 3], [17, 6], [17, 12], [11, 18], [5, 12], [5, 6]], '#5f8299'); p.poly([[11, 3], [11, 18], [5, 12], [5, 6]], '#a9cbdc'); p.poly([[11, 7], [14, 10], [11, 14], [8, 10]], '#fbe08c'); }
-  }, paint: function (add) {
-    var k, n;
-    [0, 1].forEach(function (team) {
-      for (k = 0; k < 3; k++) for (n = 0; n < 3; n++) add('perisai' + team + '_' + k + n, plate(team, k, n), SIZE[k][1] + EDGE);
+  }, count: 124, paint: function* (add) {
+    var k, n, team, kind, q;
+    for (team = 0; team < 2; team++) {
+      for (k = 0; k < 3; k++) for (n = 0; n < 3; n++) { add('perisai' + team + '_' + k + n, plate(team, k, n), SIZE[k][1] + EDGE); yield; }
       add('kampung' + team, house(team), 69);
-      KINDS.forEach(function (kind) { [['stand', 2], ['walk', 4], ['work', 2], ['hide', 1], ['glad', 2]].forEach(function (q) { for (n = 0; n < q[1]; n++) add(kind + team + '_' + q[0] + n, villager(team, kind, q[0], n), G); }); });
-    });
+      for (kind of KINDS) for (q of [['stand', 2], ['walk', 4], ['work', 2], ['hide', 1], ['glad', 2]]) for (n = 0; n < q[1]; n++) { add(kind + team + '_' + q[0] + n, villager(team, kind, q[0], n), G); yield; }
+    }
     add('scaffold', scaffold(), 59);
-    for (k = 0; k < 3; k++) { for (n = 0; n < 6; n++) add('asap' + k + n, smoke(k, n), 20); add('serpai' + k, chip(k), 6); }
+    for (k = 0; k < 3; k++) { for (n = 0; n < 6; n++) add('asap' + k + n, smoke(k, n), 20); add('serpai' + k, chip(k), 6); yield; }
     for (k = 0; k < 7; k++) { add('serpih0' + k, scrap(0, k), 8); add('serpih1' + k, scrap(1, k), 8); }
   } });
   LC.MobaArt.kampung = KINDS;

@@ -347,7 +347,8 @@ window.LC = window.LC || {};
   A.pen = { sheet: sheet, picture: picture, lighter: lighter, kit: kit, shots: shots, steps: steps, GEAR: GEAR, POSES: POSES, at: at, seg: seg, dot: dot, arc: arc, W: W, H: H, CX: CX, FLOOR: FLOOR, ST: ST, W1: W1, W2: W2 };   // for moba-art-cast.js
   A.wira = {
     part: part, ensure: ensure, whose: whose, weapons: Object.keys(POSES),
-    keep: function (scene, who, kinds) { KEEP[who] = kinds.filter(part); KEEP[who].forEach(function (k) { ensure(scene, k); }); },   // who: 'match' or 'room'
+    keep: function (scene, who, kinds) { A.whole(this.keeping(scene, who, kinds)); },   // who: 'match', 'room', or 'next' for a match that is being made ready
+    keeping: function* (scene, who, kinds) { KEEP[who] = kinds.filter(part); for (var i = 0; i < KEEP[who].length; i++) { ensure(scene, KEEP[who][i]); yield (i + 1) / KEEP[who].length; } },   // the same, one hero at a time
     // small pictures by themselves, for the page where you change your look: only a face, or somebody who stands there
     small: function (scene, look, weapon) {
       var key = 'wira_small_' + look + '_' + (weapon || 'face');

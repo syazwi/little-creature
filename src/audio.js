@@ -434,6 +434,25 @@ window.LC = window.LC || {};
     else syncMusicTimer();
   };
 
+  // v3.95: a button was pressed. The very first press of all only wakes the sound up, and that takes a moment: it is heard as soon as it can be
+  A.tap = function (name) {
+    name = name || 'tap';
+    if (!A.ctx) A.init();
+    if (!A.ctx || A.ctx.state === 'running') { A.sfx(name); return; }
+    var at = performance.now();
+    A.ctx.resume().then(function () { if (performance.now() - at < 500) A.sfx(name); }, function () { /* no sound yet */ });
+  };
+  // every button of a page made of HTML. big: those that take you somewhere
+  A.tapButtons = function (page, big) {
+    page.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button'); if (b) A.tap(big && b.matches(big) ? 'go' : 'tap'); }, true);
+  };
+  // the loading screen: one note for each ten percent, higher every time (n: 1 to 9)
+  A.loadStep = function (n) {
+    if (!A.ctx || A.ctx.state !== 'running' || !A.vol.sfx) return;
+    var t = A.ctx.currentTime + 0.01;
+    A.tone(t, 'triangle', 900, 520, 0.035, 0.1); A.bell(A.freq(n), t, 0.4, 0.13);
+  };
+
   // ------------------------------------------------------------- sound effects (soft and short)
   A.sfx = function (name) {
     if (!A.ctx || A.ctx.state !== 'running' || !A.vol.sfx) return;
@@ -469,6 +488,13 @@ window.LC = window.LC || {};
       case 'pet': A.bell(A.freq(7), t, 0.7, 0.11); A.bell(A.freq(9), t + 0.1, 0.7, 0.1); break;
       case 'error': A.tone(t, 'triangle', 220, 180, 0.14, 0.08); break;
       case 'click': A.tone(t, 'sine', 1500, 1500, 0.03, 0.04); break;
+      // v3.95, buttons of the home screen and of the pages before a match: a wooden key is struck, and a bright note rings on it
+      case 'tap': A.tone(t, 'triangle', 640, 300, 0.075, 0.34); A.noise(t, 0.03, 0.2, 'bandpass', 2700, 1500); A.bell(A.freq(9), t, 0.24, 0.15); break;
+      // the big ones, that take you somewhere: a small drum, and three notes going up
+      case 'go': A.tone(t, 'sine', 165, 62, 0.24, 0.4); A.tone(t, 'triangle', 520, 240, 0.07, 0.24); A.noise(t, 0.05, 0.2, 'bandpass', 2000, 900);
+        [5, 8, 10].forEach(function (d, k) { A.bell(A.freq(d), t + k * 0.065, 0.55, 0.17); }); break;
+      // the loading screen is done: the whole chord over a gong
+      case 'loadDone': A.gong(A.freq(-5), t, 1.3, 0.2); [5, 7, 10, 12].forEach(function (d, k) { A.bell(A.freq(d), t + k * 0.03, 0.9, 0.12); }); break;
       case 'cook': A.noise(t, 0.6, 0.1, 'highpass', 2500); A.bell(A.freq(4), t + 0.5, 0.8, 0.1); break;
       case 'shake': A.noise(t, 0.3, 0.2, 'bandpass', 3000, 1500); break;
       case 'stage': for (i = 0; i < 8; i++) A.bell(A.freq(i + 3), t + i * 0.1, 1.6, 0.1); A.gong(A.freq(-10), t + 0.85, 5, 0.25); break;

@@ -76,8 +76,8 @@ window.LC = window.LC || {};
     return s.c;
   }
 
-  LC.MobaArt.add({ poses: {}, draw: null, portrait: null, props: {}, height: {}, icons: {}, paint: function (add) {
-    [0, 1].forEach(function (team) { Object.keys(WHO).forEach(function (kind) { [['run', RUN], ['work', 2], ['glad', 2], ['hide', 1]].forEach(function (q) { for (var n = 0; n < q[1]; n++) add(kind + team + '_' + q[0] + n, tukang(team, kind, q[0], n), G); }); }); });
+  LC.MobaArt.add({ poses: {}, draw: null, portrait: null, props: {}, height: {}, icons: {}, count: 44, paint: function* (add) {
+    for (var team = 0; team < 2; team++) for (var kind of Object.keys(WHO)) for (var q of [['run', RUN], ['work', 2], ['glad', 2], ['hide', 1]]) for (var n = 0; n < q[1]; n++) { add(kind + team + '_' + q[0] + n, tukang(team, kind, q[0], n), G); yield; }
   } });
   LC.MobaArt.tukang = { kinds: Object.keys(WHO), frames: RUN, foot: CX / W };
 })(window.LC);

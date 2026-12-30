@@ -45,7 +45,7 @@ window.LC = window.LC || {};
         b.type = 'button'; b.dataset.id = id; b.appendChild(A.img(id + (got ? '' : '-'), 2)); b.appendChild(make('span', '', S.name));
         b.onclick = function () {
           var worn = mine && got && B.wear(id);
-          sfx('click'); if (worn) { shown.card = B.card(); draw(); el.querySelector('.coin.on').focus(); }
+          sfx('tap'); if (worn) { shown.card = B.card(); draw(); el.querySelector('.coin.on').focus(); }
           el.querySelector('.say').textContent = S.name + ': ' + S.how.charAt(0).toLowerCase() + S.how.slice(1) + '.' + (worn ? ' Now it shows beside your name.' : got ? '' : ' Not earned yet.');
         };
         row.appendChild(b);
@@ -64,13 +64,13 @@ window.LC = window.LC || {};
       el.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); e.stopPropagation(); });
       el.addEventListener('pointerdown', function (e) { if (e.target === el) close(); });
     }
-    draw(); el.classList.add('open'); sfx('click');
+    draw(); el.classList.add('open'); sfx('tap');
     var keys = LC.game.input.keyboard; before = keys ? keys.enabled : null; if (keys) keys.enabled = false;
     el.querySelector('.shut').focus({ preventScroll: true });
   }
   function close() {
     if (!shown) return;
-    shown = null; el.classList.remove('open'); sfx('click');
+    shown = null; el.classList.remove('open'); sfx('tap');
     if (before !== null) LC.game.input.keyboard.enabled = before;
   }
   // the medal and the badge worn beside it, for a line of a page. null: nothing to show

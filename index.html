@@ -89,6 +89,30 @@
       #arena-lobby .modes button { min-height: 58px; font-size: 19px; margin-top: 0; }
       #arena-lobby button.big { min-height: 44px; font-size: 20px; }
     }
+    /* v3.95 the loading screen (loading.js). Only transforms move, so the bar keeps moving while the game is busy */
+    #loading { display: none; position: fixed; inset: 0; z-index: 40; align-items: center; justify-content: center; overflow: hidden; touch-action: none; font-family: 'LC Digits', 'Pixelify Sans', monospace; font-variant-ligatures: none; text-align: center;
+      background: linear-gradient(#1f1840, #4a2f4f 58%, #8a4f4a 78%, #2a2146 78.2%, #16122a); color: #fbecc8; opacity: 1; transition: opacity .2s; }
+    #loading.open { display: flex; }
+    #loading.gone { opacity: 0; pointer-events: none; }
+    #loading .box { width: min(84vw, 560px); padding: 18px 26px 16px; box-sizing: border-box; background: #211a2cf2; border: 3px solid #d9a94e; border-radius: 14px; box-shadow: 0 10px 40px #000a; }
+    #loading h2 { margin: 0; color: #ffdb91; font-size: 30px; }
+    #loading p { margin: 4px 0 0; }
+    #loading .sub { color: #dcc6d2; font-size: 16px; }
+    #loading .n { margin: 4px 0 0; color: #ffe6a2; font-size: 60px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    #loading .rail { position: relative; margin: 40px 14px 0; }
+    #loading .bar { position: relative; height: 20px; overflow: hidden; background: #120c1a; border: 2px solid #a47a62; border-radius: 12px; }
+    #loading .bar i { position: absolute; inset: 0; background: linear-gradient(#ffe6a2, #f0b85a 55%, #c9873f); transform: scaleX(0); transform-origin: 0 50%; transition: transform .16s linear; will-change: transform; }
+    #loading .bar::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, #fff0 35%, #fff6 50%, #fff0 65%); animation: loadshine 1.3s linear infinite; }
+    #loading .run { position: absolute; left: 0; right: 0; bottom: 22px; height: 0; transition: transform .16s linear; will-change: transform; }
+    #loading .run canvas { position: absolute; left: 0; bottom: 0; margin-left: -16px; image-rendering: pixelated; animation: loadfloat .7s ease-in-out infinite alternate; }
+    #loading .say { margin-top: 12px; color: #fbecc8; font-size: 19px; }
+    #loading .tip { color: #b9a3b3; font-size: 15px; line-height: 1.3; }
+    #loading .tip:empty { display: none; }
+    @keyframes loadshine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+    @keyframes loadfloat { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+    @media (max-height: 470px) { #loading .box { padding: 10px 22px; } #loading h2 { font-size: 24px; } #loading .n { font-size: 44px; } #loading .rail { margin-top: 32px; } #loading .say { margin-top: 8px; font-size: 17px; } }
+    @media (prefers-reduced-motion: reduce) { #loading .bar::after, #loading .run canvas { animation: none; } #loading .bar::after { display: none; } }
+    .font-modern #loading { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
     /* v3.46 friends panel, questions and toasts (friends-ui.js) */
     #friends .mine { display: flex; gap: 12px; align-items: flex-end; }
     #friends .mine > div { flex: 1; min-width: 0; }
@@ -356,6 +380,7 @@
   <script src="src/arena-art.js"></script>
   <script src="src/arena.js"></script>
   <script src="src/arena-room.js"></script>
+  <script src="src/loading.js"></script>
   <script src="src/arena-lobby.js"></script>
   <script src="src/friends-ui.js"></script>
   <script src="src/scenes/Arena.js"></script>

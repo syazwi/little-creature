@@ -55,7 +55,7 @@ window.LC = window.LC || {};
       p.rect(16, 5, 2, 2, '#fff2b8'); p.px(18, 12, '#ffffff'); p.px(14, 9, '#ffffff');
     }
   };
-  LC.MobaArt.add({ poses: {}, draw: null, portrait: null, props: {}, icons: ICONS, height: {}, paint: function (add) {
-    SISTERS.forEach(function (c, i) { POSES.forEach(function (q, n) { add('mayang' + i + '_' + n, sister(c, q), FLOOR); }); });
+  LC.MobaArt.add({ poses: {}, draw: null, portrait: null, props: {}, icons: ICONS, height: {}, count: 18, paint: function* (add) {
+    for (var i = 0; i < SISTERS.length; i++) for (var n = 0; n < POSES.length; n++) { add('mayang' + i + '_' + n, sister(SISTERS[i], POSES[n]), FLOOR); yield; }
   } });
 })(window.LC);

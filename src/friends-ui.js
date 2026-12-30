@@ -313,7 +313,7 @@ LC.FriendsUI = (function (LC) {
     F.panelOpen(true);
     render();
     if (LC.game && LC.game.input && LC.game.input.keyboard) LC.game.input.keyboard.enabled = false;
-    if (LC.Audio && LC.Audio.sfx) { try { LC.Audio.sfx('click'); } catch (e) { /* audio not ready */ } }
+    if (LC.Audio && LC.Audio.sfx) { try { LC.Audio.tap(); } catch (e) { /* audio not ready */ } }
   }
   function close() {
     if (!el || !isOpen) return;

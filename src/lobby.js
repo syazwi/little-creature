@@ -33,6 +33,7 @@ LC.Lobby = (function () {
       '  <p class="tiny">Needs an internet connection · up to 4 players · PC browsers and the Android app can play together.</p>' +
       '</div>';
     document.body.appendChild(el);
+    LC.Audio.tapButtons(el, '#lb-host,#lb-join');
     $('lb-host').onclick = doHost;
     $('lb-join').onclick = doJoin;
     $('lb-back').onclick = close;

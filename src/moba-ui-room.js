@@ -52,10 +52,14 @@ window.LC = window.LC || {};
       this.frame(g, { x: x, y: y, w: w, h: 60 }, C.panel, C.gold); t.setPosition(this.W / 2, y + 30);
     },
     startOnline: function (info) {
+      var self = this, room = this.room;
       if (LC.FriendsUI && LC.FriendsUI.isOpen) LC.FriendsUI.close();
-      this.prepare(); if (!info.resume && !(info.lead >= 0)) LC.MobaBadges.begin();
-      this.world.startMatch(info.heroes, info.seed, info.level, { me: info.you, mirror: info.mirror }, info.leaders, info.lead);
-      this.layout();
+      this.raise('Room ' + room.code, info.heroes, 300, function () {
+        if (room.hosting ? room.phase !== 'play' : room.running !== info) { if (!self.panel) self.showRoom(); return; }   // it was over before it began: the host has gone, or opened the room again
+        self.prepare(); if (!info.resume && !(info.lead >= 0)) LC.MobaBadges.begin();
+        self.world.startMatch(info.heroes, info.seed, info.level, { me: info.you, mirror: info.mirror }, info.leaders, info.lead);
+        self.layout();
+      });
     },
 
     // ------------------------------------------------------------------ the room

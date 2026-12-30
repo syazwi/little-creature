@@ -204,7 +204,7 @@ window.LC = window.LC || {};
     toggleMusic: function () {
       LC.Audio.init();
       if (LC.Audio.toggleMusic) LC.Audio.toggleMusic();
-      LC.Audio.sfx('click');
+      LC.Audio.tap();
       this.refreshLobby();
     },
 
@@ -317,7 +317,7 @@ window.LC = window.LC || {};
       n = ((n - 1 + LC.SAVE_SLOTS) % LC.SAVE_SLOTS) + 1;
       if (n === this.farm) { if (this.menuMode === 0) this.playMode(); return; }   // a second tap plays it
       this.farm = n;
-      LC.Audio.sfx('click');
+      LC.Audio.tap();
       this.refreshLobby();
     },
 
@@ -362,7 +362,7 @@ window.LC = window.LC || {};
     turnMode: function (dir) {
       this.menuMode = (this.menuMode + dir + MODES.length) % MODES.length;
       try { localStorage.setItem(MODE_KEY, String(this.menuMode)); } catch (e) { /* storage blocked */ }
-      LC.Audio.sfx('click');
+      LC.Audio.tap();
       this.renderMode();
       this.modeLabel.setScale(1, 0.6);
       this.tweens.add({ targets: this.modeLabel, scaleY: 1, duration: 160, ease: 'Back.Out' });
@@ -371,8 +371,8 @@ window.LC = window.LC || {};
       if (this.starting || this.editor || this.newsBox || this.inSlots) return;
       var m = MODES[this.menuMode].key;
       if (m === 'story') { if (this.card) this.begin(this.farm); else this.begin(this.farm, true); }
-      else if (m === 'arena') { LC.Audio.sfx('click'); LC.ArenaLobby.open(); }
-      else this.openLobby();
+      else if (m === 'arena') { LC.Audio.tap('go'); LC.ArenaLobby.open(); }
+      else { LC.Audio.tap('go'); this.openLobby(); }
     },
 
     // ------------------------------------------------------------------ the tabs along the bottom
@@ -386,8 +386,8 @@ window.LC = window.LC || {};
       var has = LC.State.hasSave();
       var tabs = [
         { icon: 'ic_comp', label: 'Character', key: 'C', fn: function () { self.openCharacter(); } },
-        { icon: 'ic_sun', label: 'New Farm', key: 'N', fn: function () { LC.Audio.sfx('click'); self.slotMenu('new'); } },
-        { icon: 'ic_load', label: 'Load Farm', key: 'L', off: !has, fn: function () { if (has) { LC.Audio.sfx('click'); self.slotMenu('load'); } else LC.Audio.sfx('error'); } },
+        { icon: 'ic_sun', label: 'New Farm', key: 'N', fn: function () { LC.Audio.tap(); self.slotMenu('new'); } },
+        { icon: 'ic_load', label: 'Load Farm', key: 'L', off: !has, fn: function () { if (has) { LC.Audio.tap(); self.slotMenu('load'); } else LC.Audio.tap('error'); } },
         { icon: 'ic_joy', label: 'Friends', key: 'K', friends: true, fn: function () { self.openFriends(); } },   // v3.46 (K: kawan)
         { icon: 'ic_note', label: "What's New", key: '', news: true, fn: function () { self.openNews(); } }
       ];
@@ -438,13 +438,13 @@ window.LC = window.LC || {};
       if (c === 'KeyK') { this.openFriends(); return; }
       if (c === 'ArrowLeft' || c === 'KeyA') this.turnMode(-1);
       else if (c === 'ArrowRight' || c === 'KeyD') this.turnMode(1);
-      else if (c === 'ArrowUp' || c === 'KeyW') { this.farm = ((this.farm - 2 + LC.SAVE_SLOTS) % LC.SAVE_SLOTS) + 1; LC.Audio.sfx('click'); this.refreshLobby(); }
-      else if (c === 'ArrowDown' || c === 'KeyS') { this.farm = (this.farm % LC.SAVE_SLOTS) + 1; LC.Audio.sfx('click'); this.refreshLobby(); }
+      else if (c === 'ArrowUp' || c === 'KeyW') { this.farm = ((this.farm - 2 + LC.SAVE_SLOTS) % LC.SAVE_SLOTS) + 1; LC.Audio.tap(); this.refreshLobby(); }
+      else if (c === 'ArrowDown' || c === 'KeyS') { this.farm = (this.farm % LC.SAVE_SLOTS) + 1; LC.Audio.tap(); this.refreshLobby(); }
       else if (c === 'Enter' || c === 'Space' || c === 'KeyE') this.playMode();
       else if (c === 'Escape') this.skipNotices();
       else if (c === 'KeyC') this.openCharacter();
-      else if (c === 'KeyN') { LC.Audio.sfx('click'); this.slotMenu('new'); }
-      else if (c === 'KeyL') { if (LC.State.hasSave()) { LC.Audio.sfx('click'); this.slotMenu('load'); } else LC.Audio.sfx('error'); }
+      else if (c === 'KeyN') { LC.Audio.tap(); this.slotMenu('new'); }
+      else if (c === 'KeyL') { if (LC.State.hasSave()) { LC.Audio.tap(); this.slotMenu('load'); } else LC.Audio.tap('error'); }
       else if (c === 'KeyM') this.toggleMusic();
       else if (c === 'KeyF' && LC.canFullscreen()) LC.toggleFullscreen();
       else if (c === 'KeyU' && LC.Update.newer()) this.getUpdate();
@@ -454,14 +454,14 @@ window.LC = window.LC || {};
     // v3.84: away with every notice, read or not: the note, its red dot, and the news of a newer version
     skipNotices: function () {
       if (this.newsBox || newsSeen() && !this.updBox) return;
-      LC.Audio.sfx('click');
+      LC.Audio.tap();
       readNews();
       if (this.updBox) this.closeUpdate();
       this.refreshLobby();
     },
     openNews: function () {
       if (this.newsBox || this.editor || this.starting) return;
-      LC.Audio.sfx('click');
+      LC.Audio.tap();
       var many = !newsSeen() && LC.NEWS.lines.length > LC.NEWS.newest;   // more than one update that they have not seen
       readNews();   // opened counts as read, so nobody has to scroll to the end
       this.refreshLobby();
@@ -504,7 +504,7 @@ window.LC = window.LC || {};
       this.newsScroll.shape.destroy();
       this.newsBox.destroy();
       this.newsBox = null; this.newsScroll = null;
-      LC.Audio.sfx('click');
+      LC.Audio.tap();
     },
 
     // ------------------------------------------------------------------ Nenek's farm on a floating island
@@ -659,16 +659,19 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi', 'v3.82-story-art', 'v3.83-pusaran', 'v3.84-own-hero', 'v3.85-this-is-you', 'v3.86-mvp-badges', 'v3.87-replay', 'v3.88-commander-strikes', 'v3.91-painted-heroes', 'v3.91.1-pixel-heroes', 'v3.92-balance', 'v3.93-deadly-blows', 'v3.94-rainbow-sekawan'], seen;   // oldest first
+  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi', 'v3.82-story-art', 'v3.83-pusaran', 'v3.84-own-hero', 'v3.85-this-is-you', 'v3.86-mvp-badges', 'v3.87-replay', 'v3.88-commander-strikes', 'v3.91-painted-heroes', 'v3.91.1-pixel-heroes', 'v3.92-balance', 'v3.93-deadly-blows', 'v3.94-rainbow-sekawan', 'v3.95-loading'], seen;   // oldest first
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   var at = NOTES.indexOf(seen), caughtUp = at >= 0;
   function read(id) { return at >= NOTES.indexOf(id); }   // this note, or a later one, has been read
-  LC.NEWS = { id: NOTES[NOTES.length - 1], newest: 4, lines: [   // newest: how many lines are about this version
+  LC.NEWS = { id: NOTES[NOTES.length - 1], newest: 2, lines: [   // newest: how many lines are about this version
+    { text: '✦ See how far it is! ✦  Gelanggang Rimba and Lima Pendekar now open with a loading page: Pelita flies along the bar, the percentage climbs, and every ten percent rings a higher note.' },
+    { text: 'Buttons on the home screen and before a match have a new, clearer sound.' }
+  ].concat(read('v3.94-rainbow-sekawan') ? [] : [
     { text: '✦ A fourth aura: the RAINBOW! ✦  In Lima Pendekar, win your small game a fourth time. Seven colours, and every attribute grows!' },
     { text: 'Kudin, Leman & Sani now take turns: Kudin is the Tank, Leman the Fighter and Sani the Mage. Switch in the middle of a fight with Z and X, or tap their faces.' },
     { text: 'Their ultimate: all three strike at the same moment, and then fight beside you for five seconds.' },
     { text: 'Playing with friends? Everyone needs this new version.' }
-  ].concat(read('v3.93-deadly-blows') ? [] : [
+  ]).concat(read('v3.93-deadly-blows') ? [] : [
     { text: '✦ Every blow now looks stronger! ✦  Swings tear apart, and each hero throws pieces of their own: petals, stones, feathers, sea spray.' },
     { text: 'Tap to the finishing blow and it bursts, lights up the ground and breaks it. Every ultimate opens its own great shape: look at them at night!' },
     { text: 'In the story, your parang, keris, spear and axe tear the air the same way.' }

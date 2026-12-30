@@ -311,9 +311,14 @@ window.LC = window.LC || {};
   function more(m) { MORE.push(m); Object.assign(HEIGHT, m.height); }
   var ANCHOR = {};   // frame name: where its foot is, as a share of its size
   function painted(kind) { return !!LC.HeroArt && LC.HeroArt.has(kind); }   // this hero comes from a painted sheet: hero-art.js
-  function ensure(scene) {
+  // Both painters stop after every picture and say how far they are (0 to 1), so that the loading screen (loading.js) can show it
+  function whole(it) { while (!it.next().done); }   // all of it at once
+  function ensure(scene) { whole(atlas(scene)); }
+  function* atlas(scene) {
     if (scene.textures.exists('moba')) return;
-    var W = 2048, H = 2496, c = canvas(W, H), ctx = c.getContext('2d'), x = 1, y = 1, row = 0, spots = [];
+    var W = 2048, H = 2496, c = canvas(W, H), ctx = c.getContext('2d'), x = 1, y = 1, row = 0, spots = [], all = 170, m, kind, q, f, team, i, tier, st, t, k, b;
+    MORE.concat([{ poses: POSES }]).forEach(function (m) { Object.keys(m.poses).forEach(function (kind) { if (!painted(kind)) all += LC.MobaMoves.frames(kind, m.poses[kind]).length + 1; }); all += m.count || 0; });   // about how many pictures there will be
+    function part() { return Math.min(1, spots.length / all); }
     function add(name, pic, foot) {
       if (x + pic.width + 1 > W) { x = 1; y += row + 1; row = 0; }
       ctx.drawImage(pic, x, y);
@@ -321,33 +326,34 @@ window.LC = window.LC || {};
       if (foot !== undefined) ANCHOR[name] = foot / pic.height;
       x += pic.width + 1; row = Math.max(row, pic.height);
     }
-    MORE.forEach(function (m) {
-      Object.keys(m.poses).forEach(function (kind) {
-        if (painted(kind)) return;
-        LC.MobaMoves.frames(kind, m.poses[kind]).forEach(function (q) { add(q[0], m.draw(kind, q[1]), FLOOR); });
+    for (m of MORE) {
+      for (kind of Object.keys(m.poses)) {
+        if (painted(kind)) continue;
+        for (q of LC.MobaMoves.frames(kind, m.poses[kind])) { add(q[0], m.draw(kind, q[1]), FLOOR); yield part(); }
         add(kind + '_face', m.portrait(kind));
-      });
-      Object.keys(m.props).forEach(function (k) { PROPS[k] = m.props[k]; });
-      Object.keys(m.icons).forEach(function (k) { ICONS[k] = m.icons[k]; });
-      if (m.paint) m.paint(add);
-    });
-    Object.keys(POSES).forEach(function (kind) {
-      if (painted(kind)) return;
-      LC.MobaMoves.frames(kind, POSES[kind]).forEach(function (q) { add(q[0], drawHero(kind, q[1]), FLOOR); });
-      var f = sheet(24, 24); f.layer(function (p) { head(kind, p, 12, 13, false); }); add(kind + '_face', f.c);
-    });
-    [0, 1].forEach(function (team) {
-      ['spear', 'pipe'].forEach(function (kind) { for (var i = 0; i < 4; i++) { add('laskar' + team + '_' + kind + '_walk' + i, drawLaskar(team, kind, 'walk', i), 25); if (i < 2) add('laskar' + team + '_' + kind + '_attack' + i, drawLaskar(team, kind, 'attack', i), 25); } });
-      for (var i = 0; i < 4; i++) { add('laskar' + team + '_tank_walk' + i, drawTank(team, 'walk', i), 41); if (i < 3) add('laskar' + team + '_tank_attack' + i, drawTank(team, 'attack', i), 41); }
-      ['outer', 'inner', 'core'].forEach(function (tier) { for (var st = 0; st < 3; st++) { var t = drawTower(team, tier, st); add('tower' + team + '_' + tier + st, t, t.height - 8); } });
-    });
-    Object.keys(PROPS).forEach(function (k) { var q = PROPS[k], s = sheet(q[0], q[1]); s.layer(q[2], q[3] === false ? false : undefined); add(k, s.c, q[1] - 2); });
-    windy(add);
-    Object.keys(ICONS).forEach(function (k) { var s = sheet(22, 22); s.layer(ICONS[k], '#241a2c'); add('ic_' + k, s.c); });
+      }
+      Object.assign(PROPS, m.props);
+      Object.assign(ICONS, m.icons);
+      t = m.paint && m.paint(add);   // the long ones stop after every picture too
+      if (t) while (!t.next().done) yield part();
+    }
+    for (kind of Object.keys(POSES)) {
+      if (painted(kind)) continue;
+      for (q of LC.MobaMoves.frames(kind, POSES[kind])) { add(q[0], drawHero(kind, q[1]), FLOOR); yield part(); }
+      f = sheet(24, 24); f.layer(function (p) { head(kind, p, 12, 13, false); }); add(kind + '_face', f.c);
+    }
+    for (team = 0; team < 2; team++) {
+      for (kind of ['spear', 'pipe']) for (i = 0; i < 4; i++) { add('laskar' + team + '_' + kind + '_walk' + i, drawLaskar(team, kind, 'walk', i), 25); if (i < 2) add('laskar' + team + '_' + kind + '_attack' + i, drawLaskar(team, kind, 'attack', i), 25); yield part(); }
+      for (i = 0; i < 4; i++) { add('laskar' + team + '_tank_walk' + i, drawTank(team, 'walk', i), 41); if (i < 3) add('laskar' + team + '_tank_attack' + i, drawTank(team, 'attack', i), 41); yield part(); }
+      for (tier of ['outer', 'inner', 'core']) for (st = 0; st < 3; st++) { t = drawTower(team, tier, st); add('tower' + team + '_' + tier + st, t, t.height - 8); yield part(); }
+    }
+    for (k of Object.keys(PROPS)) { q = PROPS[k]; f = sheet(q[0], q[1]); f.layer(q[2], q[3] === false ? false : undefined); add(k, f.c, q[1] - 2); yield part(); }
+    windy(add); yield part();
+    for (k of Object.keys(ICONS)) { f = sheet(22, 22); f.layer(ICONS[k], '#241a2c'); add('ic_' + k, f.c); yield part(); }
     // the villagers of the lower stands, from behind: hat or hair, and shoulders, in two poses
-    BACKS.forEach(function (b, i) { [0, 1].forEach(function (pose) { var s = sheet(16, 17); s.layer(function (p) { back(p, b, pose); }, '#422e37'); add('back' + i + '_' + pose, s.c, 17); }); });
+    BACKS.forEach(function (b, i) { [0, 1].forEach(function (pose) { var s = sheet(16, 17); s.layer(function (p) { back(p, b, pose); }, '#422e37'); add('back' + i + '_' + pose, s.c, 17); }); }); yield part();
     if (y + row > H) throw new Error('The Lima Pendekar atlas is full');
-    var t = scene.textures.addCanvas('moba', c);
+    t = scene.textures.addCanvas('moba', c);
     spots.forEach(function (s) { t.add(s[0], 0, s[1], s[2], s[3], s[4]); });
     if (LC.MobaCast) LC.MobaCast.extra(t);
     if (LC.HeroArt) LC.HeroArt.dress(t, ANCHOR, HEIGHT);
@@ -392,11 +398,11 @@ window.LC = window.LC || {};
   var TORCHES = [[668, 418], [668, 552], [932, 418], [932, 552], [726, 250], [874, 250], [726, 722], [874, 722]];
   var BANNERS = [[662, 262, 0], [662, 384, 0], [662, 592, 0], [662, 708, 0], [938, 262, 1], [938, 384, 1], [938, 592, 1], [938, 708, 1]];
 
-  function ground(scene) {
+  function* ground(scene) {
     if (scene.textures.exists('moba_ground')) return;
     var c = canvas(M.w, M.h), x = c.getContext('2d'), r = rng(20), C = M.court, i;
     var clay = tile(96, '#d8ad70', [['#c89c60', 300], ['#e9c388', 260], ['#bd8f56', 40, 3, 1]], 5), land = LC.MobaLand;   // the two worlds: moba-art-land.js
-    land.floor(x, r);
+    land.floor(x, r); yield 0.3;
     // the two bases
     [0, 1].forEach(function (t) {
       var bx = t ? M.w - 128 : 128, fx = t ? M.w - 40 : 40, glow = t ? '255,146,118' : '121,230,218';
@@ -406,11 +412,11 @@ window.LC = window.LC || {};
     });
     // clearings where the camps will be
     M.camps.forEach(function (k) { x.fillStyle = 'rgba(150,122,76,0.4)'; ellipse(x, k.x, k.y + 4, 34, 22); x.fill(); x.fillStyle = 'rgba(176,146,92,0.35)'; ellipse(x, k.x, k.y + 4, 24, 15); x.fill(); });
-    land.grow(x, r);
+    land.grow(x, r); yield 0.6;
     land.thicket(x);
-    court(x, x.createPattern(clay, 'repeat'), r);
+    court(x, x.createPattern(clay, 'repeat'), r); yield 0.75;
     land.edges(x, r);
-    landmarks(x);
+    landmarks(x); yield 0.9;
     // evening light: cool at the edges, warm round the fires
     var g = x.createLinearGradient(0, 0, 0, M.h); g.addColorStop(0, 'rgba(52,38,86,0.30)'); g.addColorStop(0.3, 'rgba(52,38,86,0.05)'); g.addColorStop(0.7, 'rgba(52,38,86,0.05)'); g.addColorStop(1, 'rgba(52,38,86,0.30)');
     x.fillStyle = g; x.fillRect(0, 0, M.w, M.h);
@@ -513,7 +519,7 @@ window.LC = window.LC || {};
       return (POSES[kind][action] || POSES[kind].stand).map(function (q) { return drawHero(kind, q); });
     },
     brush: { canvas: canvas, tile: tile, polyline: polyline, light: light, rounded: rounded, ellipse: ellipse, crowns: crowns, crown: CROWN, sway: SWAY, onRoad: onRoad },   // for moba-art-land.js
-    quick: quick, ensure: function (scene) { ensure(scene); ground(scene); }, atlas: ensure, anchor: ANCHOR, torches: TORCHES, banners: BANNERS, backs: BACKS.length, crown: CROWN, sway: SWAY, tufts: TUFTS,
+    quick: quick, ensure: function (scene) { ensure(scene); whole(ground(scene)); }, atlas: ensure, painting: { heroes: atlas, ground: ground }, whole: whole, anchor: ANCHOR, torches: TORCHES, banners: BANNERS, backs: BACKS.length, crown: CROWN, sway: SWAY, tufts: TUFTS,
     tools: { sheet: sheet, bend: bend, joint: joint, w: HW, h: HH, cx: CX, floor: FLOOR }, add: more, height: HEIGHT,
     release: function (scene) { ['moba_ground', 'moba_map'].forEach(function (k) { if (scene.textures.exists(k)) scene.textures.remove(k); }); } };
 })(window.LC);

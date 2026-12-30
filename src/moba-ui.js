@@ -84,6 +84,7 @@ window.LC = window.LC || {};
       when: function (m, h) { return !h.items.length && !!S.nextItem(h) && S.canBuy(h, S.nextItem(h)); } }
   ];
 
+  LC.MobaTips = ['Tap the attack button fast, and your hero lands a finishing blow.', 'Towers shoot laskar first. Let yours walk in before you.', 'Stay by your tower! Alone it falls much faster.', 'Hurt? Stand by a Pancur, the jar with running water. It heals you.', 'Your leap can cross trees! Aim it straight at them.', 'At night, spirits guard the enemy\'s side. Yours are friendly.'];   // one of them on the loading screen (loading.js)
   LC.MobaHints = HINTS;   // moba-ui-command.js adds a Commander's
 
   LC.MobaUIScene = class extends Phaser.Scene {
@@ -291,7 +292,7 @@ window.LC = window.LC || {};
       if (!this.panel && this.trialPress(p)) return;   // moba-ui-rise.js
       if (this.panel || this.dead) {
         var i = this.zoneAt(p.x, p.y);
-        if (i >= 0 && !(p.button > 0)) { var z = this.zones[i]; if (z.tip && p.wasTouch) { this.tipBy = p.id; this.showTip(z); } if (z.fn) { LC.Audio.sfx('click'); z.fn(); } }
+        if (i >= 0 && !(p.button > 0)) { var z = this.zones[i]; if (z.tip && p.wasTouch) { this.tipBy = p.id; this.showTip(z); } if (z.fn) { LC.Audio.tap(); z.fn(); } }
         if (this.panel || i >= 0) return;
       }
       if (!this.playing()) return;
@@ -880,8 +881,8 @@ window.LC = window.LC || {};
     panelKey(c) {
       if (this.panelKeys && this.panelKeys(c)) return;
       var list = this.zones, dir = { ArrowRight: 1, ArrowDown: 1, Tab: 1, KeyD: 1, KeyS: 1, ArrowLeft: -1, ArrowUp: -1, KeyA: -1, KeyW: -1 }[c];
-      if (dir) { this.hover = -1; var n = this.focus; for (var i = 0; i < list.length; i++) { n = (n + dir + list.length) % list.length; if (list[n].fn) break; } this.focus = n; LC.Audio.sfx('click'); this.drawFocus(); }
-      else if ((c === 'Enter' || c === 'Space' || c === 'NumpadEnter') && list[this.focus] && list[this.focus].fn) { LC.Audio.sfx('click'); list[this.focus].fn(); }
+      if (dir) { this.hover = -1; var n = this.focus; for (var i = 0; i < list.length; i++) { n = (n + dir + list.length) % list.length; if (list[n].fn) break; } this.focus = n; LC.Audio.tap(); this.drawFocus(); }
+      else if ((c === 'Enter' || c === 'Space' || c === 'NumpadEnter') && list[this.focus] && list[this.focus].fn) { LC.Audio.tap(); list[this.focus].fn(); }
     }
 
     // ------------------------------------------------------------------ hero pick
@@ -964,18 +965,18 @@ window.LC = window.LC || {};
       this.button(g, dx + 202, y, dw - 202, 60, room ? 'Done' : dw > 440 ? 'START MATCH' : 'START', go, { main: 1, size: 30, start: 1 });
       this.cardsEnd = cardsEnd;
       this.panelKeys = function (c) {
-        if (c === 'Tab') { LC.Audio.sfx('click'); self.nextTab(); return true; }
-        if (c === 'KeyR') { LC.Audio.sfx('click'); self.openAuras(); return true; }
-        if (mix && c === 'KeyL') { LC.Audio.sfx('click'); self.openLook(); return true; }
-        if (F && c === 'KeyZ') { LC.Audio.sfx('click'); self.pal = (self.pal + 1) % 3; self.previewAt = self.time.now; self.drawPick(); return true; }
+        if (c === 'Tab') { LC.Audio.tap(); self.nextTab(); return true; }
+        if (c === 'KeyR') { LC.Audio.tap(); self.openAuras(); return true; }
+        if (mix && c === 'KeyL') { LC.Audio.tap(); self.openLook(); return true; }
+        if (F && c === 'KeyZ') { LC.Audio.tap(); self.pal = (self.pal + 1) % 3; self.previewAt = self.time.now; self.drawPick(); return true; }
         if (mix && self.ownKey(c)) return true;
         function go2(by) { for (var N = D.order.length, i = D.order.indexOf(self.kind), t = 0; t < N; t++) { i = (i + by + N) % N; if (D.heroes[D.order[i]].hp && !(room && room.takenBy(D.order[i]))) { self.choose(D.order[i]); return; } } }   // past those a friend has
         var n = /^(Digit|Numpad)[1-7]$/.test(c) ? +c.slice(-1) : 0;
-        if (n > 4) { self.spell = D.spellOrder[n - 5]; LC.Audio.sfx('click'); self.drawPick(); return true; }
-        if (n) { self.job = JOBS[n - 1][0]; LC.Audio.sfx('click'); self.drawPick(); return true; }
+        if (n > 4) { self.spell = D.spellOrder[n - 5]; LC.Audio.tap(); self.drawPick(); return true; }
+        if (n) { self.job = JOBS[n - 1][0]; LC.Audio.tap(); self.drawPick(); return true; }
         var step = { ArrowRight: 1, KeyD: 1, ArrowLeft: -1, KeyA: -1, ArrowDown: cols, KeyS: cols, ArrowUp: -cols, KeyW: -cols }[c];
-        if (step) { LC.Audio.sfx('click'); go2(step); return true; }
-        if (/^(Enter|NumpadEnter|Space)$/.test(c)) { LC.Audio.sfx('click'); go(); return true; }
+        if (step) { LC.Audio.tap(); go2(step); return true; }
+        if (/^(Enter|NumpadEnter|Space)$/.test(c)) { LC.Audio.tap(); go(); return true; }
         if (c === 'Escape') { back(); return true; }
         return true;
       };
@@ -1025,14 +1026,27 @@ window.LC = window.LC || {};
       this.btns.forEach(function (b) { b.was = b.glow = 0; });
       this.numbers.forEach(function (n) { n.life = 0; n.t.setVisible(false); }); this.hideSay(); this.hideHint();
     }
+    // v3.95: the pictures of everybody in the match, one hero at a time behind the loading screen. Then go() starts it
+    raise(sub, heroes, least, go) {
+      var W = this.world, A = LC.MobaArt.wira;
+      LC.Loading.run({ title: 'Lima Pendekar 5v5', sub: sub, tips: LC.MobaTips, least: least, steps: [
+        { say: 'Calling the ten heroes…', share: 65, work: function () { return A.keeping(W, 'next', LC.MobaMoves.kinds(heroes)); } },
+        { say: 'Raising the towers…', share: 35, late: true, work: function* () { go(); A.keep(W, 'next', []); yield; } }
+      ] });
+    }
     startMatch() {
+      if (LC.Loading.isOpen) return;
+      var self = this;
       this.store.hero = this.kind; this.store.job = this.job; this.store.spell = this.spell; LC.MobaStore.save(this.store);
-      this.prepare();
       var lead = this.store.role === 'lead' ? this.store.lead === 'panglima' ? 1 : 0 : -1, mix = this.mix, heroes = lead < 0 ? LC.MobaBots.lineup(this.kind, this.job, this.seed, mix) : LC.MobaBots.roster([], this.seed), seed = this.seed;   // a Commander has five bots, and so have the others
       this.seed = 1 + Math.floor(Math.random() * 1e6);
-      if (lead < 0) { heroes[0].spell = this.spell; heroes[0].aura = this.store.aura; LC.MobaBadges.begin(); }
-      this.world.startMatch(heroes, seed, this.store.bots, null, [0, 1].map(function (t) { return { bot: t !== lead }; }), lead);
-      this.layout();
+      if (lead < 0) { heroes[0].spell = this.spell; heroes[0].aura = this.store.aura; }
+      LC.Audio.tap('go');
+      this.raise('Five against five', heroes, 800, function () {
+        self.prepare(); if (lead < 0) LC.MobaBadges.begin();
+        self.world.startMatch(heroes, seed, self.store.bots, null, [0, 1].map(function (t) { return { bot: t !== lead }; }), lead);
+        self.layout();
+      });
     }
 
     // ------------------------------------------------------------------ the scoreboard. The match goes on behind it

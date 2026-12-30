@@ -62,10 +62,10 @@ LC.TitleScene = class extends Phaser.Scene {
         return;
       }
       if (!self.inSlots) { self.lobbyKey(ev); return; }
-      if (ev.code === 'ArrowUp' || ev.code === 'KeyW') { self.sel = (self.sel + self.options.length - 1) % self.options.length; self.renderOpts(); LC.Audio.sfx('click'); }
-      else if (ev.code === 'ArrowDown' || ev.code === 'KeyS') { self.sel = (self.sel + 1) % self.options.length; self.renderOpts(); LC.Audio.sfx('click'); }
+      if (ev.code === 'ArrowUp' || ev.code === 'KeyW') { self.sel = (self.sel + self.options.length - 1) % self.options.length; self.renderOpts(); LC.Audio.tap(); }
+      else if (ev.code === 'ArrowDown' || ev.code === 'KeyS') { self.sel = (self.sel + 1) % self.options.length; self.renderOpts(); LC.Audio.tap(); }
       else if (ev.code === 'Enter' || ev.code === 'KeyE' || ev.code === 'Space') self.choose();
-      else if (ev.code === 'Escape' && self.inSlots) { LC.Audio.sfx('click'); self.mainMenu(); }
+      else if (ev.code === 'Escape' && self.inSlots) { LC.Audio.tap(); self.mainMenu(); }
       else if (ev.code === 'KeyF' && LC.canFullscreen()) LC.toggleFullscreen();
       else if (ev.code === 'KeyU' && LC.Update.newer()) self.getUpdate();
     });
@@ -154,12 +154,12 @@ LC.TitleScene = class extends Phaser.Scene {
       opts.push({ label: label, slot: n, used: !!info, fn: function () {
         if (mode === 'load') { if (info) self.begin(n); else LC.Audio.sfx('error'); return; }
       self.farm = n;
-        if (info && self.armed !== n) { self.armed = n; LC.Audio.sfx('click'); self.renderOpts(); return; }
+        if (info && self.armed !== n) { self.armed = n; LC.Audio.tap(); self.renderOpts(); return; }
         self.begin(n, true);
       } });
     })(n);
     if (pages > 1) opts.push({ label: 'Next slots (' + (page + 1) + ' / ' + pages + ')', fn: function () { self.slotMenu(mode, 0, (page + 1) % pages); } });
-    opts.push({ label: 'Back', fn: function () { LC.Audio.sfx('click'); self.mainMenu(); } });
+    opts.push({ label: 'Back', fn: function () { LC.Audio.tap(); self.mainMenu(); } });
     this.armed = 0;
     this.setOptions(opts, sel === undefined ? last % size : sel, 23, 50, 276);
   }
@@ -188,6 +188,7 @@ LC.TitleScene = class extends Phaser.Scene {
 
   openCharacter(draft) {
     if (this.editor || this.starting) return;
+    if (!draft) LC.Audio.tap();   // (with a draft the page only came back in a new shape)
     var modal = this.add.container(this.cx, this.scale.height / 2).setDepth(80);
     modal.add(this.add.rectangle(0, 0, this.scale.width, this.scale.height, 0x151025, 0.76).setInteractive());
     var panel = this.add.graphics();
@@ -237,7 +238,7 @@ LC.TitleScene = class extends Phaser.Scene {
     var e = this.editor, length = LC.Avatar.labels[row].length;
     e.row = row;
     e.draft[row] = (e.draft[row] + by + length) % length;
-    this.updateLook(); LC.Audio.sfx('click');
+    this.updateLook(); LC.Audio.tap();
   }
 
   closeCharacter(save) {
@@ -248,7 +249,7 @@ LC.TitleScene = class extends Phaser.Scene {
     }
     this.editor.modal.destroy();
     this.editor = null;
-    LC.Audio.sfx(save ? 'chime' : 'click');
+    LC.Audio.tap(save ? 'chime' : 'tap');
   }
 
   characterKey(ev) {
@@ -292,7 +293,7 @@ LC.TitleScene = class extends Phaser.Scene {
     this.cross(bg, bx, h / 2, 7, 0xfbecc8);
     var box = this.updBox = this.add.container(cx, y, [bg, t1, t2]).setDepth(50).setAlpha(0);
     this.updZones = [this.add.zone(cx - w / 2, y, w - shut, h).setOrigin(0).setDepth(51).setInteractive({ useHandCursor: true }).on('pointerdown', function () { self.getUpdate(); }),
-      this.add.zone(cx + w / 2 - shut, y - 8, shut + 14, h + 16).setOrigin(0).setDepth(51).setInteractive({ useHandCursor: true }).on('pointerdown', function () { LC.Audio.init(); LC.Audio.sfx('click'); self.closeUpdate(); })];
+      this.add.zone(cx + w / 2 - shut, y - 8, shut + 14, h + 16).setOrigin(0).setDepth(51).setInteractive({ useHandCursor: true }).on('pointerdown', function () { LC.Audio.init(); LC.Audio.tap(); self.closeUpdate(); })];
     this.tweens.add({ targets: box, alpha: 1, duration: 500 });
     this.tweens.add({ targets: t2, alpha: 0.5, duration: 800, yoyo: true, repeat: -1 });
     LC.Audio.sfx('chime');
@@ -308,7 +309,7 @@ LC.TitleScene = class extends Phaser.Scene {
   }
   cross(g, x, y, r, color) { g.lineStyle(3, color, 1).lineBetween(x - r, y - r, x + r, y + r).lineBetween(x + r, y - r, x - r, y + r); }
   getUpdate() {
-    LC.Audio.init(); LC.Audio.sfx('click');
+    LC.Audio.init(); LC.Audio.tap();
     if (!LC.Update.download()) return;
     if (this.updHint) this.updHint.destroy();
     var t = this.updHint = this.add.text(this.cx, 384 + this.dy, LC.Update.howTo(), { fontFamily: LC.FONT, fontSize: '15px', color: '#fbecc8', stroke: '#1a120c', strokeThickness: 4, align: 'center', wordWrap: { width: 720 } }).setOrigin(0.5).setDepth(50);
@@ -324,7 +325,7 @@ LC.TitleScene = class extends Phaser.Scene {
   go() {
     var self = this;
     this.starting = true;
-    LC.Audio.init(); LC.Audio.sfx('chime');
+    LC.Audio.init(); LC.Audio.tap('go'); LC.Audio.sfx('chime');
     this.cameras.main.fadeOut(600, 0, 0, 0);
     this.cameras.main.once('camerafadeoutcomplete', function () { self.scene.start('World'); });
   }

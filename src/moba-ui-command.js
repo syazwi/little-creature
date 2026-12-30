@@ -389,9 +389,9 @@ window.LC = window.LC || {};
       this.button(g, L, Bt - foot, wide, foot, taken ? by.name + ' has this place' : room ? 'Done' : 'START MATCH AS ' + WHO[pickd].name.toUpperCase(), go, { main: taken ? 0 : 1, size: 28, start: 1 });
       this.screenTick = function (time) { moving.forEach(function (v) { if (v.im.active) v.im.setFrame(v.kind + (v.on && time % 3600 > 2500 ? 2 : Math.floor(time / 520) % 2)); }); };
       this.panelKeys = function (c) {
-        if (/^(ArrowRight|ArrowLeft|KeyA|KeyD|Digit[12])$/.test(c)) { LC.Audio.sfx('click'); choose(c === 'Digit1' ? 0 : c === 'Digit2' ? 1 : 1 - pickd); return true; }
-        if (c === 'Tab') { LC.Audio.sfx('click'); self.nextTab(); return true; }
-        if (/^(Enter|NumpadEnter|Space)$/.test(c)) { LC.Audio.sfx('click'); go(); return true; } if (c === 'Escape') { back(); return true; } return true;
+        if (/^(ArrowRight|ArrowLeft|KeyA|KeyD|Digit[12])$/.test(c)) { LC.Audio.tap(); choose(c === 'Digit1' ? 0 : c === 'Digit2' ? 1 : 1 - pickd); return true; }
+        if (c === 'Tab') { LC.Audio.tap(); self.nextTab(); return true; }
+        if (/^(Enter|NumpadEnter|Space)$/.test(c)) { LC.Audio.tap(); go(); return true; } if (c === 'Escape') { back(); return true; } return true;
       };
       this.drawFocus();
     },

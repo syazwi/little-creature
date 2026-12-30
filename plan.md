@@ -377,6 +377,16 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### A loading page with a percentage, and clearer buttons (v3.95)
+The owner: "on the home screen, make the sound of click more obvious. when click play with bot, make the sound more obvious and include loader percentage so the user feels like its not lag, same goes for 5v5, same for gelanggang rimba", and sounds for the loader.
+- **Why it looked like lag:** all the pictures of Lima Pendekar are painted the first time it opens. That was one piece of work of 1.8 s on a computer (about 14 s with the processor slowed six times, like a weak phone), and the screen stood still.
+- **`src/loading.js`** (`LC.Loading.run`) is a page of HTML over the game. The work is a list of steps, each with its share of the time. A long step is a generator that says how far it is, so the percentage is real. The game's own loop sleeps while something is painted: drawing the hidden scene between the slices took longer than the painting.
+- **The painters are generators:** `atlas` and `ground` in `src/moba-art.js`, and `paint` of the longer add-ons. `LC.MobaArt.ensure` still does everything at once. **A new add-on with many pictures should be a generator too** (`paint: function* (add)`, `yield` after each picture, and `count`: how many). The atlas, its frames and the ground are the same to the last pixel as before.
+- **Where it shows:** `open` and `fiveVsFive` in `src/arena-lobby.js`, and `raise` in `src/moba-ui.js` for the start of a match, also with friends. A room that ends while a guest still loads never starts the match (`src/moba-ui-room.js`).
+- **`LC.ArenaLobby.open` is not finished when it returns** any more. What must wait for the card goes into its second argument.
+- **Sounds:** `LC.Audio.tap()` for a button and `tap('go')` for one that takes you somewhere. Also the very first press of all is heard now: it used to be lost while the browser woke the sound up. `LC.Audio.tapButtons(page)` gives every button of an HTML page its sound; those of the Gelanggang card had none. During a match the quiet `click` stays.
+- **Friends:** `VERSION` stays 29.
+
 ### The Rainbow aura, and Sekawan one at a time (v3.94)
 The owner: "add another aura. the 4th aura, this time the color will be rainbows. increase all attributes. Sekawan fighting looks weird because they are 3 of them. allow the player to switch and switch either 3 of them. Please decide three of them either tank, fighter, mage, or etc. Ensure it is balance. Their ultimate should be 3 of them attack same time."
 - **The fourth win of Bangkit** (`D.rise.most` is 4) is the Rainbow aura: `D.rise.rainbow` gives a little of all six attributes, on top of the three wins before. `Rise.up`, `shade` and `rainbow` in `src/moba-rise.js` are the only places that know which win is the last one. In 1,320 bot matches a hero got there in 2.6% of the cases, at 11:28 in the middle, and about one match in five has one.

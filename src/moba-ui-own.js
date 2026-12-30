@@ -115,8 +115,8 @@ window.LC = window.LC || {};
       this.button(g, R1 - bw, by, bw, foot, 'Done', done, { main: 1, size: 30, start: 1 });
       this.panelKeys = function (c) {
         var at = list.indexOf(now), by = { ArrowRight: 1, KeyD: 1, ArrowLeft: -1, KeyA: -1, ArrowDown: cols, KeyS: cols, ArrowUp: -cols, KeyW: -cols }[c], n = list.length;
-        if (by) { LC.Audio.sfx('click'); self.pickSkill(list[(at + by + n) % n]); return true; }
-        if (/^(Enter|NumpadEnter|Space|Escape)$/.test(c)) { LC.Audio.sfx('click'); done(); return true; }
+        if (by) { LC.Audio.tap(); self.pickSkill(list[(at + by + n) % n]); return true; }
+        if (/^(Enter|NumpadEnter|Space|Escape)$/.test(c)) { LC.Audio.tap(); done(); return true; }
         return true;
       };
       this.drawFocus();
@@ -124,7 +124,7 @@ window.LC = window.LC || {};
     ownKey: function (c) {   // up and down: the row. Left and right: the choice in it
       var row = this.ownRow || 0, mix = this.mix, by = /^(ArrowRight|KeyD)$/.test(c) ? 1 : /^(ArrowLeft|KeyA)$/.test(c) ? -1 : 0, down = /^(ArrowDown|KeyS)$/.test(c) ? 1 : /^(ArrowUp|KeyW)$/.test(c) ? -1 : 0, list = row === 4 ? O.catOrder : row ? D.order.filter(real) : ALL;
       if (!by && !down) return false;
-      LC.Audio.sfx('click');
+      LC.Audio.tap();
       if (down) { this.ownRow = (row + down + ROWS) % ROWS; this.drawPick(); return true; }
       function next(v) { return list[(list.indexOf(v) + by + list.length) % list.length]; }
       if (row === 4) this.setOwn({ cat: next(mix.cat) }); else if (row) this.setSkill(row - 1, next(mix.skills[row - 1])); else this.setOwn({ weapon: next(mix.weapon) });
@@ -209,10 +209,10 @@ window.LC = window.LC || {};
       this.button(g, L + bw + 12, by, wide - bw - 12, foot, 'Save look', function () { self.closeLook(true); LC.Audio.sfx('chime'); }, { main: 1, size: 30, start: 1 });
       this.panelKeys = function (c) {
         var by = /^(ArrowRight|KeyD)$/.test(c) ? 1 : /^(ArrowLeft|KeyA)$/.test(c) ? -1 : 0, down = /^(ArrowDown|KeyS)$/.test(c) ? 1 : /^(ArrowUp|KeyW)$/.test(c) ? -1 : 0;
-        if (down) { LC.Audio.sfx('click'); d.row = (d.row + down + 4) % 4; self.drawLook(); return true; }
-        if (by) { LC.Audio.sfx('click'); self.setLook(d.row, d.row === 3 ? d.same ? 1 : 0 : (now[d.row] + by + 4) % 4); return true; }
+        if (down) { LC.Audio.tap(); d.row = (d.row + down + 4) % 4; self.drawLook(); return true; }
+        if (by) { LC.Audio.tap(); self.setLook(d.row, d.row === 3 ? d.same ? 1 : 0 : (now[d.row] + by + 4) % 4); return true; }
         if (/^(Enter|NumpadEnter|Space)$/.test(c)) { self.closeLook(true); LC.Audio.sfx('chime'); return true; }
-        if (c === 'Escape') { LC.Audio.sfx('click'); self.closeLook(false); return true; }
+        if (c === 'Escape') { LC.Audio.tap(); self.closeLook(false); return true; }
         return true;
       };
       this.drawFocus();
@@ -272,8 +272,8 @@ window.LC = window.LC || {};
       this.screenTick(this.time.now);
       this.panelKeys = function (c) {
         var at = R.styleOrder.indexOf(self.store.aura), by = { ArrowRight: 1, KeyD: 1, ArrowLeft: -1, KeyA: -1, ArrowDown: 3, KeyS: 3, ArrowUp: -3, KeyW: -3 }[c], n = /^(Digit|Numpad)[1-6]$/.test(c) ? +c.slice(-1) : 0;
-        if (by || n) { LC.Audio.sfx('click'); self.pickAura(R.styleOrder[n ? n - 1 : (at + by + 6) % 6]); return true; }
-        if (/^(Enter|NumpadEnter|Space|Escape)$/.test(c)) { LC.Audio.sfx('click'); done(); return true; }
+        if (by || n) { LC.Audio.tap(); self.pickAura(R.styleOrder[n ? n - 1 : (at + by + 6) % 6]); return true; }
+        if (/^(Enter|NumpadEnter|Space|Escape)$/.test(c)) { LC.Audio.tap(); done(); return true; }
         return true;
       };
       this.drawFocus();

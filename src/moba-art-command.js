@@ -218,14 +218,14 @@ window.LC = window.LC || {};
     better_garang: function (p) { p.poly([[11, 1], [15, 7], [20, 9], [16, 13], [17, 20], [11, 16], [5, 20], [6, 13], [2, 9], [7, 7]], '#e0603a'); p.poly([[11, 5], [13, 9], [16, 10], [13, 12], [13, 16], [11, 14], [8, 16], [9, 12], [6, 10], [9, 9]], '#ffd166'); },
     better_jauh: function (p) { p.ell(11, 11, 10, 7, '#e6edf4'); p.ell(11, 11, 7.4, 5, '#5f86c4'); p.ell(11, 11, 4, 4, '#26344f'); p.ell(9.6, 9.6, 1.4, 1.4, '#ffffff'); p.line(1, 3, 4, 5, GOLD); p.line(21, 3, 18, 5, GOLD); p.line(11, 0, 11, 2, GOLD); }
   };
-  LC.MobaArt.add({ poses: {}, draw: null, portrait: null, props: PROPS, icons: ICONS, height: {}, paint: function (add) {
-    [0, 1].forEach(function (team) {
-      LC.MobaData.command.kindOrder.forEach(function (kind) {
-        for (var n = 1; n <= 3; n++) { add('post' + team + '_' + kind + n, post(team, kind, n), G); if (kind === 'jaring' || kind === 'pancur') add('post' + team + '_' + kind + n + 'e', post(team, kind, n, true), G); else add('gun' + team + '_' + kind + n, gun(team, kind, n)); }
-      });
-      add('postruin' + team, ruin(team), 16); add('bastion' + team, bastion(team), RG); add('rentaka' + team + '_0', rentaka(team, 0)); add('rentaka' + team + '_1', rentaka(team, 1));
-    });
-    add('ship', ship(), 88); add('lookout', lookout(), 118); add('lookrail', rail(), 14);
+  LC.MobaArt.add({ poses: {}, draw: null, portrait: null, props: PROPS, icons: ICONS, height: {}, count: 77, paint: function* (add) {
+    for (var team = 0; team < 2; team++) {
+      for (var kind of LC.MobaData.command.kindOrder) {
+        for (var n = 1; n <= 3; n++) { add('post' + team + '_' + kind + n, post(team, kind, n), G); if (kind === 'jaring' || kind === 'pancur') add('post' + team + '_' + kind + n + 'e', post(team, kind, n, true), G); else add('gun' + team + '_' + kind + n, gun(team, kind, n)); yield; }
+      }
+      add('postruin' + team, ruin(team), 16); add('bastion' + team, bastion(team), RG); add('rentaka' + team + '_0', rentaka(team, 0)); add('rentaka' + team + '_1', rentaka(team, 1)); yield;
+    }
+    add('ship', ship(), 88); add('lookout', lookout(), 118); add('lookrail', rail(), 14); yield;
     ['nakhoda', 'panglima'].forEach(function (k) { for (var f = 0; f < 3; f++) add(k + f, person(k, f), 32); add(k + '_face', face(k)); });
   } });
   LC.MobaArt.postTop = function (level) { return G - top(level); };   // from its foot to its floor

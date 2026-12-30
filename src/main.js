@@ -62,6 +62,7 @@
   // Returns false on the title screen so the app can go to the background.
   LC.onBack = function () {
     var g = LC.game;
+    if (LC.Loading && LC.Loading.isOpen) return true;   // v3.95: it is over in a moment
     if (LC.Profile && LC.Profile.isOpen) { LC.Profile.close(); return true; }   // v3.86: a page over the game closes first
     if (LC.FriendsUI && LC.FriendsUI.isOpen) { LC.FriendsUI.close(); return true; }
     if (g && g.scene.isActive('MobaUI')) { g.scene.getScene('MobaUI').back(); return true; }
