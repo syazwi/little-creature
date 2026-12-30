@@ -36,7 +36,7 @@ window.LC = window.LC || {};
     var frame = paddling ? 1 + Math.floor(strokeAge / 0.14) : 0;
     var y = lane.y + Math.sin(clock * 3 + lane.index) * 0.85 - effort * 1.7;
     var pitch = Math.sin(clock * 2.5 + lane.index) * 1.15 - effort * (2 + splashPower);
-    var texture = 'perahu_race_boat_' + frame;
+    var texture = lane.look + frame;
     if (lane.boat.texture.key !== texture) lane.boat.setTexture(texture);
     lane.boat.setPosition(x, y).setAngle(pitch);
     var talking = speakingAge >= 0 && speakingAge < 2.8;
@@ -46,9 +46,9 @@ window.LC = window.LC || {};
     var face = blink ? lane.altFace : boat.portrait;
     if (lane.portrait.texture.key !== face) { lane.portrait.setTexture(face); lane.captain.setTexture(face); }
     lane.portrait.setY(lane.y - talkHop - cheer * 0.55).setAngle(talking ? Math.sin(speakingAge * 6) * 4 : 0);
-    lane.captain.setPosition(x - 18 + effort * 2, y + 6 - talkHop - cheer).setAngle(pitch - effort * 9);
+    lane.captain.setPosition(x - 17 + effort * 2, y + 9 - talkHop - cheer).setAngle(pitch - effort * 9);
     lane.badge.setAlpha(talking || winner ? 0.17 : 0);
-    lane.wake.setPosition(x - 61, y + 8).setScale(1.2 + effort * 0.4, 0.8 + effort * 0.22)
+    lane.wake.setPosition(x - 68, y + 9).setScale(1.2 + effort * 0.4, 0.8 + effort * 0.22)
       .setAlpha(boat.distance > 0 && boat.finish === null ? (0.26 + effort * 0.42) * detail : 0);
     var spray = paddling ? Math.max(0, 1 - Math.abs(strokeAge - 0.26) / 0.16) : 0;
     lane.splash.setPosition(x - 44 - (paddling ? strokeAge * 12 : 0), y + 11 - spray * 4)
@@ -161,7 +161,7 @@ window.LC = window.LC || {};
         var y = laneTop + 54 * i, middle = y + 24;
         track.fillStyle(i === 0 ? 0x113c47 : 0x153445, 1); track.fillRoundedRect(X + 23, y, 804, 49, 8);
         track.fillStyle(b.color, 1); track.fillRect(X + 23, y + 6, 4, 36);
-        track.fillStyle(i === 0 ? 0x1a5969 : 0x1b465e, 1); track.fillRect(first - 72, y + 5, finish - first + 82, 40);
+        track.fillStyle(i === 0 ? 0x1a5969 : 0x1b465e, 1); track.fillRect(first - 90, y + 5, finish - first + 100, 40);
         track.lineStyle(1, 0x97d5df, 0.26);
         for (var x = first - 58; x < finish; x += 78) {
           track.lineBetween(x, y + 11, x + 15, y + 11); track.lineBetween(x + 19, y + 40, x + 37, y + 40);
@@ -175,13 +175,13 @@ window.LC = window.LC || {};
         portrait.setScale(32 / portrait.frame.height);
         var label = self.txt(X + 75, middle, b.name, 17, i === 0 ? '#ffdb72' : '#eef7ee', { oy: 0.5 });
         var wake = self.add.image(first, middle, 'perahu_race_wake').setAlpha(0);
-        var boat = self.add.image(first, middle, 'perahu_race_boat_0').setOrigin(1, 0.5).setScale(1.6).setTint(b.color);
-        var captain = self.add.image(first - 18, middle + 6, b.portrait).setOrigin(0.5, 1).setScale(21 / portrait.frame.height);
+        var look = LC.StoryFolk.teamBoat(self, b.color), boat = self.add.image(first, middle, look + '0').setOrigin(1, 0.5);
+        var captain = self.add.image(first - 17, middle + 9, b.portrait).setOrigin(0.5, 1).setScale(24 / portrait.frame.height);   // stands in the bow, behind its side
         var splash = self.add.image(first, middle, 'perahu_race_splash').setAlpha(0);
         var marker = self.txt(X + 807, middle, '0%', 16, '#d9eae5', { ox: 1, oy: 0.5 });
         var altFace = b.portrait.replace(/_0$/, '_1');
-        F.c.add([badge, portrait, label, wake, boat, captain, splash, marker]);
-        return { index: i, boat: boat, portrait: portrait, captain: captain, wake: wake, splash: splash, badge: badge,
+        F.c.add([badge, portrait, label, wake, captain, boat, splash, marker]);
+        return { index: i, look: look, boat: boat, portrait: portrait, captain: captain, wake: wake, splash: splash, badge: badge,
           altFace: self.textures.exists(altFace) ? altFace : b.portrait, marker: marker, y: middle };
       });
 

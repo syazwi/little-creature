@@ -251,7 +251,11 @@ window.LC = window.LC || {};
     var still = poseOf(L, q), s = known.draw(still), big = document.createElement('canvas'); big.width = W; big.height = H; s.put(big.getContext('2d', { willReadFrequently: true }), 0, 0);
     return known.pics[key] = small(big, sizeOf(L), s.eyes, still, L);
   }
-  function face(L) { var s = K.portrait(dress(L, true))(), c = document.createElement('canvas'); c.width = c.height = 24; s.put(c.getContext('2d'), 0, 0); return c; }   // the head by itself, as big as a hero's
+  function face(L) {   // the head by itself, as big as a hero's. Eyes of another colour (ghosts, dreams) shine
+    var C = dress(L, true), s = K.portrait(C)(), c = document.createElement('canvas'), g = c.getContext('2d'), y = (C.faceY || 15) - 1; c.width = c.height = 24; s.put(g, 0, 0);
+    if (L.eye) [13, 17].forEach(function (x) { g.fillStyle = L.eye; g.fillRect(x, y, 2, 4); g.fillStyle = '#ffffff'; g.fillRect(x, y, 1, 1); });
+    return c;
+  }
   // a painted person (a picture as big as the pen's) at the size of the story: cut evenly round the feet, with whole eyes. still: the pose. L: eye, alpha and fade count
   function small(big, k, eyes, still, L) {
     var W = big.width, H = big.height, CX = W / 2, d = big.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data, half = 6, top = FLOOR, x, y;
@@ -394,5 +398,5 @@ window.LC = window.LC || {};
     return key;
   }
 
-  LC.StoryFolk = { asleep: asleep, picture: picture, face: face, paint: paint, small: small, put: put, dress: dress, gear: GEAR, hats: HATS };
+  LC.StoryFolk = { asleep: asleep, picture: picture, face: face, paint: paint, small: small, put: put, dress: dress, gear: GEAR, hats: HATS, looks: LOOKS, whole: whole };
 })(window.LC);

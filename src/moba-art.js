@@ -313,6 +313,7 @@ window.LC = window.LC || {};
   var MORE = [], HEIGHT = { lampai: 33 };   // more heroes, props and icons: see moba-art-more.js, -belalang.js, -badang.js and -tiger.js
   function more(m) { MORE.push(m); Object.assign(HEIGHT, m.height); }
   var ANCHOR = {};   // frame name: where its foot is, as a share of its size
+  function faceOf(kind) { var f = sheet(24, 24); f.layer(function (p) { head(kind, p, 12, 13, false); }); return f.c; }   // one of the first heroes, only the head
   function painted(kind) { return !!LC.HeroArt && LC.HeroArt.has(kind); }   // this hero comes from a painted sheet: hero-art.js
   // Both painters stop after every picture and say how far they are (0 to 1), so that the loading screen (loading.js) can show it
   function whole(it) { while (!it.next().done); }   // all of it at once
@@ -344,7 +345,7 @@ window.LC = window.LC || {};
     for (kind of Object.keys(POSES)) {
       if (painted(kind)) continue;
       for (q of LC.MobaMoves.frames(kind, POSES[kind])) { add(q[0], drawHero(kind, q[1]), FLOOR); yield part(); }
-      f = sheet(24, 24); f.layer(function (p) { head(kind, p, 12, 13, false); }); add(kind + '_face', f.c);
+      add(kind + '_face', faceOf(kind));
     }
     for (team = 0; team < 2; team++) {
       for (kind of ['spear', 'pipe']) for (i = 0; i < 4; i++) { add('laskar' + team + '_' + kind + '_walk' + i, drawLaskar(team, kind, 'walk', i), 25); if (i < 2) add('laskar' + team + '_' + kind + '_attack' + i, drawLaskar(team, kind, 'attack', i), 25); yield part(); }
@@ -355,21 +356,26 @@ window.LC = window.LC || {};
     windy(add); yield part();
     for (k of Object.keys(ICONS)) { f = sheet(22, 22); f.layer(ICONS[k], '#241a2c'); add('ic_' + k, f.c); yield part(); }
     // the villagers of the lower stands, from behind: hat or hair, and shoulders, in two poses
-    BACKS.forEach(function (b, i) { [0, 1].forEach(function (pose) { var s = sheet(16, 17); s.layer(function (p) { back(p, b, pose); }, '#422e37'); add('back' + i + '_' + pose, s.c, 17); }); }); yield part();
+    BACKS.forEach(function (b, i) { [0, 1].forEach(function (pose) { var s = sheet(16, 17); s.layer(function (p) { back(p, b, pose); }); add('back' + i + '_' + pose, s.c, 17); }); }); yield part();
     if (y + row > H) throw new Error('The Lima Pendekar atlas is full');
     t = scene.textures.addCanvas('moba', c);
     spots.forEach(function (s) { t.add(s[0], 0, s[1], s[2], s[3], s[4]); });
     if (LC.MobaCast) LC.MobaCast.extra(t);
     if (LC.HeroArt) LC.HeroArt.dress(t, ANCHOR, HEIGHT);
   }
-  var BACKS = [['#9c584b', '#33252e', ''], ['#488677', '#d9b36a', 'hat'], ['#7a5a86', '#c98a9a', 'shawl'], ['#b98a4a', '#4a3430', ''], ['#4f6a9a', '#a5763f', 'hat'], ['#8a4a5a', '#e2d3b0', 'shawl'], ['#5f7f4a', '#2f2830', 'tanjak'], ['#a86a42', '#6a4a7a', 'shawl']];
+  // [shirt, hair or hat, what they wear]: in the same clothes as the ones you see from the front (CROWD in story-rest.js)
+  var BACKS = [['#9c584b', '#3a2a30', ''], ['#648b43', '#e2c274', 'hat'], ['#985f9b', '#e4d0b1', 'shawl'], ['#ba824e', '#4a3430', ''], ['#616f9f', '#c99a5a', 'hat'], ['#a3585d', '#e9b66b', 'shawl'], ['#548c73', '#8a4f8c', 'tanjak'], ['#4f6a9a', '#c98a9a', 'shawl'], ['#7a5a3a', '#2c2c36', 'songkok']];
   function back(p, b, pose) {
-    p.rect(4, 10, 8, 7, b[0]); p.rect(3, 11, 10, 4, b[0]); p.rect(7, 11, 1, 6, 'rgba(0,0,0,0.25)');
-    if (pose) { p.line(3, 11, 1, 6, b[0], 2); p.line(12, 11, 14, 6, b[0], 2); p.rect(0, 4, 2, 2, '#c08a5e'); p.rect(14, 4, 2, 2, '#c08a5e'); } else { p.rect(2, 12, 2, 4, b[0]); p.rect(12, 12, 2, 4, b[0]); }
-    p.rect(6, 9, 4, 2, '#a8744c');
-    if (b[2] === 'hat') { p.ell(8, 6.5, 6.5, 2.5, b[1]); p.ell(8, 4.5, 3.5, 3, b[1]); p.rect(3, 7, 10, 1, 'rgba(0,0,0,0.25)'); }
-    else if (b[2] === 'shawl') { p.ell(8, 6, 4, 4.5, b[1]); p.poly([[4, 7], [12, 7], [13, 12], [8, 14], [3, 12]], b[1]); }
-    else { p.ell(8, 6, 4, 4.5, b[1]); if (b[2] === 'tanjak') { p.rect(4, 3, 8, 3, '#b8322a'); p.poly([[5, 3], [7, 0], [9, 3]], '#b8322a'); } }
+    function tone(c, k) { var n = parseInt(c.slice(1), 16), o = k < 0 ? 0 : 255, m = Math.abs(k); return 'rgb(' + [n >> 16, n >> 8 & 255, n & 255].map(function (v) { return Math.round(v + (o - v) * m); }).join() + ')'; }
+    var c = b[0], lo = tone(c, -0.28), hi = tone(c, 0.2), H = b[1], h0 = tone(H, -0.28), h2 = tone(H, 0.3), hair = '#3a2a30', skin = '#c08a5e';
+    p.rect(5, 10, 6, 6, c); p.rect(4, 11, 8, 3, c); p.rect(5, 11, 1, 5, lo); p.rect(4, 11, 1, 3, lo); p.rect(9, 10, 2, 1, hi); p.rect(5, 15, 6, 1, '#45343e');
+    if (pose) { p.line(4, 11, 2, 7, lo, 2); p.line(11, 11, 13, 7, c, 2); p.rect(1, 5, 2, 2, skin); p.rect(13, 5, 2, 2, skin); } else { p.rect(3, 12, 2, 3, lo); p.rect(11, 12, 2, 3, c); p.px(12, 14, skin); }
+    if (b[2] === 'shawl') { p.ell(8, 6, 4.6, 4.8, H); p.poly([[4, 7], [12, 7], [12, 12], [8, 14], [4, 12]], H); p.line(4, 5, 4, 11, h0); p.line(5, 11, 8, 13, h0); p.line(6, 2, 9, 2, h2); p.line(10, 4, 11, 6, h2); p.line(8, 8, 8, 11, h0); return; }
+    p.ell(8, 6, 4.4, 4.2, hair); p.rect(7, 10, 3, 1, '#a8744c'); p.line(5, 8, 5, 9, '#241a20'); p.line(8, 6, 8, 9, '#241a20');
+    if (b[2] === 'hat') { p.poly([[1, 8], [7, 1], [9, 1], [15, 8]], H); p.poly([[1, 8], [7, 1], [7, 8]], h0); p.line(9, 2, 13, 7, h2); p.line(8, 2, 8, 7, h0); }
+    else if (b[2] === 'tanjak') { p.rect(4, 3, 9, 3, H); p.poly([[4, 3], [5, 0], [9, 3]], H); p.rect(4, 5, 9, 1, h0); p.line(6, 2, 10, 3, h2); }
+    else if (b[2] === 'songkok') { p.rect(4, 1, 9, 5, H); p.rect(4, 1, 2, 5, h0); p.line(6, 1, 11, 1, h2); }
+    else { p.ell(8, 5.4, 4.6, 4.2, H); p.line(4, 4, 4, 8, h0); p.line(6, 2, 9, 2, h2); p.line(7, 3, 10, 3, h2); p.line(8, 5, 8, 8, h0); }
   }
 
   // ------------------------------------------------------------------ the ground
@@ -526,6 +532,6 @@ window.LC = window.LC || {};
     brush: { canvas: canvas, tile: tile, polyline: polyline, light: light, rounded: rounded, ellipse: ellipse, crowns: crowns, crown: CROWN, sway: SWAY, onRoad: onRoad },   // for moba-art-land.js
     tips: {},   // weapon ends relative to the feet, recorded by the same brush that paints them
     quick: quick, ensure: function (scene) { ensure(scene); whole(ground(scene)); }, atlas: ensure, painting: { heroes: atlas, ground: ground }, whole: whole, anchor: ANCHOR, torches: TORCHES, banners: BANNERS, backs: BACKS.length, crown: CROWN, sway: SWAY, tufts: TUFTS,
-    tools: { sheet: sheet, bend: bend, joint: joint, w: HW, h: HH, cx: CX, floor: FLOOR }, add: more, height: HEIGHT,
+    tools: { sheet: sheet, bend: bend, joint: joint, w: HW, h: HH, cx: CX, floor: FLOOR }, face: faceOf, add: more, height: HEIGHT,
     release: function (scene) { ['moba_ground', 'moba_map'].forEach(function (k) { if (scene.textures.exists(k)) scene.textures.remove(k); }); } };
 })(window.LC);
