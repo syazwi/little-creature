@@ -35,7 +35,7 @@
       var x = e.x, y = e.y, i, a, n = 9, slabs = [], turn = Math.random() * 6.28;
       for (i = 0; i < n; i++) { a = turn + (i + Math.random() * 0.5) / n * Math.PI * 2; slabs.push({ a: a, d: e.r * (0.42 + Math.random() * 0.2), s: 9 + Math.random() * 6, up: 7 + Math.random() * 7 }); }
       slabs.sort(function (p, q) { return Math.sin(p.a) - Math.sin(q.a); });   // the far ones first
-      if (this.quakes.length < 14) this.quakes.push({ x: x, y: y, t: 0.7, felt: 1, small: true, open: 0, cracks: this.splits(12, 5, 7, 4, 4, 1.3), slabs: slabs, r: e.r });
+      if (this.quakes.length < 14) this.quakes.push({ x: x, y: y, t: 0.7, felt: 1, small: true, open: 0, cracks: this.splits(12, 5, 7, 4, 4, 1.3), slabs: slabs, r: e.r, tint: 0xff9a3c });
       this.ring(x, y, 10, e.r + 8, 0.36, 0xffe0a0, 6, 0.4); this.puffsAt(x, y + 2, 10, e.r * 1.9, 12, 0.8, 0.45);
       this.burst(x, y - 4, 20, [0xb98757, 0x8a5f3f, 0xe6c583], 130);
       for (i = LC.Display.effectCount(16); i > 0; i--) { a = Math.random() * 6.28; this.part(x + Math.cos(a) * e.r * 0.4, y + Math.sin(a) * e.r * 0.3, Math.cos(a) * 60, -120 - Math.random() * 130, 560, 0.45 + Math.random() * 0.25, [0x8a5f3f, 0xb98757, 0x5b3c30][i % 3], i % 3 ? 3 : 2); }   // stones
@@ -45,12 +45,14 @@
     drawSlabs: function (g, q) {   // pieces of the ground that stand up round him, and sink back
       var rise = part01(q.open / 0.09), sink = part01((q.open - 0.35) / 1.6), a = part01((4.5 - q.t) / 1.4);
       g.fillStyle(0x2b1c18, 0.4 * a * rise).fillEllipse(q.x, q.y, q.r * 0.95, q.r * 0.6);
+      var lit = q.tint ? part01(1 - q.open / 0.75) * a : 0, thin = q.r < 30 ? 0.7 : 1; if (lit) g.fillStyle(q.tint, 0.6 * lit).fillEllipse(q.x, q.y, q.r * 0.9, q.r * 0.56).fillStyle(0xffffff, 0.5 * lit * lit).fillEllipse(q.x, q.y, q.r * 0.5, q.r * 0.3);   // the light of the blow, still down there and on the edges of the slabs
       q.slabs.forEach(function (s) {
         var ox = Math.cos(s.a), oy = Math.sin(s.a) * 0.8, px = -Math.sin(s.a), py = Math.cos(s.a) * 0.8, x = q.x + ox * s.d, y = q.y + oy * s.d, up = s.up * rise * (1 - sink * 0.72) * (oy > 0.2 ? 0.55 : 1), h = s.s * 0.55;   // in front of him they lie flatter, or we would only see their dark side
         function at(o, p, z) { return { x: x + ox * o + px * p, y: y + oy * o + py * p - z }; }
         var i0 = at(-h, -h * 0.7, 0), i1 = at(-h, h * 0.7, 0), o0 = at(h, -h, 0), o1 = at(h, h * 0.9, 0), l0 = at(h, -h, up), l1 = at(h, h * 0.9, up);
         g.fillStyle(oy > 0.2 ? 0x7a5238 : 0x4a3026, a).fillPoints([o0, o1, l1, l0], true); g.fillStyle(0xb48a5e, a).fillPoints([i0, i1, l1, l0], true);
-        g.lineStyle(1.2, 0x3d281c, 0.9 * a).strokePoints([i0, i1, l1, l0], true); g.lineStyle(1.4, 0xe9c896, 0.9 * a).lineBetween(l0.x, l0.y, l1.x, l1.y);
+        if (lit) g.fillStyle(q.tint, 0.55 * lit).fillPoints([i0, i1, l1, l0], true);
+        g.lineStyle(1.2 * thin, 0x3d281c, 0.9 * a).strokePoints([i0, i1, l1, l0], true); g.lineStyle(1.4 * thin, 0xe9c896, 0.9 * a).lineBetween(l0.x, l0.y, l1.x, l1.y); if (lit) g.lineStyle(1.6 * thin, q.tint, lit).lineBetween(l0.x, l0.y, l1.x, l1.y);
       });
     },
     // up they go. The big ones stand like a hill

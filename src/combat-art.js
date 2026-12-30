@@ -49,6 +49,64 @@
       ax = x; ay = y; bx = ix; by = iy;
     }
   }
+  // A torn slash (v3.93): not one smooth crescent, but thin strands of different lengths side by side, white hot at the blade
+  // and coloured behind it. When it is over it does not fade away: every strand breaks into pieces, and they shrink.
+  // rough: a number from 0 to 1, always the same for the same n, so that a slash keeps its own tear for as long as it is seen
+  function rough(n) { var v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
+  function sliver(g, from, to, r, w, color, alpha, cx, cy, flat, parts) {   // one strand: pointed behind, thickest a little before its head
+    var ax, ay, bx, by, i, u, h, a, c, s, x, y, ix, iy;
+    g.fillStyle(color, alpha);
+    for (i = 0; i <= parts; i++) {
+      u = i / parts; h = w * (u < 0.7 ? u / 0.7 : 1 - (u - 0.7) / 0.3 * 0.7) / 2; a = from + (to - from) * u; c = Math.cos(a); s = Math.sin(a) * flat;
+      x = cx + c * (r + h); y = cy + s * (r + h); ix = cx + c * (r - h); iy = cy + s * (r - h);
+      if (i) g.fillTriangle(ax, ay, x, y, ix, iy).fillTriangle(ax, ay, ix, iy, bx, by);
+      ax = x; ay = y; bx = ix; by = iy;
+    }
+  }
+  // band: how broad all of them are together, inward from r. w: how thick one is.
+  // o: seed, many (strands), parts (pieces of each), torn (0 whole to 1 gone), dark (a dark edge, to be seen on bright sand), cx, cy, flat
+  function strands(g, tail, head, r, band, w, color, alpha, o) {
+    var many = o.many || 6, parts = o.parts || 8, seed = o.seed || 1, torn = o.torn || 0, turn = head - tail, pieces = torn > 0.08 ? 3 : 1, cx = o.cx || 0, cy = o.cy || 0, flat = o.flat || 1, pass, i, k, a0, a1, rr, ww, p0, p1, gap;
+    if (pieces > 1) parts = Math.max(3, Math.ceil(parts / 2));
+    for (pass = o.dark ? 0 : 1; pass < 3; pass++) for (i = 0; i < many; i++) {
+      a1 = head - (i ? turn * 0.16 * rough(seed + i * 5.7) : 0); a0 = a1 - turn * (i ? 0.45 + 0.5 * rough(seed + i * 3.1) : 1);
+      rr = r - band * i / Math.max(1, many - 1) + (rough(seed + i * 7.3) - 0.5) * band / many; ww = w * (0.55 + 0.9 * rough(seed + i * 9.1)) * (1 - torn * 0.5);
+      for (k = 0; k < pieces; k++) {
+        gap = torn * (0.35 + 0.65 * rough(seed + i * 2.3 + k * 4.9)) / pieces / 2; p0 = k / pieces + gap; p1 = (k + 1) / pieces - gap;
+        if (p1 - p0 < 0.03) continue;
+        if (pass === 2) { if (p1 < 0.5) continue; p0 = Math.max(p0, 0.42); }
+        sliver(g, a0 + (a1 - a0) * p0, a0 + (a1 - a0) * p1, rr, pass ? pass > 1 ? ww * 0.5 : ww : ww + 1.7, pass ? pass > 1 ? 0xfffdf2 : color : 0x3a1f2b, pass ? alpha * (pass > 1 ? 1 - torn * 0.6 : 1) : alpha * o.dark, cx, cy, flat, parts);
+      }
+    }
+  }
+  function thorn(g, x0, y0, x1, y1, w, color, alpha) {   // a line that is pointed at both ends
+    var dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, mx = x0 + dx * 0.62, my = y0 + dy * 0.62, nx = -dy / d * w / 2, ny = dx / d * w / 2;
+    g.fillStyle(color, alpha).fillTriangle(x0, y0, mx + nx, my + ny, mx - nx, my - ny).fillTriangle(x1, y1, mx + nx, my + ny, mx - nx, my - ny);
+  }
+  // the same for a thrust: needles that run together at the point. wide: how far apart they begin
+  function needles(g, tip, wide, w, color, alpha, o) {
+    var many = o.many || 5, seed = o.seed || 1, torn = o.torn || 0, pass, i, u, x0, x1, y0, y1, ww;
+    for (pass = o.dark ? 0 : 1; pass < 3; pass++) for (i = 0; i < many; i++) {
+      u = many > 1 ? i / (many - 1) - 0.5 : 0; x1 = tip * (1 - Math.abs(u) * (0.25 + 0.5 * rough(seed + i * 5.1))); x0 = x1 * (0.08 + 0.45 * rough(seed + i * 3.7) * (Math.abs(u) > 0.1 ? 1 : 0.2)); x0 += (x1 - x0) * torn * (0.55 + 0.4 * rough(seed + i));
+      y0 = u * wide; y1 = u * wide * 0.36; ww = w * (0.7 + 0.8 * rough(seed + i * 9.1)) * (Math.abs(u) < 0.2 ? 1.5 : 1) * (1 - torn * 0.5);
+      if (pass === 2) { y0 += (y1 - y0) * 0.45; x0 += (x1 - x0) * 0.45; }
+      thorn(g, x0, y0, x1, y1, pass ? pass > 1 ? ww * 0.55 : ww : ww + 1.8, pass ? pass > 1 ? 0xfffdf2 : color : 0x3a1f2b, pass ? alpha * (pass > 1 ? 1 - torn * 0.6 : 1) : alpha * o.dark);
+    }
+  }
+  // Where a blow lands: white splinters, none like the other, longest along the blow (+x). They shoot out, come loose from the
+  // middle, and are gone at once. t: 0 to 1. o: seed, many, dark, w (how thick), flat (pressed onto the ground)
+  function splinters(g, t, size, color, alpha, o) {
+    var many = o.many || 7, seed = o.seed || 1, flat = o.flat || 1, out = 1 - Math.pow(1 - t, 3), loose = Math.max(0, (t - 0.22) / 0.78), w = (o.w || 3.4) * (1 - t * 0.72), pass, i, j, a, c, s, len, r0, r1, ww;
+    for (pass = o.dark ? 0 : 1; pass < 3; pass++) for (i = 0; i < many; i++) {
+      a = (i + (rough(seed + i * 4.3) - 0.5) * 1.5) * TAU / many + seed; if (!o.even) a -= Math.sin(a) * 0.42; c = Math.cos(a); len = size * (0.3 + 1.05 * Math.pow(rough(seed + i * 8.7), 1.7)) * (o.even ? 1.1 : 1 + (c > 0 ? 0.75 : 0.3) * c * c); ww = w * (0.6 + 0.65 * rough(seed + i * 5.3));
+      r1 = len * (0.5 + 0.7 * out); r0 = len * (0.04 + 1.05 * Math.pow(loose, 1.5)); if (r1 - r0 < 1) continue;
+      for (j = 0; j < 2; j++) {   // each is two: a long one, and a thin one beside it
+        s = a + (j ? (rough(seed + i * 6.1) - 0.5) * 0.36 : 0); if (j && pass !== 1) continue;
+        thorn(g, Math.cos(s) * r0, Math.sin(s) * r0 * flat, Math.cos(s) * r1 * (j ? 0.72 : 1), Math.sin(s) * r1 * (j ? 0.72 : 1) * flat, (pass ? pass > 1 ? ww * 0.52 : ww : ww + 1.7) * (j ? 0.5 : 1), pass ? pass > 1 ? 0xfffdf2 : color : 0x3a1f2b, alpha * (pass ? 1 : o.dark));
+      }
+    }
+    if (t < 0.4) { g.fillStyle(color, alpha).fillCircle(0, 0, size * 0.24 * (1 - t / 0.4)); g.fillStyle(0xffffff, alpha).fillCircle(0, 0, size * 0.17 * (1 - t / 0.4)); }
+  }
   // where a blow is at time t, from 0 to 1: how far through its drive, and the angle of the blade from where it points
   function beat(kind, t, sign, wide) {
     var drive = Phaser.Math.Clamp((t - 0.13) / 0.49, 0, 1), snap = 1 - Math.pow(1 - drive, 2);
@@ -57,29 +115,23 @@
       local: straight ? 0 : sign * (-sweep + snap * sweep * 2) };
   }
   // the trail of a blow, round (0, 0) and pointing along +x. b comes from beat. dim makes it fainter. bold makes
-  // it broader and gives it a dark edge, to be seen in a crowd. parts: fewer pieces, for a slow phone
-  function swing(g, kind, b, sign, reach, color, wide, dim, bold, parts) {
+  // it broader and gives it a dark edge, to be seen in a crowd. parts: fewer pieces, for a slow phone. seed: how it is torn
+  function swing(g, kind, b, sign, reach, color, wide, dim, bold, parts, seed) {
     if (!b.drive) return;
-    var fade = b.fade * (dim || 1), heavy = kind === 'heavy', k = bold || 1;
+    var heavy = kind === 'heavy', k = bold || 1, torn = 1 - b.fade, alpha = Math.min(1, b.fade * 2.5) * (dim || 1), few = parts ? parts < 5 ? 4 : 5 : 0, o = { seed: seed || 1, torn: torn, dark: bold ? 0.42 : 0, parts: parts };
     if (b.straight) {
-      var tip = (kind === 'release' ? 16 : reach) * (0.25 + 0.75 * b.snap);
-      if (bold) g.fillStyle(0x3a1f2b, 0.4 * fade).fillTriangle(1, -2 * k - 1.6, tip + 3, 0, 1, 2 * k + 1.6).fillStyle(color, 0.9 * fade).fillTriangle(2, -2 * k, tip + 1, 0, 2, 2 * k);
-      g.fillStyle(color, 0.8 * fade).fillTriangle(3, -2, tip, 0, 3, 2);
-      g.lineStyle(1, 0xfff6d6, fade).lineBetween(6, 0, tip + 2, 0);
-      g.lineStyle(1, color, 0.68 * fade).lineBetween(tip - 11, -4, tip - 4, -3).lineBetween(tip - 9, 4, tip - 3, 3);
+      var tip = (kind === 'release' ? 16 : reach) * (0.25 + 0.75 * b.snap) + 2; o.many = kind === 'release' ? 3 : few || 5;
+      needles(g, tip, (kind === 'release' ? 5 : 7) * (0.4 + 0.6 * k), 1.1 + 0.6 * k, color, alpha, o);
     } else {
-      var local = b.local, tail = sign * Math.min(b.snap * b.sweep * 2, 1.8 * b.fade);
-      if (bold) ribbon(g, local - tail, local, reach + 2.2, (heavy ? 6 : 4) * k + 3.6, 0x3a1f2b, 0.4 * fade, 0, 0, 1, parts);
-      ribbon(g, local - tail, local, reach, (heavy ? 6 : 4) * k, color, 0.86 * fade, 0, 0, 1, parts);
-      ribbon(g, local - tail * 0.7, local, reach + 1, 1.5 * k, 0xfff9e3, fade, 0, 0, 1, parts);
-      if ((heavy || wide) && !parts) ribbon(g, local - tail, local - tail * 0.25, reach - 6, 2, color, 0.7 * fade);
+      var tail = sign * Math.min(b.snap * b.sweep * 2, 2.05) * (0.55 + 0.45 * b.fade); o.many = (few || 6) + (heavy || wide ? 1 : 0);
+      strands(g, b.local - tail, b.local, reach + 1.5, (heavy ? 8 : 6) * (0.45 + 0.6 * k), 1 + 0.72 * k * (heavy ? 1.25 : 1), color, alpha, o);
     }
   }
   function strike(scene, x, y, face, id, weapon, group) {
     var kind = style(id, weapon.ranged), heavy = kind === 'heavy', thrust = kind === 'thrust', ranged = kind === 'release';
     var item = LC.ITEMS[id] || weapon, color = item.slashColor || (thrust ? 0x87d7da : heavy ? 0xe8ac6a : 0xf5da9c);
     var reach = Math.min(33, weapon.reach || 22), depth = y + 9, sign = Math.cos(face) < -0.01 || Math.sin(face) < -0.99 ? -1 : 1;
-    var duration = heavy ? 310 : ranged ? 200 : 245;
+    var duration = heavy ? 310 : ranged ? 200 : 245, seed = 1 + Math.random() * 99;
     var icon = scene.add.image(x, y, weapon.tex || item.icon || 'i_' + id).setOrigin(0.2, 0.82).setScale(0.82).setDepth(depth + 1);
     if (group) group.add(icon);
     var g = animate(scene, x, y, depth, duration, group, function (g, t) {
@@ -89,7 +141,7 @@
       icon.setPosition(x + Math.cos(angle) * extension, y + Math.sin(angle) * extension)
         .setRotation(angle + (/^keris$/.test(id) ? Math.PI / 2 : Math.PI / 4)).setAlpha(fade);
       if (b.drive) g.setRotation(face);
-      swing(g, kind, b, sign, reach, color, item.arc < 0, 1, heavy ? 1.6 : 1.35);
+      swing(g, kind, b, sign, reach, color, item.arc < 0, 1, heavy ? 1.6 : 1.35, 0, seed);
       if (b.drive && !ranged) {
         var edge = b.local, tip = reach + 3;
         g.lineStyle(heavy ? 2 : 1, 0xfff5d6, fade * 0.8)
@@ -101,13 +153,9 @@
     return g;
   }
   function impact(scene, x, y, face, heavy, group) {
-    return animate(scene, x, y, group ? 499 : 9600, heavy ? 240 : 180, group, function (g, t) {
-      var fade = (1 - t) * (1 - t), size = (heavy ? 17 : 11) * (0.4 + t);
-      g.setRotation(face);
-      g.lineStyle(heavy ? 2 : 1, 0xffd18a, fade * 0.7).strokeEllipse(0, 0, size * 1.4, size * 1.4);
-      g.fillStyle(0xfff6df, fade).fillTriangle(-size, 0, 0, -3 * (1 - t), size, 0)
-        .fillTriangle(-size, 0, 0, 3 * (1 - t), size, 0);
-      g.lineStyle(2, 0xfff6df, fade).lineBetween(0, -size * 0.6, 0, size * 0.6);
+    var o = { seed: 1 + Math.random() * 99, many: heavy ? 9 : 7, dark: 0.35, w: heavy ? 3 : 2.3 };
+    return animate(scene, x, y, group ? 499 : 9600, heavy ? 240 : 190, group, function (g, t) {
+      g.setRotation(face); splinters(g, t, heavy ? 14 : 10, 0xffb867, 1, o);
     });
   }
   function shotTrail(g, x, y, face, shot) {
@@ -196,5 +244,5 @@
     }
   }
   LC.CombatArt = { style: style, pose: pose, strike: strike, shotTrail: shotTrail, cast: cast, playerCast: playerCast, statusMark: statusMark,
-    ribbon: ribbon, beat: beat, swing: swing, impact: impact, motif: motif, colors: colors, lasts: lasts };
+    ribbon: ribbon, strands: strands, needles: needles, splinters: splinters, rough: rough, beat: beat, swing: swing, impact: impact, motif: motif, colors: colors, lasts: lasts };
 })(window.LC);

@@ -377,6 +377,15 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Blows that look deadly (v3.93)
+The owner sent a short lesson about drawing a slash and asked for its ideas on every hero. The ideas, in our own pixel art: a swing breaks apart instead of fading, it keeps one colour with white only where it is hottest, and it is fast first and slow at the end.
+- **Three levels, so that ten heroes do not hide each other.** A normal blow: torn strands and a few pieces. A finishing blow: also white splinters, a light on the ground and broken floor. An ultimate: also the petals that open and then tear from the edge inward.
+- **Strands** are in `src/combat-art.js` (`strands`, `needles` for thrusts, `splinters` for the hit). The story and the duel draw with the same functions. They have a dark edge, because the sand is bright.
+- **Pieces and petals** are painted once into one texture by `src/moba-art-slash.js`: `BITS` for each hero, `LIKE` for the weapons of My Hero and the tiger, `BLOOMS` for each ultimate. `src/scenes/MobaSlash.js` moves them, and its table `ULT` says when and where each ultimate opens. **A new hero needs a line in `BITS`, `BLOOMS` and `ULT`**: a check in `tools/test-moba.mjs` fails without them.
+- **Quieter when it should be:** what others do is dimmer, Low effects and reduced motion have fewer pieces, and an ultimate that a hero casts on themselves has no splinters over their body.
+- **Cost:** in a fight of ten heroes, 0.1 to 0.2 ms more for each frame on a computer (High 3.0 to 3.2 ms). Not measured on a real phone.
+- **Only looks:** no rule and no number changed, so `VERSION` stays 28 and v3.92.0 can share a room.
+
 ### Balance of all twenty heroes (v3.92)
 The owner asked for all heroes to be balanced. Bots played every version of the numbers over 1,320 Normal matches with a Commander on each side, new matches each time.
 - **Before:** 43.5 to 54.9%. With what chance does taken out, heroes differed by 3.1 points from 50% on average. Weak in every run: Si Tanggang, Hang Tuah, Awang Semaun, Si Kelam, Pelita, Maya, Kesuma. Strong: Sang Bualang, Puteri Gunung Ledang, Puteri Bongsu, Pak Damit, Nek Lampai.

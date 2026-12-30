@@ -12,7 +12,8 @@ window.LC = window.LC || {};
   // what a blow sounds like where it lands: by the hero's weapon, by skill, and by everything else that hits
   var BLOW = { badang: 'punch', kesuma: 'punch', semaun: 'slash', kancil: 'kick', belalang: 'stab', lampai: 'zap', pelita: 'zap', bualang: 'puff', rimau: 'slash',
     wira_silat: 'punch', wira_keris: 'stab', wira_parang: 'slash', wira_tombak: 'stab', wira_gada: 'punch', wira_sumpit: 'stab', wira_panah: 'stab', wira_lastik: 'hit', wira_seligi: 'stab', wira_tongkat: 'zap' },
-    CLOSE = { badang: 1, kesuma: 1, semaun: 1, kancil: 1, rimau: 1, wira_silat: 1, wira_keris: 1, wira_parang: 1, wira_tombak: 1, wira_gada: 1 }, HEAVY = { badang: 1, wira_gada: 1 };
+    CLOSE = { badang: 1, kesuma: 1, semaun: 1, kancil: 1, rimau: 1, wira_silat: 1, wira_keris: 1, wira_parang: 1, wira_tombak: 1, wira_gada: 1 }, HEAVY = { badang: 1, wira_gada: 1 },
+    TICKS = { hujan: 1, bulatan: 1, ribut: 1, gelap: 1, beradik: 1, kolam: 1, jambatan: 1, pusaran: 1, lesung: 1, tenun: 1 };   // these hurt again and again: fewer pieces each time
   function kindOf(h) { return h.type === 'hero' ? LC.MobaMoves.base(LC.MobaMoves.look(h, h.actT)) : h.kind; }
   var LAND = { malam: 'dingin', batu: 'crash', bumi: 'punch', sumpit: 'stab', undur: 'stab', hujan: 'stab', lada: 'sizzle', bulatan: 'sizzle', kawah: 'sizzle', langkah: 'slash', libas: 'slash', percik: 'zap', sergap: 'slash', lompat: 'kick', bayang: 'puff', buaya: 'bite',
     tumbuk: 'punch', sapu: 'kick', kunci: 'punch', tiupan: 'puff', pusaran: 'puff', ribut: 'puff', tower: 'pijar', damak: 'stab', lela: 'letup', jaring: 'ayun', rentaka: 'pantul', bedil: 'thump', claw: 'bite', wail: 'zap',
@@ -57,7 +58,7 @@ window.LC = window.LC || {};
       this.heroViews = []; this.towerViews = []; this.laskarViews = new Map(); this.laskarPool = [];
       this.darts = []; this.homeward = null; this.homeT = 0;   // see MobaTap.js
       this.impacts = []; this.combatFocus = null; this.focusOffset = { x: 0, y: 0 }; this.hitShakeAt = -Infinity;
-      this.pieces = []; this.puffs = []; this.auraIms = []; this.auraN = 0; this.quakes = []; this.landings = []; this.lights = []; this.lightPool = []; this.scars = []; this.bows = []; this.finale = null; this.zoom = ZOOM; this.bornAt = 0;
+      this.pieces = []; this.puffs = []; this.auraIms = []; this.auraN = 0; this.quakes = []; this.landings = []; this.lights = []; this.lightPool = []; this.scars = []; this.bows = []; this.finale = null; this.zoom = ZOOM; this.bornAt = 0; this.buildSlash();
       var cam = this.cameras.main;
       cam.setBackgroundColor('#14261f').setZoom(ZOOM).setRoundPixels(false);
       cam.fadeIn(260);
@@ -72,7 +73,7 @@ window.LC = window.LC || {};
         self.shotViews.clear(); self.laskarViews.clear(); self.decals.clear();
         self.bushes = []; self.beastViews = []; self.copies = []; self.echoes = []; self.echoPool = []; self.movers = []; self.chains = []; self.glares = []; self.rays = [];
         self.heroViews = []; self.towerViews = []; self.laskarPool = []; self.shotPool = []; self.fans = []; self.fires = []; self.parts = []; self.rings = []; self.splats = []; self.motifs = []; self.strokes = []; self.beams = []; self.flags = []; self.tufts = []; self.crownPool = []; self.pieces = []; self.puffs = []; self.quakes = []; self.finale = null;
-        self.hfSparks = self.hfSquash = self.arrow = self.greyFx = null;
+        self.hfSparks = self.hfSquash = self.arrow = self.greyFx = null; self.bits = []; self.blooms = []; self.flares = [];
         self.m = null; self.room = self.mirror = null; self.replay = self.tape = self.clips = null;
         LC.ArenaLobby.reset();
       });
@@ -175,7 +176,7 @@ window.LC = window.LC || {};
       this.buildBeasts();
     }
     clearViews() {
-      this.clearLights(); this.clearFalls(); this.clearPosts(); this.clearArmour(); this.clearMenders(); this.clearDarts(); this.clearCast();
+      this.clearLights(); this.clearFalls(); this.clearPosts(); this.clearArmour(); this.clearMenders(); this.clearDarts(); this.clearCast(); this.clearSlash();
       this.heroViews.forEach(function (v) { v.spr.destroy(); v.mark.destroy(); });
       this.towerViews.forEach(function (v) { v.spr.destroy(); v.glow.destroy(); if (v.arm) { v.arm.destroy(); v.stone.destroy(); } });
       this.beastViews.forEach(function (v) { v.spr.destroy(); if (v.halo) v.halo.destroy(); this.dropClub(v); }, this); this.pingIms.forEach(function (im) { im.setVisible(false); });
@@ -481,6 +482,7 @@ window.LC = window.LC || {};
       this.drawLandings(g, dt);
       this.drawBridge(g, o, dt);
       this.drawFight(g, o, dt);
+      this.slashFrame(g, dt);
       this.drawParts(o, dt);
     }
     fade(v, dt) {   // the white flash of a hit
@@ -577,7 +579,7 @@ window.LC = window.LC || {};
       for (var i = 0; i < n; i++) { var a = Math.random() * 6.28, q = speed * (0.4 + Math.random() * 0.8); this.part(x, y, Math.cos(a) * q, Math.sin(a) * q - speed * 0.4, speed * 3, 0.3 + Math.random() * 0.3, colors[i % colors.length], Math.random() < 0.4 ? 2 : 1); }
     }
     ring(x, y, r0, r1, life, c, w, fill) { this.rings.push({ x: x, y: y, r0: r0, r1: r1, t: 0, life: life, c: c, w: w || 2, fill: fill || 0 }); }   // fill: a soft flash inside it
-    sweep(x, y, r, from, turn, life, c, flat) { this.rings.push({ x: x, y: y, r1: r, from: from, turn: turn, t: 0, life: life, c: c, flat: flat || 1 }); }   // the bright trail of a blade or a leg
+    sweep(x, y, r, from, turn, life, c, flat) { this.rings.push({ x: x, y: y, r1: r, from: from, turn: turn, t: 0, life: life, c: c, flat: flat || 1, seed: 1 + Math.random() * 99 }); }   // the bright trail of a blade or a leg
     drawParts(o, dt) {
       var i, n = 0, p, k;
       for (i = 0; i < this.rings.length; i++) {
@@ -585,9 +587,8 @@ window.LC = window.LC || {};
         if (p.t >= p.life) continue;
         k = p.t / p.life; this.rings[n++] = p;
         if (p.turn) {
-          var head = p.from + p.turn * Math.min(1, k * 1.5), long = p.turn * 0.5 * (1 - k), fade = 1 - k, mid = head - long * 0.5, R = LC.CombatArt.ribbon;   // in two halves, so that it stays round
-          R(o, head - long, mid, p.r1, 5, p.c, 0.6 * fade, p.x, p.y, p.flat); R(o, mid, head, p.r1, 9, p.c, 0.86 * fade, p.x, p.y, p.flat);
-          R(o, head - long * 0.7, head, p.r1 + 1, 2, 0xfff9e3, fade, p.x, p.y, p.flat); R(o, head - long, head - long * 0.25, p.r1 - 9, 2.4, p.c, 0.7 * fade, p.x, p.y, p.flat);
+          var head = p.from + p.turn * Math.min(1, k * 1.5), long = p.turn * 0.5 * (1 - k * 0.55), few = this.parts8;
+          LC.CombatArt.strands(o, head - long, head, p.r1 + 1, Math.min(15, p.r1 * 0.42), 2.8, p.c, Math.min(1, (1 - k) * 2.6), { seed: p.seed, many: few ? few < 5 ? 4 : 5 : 7, parts: few ? 9 : 16, torn: Math.max(0, (k - 0.4) / 0.6), dark: 0.36, cx: p.x, cy: p.y, flat: p.flat });
           continue;
         }
         if (p.fill) o.fillStyle(p.c, p.fill * (1 - k)).fillCircle(p.x, p.y, ease(p.r0, p.r1, 1 - (1 - k) * (1 - k)));
@@ -733,7 +734,9 @@ window.LC = window.LC || {};
       var melee = byHero && !!CLOSE[kindOf(from)], heavy = !!from && (byHero ? HEAVY[kindOf(from)] || e.what === 'bumi' || e.big : from.type === 'tower' || from.kind === 'tank' || from.kind === 'giant' || from.type === 'beast' && D.camps[from.kind].court !== undefined), impact = LC.HitFeel.impact(melee, heavy);
       var dx = from ? e.x - from.x : 0, dy = from ? e.y - from.y : 0, shown = this.sees(e.x, e.y, 20) && (!hv || target.seen || target.team === this.side);
       if (shown && (hv || byMe) && e.what !== 'bumi') {   // his landing breaks the ground instead: a star on each of them would hide them all
-        this.impactBurst(e.x - dx / (Math.hypot(dx, dy) || 1) * 5, e.y - 14, Math.atan2(dy, dx), heavy, local && !small);   // on the side the blow comes from
+        var tick = e.of > 1 || TICKS[e.what], away = Math.hypot(dx, dy) || 1;
+        this.impactBurst(e.x - dx / away * 5, e.y - 14, Math.atan2(dy, dx), heavy, local && !small, byHero ? this.lightOf(from)[0] : 0, e.big);   // on the side the blow comes from
+        if (byHero && !e.big) this.scatter(this.bitsOf(from), e.x, e.y, (tick ? 2 : e.what === 'attack' ? 4 : 7) * (local ? 1 : 0.5), { ux: dx / away, uy: dy / away, speed: 95, up: 55, dim: local ? 1 : 0.8 });   // MobaSlash.js
         if (local && !small) LC.HitFeel.sparks(this, e.x, e.y - 14, impact.sparks, dx, dy); else this.burst(e.x, e.y - 14, 3, [0xffffff, 0xffd166], 55);
       }
       if (hv && hv.on && target.hp > 0 && !small && now - (hv.flinchAt || -999) > 420) {   // caught in the hurt pose for a moment, but not all the time
@@ -747,6 +750,7 @@ window.LC = window.LC || {};
       if (hv && hv.on) this.jolt(hv, from, Math.min(1, e.amount / target.max * 6));
       if (e.what === 'attack' && from && from.type === 'hero' && from.act === 'attack' && melee) { if (e.part) this.again(this.heroViews[from.id - 1], e.part); else this.bite(this.heroViews[from.id - 1], e.big ? 130 : e.of ? 60 : byMe ? 75 : 40); }
       if (e.big && from && shown) this.bigLands(e, from, target, v, local);
+      if (byHero && shown && target.type === 'hero') this.ultHits(e, from, !local && from.team === this.side);
       var shield = hv && hv.shWas > target.shield + 0.5, rank = byMe || onMe ? 0 : target.type === 'hero' ? 3 : target.team === this.side ? 5 : 6;
       this.say(target.armour > 0 ? 'dentang' : target.type === 'tower' || target.type === 'post' ? 'tebuk' : e.what === 'attack' ? from && BLOW[kindOf(from)] || 'hit' : castOf(e.what) && castOf(e.what).land || LAND[e.what] || 'hit', rank, e.x, e.y);
       if (e.what === 'sauh' && from && target.hp > 0 && target.type === 'hero') { this.chains.push({ from: e.from, to: e.target, t: 0 }); this.say('tarik', byMe || onMe ? 0 : 3, e.x, e.y); }
@@ -774,6 +778,7 @@ window.LC = window.LC || {};
       if (e.slot === 2) this.ui.number('ult' + e.id, e.x, e.y - (sk.tiger ? 66 : 44), sk.name + '!', who.team !== this.side ? 'foe' : 'ally');
       var quiet = who.team === this.side && !mine;
       this.castMore(sk.id, e, who, quiet);
+      if (e.slot === 2) this.ultBegins(sk, e, who, quiet);
       if (sk.id === 'lada') for (i = 0; i < (quiet ? 12 : 26); i++) {
         var a = Math.atan2(e.ay, e.ax) + (Math.random() - 0.5) * sk.half * 2, q = 120 + Math.random() * 170;
         this.part(e.x + e.ax * 8, e.y - 10 + e.ay * 8, Math.cos(a) * q, Math.sin(a) * q, 0, 0.3 + Math.random() * 0.12, [0xff7a3c, 0xffb347, 0xc4372a][i % 3], i % 2 ? 2 : 1);
@@ -786,6 +791,7 @@ window.LC = window.LC || {};
     playBurst(e, me) {
       var near = Math.hypot(me.x - e.x, me.y - e.y) < e.r + 30;
       if (this.towerBurst(e, near) || this.bossLands(e, near) || this.strikeLands(e, near)) return;
+      if (this.sees(e.x, e.y, 60)) this.ultLands(e);
       if (e.kind === 'langkah' || e.kind === 'tumbuk') { if (this.sees(e.x, e.y, 60)) this.moveLands(e, near, near ? 1 : 3); return; }
       if (castOf(e.kind) && castOf(e.kind).burst) {
         if (e.kind === 'patah') { var pv = this.heroViews[e.by - 1]; if (pv) { pv.strikeT = this.time.now + 230; pv.hold = 0; } }

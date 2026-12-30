@@ -23,26 +23,22 @@ window.LC = window.LC || {};
       if (this.motifs.length < 40) this.motifs.push({ kind: kind, x: x, y: y, r: r, t: 0, life: A.lasts(kind) / 1000, dim: dim || 1, color: color || A.colors[kind], n: Math.max(3, LC.Display.effectCount(r > 34 ? 14 : 9)) });
     },
     // v: the hero whose blow it is. It then moves along with them, and (x, y) is counted from their feet
-    stroke: function (x, y, face, kind, reach, color, life, dim, v, turn) { if (this.strokes.length < 24) this.strokes.push({ x: x, y: y, face: face, kind: kind, reach: reach, color: color, t: 0, life: life, dim: dim || 1, v: v, sign: (turn || 1) * (Math.cos(face) < -0.01 ? -1 : 1) }); },
-    paintSwing: function (o, x, y, face, kind, t, sign, reach, color, dim) {
+    stroke: function (x, y, face, kind, reach, color, life, dim, v, turn) { if (this.strokes.length < 24) this.strokes.push({ x: x, y: y, face: face, kind: kind, reach: reach, color: color, t: 0, life: life, dim: dim || 1, v: v, sign: (turn || 1) * (Math.cos(face) < -0.01 ? -1 : 1), seed: 1 + Math.random() * 99 }); },
+    paintSwing: function (o, x, y, face, kind, t, sign, reach, color, dim, seed) {
       o.save(); o.translateCanvas(x, y); o.rotateCanvas(face);
-      A.swing(o, kind, A.beat(kind, t, sign), sign, reach, color, false, dim, BOLD, this.parts8);
+      A.swing(o, kind, A.beat(kind, t, sign), sign, reach, color, false, dim, BOLD, this.parts8, seed);
       o.restore();
     },
-    // where a blow lands: a star with its long points along the blow, and a ring that opens. local: you gave it or took it
-    impactBurst: function (x, y, face, heavy, local) {
+    // where a blow lands: white splinters, longest along the blow, in the colour of whoever gave it. local: you gave it or took it. big: a finishing blow
+    impactBurst: function (x, y, face, heavy, local, color, big) {
       if (this.impacts.length >= 32) return;
-      this.impacts.push({ x: x, y: y, face: face, t: 0, life: (heavy ? 0.27 : 0.21) * (local ? 1 : 0.8), size: (heavy ? 19 : 15) * (local ? 1 : 0.65), alpha: local ? 1 : 0.7, heavy: heavy });
+      this.impacts.push({ x: x, y: y, face: face, t: 0, life: (big ? 0.32 : heavy ? 0.27 : 0.22) * (local ? 1 : 0.8), size: (big ? 27 : heavy ? 19 : 15) * (local ? 1 : 0.65), alpha: local ? 1 : 0.7, heavy: heavy, c: color || 0xff9a3c, seed: 1 + Math.random() * 99 });
     },
-    drawImpact: function (o, q) {   // gold round a white heart, with a dark edge: whoever is hit flashes white, and the sand is bright
-      var p = q.t / q.life, out = 1 - Math.pow(1 - p, 3), a = (1 - p * p) * q.alpha, thin = 1 - p, s = q.size * (0.6 + 0.5 * out), i, n, c;
-      function star(len, wide, color, alpha) {
-        o.fillStyle(color, alpha).fillTriangle(-len * 0.75, 0, 0, -wide, 0, wide).fillTriangle(len * 1.3, 0, 0, -wide, 0, wide).fillTriangle(0, -len * 0.85, -wide, 0, wide, 0).fillTriangle(0, len * 0.85, -wide, 0, wide, 0);
-      }
+    drawImpact: function (o, q) {   // white, with a coloured and a dark edge: whoever is hit flashes white, and the sand is bright
+      var p = q.t / q.life;
       o.save(); o.translateCanvas(q.x, q.y); o.rotateCanvas(q.face);
-      if (p < 0.6) o.lineStyle(0.6 + 2.4 * thin, 0xffa53d, 0.8 * (1 - p / 0.6) * q.alpha).strokeCircle(0, 0, s * 0.8);   // gone early: the one who is hit must be seen
-      star(s + 2, 5.5 * thin + 1.4, 0x3a1f2b, 0.5 * a); star(s, 5.5 * thin, 0xff9a3c, a); star(s * 0.72, 3.4 * thin, 0xfffbe6, a);
-      if (q.heavy) for (i = 0, n = 6; i < n; i++) { c = i / n * 6.283 + 0.5; o.lineStyle(2 * thin + 0.4, 0xffe0a0, a).lineBetween(Math.cos(c) * s * 0.95, Math.sin(c) * s * 0.95, Math.cos(c) * s * 1.35, Math.sin(c) * s * 1.35); }
+      if (p < 0.5) o.lineStyle(0.6 + 2.2 * (1 - p), q.c, 0.7 * (1 - p / 0.5) * q.alpha).strokeCircle(0, 0, q.size * (0.5 + 0.5 * p));   // gone early: the one who is hit must be seen
+      A.splinters(o, p, q.size, q.c, q.alpha, { seed: q.seed, many: this.parts8 === 4 ? 5 : q.heavy ? 10 : 7, dark: 0.45, w: 2.4 + q.size * 0.1, flat: q.flat, even: q.even });
       o.restore();
     },
     drawFight: function (g, o, dt) {
@@ -58,7 +54,8 @@ window.LC = window.LC || {};
       for (i = 0; i < this.strokes.length; i++) {
         q = this.strokes[i]; q.t += dt;
         if (q.t >= q.life) continue;
-        this.strokes[n++] = q; this.paintSwing(o, q.x + (q.v ? q.v.rx : 0), q.y + (q.v ? q.v.ry : 0), q.face, q.kind, q.t / q.life, q.sign, q.reach, q.color, q.dim);
+        this.strokes[n++] = q; this.paintSwing(o, q.x + (q.v ? q.v.rx : 0), q.y + (q.v ? q.v.ry : 0), q.face, q.kind, q.t / q.life, q.sign, q.reach, q.color, q.dim, q.seed);
+        if (!q.shed && q.t / q.life > 0.58) { q.shed = true; this.shed(q); }   // MobaSlash.js
       }
       this.strokes.length = n; n = 0;
       for (i = 0; i < this.impacts.length; i++) {

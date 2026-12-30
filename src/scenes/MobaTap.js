@@ -74,11 +74,13 @@ window.LC = window.LC || {};
       this.ring(who.x, who.y - 12, 30, 5, 0.2, c[0], 3); this.ring(who.x, who.y, 26, 10, 0.24, c[1], 2);   // drawn in
       this.say('himpun', mine ? 0 : who.team !== this.side ? 2 : 4, who.x, who.y);
     },
+    lightOf: function (u) { return LIGHT[LC.MobaMoves.base(LC.MobaMoves.look(u, u.actT))] || LIGHT.badang; },   // the colours of a hero's blows
     bigLands: function (e, from, target, v, local) {
       var like = LC.MobaMoves.base(LC.MobaMoves.look(from, from.actT)), kind = LIKE[like] || like, c = LIGHT[like] || LIGHT.badang, x = e.x, y = e.y - 12, dx = e.x - from.x, dy = e.y - from.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, n = local ? 1 : 0.4, face = Math.atan2(uy, ux), dim = local ? 1 : 0.6, i;
-      this.ring(x, y, 4, local ? 36 : 24, 0.34, c[0], 5, local ? 0.3 : 0.12); this.ring(x, y, 2, 20, 0.24, c[1], 3);
-      this.streaks(x, y, ux, uy, 14 * n, [c[1], c[0], 0xffffff], 260, 18); this.burst(x, y, 16 * n, [c[0], c[1], 0xffffff], 120);
-      if (kind === 'badang') { this.crack(x, e.y, 18); this.puffsAt(x, e.y + 1, 6, 34, 8, 0.5, 0.5); }
+      this.ring(x, y, 4, local ? 34 : 22, 0.3, c[0], 4, local ? 0.16 : 0.08); this.streaks(x, y, ux, uy, 12 * n, [c[1], c[0], 0xffffff], 260, 18);
+      this.scatter(this.bitsOf(from), x, e.y, local ? 18 : 8, { z: 14, ux: ux, uy: uy, speed: 130, up: 85, wide: 5, fan: 2.4 }); this.flare(x, e.y, local ? 40 : 28, c[0], dim);   // MobaSlash.js
+      if (target.type !== 'tower' && target.type !== 'post') this.shatter(e.x + ux * 4, e.y + 2, local ? 21 : 15, c[0]);
+      if (kind === 'badang') { this.puffsAt(x, e.y + 1, 6, 34, 8, 0.5, 0.5); }
       else if (kind === 'semaun') { this.motif('langkah', x, y, 24, dim, c[0]); this.stroke(x - ux * 14, y - uy * 14, face, 'cut', 38, c[0], 0.36, dim, null, -1); }
       else if (kind === 'kesuma') { this.motif('batu', x, y, 22, dim, c[0]); this.stroke(x - ux * 16, y - uy * 16, face, 'heavy', 30, c[0], 0.34, dim, null, 1); }
       else if (kind === 'kancil') { for (i = 0; i < 5; i++) this.part(x, y, Math.cos(i * 1.256 - 1.57) * 95, Math.sin(i * 1.256 - 1.57) * 95, 40, 0.42, 0xffe27a, 3); this.puffsAt(x, e.y + 1, 4, 24, 6, 0.4, 0.45); }

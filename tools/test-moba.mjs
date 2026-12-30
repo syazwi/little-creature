@@ -1360,4 +1360,15 @@ test('MVP badges: you wear only what you have, and what others send is made safe
   assert.equal(B.clean({ n: 1e12 }).n, 99999); assert.deepEqual(plain(B.clean(plain(B.card()))), plain(B.card()), 'the same after the way over the line');
 });
 
+// ------------------------------------------------------------------ what a blow breaks into
+test('blows: every hero, weapon and ultimate has its own pieces and petals, and no two heroes share them', () => {
+  const L = { MobaUltra: {}, MobaScene: function () {} }, box = { window: { LC: L }, console };
+  for (const f of ['moba-art-slash.js', 'scenes/MobaSlash.js']) runInNewContext(readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'), box);
+  const A = L.MobaSlashArt, ults = L.MobaSlash.ults, looks = new Set();
+  for (const k of D.order) { assert.ok(A.bits[k], `${k} has no pieces`); looks.add(JSON.stringify(A.bits[k])); const id = D.heroes[k].skills[2].id; for (const b of id === 'empat' ? [0, 1, 2, 3].map((i) => id + i) : [id]) assert.ok(A.blooms[b], `${b} has no petals`); assert.ok(ults[id], `${id} never opens`); }
+  assert.equal(looks.size, D.order.length);
+  for (const w of Object.keys(D.own.weapons)) assert.ok(A.bits[A.like['wira_' + w]], `${w} has no pieces`);
+  assert.ok(A.bits[A.like.rimau]); for (const [k, v] of Object.entries(A.like)) assert.ok(A.bits[v], `${k} is like ${v}, which has no pieces`);
+});
+
 console.log(`Lima Pendekar: ${checks} checks passed (map, damage, towers and their powers, Laskar Perkasa, rewards, skills, bushes, camps, items, battle spells, pings, defending the Tiang Seri, best players, MVP badges, highlights, day and night, own heroes, Sang Murai, bad input, endings, same seed same match).`);

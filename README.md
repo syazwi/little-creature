@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.93.0:** **Blows look stronger.** Swings tear apart into strands, and each of the twenty heroes of Lima Pendekar throws their own pieces. A finishing blow bursts and breaks the ground, and every ultimate opens a great shape of its own ([see them](docs/previews/deadly-blows-3.93.png)). The story's weapons tear the air the same way. Friends on v3.92.0 can still share a room with you.
+
 **v3.92.0:** All twenty heroes of Lima Pendekar are **balanced again**: in 1,980 test matches between bots, every hero won between 45 and 55%. Friends all need this version to share a room.
 
 **v3.91.1:** The heroes are **pixel art** again, like the rest of the game, with clearer poses, livelier faces and more detail in clothes and weapons, in the story and in Lima Pendekar ([all twenty](docs/previews/pixel-heroes-3.91.1.png)).
