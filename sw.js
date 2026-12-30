@@ -6,7 +6,7 @@
  * dist/ (the version news and the downloads) always comes from the internet. */
 
 // ---- stamped by tools/build-web.mjs on every build (do not edit by hand): the version, and every file the game needs
-var CACHE = 'little-creature-199-20261230164108';
+var CACHE = 'little-creature-200-20261230171351';
 var FILES = [
   './', 'index.html', 'manifest.webmanifest', 'lib/phaser.min.js', 'lib/peerjs.min.js', 'src/version.js',
   'src/update.js', 'src/data.js', 'src/areas.js', 'src/folk.js', 'src/data2.js', 'src/areas2.js', 'src/undersea.js',
@@ -66,9 +66,9 @@ var FILES = [
   'src/scenes/MobaFall.js', 'src/scenes/MobaSmash.js', 'src/scenes/MobaSlash.js', 'src/scenes/MobaClub.js',
   'src/scenes/MobaCommand.js', 'src/scenes/MobaPerisai.js', 'src/scenes/MobaTukang.js', 'src/scenes/MobaBridge.js',
   'src/scenes/MobaPusaran.js', 'src/scenes/MobaWind.js', 'src/scenes/MobaLand.js', 'src/scenes/MobaNight.js',
-  'src/scenes/MobaReplay.js', 'src/hit-feel.js', 'src/scenes/TitleLobby.js', 'src/story-art.js', 'src/scenes/WorldStoryArt.js',
-  'src/main.js', 'src/moba-songs.js', 'lib/fonts/PixelifySans-latin.woff2', 'lib/fonts/PixelifySans-latin-ext.woff2',
-  'icons/icon-192.png', 'icons/icon-512.png'
+  'src/scenes/MobaReplay.js', 'src/hit-feel.js', 'src/scenes/TitleLobby.js', 'src/story-art.js', 'src/story-folk.js',
+  'src/story-you.js', 'src/scenes/WorldStoryArt.js', 'src/main.js', 'src/moba-songs.js', 'lib/fonts/PixelifySans-latin.woff2',
+  'lib/fonts/PixelifySans-latin-ext.woff2', 'icons/icon-192.png', 'icons/icon-512.png'
 ];
 // ---- end of stamp
 
