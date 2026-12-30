@@ -93,7 +93,7 @@ window.LC = window.LC || {};
         var col = LC.Art.OUTFIT_COLORS[r.color || 0];
         if (t.text !== (r.name || '')) t.setText(r.name || '');
         if (t.lastCol !== col) { t.setColor(col); t.lastCol = col; }
-        var sx = (r.spr.x - cam.worldView.x) * cam.zoom, sy = (r.spr.y - 17 - cam.worldView.y) * cam.zoom;
+        var sx = (r.spr.x - cam.worldView.x) * cam.zoom, sy = (r.spr.y - 26 - cam.worldView.y) * cam.zoom;
         var onScreen = cam.worldView.contains(r.spr.x, r.spr.y - 8);
         t.setPosition(Math.round(sx), Math.round(sy)).setVisible(onScreen && !W.sleeping);
       });
@@ -943,7 +943,7 @@ window.LC = window.LC || {};
             rg.fillStyle(0x140e0a, 1); rg.fillRoundedRect(bx, by, bw, 8, 4);
             if (f > 0) { rg.fillStyle(f >= 1 ? 0x9be15d : 0xffd166, 1); rg.fillRoundedRect(bx, by, Math.max(8, Math.round(bw * f)), 8, 4); }
           }
-          o.ic.setVisible(!!it.icon); if (it.icon) { o.ic.setTexture(it.icon); var fw = o.ic.frame.width, fh = o.ic.frame.height; o.ic.setScale(it.iconScale || Math.min(2, 40 / fw, 40 / fh)).setAlpha(dis ? 0.45 : 1); }   // (v2.6: big pictures, like the dragons, fit the row)
+          o.ic.setVisible(!!it.icon); if (it.icon) { o.ic.setTexture(it.icon); var fw = o.ic.frame.width, fh = o.ic.frame.height; o.ic.setScale(LC.iconFit(it, fw, fh) || Math.min(2, 40 / fw, 40 / fh)).setAlpha(dis ? 0.45 : 1); }   // (v2.6: big pictures, like the dragons, fit the row)
           o.rt.setText(it.right || '').setColor(dis ? '#7a6a5a' : '#f7dd8a');
           fitLabel(o, it.label || '', it.right ? o.rt.width : 0);
           o.lb.setColor(dis ? '#7a6a5a' : '#fbecc8');
@@ -1120,7 +1120,7 @@ window.LC = window.LC || {};
           if (t.lb.width > TW - 14) t.lb.setFontSize('13px');
           if (t.lb.width > TW - 14) t.lb.setWordWrapWidth(TW - 14, true);
           var two = t.lb.height > 22, iy = p[1] ? cy - 16 : two ? cy - 20 : cy - 10, ly = p[1] ? cy + 4 : two ? cy - 1 : cy + 10;
-          if (it.icon) { t.ic.setTexture(it.icon); var fw = t.ic.frame.width, fh = t.ic.frame.height; t.ic.setScale(it.iconScale || Math.max(1, Math.round((TH >= 84 ? 36 : 26) / Math.max(fw, fh)))).setPosition(x + TW / 2, iy - (TH >= 84 ? 3 : 0)).setAlpha(dis ? 0.45 : 1); }
+          if (it.icon) { t.ic.setTexture(it.icon); var fw = t.ic.frame.width, fh = t.ic.frame.height; t.ic.setScale(LC.iconFit(it, fw, fh) || (LC.Art.FOLK[it.icon] ? Math.min(2, (TH >= 84 ? 46 : 34) / fh) : Math.max(1, Math.round((TH >= 84 ? 36 : 26) / Math.max(fw, fh))))).setPosition(x + TW / 2, iy - (TH >= 84 ? 3 : 0)).setAlpha(dis ? 0.45 : 1); }
           t.lb.setPosition(x + TW / 2, ly);
           t.vl.setText(p[1]).setColor(dis ? '#7a6a5a' : valColor(p[1])).setPosition(x + TW / 2, cy + 21);
           if (it.right) {

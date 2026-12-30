@@ -429,9 +429,12 @@ window.LC = window.LC || {};
       p.setDepth(p.y);
       this.pShadow.setPosition(Math.round(p.x), Math.round(p.y - 1));
       this.drawRider(p, this.S.riding, this.dir, this.moving, this.veh, this.pc);
-      var fd = this.S.riding ? this.dir : this.faceDir(), busy = !!this.acting;   // (v3.26: you face left or right, except on a ride)
-      if (this.specs) this.specs.setVisible(LC.State.wearing('glasses') && fd !== 'up' && !busy && !this.A.underwater).setPosition(Math.round(p.x + (fd === 'left' ? -1 : fd === 'right' ? 1 : 0)), Math.round(p.y - 9 - (this.S.riding === 'bike' ? 5 : this.S.riding === 'naga' ? 8 : 0))).setFlipX(fd === 'left').setDepth(p.y + 0.3);
-      if (this.A.underwater) this.mask.setVisible(fd !== 'up' && !busy).setPosition(Math.round(p.x + (fd === 'left' ? -1 : fd === 'right' ? 1 : 0)), Math.round(p.y - 9 - (this.S.riding === 'naga' ? 8 : 0))).setFlipX(fd === 'left').setDepth(p.y + 0.2);
+      this.placeGlasses(p);
+    }
+    placeGlasses(p) {   // the glasses and the diving mask, over your eyes
+      var fd = this.S.riding ? this.dir : this.faceDir(), busy = !!this.acting, up = this.S.riding ? p.height * (p.originY - 1) : 0;   // up: how high a ride lifts you. (v3.26: you face left or right, except on a ride)
+      if (this.specs) this.specs.setVisible(LC.State.wearing('glasses') && fd !== 'up' && !busy && !this.A.underwater).setPosition(Math.round(p.x + (p.flipX ? -2 : 2)), Math.round(p.y - 16 - up)).setFlipX(p.flipX).setDepth(p.y + 0.3);
+      if (this.A.underwater) this.mask.setVisible(fd !== 'up' && !busy).setPosition(Math.round(p.x + (p.flipX ? -2 : 2)), Math.round(p.y - 16 - up)).setFlipX(p.flipX).setDepth(p.y + 0.2);
     }
     faceDir() { return this.dir; }   // the way your picture faces (WorldMoves.js: always left or right)
     // which picture you are: walking or standing, facing your way (WorldMoves.js plays the Sunnyside farmer's moves instead)
@@ -530,7 +533,7 @@ window.LC = window.LC || {};
 
     createGhost() {
       this.mealPose = null;
-      var h = this.spiritPos && !this.following() ? this.ghostHome() : { x: this.player.x, y: this.player.y - 18 };
+      var h = this.spiritPos && !this.following() ? this.ghostHome() : { x: this.player.x, y: this.player.y - 27 };
       this.gpos = { x: h.x, y: h.y };
       this.ghostHere = true;
       this.ghostGlow = this.add.image(h.x, h.y, 'glow_lamp').setBlendMode(Phaser.BlendModes.ADD).setDepth(9001).setTint(0xffd890);   // (v3.51: a flame's gold, all the way from the first flicker)
@@ -558,8 +561,8 @@ window.LC = window.LC || {};
         tArea = this.area;
         if (ro) { tArea = ro.ar || 'farm'; tp = r ? r.spr : ro; tdir = ro.dir || 'down'; } else this.followPid = 'me';
         var d = DIRV[tdir] || DIRV.down;
-        tx = tp.x - d[0] * 14 + (d[1] !== 0 ? 11 : 0);
-        ty = tp.y - 18 - d[1] * 8;
+        tx = tp.x - d[0] * 14 + (d[1] !== 0 ? 14 : 0);
+        ty = tp.y - 27 - d[1] * 8 - (tp.originY > 1 ? Math.round(tp.height * (tp.originY - 1)) : 0);   // over your head (v3.99: you are as tall as the heroes), and higher on a ride
       } else { tArea = 'farm'; var hm = this.ghostHome(); tx = hm.x; ty = hm.y; }
       this.ghostArea = tArea;
       var here = this.ghostHere = tArea === this.area;
@@ -586,13 +589,13 @@ window.LC = window.LC || {};
       // v3.17.6: softer and smaller. At the top it was 360 px across at 0.9 (half the screen, washing you and the path out)
       this.ghostGlow.setPosition(gx, gy).setScale(0.8 + g.glow / 100 * 0.45 + g.stage * 0.05 + (legend ? 0.12 : 0)).setAlpha((0.2 + 0.42 * n) * (0.5 + g.glow / 200) * (LC.Display.preset().flicker ? 0.94 + 0.06 * Math.sin(time / 110) * Math.sin(time / 47) : 1) + (legend ? 0.05 : 0));
       if (g.stage === 4) this.ghostGlow.setTint(0xffe08a);
-      this.ghostShadow.setPosition(gx, Math.round(this.gpos.y + 19)).setAlpha(0.25 - 0.1 * n);
+      this.ghostShadow.setPosition(gx, Math.round(this.gpos.y + (follow ? 28 : 19))).setAlpha(0.25 - 0.1 * n);
 
       var showBubble = !blocked && g.stage >= 1 && !g.cravingDone && (time % 10000) < 3400;
       this.bubble.setVisible(showBubble);
       if (showBubble) { this.bubble.setPosition(gx + 11, gy - 19); this.bubbleIcon.setTexture('i_' + g.craving); }
 
-      var dx = gx - this.player.x, dy = gy - (this.player.y - 8);
+      var dx = gx - this.player.x, dy = gy - (this.player.y - 17);
       this.ghostNear = (guest ? g.stage >= 1 : follow) && Math.hypot(dx, dy) < 26;
     }
 

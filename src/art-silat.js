@@ -6,6 +6,7 @@
  * leg, the body and the near leg, the head, the near arm), each with its own dark outline like the pack's. All face
  * right, with the feet on the bottom row and the middle of the body in the middle (so a flip keeps you in place).
  * Kesuma gets the same body in black silat clothes with a gold sampin round the hips, and a red tanjak.
+ * Since v3.99 the pictures come from story-you.js, in the style of the heroes; here are the moves of a lesson and the stone.
  * Textures: silat_<who>_<pose> (who: pl, pl1.., kesuma) and lift_<pl>_<stage>, made when a lesson opens. */
 window.LC = window.LC || {};
 (function (LC) {
@@ -166,7 +167,7 @@ window.LC = window.LC || {};
   // make the poses (once per outfit): silat_<pl>_<pose>, silat_kesuma_<pose>, lift_<pl>_<0..2>
   LC.silatArt = function (scene, pc) {
     var pk = Art.plKey(pc || 0), O6 = Art.outfitFor(pc);
-    if (!scene.textures.exists('batu_angkat_s')) Art.make(scene, 'batu_angkat_s', 16, 11, drawStone);
+    LC.silatStone(scene);
     if (scene.textures.exists('silat_' + pk + '_ready')) return;
     var me = { head: Art.folkHead(pc || 0, O6), pal: Art.folkBodyPal(O6) };
     var kp = Art.folkBodyPal(KESUMA_O6); kp.x = '#c8902a'; kp.X = '#8a5a1a';
@@ -180,6 +181,7 @@ window.LC = window.LC || {};
       });
     });
   };
+  LC.silatStone = function (scene) { if (!scene.textures.exists('batu_angkat_s')) Art.make(scene, 'batu_angkat_s', 16, 11, drawStone); };
   // where a lift pose holds the stone: [x from the middle of the body, y from the floor] of the stone's bottom middle
   LC.liftHold = function (stage) { return POSES['lift' + stage].stone; };
   // the stone you lift: a smaller batu angkat (16 x 11) in the same greys, with its carved band

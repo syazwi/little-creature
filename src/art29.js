@@ -46,10 +46,6 @@ window.LC = window.LC || {};
       p.rect(2, 5, 8, 9, '#3a2a1a'); p.rect(3, 6, 6, 7, '#bfe0ff'); p.rect(4, 7, 4, 5, '#e8f6ff'); p.px(5, 8, '#ffffff');
       p.rect(2, 14, 8, 2, '#5a3a22'); p.px(6, 16, '#3a2a1a'); p.px(6, 17, '#5a7a4a');   // a little frog charm, of course
     });
-    // ---- sleepwalker arms, stretched out in front (12 x 5)
-    make('lengan16', 12, 5, function (p) {
-      p.rect(0, 0, 10, 2, '#b07a52'); p.rect(0, 3, 10, 2, '#a06a44'); p.px(10, 0, '#c88a62'); p.px(10, 3, '#b87a52');
-    });
     // ---- icons
     make('i_jamu_bangun', 16, 16, function (p) {
       p.rect(4, 4, 8, 10, '#7a5a3a'); p.rect(5, 5, 6, 8, '#c8a04a'); p.rect(5, 5, 6, 2, '#e8c870');

@@ -18,7 +18,7 @@ window.LC = window.LC || {};
   LC.GUIDES.push(function (W) {
     var S = LC.State.s, Q = S.quests, st = LC.ch2Step(), a = W.area;
     if (!st || st >= 8) return null;
-    function npc(vid, label) { var n = W.npcs && W.npcs[vid]; return n && n.spr && n.spr.active ? { x: n.spr.x, y: n.spr.y - 20, label: label || LC.VILLAGERS[vid].name } : null; }
+    function npc(vid, label) { var n = W.npcs && W.npcs[vid]; return n && n.spr && n.spr.active ? { x: n.spr.x, y: n.spr.y - n.spr.height, label: label || LC.VILLAGERS[vid].name } : null; }
     function at(tx, ty, label) { return { x: tx * T, y: ty * T, label: label }; }
     function boat() { return a === 'farm' ? at(19, 31.5, 'Nenek\'s perahu to Barunai') : null; }
     function dishes() { var n = 0; S.inv.forEach(function (sl) { if (sl && LC.ITEMS[sl.id].kind === 'dish') n += sl.n; }); return n; }

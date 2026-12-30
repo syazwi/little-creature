@@ -192,10 +192,9 @@ window.LC = window.LC || {};
       C.sleepers.forEach(function (d, i) {
         if (woke[d.who]) return;
         var x = (d.x + 0.5) * T, y = (d.y + 1) * T;
-        var spr = self.add.sprite(x, y, d.tex).setOrigin(0.5, 1).setTint(0x9fc79a).setDepth(y);
+        var spr = self.add.sprite(x, y, LC.StoryFolk.asleep(self, d.tex)).setOrigin(0.5, 1).setTint(0x9fc79a).setDepth(y);
         var zz = self.add.image(x + 6, y - 26, 'zz').setDepth(9400).setAlpha(0.9).setScale(1.5);
-        var arms = self.add.image(x + 6, y - 11, 'lengan16').setOrigin(0, 0.5).setTint(0xb8d0b0).setDepth(y + 0.1);   // arms out, zombie-style
-        m.sleepers.push({ who: d.who, name: d.name, spr: spr, zz: zz, arms: arms, vx: 0, vy: 0, t: Math.random(), hold: 0, touchT: 0, mumbleT: 1 + Math.random() * 4, ph: i * 1.3, wake: false });
+        m.sleepers.push({ who: d.who, name: d.name, spr: spr, zz: zz, tex: d.tex, vx: 0, vy: 0, t: Math.random(), hold: 0, touchT: 0, mumbleT: 1 + Math.random() * 4, ph: i * 1.3, wake: false });
       });
     },
     mamaiNear: function () {
@@ -226,7 +225,7 @@ window.LC = window.LC || {};
       q.c16jamu = Math.max(0, (q.c16jamu || 0) - 1);
       LC.State.save();
       s.wake = true; s.hold = 0;
-      s.spr.clearTint(); s.zz.destroy(); s.arms.destroy();
+      s.spr.clearTint().setTexture(s.tex); s.zz.destroy();
       this.fx.sparkle.explode(14, s.spr.x, s.spr.y - 10);
       LC.Audio.sfx('chime');
       this.mamaiLines(X.woke[s.who]);
@@ -263,9 +262,7 @@ window.LC = window.LC || {};
         }
         spr.rotation = held ? 0 : Math.sin(time / 320 + s.ph) * 0.07;
         spr.setDepth(spr.y);
-        s.zz.setPosition(spr.x + 6, spr.y - 26 + Math.sin(time / 400 + s.ph) * 2).setAlpha(held ? 1 : 0.75);
-        var left = spr.flipX, bob = Math.sin(time / 260 + s.ph) * 1;
-        s.arms.setFlipX(left).setOrigin(left ? 1 : 0, 0.5).setPosition(spr.x + (left ? -3 : 3), spr.y - 11 + bob).setDepth(spr.y + 0.1);
+        s.zz.setPosition(spr.x + 6, spr.y - 6 - spr.height + Math.sin(time / 400 + s.ph) * 2).setAlpha(held ? 1 : 0.75);
       });
     },
 

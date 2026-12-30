@@ -114,6 +114,15 @@ window.LC = window.LC || {};
     return r;
   };
 
+  // on a ride
+  var drawRider = W.drawRider;
+  W.drawRider = function (spr, ride, dir, moving, veh) {
+    var r = drawRider.apply(this, arguments), t = this.time.now;
+    if (ride) LC.StoryYou.seat(spr, ride, dir === 'left' || dir === 'right', ride === 'bike' && moving && Math.floor(t / 210) % 2 ? 1 : 0, ride === 'naga' ? Math.round(Math.sin(t / 280)) : 0);
+    if (ride === 'buaya' && veh) veh.setDepth(spr.y - 0.5);   // you sit on its back, whichever way it swims
+    return r;
+  };
+
   // co-op friends walk and stand like you
   var animRemote = W.animRemote;
   W.animRemote = function (s, o, r) {

@@ -762,7 +762,8 @@ window.LC = window.LC || {};
   // ================================================================== GENERATE
   Art.generate = function (scene, sunnyside) {
     buildTiles(scene, sunnyside);
-    for (var pc = 0; pc < OUTFITS.length; pc++) Art.ensurePlayer(scene, pc);
+    for (var pc = 0; pc < OUTFITS.length; pc++) Art.ensurePlayer(scene, pc, true);   // (v3.99: only how they stand. All the moves of a look are painted for whoever wears it: World.js, Arena.js)
+    Art.ensurePlayer(scene, Avatar.saved());
     for (var st = 0; st < 5; st++) GHOST_EXPR.forEach(function (ex) { make(scene, 'ghost_' + st + '_' + ex, 20, 22, function (p) { drawGhost(p, st, ex); }); });
     make(scene, 'npc_ani_0', 16, 20, function (p) { drawAni(p, false); });
     make(scene, 'npc_ani_1', 16, 20, function (p) { drawAni(p, true); });

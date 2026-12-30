@@ -117,7 +117,7 @@ window.LC = window.LC || {};
       lane.fillStyle(0x2e2219, 1); lane.fillRoundedRect(HX - 40, LY - 26, 470, 52, 12);
       lane.lineStyle(3, 0xffd166, 1); lane.strokeCircle(HX, LY, R);
       var lesung = this.add.image(HX - 80, LY + 20, 'lesung_antan').setScale(3).setOrigin(0.5, 1); c.add(lesung);
-      var sj = this.add.image(X0 + Wd - 70, Y0 + 170, 'npc_sejinjang_0').setScale(4); c.add(sj);
+      var sj = this.add.image(X0 + Wd - 62, Y0 + 222, 'npc_sejinjang_0').setOrigin(0.5, 1).setScale(3); c.add(sj);
       var say = this.txt(X0 + Wd - 70, Y0 + 230, '', 22, '#ffd8b0', { ox: 0.5, stroke: 4 }); c.add(say);
       var score = this.txt(480, Y0 + Hd - 46, '', 18, '#fbecc8', { ox: 0.5 }); c.add(score);
       var beats = [], hits = 0, misses = 0, t0 = this.time.now, over = false;

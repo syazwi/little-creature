@@ -205,7 +205,7 @@ window.LC = window.LC || {};
         F.spr.setDepth(F.spr.y); F.sh.setPosition(F.spr.x, F.spr.y - 1);
       }
       // the bucket you are carrying
-      if (c.bucket) c.bucket.setPosition(p.x, p.y - 26 + Math.sin(time / 120));
+      if (c.bucket) c.bucket.setPosition(p.x, p.y - 33 + Math.sin(time / 120));
       // footprints, only where Pelita's light falls
       if (c.prints.length) {
         var L = c.pel && c.fol ? c.pel.img : null;
@@ -316,7 +316,7 @@ window.LC = window.LC || {};
       var c = this.c10;
       if (c.carry) { this.toast(X.bucketHave, 'i_can'); return; }
       c.carry = true; LC.Audio.sfx('water');
-      c.bucket = this.add.image(this.player.x, this.player.y - 26, 'i_can').setDepth(9550);
+      c.bucket = this.add.image(this.player.x, this.player.y - 33, 'i_can').setDepth(9550);
       this.toast(X.bucket, 'i_can');
     },
     c10Pour: function () {

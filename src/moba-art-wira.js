@@ -205,9 +205,17 @@ window.LC = window.LC || {};
     p.poly([[x - 6, y - 7], [x - 12 - h, y - 8], [x - 15 - h, y - 3], [x - 14 - h * 1.3, y + 6], [x - 11 - h, y + 11], [x - 10 - h * 0.6, y + 4], [x - 9, y - 1]], L.H.a);
     p.poly([[x - 7, y - 7], [x - 11 - h, y - 7], [x - 13 - h, y - 2], [x - 12 - h * 1.2, y + 4], [x - 10 - h * 0.6, y - 1]], L.H.b); p.line(x - 10 - h * 0.7, y - 6, x - 12 - h, y - 1, L.H.c);
   }
+  function nape(p, L, x, y, k) {   // the same head from behind
+    var H = L.H; p.rect(x - 2, y + 5, 5, 2, L.dark);
+    if (L.hair === 3) p.poly([[x - 8, y + 4], [x - 10 - k, y - 1], [x - 8, y - 3], [x - 10, y - 8], [x - 6, y - 7], [x - 5, y - 12], [x - 1, y - 9], [x + 1, y - 13], [x + 4, y - 9], [x + 8, y - 11], [x + 7, y - 6], [x + 10, y - 5], [x + 8, y - 1], [x + 9, y + 3], [x + 4, y + 5], [x - 4, y + 5]], H.a);
+    else p.ell(x, y - 1.6, 8, 7.4, H.a);
+    p.ell(x - 0.4, y - 2.4, 6.8, 6.2, H.b); p.line(x - 4, y - 6, x + 2, y - 7, H.c); p.line(x - 5, y, x - 4, y + 3, H.a); p.line(x, y - 1, x, y + 4, H.a); p.line(x + 4, y, x + 4, y + 3, H.a);
+    if (L.hair === 1) { p.poly([[x - 3, y - 7], [x + 3, y - 7], [x + 4, y + 4], [x + 1, y + 13], [x - 3, y + 6]], H.b); p.line(x - 1, y - 5, x, y + 9, H.c); p.line(x + 3, y - 4, x + 3, y + 5, H.a); p.rect(x - 2, y - 8, 5, 2, L.shirt); }
+  }
   function head(p, L, x, y, q) {   // round (x, y), the middle of the face
     var H = L.H, h = q.hs || 0, k = Math.round(h * 0.5), m = q.e ? 'ouch' : q.m, c = q.c || 0;
-    function eye(ex) { p.rect(ex, y - 1, 2, 4, E); p.px(ex, y - 1, '#ffffff'); }
+    function eye(ex) { if (q.blank) return; p.rect(ex, y - 1, 2, 4, E); p.px(ex, y - 1, '#ffffff'); }   // blank: the story paints them itself, on a smaller picture
+    if (q.back) return nape(p, L, x, y, k);
     if (L.hair === 0) { p.ell(x - 1, y - 1.6, 7.6, 7, H.a); p.rect(x - 8, y - 1, 4, 5, H.a); }
     else if (L.hair === 1) { p.ell(x - 1, y - 2, 8, 7.4, H.a); p.rect(x - 8, y, 4, 5, H.a); }
     else if (L.hair === 2) { p.ell(x - 1, y - 2, 8.2, 7.4, H.a); p.rect(x - 9, y - 1, 5, 5, H.a); }
@@ -246,7 +254,7 @@ window.LC = window.LC || {};
   }
   function draw(weapon, L, q) {
     var s = sheet(W, H), b = q.b || 0, l = q.l || 0, g = FLOOR - 1 - (q.y || 0), hip = g - 8 + Math.min(b, 6), sy = hip - 8 + Math.max(0, b - 6), x = CX + Math.round(l / 2), sx = CX + l, nod = q.nod || [b > 7 ? 1 : 0, b > 7 ? 1 : 0], i;
-    var bow = weapon === 'panah' || weapon === 'lastik', held = weapon !== 'silat' && Array.isArray(q.w), len = held ? Math.hypot(q.w[0], q.w[1]) || 1 : 1, d = held ? [q.w[0] / len, q.w[1] / len] : [1, 0];
+    var bow = weapon === 'panah' || weapon === 'lastik', held = (q.tool || weapon !== 'silat') && Array.isArray(q.w), len = held ? Math.hypot(q.w[0], q.w[1]) || 1 : 1, d = held ? [q.w[0] / len, q.w[1] / len] : [1, 0];
     var n = [sx + q.n[0], sy + q.n[1]], r = [sx + q.r[0], sy + q.r[1]], grip = bow ? r : n, hx = sx + 1 + nod[0], hy = sy - 6 + nod[1];
     if (q.two && held && !bow) { var along = (r[0] - n[0]) * d[0] + (r[1] - n[1]) * d[1]; r = [Math.round(n[0] + d[0] * along), Math.round(n[1] + d[1] * along)]; }   // the far hand lies on the shaft
     function arm(p, from, to, c, sleeve, hand, side) {
@@ -257,7 +265,8 @@ window.LC = window.LC || {};
       var foot = [CX + f[0], g - f[1]], a = [from, hip], e = [foot[0], foot[1] - 2], k = joint(a, e, 4.2, 'front'); k[1] = Math.min(k[1], g - 2);
       p.line(a[0], a[1], k[0], k[1], cloth, 4); p.line(k[0], k[1], e[0], e[1], cloth, 3); p.rect(foot[0] - 2, foot[1] - 2, 5, 3, boot); p.rect(foot[0] + 2, foot[1] - 1, 2, 2, boot);
     }
-    var gear = held && GEAR[weapon], high = q.two && r[1] < sy - 6;   // both hands over the head: the far arm goes behind it
+    s.eyes = [[hx + 1, hy], [hx + 5, hy]];
+    var gear = held && (q.tool || GEAR[weapon]), high = q.two && r[1] < sy - 6;   // both hands over the head: the far arm goes behind it
     s.layer(function (p) {   // 1: what is on the back, and the far arm unless it holds something in front
       if (weapon === 'panah' || weapon === 'seligi' || weapon === 'sumpit') {   // a quiver
         p.line(sx - 6, sy + 8, sx - 10, sy - 1, '#7a4a2c', 4); p.line(sx - 7, sy + 7, sx - 11, sy - 1, '#a86c40'); var tall = weapon === 'seligi' ? 9 : 4;
@@ -269,7 +278,9 @@ window.LC = window.LC || {};
     s.layer(function (p) {   // 2: legs, shirt, dungarees
       leg(p, x - 2, q.f[0], L.legD, BOOT2); leg(p, x + 2, q.f[1], L.leg, BOOT);
       p.poly([[sx - 5, sy], [sx + 5, sy], [x + 5, hip], [x - 5, hip]], L.shirt); p.line(sx - 5, sy + 1, x - 5, hip - 1, L.shirtD, 2); p.rect(sx, sy, 4, 1, L.shirtL);
-      p.poly([[x - 5, hip - 3], [x + 6, hip - 3], [x + 6, hip + 1], [x - 5, hip + 1]], L.leg); p.poly([[sx - 1, sy + 3], [sx + 5, sy + 3], [x + 6, hip - 2], [x - 1, hip - 2]], L.leg);   // the bib
+      p.poly([[x - 5, hip - 3], [x + 6, hip - 3], [x + 6, hip + 1], [x - 5, hip + 1]], L.leg);
+      if (q.back) { p.line(sx - 3, sy, x + 3, hip - 3, L.leg, 2); p.line(sx + 3, sy, x - 3, hip - 3, L.leg, 2); p.line(x - 5, hip + 1, x + 5, hip + 1, L.legD); return; }   // the straps cross on the back
+      p.poly([[sx - 1, sy + 3], [sx + 5, sy + 3], [x + 6, hip - 2], [x - 1, hip - 2]], L.leg);   // the bib
       p.line(sx, sy, sx, sy + 3, L.leg); p.line(sx + 4, sy, sx + 4, sy + 3, L.leg); p.px(sx, sy + 3, '#ffd98a'); p.px(sx + 4, sy + 3, '#ffd98a'); p.rect(sx + 1, sy + 5, 3, 1, L.legL); p.line(x - 5, hip + 1, x + 5, hip + 1, L.legD);
     });
     s.layer(function (p) { p.line(sx + 1, sy, hx, sy - 1 + nod[1], L.dark, 3); head(p, L, hx, hy, q); });
@@ -278,7 +289,7 @@ window.LC = window.LC || {};
     if (gear && !bow) s.layer(function (p) { gear(p, n, d, q); if (q.two) p.rect(r[0] - 1, r[1] - 1, 3, 3, L.skin); });
     s.layer(function (p) {
       arm(p, [sx - 1, sy + 2], n, L.skin, L.shirt, L.light, bow || q.m === 'aim' ? 'back' : 'down');
-      if (weapon === 'silat') { p.rect(n[0] - 2, n[1] - 1, 4, 3, '#fff6e6'); p.rect(n[0] + 1, n[1] - 1, 2, 3, L.light); }   // cloth round the knuckles
+      if (weapon === 'silat' && !q.bare && !q.tool) { p.rect(n[0] - 2, n[1] - 1, 4, 3, '#fff6e6'); p.rect(n[0] + 1, n[1] - 1, 2, 3, L.light); }   // cloth round the knuckles
     });
     s.layer(function (p) {   // a little air
       var end = weapon === 'silat' || !held ? [n[0] + 5, n[1]] : at(grip, d, END[weapon]), c = weapon === 'tongkat' ? ['#fffbe0', '#ffd24a'] : ['#fffdf0', '#ffe9b0'];
@@ -360,6 +371,6 @@ window.LC = window.LC || {};
       if (!scene.textures.exists(key)) scene.textures.addCanvas(key, weapon ? this.paint(weapon, look, POSES[weapon].stand[0]) : this.face(look));
       return key;
     },
-    foot: FLOOR / H, paint: function (weapon, look, pose) { return picture(draw(weapon, person(look), pose), W, H); }, face: function (look) { return picture(face(person(look)), 24, 24); }, poses: POSES
+    foot: FLOOR / H, paint: function (weapon, look, pose) { var s = draw(weapon, person(look), pose), c = picture(s, W, H); c.eyes = s.eyes; return c; }, face: function (look) { return picture(face(person(look)), 24, 24); }, poses: POSES
   };
 })(window.LC);

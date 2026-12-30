@@ -173,21 +173,21 @@ window.LC = window.LC || {};
   }
 
   // ------------------------------------------------------------------ who they are. f: 0 and 1 breathe, 2 gives an order
-  // Panglima Jelutong: broad, sleeveless, a forest cloth, a cape of leaves, a headcloth with a hornbill's curve in it, a long blowpipe
-  var JELUTONG = { build: 'broad', skin: '#b0764e', hair: '#241a22', style: 'short', shirt: '#4f7a45', shirt2: '#365a34', sleeve: '#b0764e', chest: '#b0764e', bottom: '#7a4a2e', bottom2: '#54301f', belt: '#ffb347', cape: '#6f9a4a', hat: 'semutar', hatColor: '#c4532e', armlet: '#ffd166', shoes: '#7a4a2e', beard: '#4a3038',
-    extra: function (p, g) { p.rect(g.x + 3, g.y + 1 + g.hb, 2, 5, '#fff6dd'); p.rect(g.x + 2, g.y + g.hb, 2, 3, '#ffd166'); p.px(g.x + 5, g.y + g.sT + 1, '#ffd166'); p.px(g.x + 10, g.y + g.sT + 1, '#ffd166'); if (g.f !== 2) { p.line(g.x + g.hl - 1, g.y - 1 - g.f, g.x + g.hl - 1, g.y + 18, '#b9854c', 2); p.rect(g.x + g.hl - 2, g.y + 2 - g.f, 2, 2, '#ffd166'); } } };
-  function order(p, g, sleeve, skin) {   // one arm out, pointing at the field
-    p.clear(g.x + g.hr, g.y + g.sT + 1, 1, 5); p.line(g.x + g.hr, g.y + g.sT + 2, g.x + g.hr + 3, g.y + g.sT + 1, sleeve, 2); p.line(g.x + g.hr + 3, g.y + g.sT + 1, g.x + g.hr + 6, g.y + g.sT, skin, 2);
+  // They are painted like the people of the story (story-folk.js), who are painted like the heroes, at the same size
+  // Panglima Jelutong: broad, sleeveless, a forest cloth, a cape of leaves, a headcloth with two feathers of a hornbill in it, a long blowpipe
+  function chiefs() {
+    if (chiefs.of) return chiefs.of;
+    var gear = LC.StoryFolk.gear, P = LC.MobaArt.pen;
+    gear.blowpipe = function (p, h, d) { P.seg(p, h, d, -14, 20, '#8a5a34', 2); P.seg(p, h, d, -14, 19, '#d9a566', 1, -0.6); P.seg(p, h, d, 14, 17, GOLD, 2); P.seg(p, h, d, -4, -2, '#c4532e', 2); P.dot(p, h, d, 20.5, 0, 2, '#ffd166'); };
+    return chiefs.of = {
+      panglima: { build: 'broad', skin: '#b0764e', hair: '#241a22', style: 'short', shirt: '#4f7a45', shirt2: '#365a34', bare: 1, bottom: '#7a4a2e', bottom2: '#54301f', samping: '#4f7a45', belt: '#ffb347', cape: '#6f9a4a', trim: '#b8e07a', hat: 'semutar', hatColor: '#c4532e', armlet: '#ffd166', beard: '#4a3038', gear: 'blowpipe', stand: 'pole',
+        face: function (p, x, y) { [[-11, -11], [-7, -14]].forEach(function (u) { p.line(x - 3, y - 8, x + u[0], y + u[1], '#fff6dd', 2); p.rect(x + Math.round(u[0] * 0.75) - 1, y + Math.round(u[1] * 0.9), 2, 2, '#2b2834'); }); } },
+      // Nakhoda Idris, as he is in Storm Reef (npc_jack12)
+      nakhoda: { build: 'tall', skin: '#b97952', hair: '#39252a', style: 'loose', shirt: '#d2aa68', shirt2: '#b08a50', coat: '#28575a', bottom: '#4a3a34', bottom2: '#33272a', belt: '#973942', hat: 'bandana', hatColor: '#a04447', shoes: '#291d23', gear: 'cutlass', moustache: '#39252a' }
+    };
   }
-  function person(kind, f) {
-    var s = T.sheet(32, 32), c = document.createElement('canvas'), x, p; c.width = 32; c.height = 32; x = c.getContext('2d', { willReadFrequently: true }); p = new LC.Art.Painter(x, 32, 32, 11);
-    if (kind === 'panglima') LC.Art.chibi(p, JELUTONG, { f: f, headBob: f === 1 ? 1 : 0, extra: f === 2 ? function (p, g) { order(p, g, '#b0764e', '#b0764e'); p.line(g.x + g.hl - 1, g.y - 1, g.x + g.hl - 1, g.y + 18, '#b9854c', 2); } : null });
-    else LC.Art.chibi(p, { build: 'tall', skin: '#b97952', hair: '#39252a', style: 'loose', shirt: '#d2aa68', shirt2: '#b08a50', coat: '#28575a', bottom: '#28575a', bottom2: '#1e4446', sash: '#973942', hat: 'bandana', hatColor: '#a04447', shoes: '#291d23',
-      extra: function (p, g) { p.px(g.x + 12, g.y + 13 + g.hb, '#efca72'); p.line(g.x + g.hl - 1, g.y + g.sE, g.x + g.hl - 4, g.y + g.sE - 5 - (g.f === 1 ? 1 : 0), '#ccb494'); p.px(g.x + g.hl, g.y + g.sE + 1, '#553a31'); } },   // Nakhoda Idris, as he is in Storm Reef
-      { f: f, headBob: f === 1 ? 1 : 0, extra: f === 2 ? function (p, g) { order(p, g, '#28575a', '#b97952'); } : null });
-    s.ctx.drawImage(c, 0, 0); return s.c;
-  }
-  function face(kind) { var s = T.sheet(24, 24), b = person(kind, 0); s.ctx.drawImage(b, 5, 10, 22, 18, 1, 3, 22, 18); return s.c; }
+  function person(kind, f) { return LC.StoryFolk.picture(chiefs()[kind], f === 2 ? { n: [11, 0], r: [-6, 5], w: [0.97, -0.22], l: 2, hs: 2, m: 'fight' } : f ? { f: 1 } : {}); }
+  function face(kind) { return LC.StoryFolk.face(chiefs()[kind]); }
 
   // ------------------------------------------------------------------ what flies and falls, and the icons
   function durian(p, x, y, r) { LC.Art.drawDurian(p, x, y, r + 1, r * 1.05); }
@@ -226,7 +226,7 @@ window.LC = window.LC || {};
       add('postruin' + team, ruin(team), 16); add('bastion' + team, bastion(team), RG); add('rentaka' + team + '_0', rentaka(team, 0)); add('rentaka' + team + '_1', rentaka(team, 1)); yield;
     }
     add('ship', ship(), 88); add('lookout', lookout(), 118); add('lookrail', rail(), 14); yield;
-    ['nakhoda', 'panglima'].forEach(function (k) { for (var f = 0; f < 3; f++) add(k + f, person(k, f), 32); add(k + '_face', face(k)); });
+    ['nakhoda', 'panglima'].forEach(function (k) { for (var f = 0, c; f < 3; f++) { c = person(k, f); add(k + f, c, c.height); } add(k + '_face', face(k)); });
   } });
   LC.MobaArt.postTop = function (level) { return G - top(level); };   // from its foot to its floor
   LC.MobaArt.bastionTop = RG - RT + 8;                               // from the foot of the Rentaka to the middle of its gun

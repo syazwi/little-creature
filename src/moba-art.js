@@ -508,9 +508,10 @@ window.LC = window.LC || {};
 
   LC.MobaArt = {
     // Story mode uses the same painters without allocating the arena atlas or ground.
-    actorFrames: function (kind, action) {
+    actorFrames: function (kind, action) {   // action: the name of a move, or one pose
       var K = LC.MobaCast, P = LC.MobaArt.pen, friend = K.friends[kind], hero = K.heroes[friend ? 'sekawan' : kind] || K.story[kind];
-      if (hero) return (hero.poses[action] || hero.poses.stand).map(function (q) {
+      function list(poses) { return typeof action === 'object' ? [action] : poses[action] || poses.stand; }
+      if (hero) return list(hero.poses).map(function (q) {
         var sheet = friend ? friend[0](q[friend[1]]) : hero.draw(q);
         var c = P.picture(sheet, P.W, P.H);
         if (friend) c.eyes = sheet.eyes;
@@ -518,9 +519,9 @@ window.LC = window.LC || {};
       });
       for (var i = MORE.length - 1; i >= 0; i--) {
         var m = MORE[i], poses = m.poses[kind];
-        if (poses) return (poses[action] || poses.stand).map(function (q) { return m.draw(kind, q); });
+        if (poses) return list(poses).map(function (q) { return m.draw(kind, q); });
       }
-      return (POSES[kind][action] || POSES[kind].stand).map(function (q) { return drawHero(kind, q); });
+      return list(POSES[kind]).map(function (q) { return drawHero(kind, q); });
     },
     brush: { canvas: canvas, tile: tile, polyline: polyline, light: light, rounded: rounded, ellipse: ellipse, crowns: crowns, crown: CROWN, sway: SWAY, onRoad: onRoad },   // for moba-art-land.js
     tips: {},   // weapon ends relative to the feet, recorded by the same brush that paints them

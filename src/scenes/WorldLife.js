@@ -294,7 +294,7 @@ window.LC = window.LC || {};
       if (!this.bobber) return;
       this.tweens.add({ targets: this.bobber, y: this.bobberY + 3, duration: 80, yoyo: true, repeat: 4 });
       this.fx.drop.explode(6, this.bobber.x, this.bobberY);
-      var bang = this.add.image(this.player.x, this.player.y - 20, 'bang').setDepth(9600);
+      var bang = this.add.image(this.player.x, this.player.y - 33, 'bang').setDepth(9600);
       this.tweens.add({ targets: bang, y: bang.y - 4, alpha: 0, delay: 500, duration: 300, onComplete: function () { bang.destroy(); } });
     },
     endFishing: function (id) {

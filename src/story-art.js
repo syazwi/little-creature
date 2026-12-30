@@ -152,5 +152,5 @@
       });
     });
   };
-  LC.StoryArt = { cast: cast, keys: keys, pack: pack };   // its What's new note (v3.82) is in scenes/TitleLobby.js, with all the others
+  LC.StoryArt = { cast: cast, keys: keys, pack: pack, actor: actor };   // its What's new note (v3.82) is in scenes/TitleLobby.js, with all the others
 })(window.LC);

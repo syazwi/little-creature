@@ -1060,6 +1060,7 @@ window.LC = window.LC || {};
       p.setFlipX(this.dir === 'left'); p.setDepth(p.y);
       this.pShadow.setPosition(Math.round(p.x), Math.round(p.y - 1));
       this.drawRider(p, 'buaya', this.dir, this.moving, this.veh, this.pc);
+      this.placeGlasses(p);
     },
     // ---- Sang Kancil, your companion
     buayaKancilAsk: function () {

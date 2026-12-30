@@ -117,7 +117,7 @@ window.LC = window.LC || {};
         self.solid[n.ty][n.tx] = false; self.objAt[n.ty][n.tx] = null;
         self.panicTarget(n, true);
         if (run) n.spr.play(run); else n.spr.stop();
-        n.mark = self.add.image(n.spr.x, n.spr.y - 22, 'panic_mark').setOrigin(0.5, 1).setDepth(9003);
+        n.mark = self.add.image(n.spr.x, n.spr.y - n.spr.height, 'panic_mark').setOrigin(0.5, 1).setDepth(9003);
         // a few of them scream (the ones nearest you first)
         if (shouts < 4 && Math.hypot(n.spr.x - p.x, n.spr.y - p.y) < 260) {
           shouts++;
@@ -168,8 +168,8 @@ window.LC = window.LC || {};
         }
         // a frantic bounce while they run (a calmer one on the way back)
         var hop = Math.abs(Math.sin(time / (P.back ? 140 : 70) + P.ph)) * (P.back ? 1 : 2);
-        s.setOrigin(0.5, 1 + hop / 20).setDepth(s.y);
-        if (n.mark) n.mark.setPosition(Math.round(s.x + 5), Math.round(s.y - 20 - hop)).setVisible(!P.back || P.t > -1.2);
+        s.setOrigin(0.5, 1 + hop / s.height).setDepth(s.y);
+        if (n.mark) n.mark.setPosition(Math.round(s.x + 5), Math.round(s.y - s.height - hop)).setVisible(!P.back || P.t > -1.2);
       });
     }
   });
