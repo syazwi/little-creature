@@ -54,7 +54,7 @@ window.LC = window.LC || {};
       this.buildWind();
       this.buildLand();
       this.buildNight();
-      this.pingIms = []; this.signs = []; this.beastViews = []; this.copies = []; this.decals = new Map(); this.echoes = []; this.echoPool = []; this.movers = []; this.chains = []; this.glares = []; this.rays = [];
+      this.pingIms = []; this.signs = []; this.beastViews = []; this.copies = []; this.decals = new Map(); this.echoes = []; this.echoPool = []; this.movers = []; this.chains = []; this.glares = [];
       this.heroViews = []; this.towerViews = []; this.laskarViews = new Map(); this.laskarPool = [];
       this.darts = []; this.homeward = null; this.homeT = 0;   // see MobaTap.js
       this.impacts = []; this.combatFocus = null; this.focusOffset = { x: 0, y: 0 }; this.hitShakeAt = -Infinity;
@@ -71,7 +71,7 @@ window.LC = window.LC || {};
         self.scene.stop('MobaUI');
         self.stopHome(); self.darts = [];
         self.shotViews.clear(); self.laskarViews.clear(); self.decals.clear();
-        self.bushes = []; self.beastViews = []; self.copies = []; self.echoes = []; self.echoPool = []; self.movers = []; self.chains = []; self.glares = []; self.rays = [];
+        self.bushes = []; self.beastViews = []; self.copies = []; self.echoes = []; self.echoPool = []; self.movers = []; self.chains = []; self.glares = [];
         self.heroViews = []; self.towerViews = []; self.laskarPool = []; self.shotPool = []; self.fans = []; self.fires = []; self.parts = []; self.rings = []; self.splats = []; self.motifs = []; self.strokes = []; self.beams = []; self.flags = []; self.tufts = []; self.crownPool = []; self.pieces = []; self.puffs = []; self.quakes = []; self.finale = null;
         self.hfSparks = self.hfSquash = self.arrow = self.greyFx = null; self.bits = []; self.blooms = []; self.flares = [];
         self.m = null; self.room = self.mirror = null; self.replay = self.tape = self.clips = null;
@@ -144,7 +144,7 @@ window.LC = window.LC || {};
       this.clips = null; this.tape = this.mirror ? null : new LC.MobaReplay.Tape(this.m, heroes.map(function (h, i) { return h.bot ? 0 : i + 1; }).filter(Boolean));
       this.me = this.watch = online ? online.me : 0; this.roam = null; this.myId = this.me + 1; this.orders = [null, null];
       if (this.room && !this.mirror) this.room.begin(this.m);
-      this.putingReady(this.m); LC.MobaArt.wira.keep(this, 'match', this.m.heroes.map(function (h) { return h.kind; }));
+      this.putingReady(this.m); LC.MobaArt.wira.keep(this, 'match', LC.MobaMoves.kinds(this.m.heroes));
       LC.MobaArt.auraClear(this, this.auraIms.concat(this.ui.auraP || []));
       if (lead >= 0) this.takeCommand(lead); else this.side = this.own().team;
       this.level = level || 'normal';
@@ -161,7 +161,7 @@ window.LC = window.LC || {};
       var self = this;
       this.heroViews = this.m.heroes.map(function (h) {
         var v = { h: h, x: h.x, y: h.y, px: h.x, py: h.y, rx: h.x, ry: h.y, flip: h.team === 1, hurtT: 0, hold: 0, key: '', slot: 0, lift: 0, tag: h.id - 1 };
-        v.spr = self.add.image(h.x, h.y, 'moba', h.kind + '_stand0').setOrigin(0.5, LC.MobaArt.anchor[h.kind + '_stand0']);
+        var stand = (LC.MobaMoves.mate(h) || h.kind) + '_stand0'; v.spr = self.add.image(h.x, h.y, 'moba', stand).setOrigin(0.5, LC.MobaArt.anchor[stand]);
         v.mark = self.add.image(h.x, h.y, 'moba', 'chain').setVisible(false).setScale(0.8);
         return v;
       });
@@ -319,7 +319,7 @@ window.LC = window.LC || {};
       });
     }
 
-    throwOf(by, s) { var like = LC.MobaMoves.base(by.kind), k = s.big && /^(belalang|wira_sumpit)$/.test(like) ? 'bigdart' : THROW[like] || 'dart'; return k === 'damak' && this.venom(by) ? 'racun' : k; }
+    throwOf(by, s) { var like = LC.MobaMoves.base(LC.MobaMoves.mate(by) || by.kind), k = s.big && /^(belalang|wira_sumpit)$/.test(like) ? 'bigdart' : THROW[like] || 'dart'; return k === 'damak' && this.venom(by) ? 'racun' : k; }
 
     // ------------------------------------------------------------------ camera
     moveCamera(dt, time) {
@@ -709,6 +709,7 @@ window.LC = window.LC || {};
         case 'shot': if (e.who === me.id) { this.say('warn', 1, 0, 0, true); this.say('tower', 1, 0, 0, true); } else this.say('tower', 5, e.x, e.y); break;
         case 'finisher': this.finisher(e, who, mine); break;
         case 'whirled': this.whirled(e); break;
+        case 'swap': this.swapped(e, who, mine); break;   // MobaSekawan.js
         case 'home': if (mine) { this.homeT = D.times.recall; this.stopHome(); this.say('tiba', 0, 0, 0, true); this.look.x = who.x; this.look.y = who.y; this.ring(who.x, who.y, 6, 34, 0.5, 0xffd694, 3); ui.did('home'); } break;
         case 'back':
           if (mine) { this.grey(false); this.watch = this.me; this.roam = null; this.look.x = who.x; this.look.y = who.y; if (!this.calm) this.cameras.main.flash(180, 255, 240, 200); }
@@ -748,7 +749,7 @@ window.LC = window.LC || {};
       if (local && !small && (byMe || from)) this.focusOn(byMe ? target : from, byMe);
       if (local && !small && now - this.hitShakeAt >= 220) { this.shake(impact.pixels * (hv ? 1.15 : 0.55), impact.ms); this.hitShakeAt = now; }
       if (hv && hv.on) this.jolt(hv, from, Math.min(1, e.amount / target.max * 6));
-      if (e.what === 'attack' && from && from.type === 'hero' && from.act === 'attack' && melee) { if (e.part) this.again(this.heroViews[from.id - 1], e.part); else this.bite(this.heroViews[from.id - 1], e.big ? 130 : e.of ? 60 : byMe ? 75 : 40); }
+      if (e.what === 'attack' && from && from.type === 'hero' && from.act === 'attack' && melee) { if (e.part) { if (!e.pal) this.again(this.heroViews[from.id - 1], e.part); } else this.bite(this.heroViews[from.id - 1], e.big ? 130 : e.of ? 60 : byMe ? 75 : 40); }
       if (e.big && from && shown) this.bigLands(e, from, target, v, local);
       if (byHero && shown && target.type === 'hero') this.ultHits(e, from, !local && from.team === this.side);
       var shield = hv && hv.shWas > target.shield + 0.5, rank = byMe || onMe ? 0 : target.type === 'hero' ? 3 : target.team === this.side ? 5 : 6;

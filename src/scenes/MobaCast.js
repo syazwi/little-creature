@@ -113,9 +113,9 @@ window.LC = window.LC || {};
       this.chains.length = n; n = 0;
       for (i = 0; i < this.movers.length; i++) { q = this.movers[i]; q.t += dt; if (q.t >= q.life) { q.im.destroy(); continue; } q.step(q.t / q.life); this.movers[n++] = q; }
       this.movers.length = n;
-      if (this.glares.length) this.glareFrame(o, dt); if (this.rays.length) this.rayFrame(o, dt);
+      if (this.glares.length) this.glareFrame(o, dt);
     },
-    clearCast: function () { this.movers.forEach(function (q) { q.im.destroy(); }); this.movers.length = this.chains.length = this.glares.length = this.rays.length = 0; this.heroViews.forEach(function (v) { v.under = 0; if (v.stony) { v.stony = false; v.spr.clearTint(); } }); },
+    clearCast: function () { this.movers.forEach(function (q) { q.im.destroy(); }); this.movers.length = this.chains.length = this.glares.length = 0; this.heroViews.forEach(function (v) { v.under = 0; if (v.stony) { v.stony = false; v.spr.clearTint(); } }); },
     // what is seen on a hero. g: under them, o: over them
     castMarks: function (g, o, v, time) {
       var h = v.h, x = v.rx, y = v.ry, i, a, k, mine = h.id === this.myId, quiet = h.team === this.side && !mine, tall = LC.MobaMoves.tall(h);

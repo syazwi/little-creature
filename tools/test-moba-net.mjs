@@ -212,6 +212,25 @@ test('a hero of your own on a guest\'s screen: the same look, weapon, skills, he
   assert.equal(S.spec(c[0]).skills.map((k) => k.id).join(), 'langkah,pusaran,cahaya'); assert.equal(S.spec(c[1]).skills.map((k) => k.id).join(), 'lompat,bulatan,bumi');
   assert.ok(tiger > 100, 'the tiger for ' + tiger + ' steps'); assert.ok(zone > 20, 'the whirlwind for ' + zone); assert.ok(leap > 5, 'the leap'); assert.ok(c[1].cds[2] > 30, 'the guest knows how long the leap still has to wait'); assert.ok(Math.abs(c[1].cds[2] - h[1].cds[2]) < 0.6);
 });
+test('Sekawan over a slow line: a guest switches between the three, and everybody sees who is on the field, his skills and the three of them together', () => {
+  for (const delay of [0.02, 0.09]) {
+    const heroes = [{ kind: 'sekawan', team: 0 }, { kind: 'sekawan', team: 1 }, { kind: 'badang', team: 1 }], m = S.create({ seed: 6, heroes: plain(heroes) }), f = new W.Feed(m), hand = new W.Hand(), sides = [0, 1].map((i) => ({ g: f.join(i), q: new W.Mirror(plain({ seed: 6, heroes, you: i })), down: [], news: [] })), up = [], asks = [];
+    m.nextWave = 1e9; m.towers.forEach((t) => { t.cd = 1e9; }); m.camps.forEach((b) => { b.back = 1e9; }); m.heroes.forEach((q, i) => { S.gain(m, q, 1500, 0); Object.assign(q, { x: [700, 860, 790][i], y: 480 }); });
+    const want = { 30: { swap: 2 }, 40: { swap: 2 }, 50: 0, 230: { swap: 3 }, 245: 0, 440: { swap: 1 }, 455: 0, 500: 2 }, did = [], seen = [0, 1].map(() => ({ who: [], what: new Set(), wrong: 0, all: 0, swaps: 0, last: 0 })); let now = 50, held = null, press = 0;
+    for (let i = 0; i < 640; i++) {
+      now += STEP; const w = want[i], me = sides[0].q.m.heroes[0]; if (typeof w === 'number') held = { slot: w, ax: 0.8, ay: 0, press: ++press }; const out = sides[0].q.step({ ...(w && w.swap ? w : {}), ...(held ? { cast: held } : {}) }, now); if (held && me.cds[held.slot] <= 0) held = null;
+      if (out && out.packet) up.push([now + delay, out.packet]); if (out && out.ask) asks.push([now + delay, JSON.stringify(out.ask)]); sides[1].q.step({}, now);
+      while (up.length && up[0][0] <= now) hand.take(W.readInput(up.shift()[1]), m.t, sides[0].g); while (asks.length && asks[0][0] <= now) hand.ask(JSON.parse(asks.shift()[1]));
+      S.step(m, [hand.input(m.heroes[0], m.t)], STEP); did.push(...m.events.filter((e) => e.t === m.t && (e.type === 'cast' || e.type === 'swap')).map((e) => e.type === 'swap' ? 'to ' + e.to : e.skill)); f.look();
+      sides.forEach((s, k) => { if (i % 2 === k) s.down.push([now + delay, f.pack(s.g)]); const l = f.news(s.g); if (l.length) s.news.push([now + delay, JSON.stringify(l)]); while (s.news.length && s.news[0][0] <= now) s.q.news(JSON.parse(s.news.shift()[1])); while (s.down.length && s.down[0][0] <= now) s.q.take(s.down.shift()[1], now);
+        const c = s.q.m, h = c.heroes[0], z = seen[k]; if (z.who.at(-1) !== h.who) z.who.push(h.who); c.shots.forEach((o) => { if (o.line) z.what.add(o.kind); }); c.zones.forEach((o) => z.what.add(o.kind)); c.events.forEach((e) => { if (e.id > z.last) { z.last = e.id; if (e.type === 'swap') z.swaps++; } }); if (i > 10) { z.all++; if (h.who !== m.heroes[0].who) z.wrong++; } });
+    }
+    assert.deepEqual(did, ['to 1', 'durian', 'to 2', 'nada', 'to 0', 'asap', 'empat'], `${delay * 2000} ms: ${did}`);
+    seen.forEach((z, k) => { assert.deepEqual(z.who, [0, 1, 2, 0], 'guest ' + k); assert.equal(z.swaps, 3); for (const id of ['durian', 'nada', 'asap', 'empat']) assert.ok(z.what.has(id), `guest ${k} never saw ${id}: ${[...z.what]}`); assert.ok(z.wrong / z.all < 0.06, `${z.wrong} of ${z.all}`); });
+    const h = m.heroes[0], c = sides[0].q.m.heroes[0]; for (const i of [1, 2]) for (const n of [0, 1]) assert.ok(Math.abs(c.bench[i][n] - h.bench[i][n]) < 0.6, 'what the others still have to wait'); assert.ok(sides[1].q.m.zones.every((z) => z.kind !== 'empat' || Math.hypot(z.x - sides[1].q.m.heroes[0].x, z.y - sides[1].q.m.heroes[0].y) < 14), 'the three stay with him');
+  }
+  const m = S.create({ seed: 1, heroes: [{ kind: 'badang', team: 0 }] }), q = new W.Mirror({ seed: 1, heroes: [{ kind: 'badang', team: 0 }], you: 0 }); for (const e of [{ type: 'swap', who: q.m.heroes[0].id, to: 2, x: 1, y: 1 }, { type: 'swap', who: 99, to: 1 }, { type: 'swap', who: q.m.heroes[0].id, to: 9, x: 1, y: 1 }]) q.news([[1, { id: 1, t: 0, ...e }]]); assert.equal(q.m.heroes[0].who, 0, 'nobody else changes places');
+});
 test('back after losing the connection: a new copy in the middle of the match', () => {
   const { m, feed } = play({ who: [1], delay: 0.05, seconds: 150, seed: 12 }), start = plain({ seed: 12, heroes: m.heroes.map((h) => ({ kind: h.kind, team: h.team, job: h.job, name: h.name, spell: h.spell })), leaders: m.leaders.map((L) => ({ name: L.name, bot: L.bot })), you: 1, resume: feed.resume() });
   const g = feed.join(1), q = new W.Mirror(start); let now = 900; const inputs = [], orders = [];

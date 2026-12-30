@@ -49,8 +49,8 @@ window.LC = window.LC || {};
       if (n < R.most) {
         g.fillStyle(0x4a3c4a, 1).fillRect(x, y, bw, 6); g.fillStyle(G.color, 1).fillRect(x, y, bw * Math.min(1, h.spirit), 6); g.fillStyle(0xffffff, 0.3).fillRect(x, y, bw * Math.min(1, h.spirit), 2);
         if (full) g.fillStyle(0xffffff, 0.25 + 0.5 * glow).fillRect(x, y, bw, 6);
-      } else g.fillStyle(G.color, 1).fillRect(x, y, bw, 6);
-      for (i = 0; i < R.most; i++) g.fillStyle(i < n ? G.color : 0x4a3c4a, 1).fillRect(x + bw + 4 + i * 10, y, 7, 6);
+      } else { for (i = 0; i < 7; i++) g.fillStyle(R.rainbow.colors[i], 1).fillRect(x + bw * i / 7, y, bw / 7 + 0.5, 6); g.fillStyle(0xffffff, 0.3).fillRect(x, y, bw, 2); }
+      for (i = 0; i < R.most; i++) { g.fillStyle(i < n ? G.color : 0x4a3c4a, 1).fillRect(x + bw + 4 + i * 10, y, 7, 6); if (i < n && Rise.rainbow(i + 1)) R.rainbow.colors.forEach(function (c, j) { g.fillStyle(c, 1).fillRect(x + bw + 4 + i * 10 + j, y, 1, 6); }); }   // the last mark is the rainbow
       if (full && !this.wasFull && h.hp > 0 && this.world.mode === 'play') { this.number('spirit', h.x, h.y - 84, 'Fighting bar full!', 'up_' + Rise.cat(h)); LC.MobaSound.play('semangat', 1, 0, true); }
       this.wasFull = full;
     },
@@ -126,7 +126,7 @@ window.LC = window.LC || {};
     },
     endTrial: function () {
       var T = this.trial, won = T.is.won, none = !T.marks.length;
-      T.done = { won: won, none: none }; T.left = won ? WON : SHOW; T.t1 = T.t;
+      T.done = { won: won, none: none }; T.left = won ? this.wonFor(T) : SHOW; T.t1 = T.t;
       this.trialAnswer = { game: T.game, marks: none ? [] : T.marks };   // nobody played: the bar stays full
       if (won) for (var i = 0; i < 16; i++) T.sparks.push({ a: i * 0.393 + Math.random() * 0.3, v: 60 + Math.random() * 90, s: 2 + Math.random() * 3 });
       LC.MobaSound.play(won ? 'gemilang' : 'belum', 1, 0, true);
@@ -135,8 +135,9 @@ window.LC = window.LC || {};
       var T = this.trial;
       if (!T) return;
       if (!T.done) { if (!this.trialAnswer) this.closeTrial(); return; }
-      if (!e.kept && T.done.won !== !!e.won) { T.done = { won: !!e.won }; T.left = e.won ? WON : SHOW; }
+      if (!e.kept && T.done.won !== !!e.won) { T.done = { won: !!e.won }; T.left = e.won ? this.wonFor(T) : SHOW; }
     },
+    wonFor: function (T) { return WON + (Rise.rainbow(T.stage + 1) ? 1.5 : 0); },   // the page of the last win has more to read
     showTrial: function (on) { this.trialP.setVisible(false); if (!on) { this.trialG.clear(); this.trialO.clear(); this.trialC.begin(); this.trialC.end(); } this.trialT.forEach(function (t) { t.setVisible(on); }); this.hideAura(); },
 
     // ------------------------------------------------------------------ how it looks
@@ -168,7 +169,8 @@ window.LC = window.LC || {};
       this.put(t[4], T.done.none ? 'Next time!' : 'Not this time', 0, GOLD).setPosition(F.cx, F.y + 30).setVisible(true).setAlpha(k);
       this.put(t[1], T.done.none ? 'Your fighting bar stays full' : 'Fight on and fill the bar again');
       for (i = 0; i < R.most; i++) {   // the wins so far
-        x = F.cx + (i - 1) * 62; L.disc(x, F.y + 78, 20, C.dark, 1); L.disc(x, F.y + 78, 18, i < T.stage ? T.gift.color : 0x3a2f42, 1);
+        x = F.cx + (i - (R.most - 1) / 2) * 58; L.disc(x, F.y + 78, 20, C.dark, 1); L.disc(x, F.y + 78, 18, i < T.stage ? T.gift.color : 0x3a2f42, 1);
+        if (Rise.rainbow(i + 1)) this.bowDisc(L, x, F.y + 78, 18, 0.4);   // the one that is still to come
         if (i < T.stage) L.disc(x - 5, F.y + 72, 6, T.gift.light, 0.85);
       }
     },

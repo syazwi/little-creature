@@ -108,9 +108,10 @@ window.LC = window.LC || {};
     // from: not before this second. need: so many full health bars of an enemy hero, dealt, fill it. taken, aid: what blows taken and healing done count, beside those dealt.
     // fair: from one hero alone only this part of the bar counts in full, and `stale` of what comes after. ready: seconds until the game begins. last: the longest it takes. grace: how long the host waits for a slow line
     // gives: for each win. hp, power, speed and rate as a share, def in points, range in pixels (not at towers)
+    // most: the last win is the Rainbow aura, a little of everything (rainbow). before: the bar fills this much faster with each win, or nobody would live to see it
     // games: a list holds one number for each win before it. need: how many must be right. slips: how many presses too many are forgiven. near: how close counts. time: seconds, where it is less than `last`
     rise: {
-      from: 120, most: 3, low: 0.3, need: 5, taken: 1, aid: 0.8, fair: 0.34, stale: 0.25, ready: 1.4, last: 5, grace: 1.8, read: 12,
+      from: 120, most: 4, low: 0.3, need: 5, before: 0.12, taken: 1, aid: 0.8, fair: 0.34, stale: 0.25, ready: 1.4, last: 5, grace: 1.8, read: 12,
       of: { badang: 'defence', belalang: 'range', lampai: 'power', semaun: 'health', pelita: 'health', kancil: 'speed', kesuma: 'health', bualang: 'power', tuah: 'power', taruna: 'defence', damit: 'range', santubong: 'health', sejinjang: 'defence', ledang: 'health', naga: 'range', tanggang: 'power', bongsu: 'health', maya: 'power', sekawan: 'speed', kelam: 'speed' },
       pace: { bongsu: 1, maya: 1.25, sekawan: 1.1, kelam: 0.9, sejinjang: 0.7, ledang: 1, naga: 1.25, tanggang: 1.25, tuah: 0.8, taruna: 0.7, damit: 1.25, santubong: 0.95, badang: 0.68, belalang: 1.27, lampai: 1.3, semaun: 0.8, pelita: 1.06, kancil: 0.97, kesuma: 0.78, bualang: 1.15 },   // some heroes deal and take much more than others in every match: so much is expected of them, and all fill it alike
       gifts: {
@@ -120,15 +121,19 @@ window.LC = window.LC || {};
         speed: { name: 'Speed', color: 0xf2f7ff, light: 0xffffff, css: '#f2f7ff', gives: { speed: 0.04, rate: 0.04 }, text: '+4% speed and hit speed', title: 'Jump from back to back' },
         range: { name: 'Range', color: 0xff5fc0, light: 0xffd0ee, css: '#ff9fd8', gives: { range: 4, rate: 0.02 }, text: '+4 range, +2% hit speed', title: 'Shoot on the target' }
       },
+      rainbow: { name: 'Rainbow', gives: { hp: 0.04, def: 6, power: 0.04, speed: 0.03, rate: 0.03, range: 3 }, css: '#ffe9a8', text: 'Every attribute grows',
+        color: 0xffe14d, light: 0xfff6d8, colors: [0xff5a5a, 0xff9d3c, 0xffe14d, 0x5fe06a, 0x4fc3ff, 0x6f7bff, 0xc77bff],
+        list: ['Health +4%', 'Defence +6', 'Power +4%', 'Speed +3%', 'Hit speed +3%', 'Range +3'] },
       games: {
-        health: { count: 6, gap: [0.7, 0.66, 0.62], sway: [0.08, 0.16, 0.24], near: [0.11, 0.095, 0.084], need: 5, slips: 1 },
-        defence: { count: 6, gap: [0.68, 0.64, 0.6], fly: [0.72, 0.64, 0.55], need: 5, slips: 0 },
-        power: { count: 3, near: [0.077, 0.066, 0.055], need: 2, slips: 0 },
-        speed: { count: [7, 8, 9], need: [7, 8, 9], slips: 1, time: [4.6, 4.4, 4.05] },
-        range: { count: 3, turn: [1.7, 1.6, 1.5], near: [0.085, 0.072, 0.06], need: 2, slips: 0 }
+        health: { count: 6, gap: [0.7, 0.66, 0.62, 0.6], sway: [0.08, 0.16, 0.24, 0.28], near: [0.11, 0.095, 0.084, 0.08], need: 5, slips: 1 },
+        defence: { count: 6, gap: [0.68, 0.64, 0.6, 0.57], fly: [0.72, 0.64, 0.55, 0.5], need: 5, slips: 0 },
+        power: { count: 3, near: [0.077, 0.066, 0.055, 0.05], need: 2, slips: 0 },
+        speed: { count: [7, 8, 9, 9], need: [7, 8, 9, 9], slips: 1, time: [4.6, 4.4, 4.05, 3.85] },
+        range: { count: 3, turn: [1.7, 1.6, 1.5, 1.42], near: [0.085, 0.072, 0.06, 0.055], need: 2, slips: 0 }
       }
     },
     pingOrder: ['attack', 'defend', 'help', 'giant'], ping: { last: 8, every: 1.5, answer: 16, crew: 3 },
+    swap: { cd: 6, run: 0.2, last: 0.8, rest: 0.5 },   // Sekawan: seconds until the friends can change places again. run, last: how much quicker the one who comes in is, and how long. rest: how fast the skills of those who wait come back, 1 is as fast as on the field
     leash: 120, warn: 10, cheer: { last: 45 },
     // Jumping over trees, stands and pillars, for every leap, and for a hop or a kick marked `over`. reach: the furthest anyone flies to the open
     // ground behind. edge: aimed no deeper than this into the trees, he comes down in front of them. time: seconds in the air for a hop or a kick
@@ -257,11 +262,11 @@ window.LC = window.LC || {};
       belalang: {
         name: 'Belalang', short: 'Belalang', role: 'Marksman', title: 'the kampung sharpshooter', level: 'Easy', job: 'bottom', phase: 1,
         build: ['busur', 'keris', 'rantai', 'lembing', 'selendang'], spell: 'langkah',
-        hp: [562, 66.5], power: [53.5, 5.5], def: [14, 2], rate: 1.00, range: 105, speed: 78, shot: 340,
+        hp: [562, 66.5], power: [52, 5.35], def: [14, 2], rate: 1.00, range: 105, speed: 78, shot: 340,
         passive: { name: 'Damak Berbisa', text: 'Every third attack slows.', every: 3, slow: 0.25, last: 1 },
         skills: [
           { id: 'sumpit', name: 'Sumpit Tembus', text: 'A dart that goes through everyone.', cd: 7.4, shape: 'bolt', range: 120, width: 8, speed: 420, pierce: true,
-            dmg: [75, 11, 0.8] },
+            dmg: [72, 10.6, 0.78] },
           { id: 'undur', name: 'Undur', text: 'Hop away, even over trees, and leave a trap.', cd: 11, shape: 'hop', over: true, range: 55, r: 26, last: 5, wait: 0.25,
             dmg: [30, 5, 0.3], slow: 0.4, slowFor: 1.5 },
           { id: 'hujan', name: 'Hujan Damak', text: 'Darts rain on a wide circle.', cd: 54, shape: 'lob', range: 120, r: 45, wait: 0.3, last: 1.5, ticks: 5,
@@ -314,13 +319,13 @@ window.LC = window.LC || {};
       kancil: {
         name: 'Sang Kancil', short: 'Kancil', role: 'Trickster', title: 'the clever mousedeer', level: 'Hard', job: 'roam', phase: 2,
         build: ['keris', 'gelang', 'selendang', 'kitab', 'lembing'], spell: 'langkah',
-        hp: [755, 88], power: [60.5, 8.1], def: [16, 2], rate: 1.05, range: 20, speed: 90,
+        hp: [775, 90], power: [60.5, 8.1], def: [16, 2], rate: 1.05, range: 20, speed: 90,
         passive: { name: 'Helah', text: 'Faster for 2 seconds after a skill.', haste: 0.15, last: 2 },
         skills: [
           { id: 'lompat', name: 'Lompat', text: 'Leap over trees. Nothing hits you in the air.', cd: 7.2, shape: 'leap', range: 65, r: 28, time: 0.3, dmg: [80, 11, 0.65] },
-          { id: 'bayang', name: 'Bayang Kancil', text: 'Vanish. A running copy bursts.', cd: 11.4, shape: 'decoy', range: 90, r: 34, last: 3, hide: 1, speed: 72, dmg: [60, 9, 0.6] },
-          { id: 'buaya', name: 'Hitung Buaya', text: 'A line of crocodile backs holds everyone.', cd: 42, shape: 'line', range: 120, r: 18, wait: 0.4, track: 1.5,
-            dmg: [140, 24, 0.95], stun: 0.8 }
+          { id: 'bayang', name: 'Bayang Kancil', text: 'Vanish. A running copy bursts.', cd: 10.6, shape: 'decoy', range: 90, r: 34, last: 3, hide: 1, speed: 72, dmg: [60, 9, 0.6] },
+          { id: 'buaya', name: 'Hitung Buaya', text: 'A line of crocodile backs holds everyone.', cd: 39, shape: 'line', range: 120, r: 18, wait: 0.4, track: 1.5,
+            dmg: [140, 24, 0.95], stun: 0.9 }
         ]
       },
       kesuma: {
@@ -341,7 +346,7 @@ window.LC = window.LC || {};
       tuah: {
         name: 'Hang Tuah', short: 'Hang Tuah', role: 'Fighter', title: 'the guardian of Gunung Ledang', level: 'Medium', job: 'top', phase: 9,
         build: ['keris', 'gelang', 'rantai', 'perisai', 'lembing'], spell: 'penawar',
-        hp: [880, 106], power: [61.5, 7.35], def: [26, 3.3], rate: 0.98, range: 22, speed: 84,
+        hp: [905, 109], power: [62.5, 7.5], def: [26, 3.3], rate: 0.98, range: 22, speed: 84,
         passive: { name: 'Semangat Waja', text: 'The less health he has, the harder he hits.', brave: 0.3 },
         skills: [
           { id: 'tikam', name: 'Tikam Taming Sari', text: 'Dash and stab. Hit a hero, and it is ready again sooner.', cd: 7.7, shape: 'dash', range: 62, width: 15, time: 0.19, refund: 0.55,
@@ -370,9 +375,9 @@ window.LC = window.LC || {};
         hp: [575, 68], power: [59, 6.15], def: [15, 2], rate: 0.86, range: 103, speed: 76, shot: 360,
         passive: { name: 'Peluru Pecah', text: 'Every fourth shot bursts and hits those around.', every: 4, splash: 32, spread: 0.6 },
         skills: [
-          { id: 'berantai', name: 'Peluru Berantai', text: 'Two balls on a chain. They slow whoever they catch.', cd: 8.5, shape: 'bolt', range: 118, width: 13, speed: 380,
+          { id: 'berantai', name: 'Peluru Berantai', text: 'Two balls on a chain. They slow whoever they catch.', cd: 9, shape: 'bolt', range: 118, width: 13, speed: 380,
             dmg: [75, 11, 0.7], slow: 0.4, slowFor: 1.5 },
-          { id: 'tong', name: 'Tong Bedil', text: 'A barrel of powder. It blows up when an enemy hero comes near.', cd: 14.5, shape: 'lob', trap: true, range: 85, r: 36, wait: 0.4, last: 8,
+          { id: 'tong', name: 'Tong Bedil', text: 'A barrel of powder. It blows up when an enemy hero comes near.', cd: 15.5, shape: 'lob', trap: true, range: 85, r: 36, wait: 0.4, last: 8,
             dmg: [80, 11, 0.6], stun: 0.5 },
           { id: 'dentum', name: 'Meriam Kampong Ayer', text: 'A cannonball that flies very far, through everyone.', cd: 50, shape: 'bolt', range: 240, width: 13, speed: 470, pierce: true, push: 26,
             dmg: [160, 25, 0.95] }
@@ -460,17 +465,30 @@ window.LC = window.LC || {};
         ]
       },
       sekawan: {
-        name: 'Kudin, Leman & Sani', short: 'Sekawan', role: 'Trickster', title: 'three friends, one hero', level: 'Hard', job: 'roam', phase: 9,
+        name: 'Kudin, Leman & Sani', short: 'Sekawan', role: 'Trickster', title: 'three friends who take turns: a Tank, a Fighter and a Mage', level: 'Hard', job: 'roam', phase: 9,
         build: ['keris', 'gelang', 'kitab', 'selendang', 'lembing'], spell: 'lari',
-        hp: [608, 68.5], power: [49.5, 6.2], def: [17, 2], rate: 0.86, range: 80, speed: 83, shot: 285,
+        hp: [725, 84], power: [54, 6.8], def: [17, 2], rate: 0.86, range: 80, speed: 83, shot: 285,
         passive: { name: 'Setia Kawan', text: 'Low on health? Your friends give you a shield and quick feet. Every 40 s.', rescue: { below: 0.35, shield: [60, 13], last: 3, haste: 0.2, every: 40 } },
-        skills: [
+        // One of them is on the field, and the player says who (S.swap). They share their health, items, level and ultimate. What is here is theirs alone,
+        // everything else is as above. Each has two skills, with cooldowns that go on while he waits
+        friends: [
+          { key: 'kudin', name: 'Kudin', role: 'Tank', says: 'Stands in front. Smoke and a shield.', power: [47, 5.6], def: [31, 3.9], rate: 0.86, range: 22, speed: 80, shot: 0, skills: [
+            { id: 'asap', name: 'Gelang Asap', text: 'A ring of smoke slows everyone round Kudin, and shields him.', cd: 9, shape: 'slam', free: true, r: 50, wait: 0.15, dmg: [48, 7, 0.35], slow: 0.35, slowFor: 1.5, guard: [55, 10], keep: 3 },
+            { id: 'rempuh', name: 'Rempuh', text: 'Kudin charges with his shoulder and pushes everyone away.', cd: 11.5, shape: 'dash', range: 64, width: 16, time: 0.2, push: 30, dmg: [52, 8, 0.4] }] },
+          { key: 'leman', name: 'Leman', role: 'Fighter', says: 'Hits hard, close by.', power: [60, 7.6], def: [21, 2.7], rate: 0.98, range: 24, speed: 86, shot: 0, skills: [
+            { id: 'durian', name: 'Baling Durian', text: 'A heavy durian lands and stuns.', cd: 9.3, shape: 'lob', range: 96, r: 26, wait: 0.36, dmg: [58, 9, 0.5], stun: 0.4 },
+            { id: 'luruh', name: 'Durian Luruh', text: 'Leman leaps and smashes the ground, even past trees.', cd: 9.5, shape: 'leap', range: 74, r: 32, time: 0.24, dmg: [64, 10, 0.55] }] },
+          { key: 'sani', name: 'Sani', role: 'Mage', says: 'Songs from far away, and a song that heals.', power: [49, 6.2], def: [13, 1.8], rate: 0.82, range: 86, speed: 81, shot: 285, skills: [
+            { id: 'nada', name: 'Nada Tinggi', text: 'A high note flies through everyone in its way.', cd: 8.4, shape: 'bolt', range: 128, width: 12, speed: 330, pierce: true, dmg: [57, 8.8, 0.55] },
+            { id: 'sorak', name: 'Lagu Semangat', text: 'A song that heals every friend near Sani, and himself.', cd: 16, shape: 'heal', all: true, range: 90, heal: [34, 7, 0.24] }] }
+        ],
+        skills: [   // for whoever puts them into a hero of their own
           { id: 'mantera', name: 'Tiga Mantera', text: 'Press 3 times: smoke slows, a durian stuns, a song heals.', cd: 14.6, again: 3.5, gap: 0.45, parts: [
             { id: 'asap', shape: 'lob', range: 92, r: 30, wait: 0.12, dmg: [24, 4, 0.2], slow: 0.35, slowFor: 1.4 },
             { id: 'durian', shape: 'lob', range: 100, r: 26, wait: 0.36, dmg: [34, 5.5, 0.28], stun: 0.3 },
             { id: 'sorak', shape: 'heal', all: true, range: 90, heal: [28, 6, 0.2] }] },
           { id: 'rempuh', name: 'Tolak Ramai-ramai', text: 'Shoulder to shoulder, they run and push everyone away.', cd: 13.2, shape: 'dash', range: 60, width: 16, time: 0.2, push: 30, dmg: [46, 7, 0.35] },
-          { id: 'empat', name: 'Empat Sekawan', text: 'Three friends and you: a beam in four colours.', cd: 60, shape: 'line', range: 120, r: 21, wait: 0.45, dmg: [120, 18, 0.6], stun: 0.5 }
+          { id: 'empat', name: 'Tiga Sekawan', text: 'All three strike as one. Then they fight beside you: every blow is three.', cd: 64, shape: 'lob', range: 105, r: 44, wait: 0.5, last: 5, follow: true, join: 0.5, dmg: [130, 20, 0.7], stun: 0.5 }
         ]
       },
       kelam: {
@@ -508,5 +526,8 @@ window.LC = window.LC || {};
       sk.parts = sk.parts.map(function (p, i) { return Object.assign({}, all, p, { part: i }); });
       ['shape', 'range', 'width', 'time', 'reach', 'half', 'dmg'].forEach(function (k) { if (sk.parts[0][k] !== undefined) sk[k] = sk.parts[0][k]; });
     });
+    // each of the friends is a whole hero: what is his own, and the rest as it stands above. The ultimate is the same for all
+    var H = LC.MobaData.heroes[kind], all = H.friends && Object.assign({}, H, { friends: null });
+    if (all) H.friends = H.friends.map(function (f) { return Object.assign({}, all, f, { skills: f.skills.concat(H.skills[2]) }); });
   });
 })(window.LC);

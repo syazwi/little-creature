@@ -7,12 +7,13 @@ window.LC = window.LC || {};
   // react: seconds before using a skill. miss: aim error in pixels. low: go home below this health.
   // nerve: how good a fight must look. dodge: chance to step out of a marked area. ult: how freely the ultimate is used.
   // rise: how often they win the small game of Bangkit. tap: how many times a second they tap to attack. last: chance to pick out the laskar a blow would finish. spell: how freely the battle spell is used
+  // turn: how often in a second of need Sekawan's friends change places
   // hear: seconds before running to a tower that is being hit, half of that for a friend, and a third for the Tiang Seri.
   // ear: from how far away they come to a friend in trouble
   var LEVELS = {
-    easy: { react: 0.45, miss: 36, low: 0.13, nerve: 0.6, dodge: 0.06, wave: 0.15, ult: 0.2, last: 0.2, spell: 0.06, hear: 2.5, ear: 260, tap: 0, rise: 0.35 },
-    normal: { react: 0.30, miss: 13, low: 0.3, nerve: 0.88, dodge: 0.55, wave: 0.6, ult: 1, last: 1, spell: 0.4, hear: 1.2, ear: 420, tap: 3, rise: 0.55 },
-    hard: { react: 0.18, miss: 5, low: 0.33, nerve: 0.95, dodge: 0.85, wave: 0.8, ult: 1, last: 1, spell: 0.7, hear: 0.6, ear: 460, tap: 5, rise: 0.75 }
+    easy: { react: 0.45, miss: 36, low: 0.13, nerve: 0.6, dodge: 0.06, wave: 0.15, ult: 0.2, last: 0.2, spell: 0.06, hear: 2.5, ear: 260, tap: 0, rise: 0.35, turn: 0.12 },
+    normal: { react: 0.30, miss: 13, low: 0.3, nerve: 0.88, dodge: 0.55, wave: 0.6, ult: 1, last: 1, spell: 0.4, hear: 1.2, ear: 420, tap: 3, rise: 0.55, turn: 0.5 },
+    hard: { react: 0.18, miss: 5, low: 0.33, nerve: 0.95, dodge: 0.85, wave: 0.8, ult: 1, last: 1, spell: 0.7, hear: 0.6, ear: 460, tap: 5, rise: 0.75, turn: 0.9 }
   };
 
   function chance(ai) {
@@ -338,6 +339,22 @@ window.LC = window.LC || {};
     return null;
   }
 
+  // Sekawan: who should be on the field now, 1 to 3, or 0: stay. Kudin when it gets rough, Leman for whoever is close, Sani from
+  // far away and to heal. And always whoever has his breath back
+  function turn(m, h, ai, L) {
+    var F = S.mates(h);
+    if (!F || h.swapCd > 0 || chance(ai) > L.turn) return 0;
+    var hp = h.hp / h.max, hit = m.t - h.hurtT < 1.5, foes = m.heroes.filter(function (u) { return u.team !== h.team && u.hp > 0 && u.seen && S.dist(u, h) < 170; }), near = foes.filter(function (u) { return S.dist(u, h) < 66; });
+    var weak = near.some(function (u) { return u.hp < u.max * 0.5; }), hurt = m.heroes.filter(function (o) { return o.team === h.team && o.hp > 0 && o.hp < o.max * 0.7 && S.dist(o, h) < 90; }).length;
+    function ready(i, n) { return S.opened(h, n) && (i === h.who ? h.cds[n] : h.bench[i][n]) <= 0 ? 1 : 0; }
+    var worth = F.map(function (f, i) { return (i === h.who ? 0.35 : 0) + (foes.length ? 0.45 * (ready(i, 0) + ready(i, 1)) : 0); });
+    worth[0] += near.length ? (hit ? 0.4 + 1.6 * (1 - hp) : 0) + 0.45 * (near.length - 1) : 0;
+    worth[1] += near.length ? hp > 0.4 ? 0.7 + (weak ? 0.5 : 0) : 0 : foes.length ? 0 : 0.6;
+    worth[2] += (near.length ? 0 : foes.length ? 0.8 : 0.4) + (hurt && ready(2, 1) ? 0.5 + 0.4 * hurt : 0);
+    var best = worth.indexOf(Math.max.apply(null, worth));
+    return best === h.who ? 0 : best + 1;
+  }
+
   // the battle spell, when running away or chasing. go: where it is walking
   function trick(m, h, ai, L, flee, foes, target, go) {
     if (h.spellCd > 0 || chance(ai) > L.spell) return false;
@@ -525,8 +542,8 @@ window.LC = window.LC || {};
     if (safe) ratio *= 1.35;
     if (tower && !tower.escort) ratio *= 0.55;
 
-    // a marked area is about to land here
-    var zone = m.zones.find(function (z) { return z.team !== h.team && !z.trap && !z.copy && !(z.shape === 'line' && z.wait <= 0) && (S.inZone(z, h.x, h.y, 7) || nearing(z, h)); });
+    // a marked area is about to land here. Not where Sekawan's three stand after they landed: whoever fights them fights on
+    var zone = m.zones.find(function (z) { return z.team !== h.team && !z.trap && !z.copy && !((z.shape === 'line' || z.kind === 'empat') && z.wait <= 0) && (S.inZone(z, h.x, h.y, 7) || nearing(z, h)); });
     if (zone && zone.id !== ai.zone) { ai.zone = zone.id; ai.dodge = chance(ai) < L.dodge; }
 
     // go home, and stay until healed
@@ -741,9 +758,9 @@ window.LC = window.LC || {};
     var h = m.heroes[i], ai = h.ai || (h.ai = notes(m, i)), L = LEVELS[level] || LEVELS.normal, last = ai.input;
     var item = S.nextItem(h), buy = item && S.canBuy(h, item) ? item : '';
     if (h.hp <= 0) { ai.home = false; ai.want = -1; ai.stuck = 0; ai.input = still(); ai.input.buy = buy; return ai.input; }
-    if ((m.n + i * 3) % EVERY) { last.cast = null; last.recall = last.spell = false; last.buy = ''; return last; }
+    if ((m.n + i * 3) % EVERY) { last.cast = null; last.recall = last.spell = false; last.buy = ''; last.swap = 0; return last; }
     var out = decide(m, h, ai, L), want = out.cast;
-    out.buy = buy;
+    out.buy = buy; out.swap = turn(m, h, ai, L);
     // people need a moment to react
     if (want) {
       if (ai.want !== want.slot) { ai.want = want.slot; ai.wantT = m.t; }

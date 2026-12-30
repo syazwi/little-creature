@@ -144,6 +144,9 @@ A Commander hears their own greeting instead of a hero's. *Everyone in the team*
 | `armour_own_2` | Another version | Alamak, perisai sudah ranap! Lindungi Tiang Seri! | Oh no, the armour is in pieces! Guard the Tiang Seri! | Shocked, then urgent |
 | `armour_foe_1` ★ | The armour of the enemy Tiang Seri breaks | Perisai lawan runtuh! Serang! | The enemy armour is down! Attack! | Triumphant |
 | `armour_foe_2` | Another version | Berkecai! Tiang Seri mereka terdedah! | Shattered! Their Tiang Seri is bare! | Gleeful |
+| `rainbow_you_1` | You win your small game a fourth time: the Rainbow aura | Aura pelangi! Tujuh warna menyala! | The Rainbow aura! Seven colours alight! | Amazed |
+| `rainbow_own_1` | A teammate gets the Rainbow aura | Kawan kita berselimut pelangi! Cantik sungguh! | Our friend wears the rainbow! How beautiful! | Happy for them |
+| `rainbow_foe_1` | An enemy gets the Rainbow aura | Lawan dapat aura pelangi! Hati-hati! | An enemy has the Rainbow aura! Be careful! | A quiet warning |
 | `armour_up_1` | The orang kampung have put your armour up again | Perisai naik semula! Terima kasih, orang kampung! | The armour is up again! Thank you, orang kampung! | Warm, grateful |
 | `core_foe_low` | The enemy Tiang Seri is under half health | Sikit lagi! Tiang Seri lawan sudah goyah! | Almost there! The enemy Tiang Seri is shaking! | Breathless |
 | `core_own_low` | Your Tiang Seri is hit | Balik! Tiang Seri kita diserang! | Come back! Our Tiang Seri is under attack! | The most urgent line |
@@ -272,6 +275,7 @@ Each line plays as short bird chatter made in code: one chirp for each syllable.
 | `tower_foe_*`, `tower_own_*` | `tower`, by `team`. Not for the `core` tier |
 | `armour_own_*`, `armour_foe_*` | `armour` with `on` false, by `team` |
 | `armour_up_1` | `armour` with `on` true, by your team |
+| `rainbow_*` | `rose` with `won` and the fourth win: you, your team, the enemy (at most once in 30 s) |
 | `core_foe_low` | No event. The enemy Tiang Seri is under half health: once a match |
 | `core_own_low` | No event. Your Tiang Seri or its armour is hit: at most every 40 seconds |
 | `siren_soon_*`, `harimau_soon_1`, `ketam_soon_1`, `naga_soon_1`, `kala_soon_1`, `kraken_soon_1`, `gergasi_soon_1` | `soon`, by `kind` |

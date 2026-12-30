@@ -17,7 +17,7 @@ window.LC = window.LC || {};
   var ULT = {
     bumi: { on: 'burst', r: 50 }, hujan: { on: 'late', where: 'spot', r: 42 }, kawah: { on: 'burst', r: 48 }, janji: { on: 'cast', where: 'self', r: 46 }, cahaya: { on: 'cast', where: 'self', r: 56 }, buaya: { on: 'burst', along: [0.2, 0.52, 0.84], r: 32 },
     kunci: { on: 'cast', where: 'target', r: 44, floor: 1 }, setia: { on: 'cast', where: 'self', r: 46 }, jong: { on: 'burst', along: [0.96], wait: 0.3, r: 46 }, dentum: { on: 'hit', r: 30 }, tenun: { on: 'burst', r: 46 }, lesung: { on: 'burst', r: 44, floor: 1 },
-    kabus: { on: 'burst', r: 52 }, ombak: { on: 'hit', r: 30, also: 'cast', where: 'self' }, sumpah: { on: 'burst', along: [0.28, 0.6, 0.94], gap: 0.05, r: 36, floor: 1 }, beradik: { on: 'late', where: 'self', r: 52 }, jerit: { on: 'burst', r: 54 }, empat: { on: 'burst', along: [0.96], wait: 0.05, r: 50 },
+    kabus: { on: 'burst', r: 52 }, ombak: { on: 'hit', r: 30, also: 'cast', where: 'self' }, sumpah: { on: 'burst', along: [0.28, 0.6, 0.94], gap: 0.05, r: 36, floor: 1 }, beradik: { on: 'late', where: 'self', r: 52 }, jerit: { on: 'burst', r: 54 }, empat: { on: 'burst', r: 50, floor: 1 },
     gelap: { on: 'late', where: 'self', stay: 1, r: 52 }, ribut: { on: 'late', where: 'spot', r: 50 }
   };
 

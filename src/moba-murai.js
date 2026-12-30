@@ -83,6 +83,9 @@ window.LC = window.LC || {};
     armour_own_2: ['Alamak, perisai sudah ranap!|Lindungi Tiang Seri!', 'Oh no, the armour is in pieces!|Guard the Tiang Seri!', 'shout'],
     armour_foe_1: ['Perisai lawan runtuh!|Serang!', 'The enemy armour is down!|Attack!', 'shout'],
     armour_foe_2: ['Berkecai!|Tiang Seri mereka terdedah!', 'Shattered!|Their Tiang Seri is bare!', 'glad'],
+    rainbow_you_1: ['Aura pelangi!|Tujuh warna menyala!', 'The Rainbow aura!|Seven colours alight!', 'shout'],
+    rainbow_own_1: ['Kawan kita berselimut pelangi!|Cantik sungguh!', 'Our friend wears the rainbow!|How beautiful!', 'glad'],
+    rainbow_foe_1: ['Lawan dapat aura pelangi!|Hati-hati!', 'An enemy has the Rainbow aura!|Be careful!', 'low'],
     armour_up_1: ['Perisai naik semula!|Terima kasih, orang kampung!', 'The armour is up again!|Thank you, orang kampung!', 'glad'],
     core_foe_low: ['Sikit lagi!|Tiang Seri lawan sudah goyah!', 'Almost there!|The enemy Tiang Seri is shaking!', 'shout'],
     core_own_low: ['Balik!|Tiang Seri kita diserang!', 'Come back!|Our Tiang Seri is under attack!', 'shout'],
@@ -128,7 +131,7 @@ window.LC = window.LC || {};
   // [how important: 0 comes first, seconds before the same again, times a match]
   var RULES = {
     core_crack: [0], core_fall: [0], win: [0], lose: [0], draw: [0],
-    core_own_low: [1, 40], call: [1, 0, 1], call_foe: [4, 0, 1], armour_own: [2], armour_foe: [3], armour_up: [5], you_down: [2], first: [3, 0, 1], you_ko: [3], streak3: [3], streak5: [3], ended: [3], run2: [3], run3: [3], run4: [3], run5: [3], run_foe: [5],
+    core_own_low: [1, 40], call: [1, 0, 1], call_foe: [4, 0, 1], armour_own: [2], armour_foe: [3], armour_up: [5], rainbow_you: [3], rainbow_own: [5], rainbow_foe: [5, 30], you_down: [2], first: [3, 0, 1], you_ko: [3], streak3: [3], streak5: [3], ended: [3], run2: [3], run3: [3], run4: [3], run5: [3], run_foe: [5],
     gergasi_soon: [4], gergasi_wake: [4, 60], gergasi_own: [4], gergasi_foe: [4], dusk: [4], minute: [4, 0, 1],
     tower_foe: [5], tower_own: [5], core_foe_low: [5, 0, 1], saved: [5, 60], post_own: [5, 45],
     built: [6, 0, 1], meriam: [4, 15], durian: [4, 15], strike: [6, 90], held: [6, 90],
@@ -182,6 +185,7 @@ window.LC = window.LC || {};
         case 'back': if (e.who === me.id) this.say('back'); break;
         case 'tower': if (e.tier !== 'core') this.say(e.team === ours ? 'tower_own' : 'tower_foe'); break;
         case 'armour': if (!e.on) this.say(e.team === ours ? 'armour_own' : 'armour_foe'); else if (e.team === ours) this.say('armour_up'); break;
+        case 'rose': who = m.heroes[e.who - 1]; if (e.won && e.rises === D.rise.most && who) this.say(who === me ? 'rainbow_you' : who.team === ours ? 'rainbow_own' : 'rainbow_foe'); break;
         case 'soon': this.say(e.kind + '_soon'); break;
         case 'wake': if (e.kind === 'gergasi') this.say('gergasi_wake'); break;
         case 'cleared': if (e.court && e.kind !== 'gergasi' && e.team >= 0) this.say((e.kind === 'siren' ? 'cheer' : 'boon') + (e.team === ours ? '_own' : '_foe')); break;

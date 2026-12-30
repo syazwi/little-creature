@@ -8,8 +8,8 @@ window.LC = window.LC || {};
   var TXT = '#fbecc8', QUIET = '#c9b48e', GOLD = '#ffd694', COIN = '#ffd166';
   var PING = { attack: 0xff8a72, defend: 0x9cc4ff, help: 0x8fe388, giant: 0xffd166 }, PING_ICON = { attack: 'ic_ping_attack', defend: 'ic_ping_defend', help: 'ic_ping_help', giant: 'ic_gergasi' };
   // the keys, by position on the keyboard. F stays full screen and Esc the menu, as in the rest of the game
-  var KEYS = { up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD', attack: 'Space', skill1: 'KeyQ', skill2: 'KeyE', ult: 'KeyR', spell: 'KeyC', recall: 'KeyB', shop: 'KeyP', board: 'Tab' };
-  var ACTIONS = [['up', 'Walk up'], ['down', 'Walk down'], ['left', 'Walk left'], ['right', 'Walk right'], ['attack', 'Attack'], ['skill1', 'Skill 1'], ['skill2', 'Skill 2'], ['ult', 'Ultimate'], ['spell', 'Battle spell'], ['recall', 'Balik, go home'], ['shop', 'Shop'], ['board', 'Scoreboard']];
+  var KEYS = { up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD', attack: 'Space', skill1: 'KeyQ', skill2: 'KeyE', ult: 'KeyR', spell: 'KeyC', recall: 'KeyB', shop: 'KeyP', board: 'Tab', swap1: 'KeyZ', swap2: 'KeyX' }, SPARE = ['KeyZ', 'KeyX', 'KeyV', 'KeyT', 'KeyG', 'KeyU', 'KeyY', 'KeyN'];
+  var ACTIONS = [['up', 'Walk up'], ['down', 'Walk down'], ['left', 'Walk left'], ['right', 'Walk right'], ['attack', 'Attack'], ['skill1', 'Skill 1'], ['skill2', 'Skill 2'], ['ult', 'Ultimate'], ['spell', 'Battle spell'], ['recall', 'Balik, go home'], ['shop', 'Shop'], ['board', 'Scoreboard'], ['swap1', 'Sekawan: friend 1'], ['swap2', 'Sekawan: friend 2']];
   var ALSO = { ArrowUp: 'up', ArrowLeft: 'left', ArrowDown: 'down', ArrowRight: 'right', Digit1: 'skill1', Digit2: 'skill2', Digit3: 'ult', Numpad1: 'skill1', Numpad2: 'skill2', Numpad3: 'ult' };   // these work too, unless given to something else
   var ALLOWED = /^(Key[A-EG-Z]|Digit\d|Numpad\d|Arrow(Up|Down|Left|Right)|Space|Tab|Shift(Left|Right)|CapsLock|Comma|Period|Slash|Semicolon|Quote|BracketLeft|BracketRight|Backslash|Minus|Equal|Backquote|Backspace)$/;
   var NAMES = { ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', ShiftLeft: 'Shift', ShiftRight: 'R Shift', CapsLock: 'Caps', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: '\'', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`', Backspace: 'Back' };
@@ -24,8 +24,9 @@ window.LC = window.LC || {};
   Object.assign(LC.MobaUIScene.prototype, {
     // ------------------------------------------------------------------ keys
     setKeys: function () {
-      var kept = this.store.keys, keys = this.keys = {}, acts = this.acts = {};
-      Object.keys(KEYS).forEach(function (a) { keys[a] = ALLOWED.test(kept[a]) ? kept[a] : KEYS[a]; });
+      var kept = this.store.keys, keys = this.keys = {}, acts = this.acts = {}, used = {};
+      Object.keys(KEYS).forEach(function (a) { if (ALLOWED.test(kept[a])) used[keys[a] = kept[a]] = 1; });
+      Object.keys(KEYS).forEach(function (a) { if (!keys[a]) used[keys[a] = used[KEYS[a]] ? SPARE.find(function (c) { return !used[c]; }) : KEYS[a]] = 1; });   // an action that is newer than your own choice of keys takes one that is free
       Object.keys(keys).forEach(function (a) { if (acts[keys[a]]) { keys = null; } else if (keys) acts[keys[a]] = a; });
       if (!keys) { this.store.keys = {}; this.setKeys(); return; }   // two actions on one key: something is wrong, so start again
       var self = this;
@@ -304,17 +305,17 @@ window.LC = window.LC || {};
       this.drawFocus();
     },
     drawKeys: function () {
-      var self = this, focus = this.focus, w = Math.min(860, this.W - 40), h = 580, x = Math.round(this.W / 2 - w / 2), y = Math.round(this.H / 2 - h / 2), cw = (w - 50) / 2;
+      var self = this, focus = this.focus, w = Math.min(860, this.W - 40), h = this.world.chief ? 580 : 612, x = Math.round(this.W / 2 - w / 2), y = Math.round(this.H / 2 - h / 2), cw = (w - 50) / 2, rh = this.world.chief ? 66 : 60, bh = rh - 7;
       this.clearScreen(); this.focus = focus;
       var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);
       g.fillStyle(0x0f0b16, 0.6).fillRect(0, 0, this.W, this.H); this.frame(g, { x: x, y: y, w: w, h: h });
       this.label(this.W / 2, y + 34, 'Change the keys', 32, GOLD, { ox: 0.5 });
       this.label(this.W / 2, y + 68, this.asking ? 'Press the new key. Esc: leave it as it is' : 'Choose one, then press the new key', 22, this.asking ? '#ffd166' : QUIET, { ox: 0.5 });
       ACTIONS.filter(function (a) { return !self.world.chief || CHIEF[a[0]]; }).forEach(function (a, i) {
-        var bx = x + 20 + i % 2 * (cw + 10), by = y + 92 + Math.floor(i / 2) * 66, on = self.asking === a[0], name = on ? '...' : self.keyName(self.keys[a[0]]);
-        g.fillStyle(on ? C.pick : C.row, 1).fillRoundedRect(bx, by, cw, 58, 12); g.lineStyle(2, on ? C.gold : C.inner, 1).strokeRoundedRect(bx + 1, by + 1, cw - 2, 56, 12);
-        self.label(bx + 18, by + 29, self.world.chief ? CHIEF[a[0]] : a[1], 24, TXT); g.fillStyle(0x181425, 1).fillRoundedRect(bx + cw - 118, by + 9, 104, 40, 9); g.lineStyle(2, C.gold, 1).strokeRoundedRect(bx + cw - 117, by + 10, 102, 38, 9); self.label(bx + cw - 66, by + 29, name, 24, GOLD, { ox: 0.5 });
-        self.zone(bx, by, cw, 58, function () { self.asking = a[0]; self.drawKeys(); });
+        var bx = x + 20 + i % 2 * (cw + 10), by = y + 92 + Math.floor(i / 2) * rh, on = self.asking === a[0], name = on ? '...' : self.keyName(self.keys[a[0]]);
+        g.fillStyle(on ? C.pick : C.row, 1).fillRoundedRect(bx, by, cw, bh, 12); g.lineStyle(2, on ? C.gold : C.inner, 1).strokeRoundedRect(bx + 1, by + 1, cw - 2, bh - 2, 12);
+        self.label(bx + 18, by + bh / 2, self.world.chief ? CHIEF[a[0]] : a[1], 24, TXT); g.fillStyle(0x181425, 1).fillRoundedRect(bx + cw - 118, by + bh / 2 - 20, 104, 40, 9); g.lineStyle(2, C.gold, 1).strokeRoundedRect(bx + cw - 117, by + bh / 2 - 19, 102, 38, 9); self.label(bx + cw - 66, by + bh / 2, name, 24, GOLD, { ox: 0.5 });
+        self.zone(bx, by, cw, bh, function () { self.asking = a[0]; self.drawKeys(); });
       });
       this.button(g, x + 20, y + h - 82, cw, 62, 'Put them all back', function () { self.asking = null; self.store.keys = {}; LC.MobaStore.save(self.store); self.setKeys(); self.drawKeys(); });
       this.button(g, x + 30 + cw, y + h - 82, cw, 62, 'Done', function () { back(); }, { main: 1 });
@@ -323,5 +324,6 @@ window.LC = window.LC || {};
       this.drawFocus();
     }
   });
+  LC.MobaUIScene.ROLE = { Tank: 0x6f9cff, Fighter: 0xff9d5c, Mage: 0xc77bff, Marksman: 0x8fe388, Trickster: 0xffd166 };   // what the friends of Sekawan are, as a colour
   LC.MobaUIScene.PING = PING; LC.MobaUIScene.PING_ICON = PING_ICON;
 })(window.LC);

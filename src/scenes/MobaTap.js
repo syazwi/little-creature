@@ -19,14 +19,15 @@ window.LC = window.LC || {};
   Object.assign(LC.MobaScene.prototype, {
     // ------------------------------------------------------------------ two or three quick hits
     flurry: function (e, me) {   // the damage of one blow, shared out
-      var self = this, m = this.m, n = e.hits, each = Math.floor(e.amount / n);
+      var self = this, m = this.m, n = e.hits, each = Math.floor(e.amount / n), pals = this.trioOf(e.from), v = pals && this.heroViews[e.from - 1];   // pals: the other two of Sekawan, who strike with him
+      if (v) { v.palTo = e.target; v.palAt = this.time.now; }
       function show(i) {
         var t = S.find(m, e.target);
         if (self.m !== m || self.finale) return;
-        self.playHit(Object.assign({}, e, { hits: 0, part: i, of: n, amount: i < n - 1 ? each : e.amount - each * (n - 1), x: i && t ? Math.round(t.x) : e.x, y: i && t ? Math.round(t.y) : e.y }), me);
+        self.playHit(Object.assign({}, e, { hits: 0, part: i, of: n, pal: pals, amount: i < n - 1 ? each : e.amount - each * (n - 1), x: i && t ? Math.round(t.x) : e.x, y: i && t ? Math.round(t.y) : e.y }), me);
       }
       show(0);
-      for (var i = 1; i < n; i++) this.time.delayedCall(i * GAP, show, [i]);
+      for (var i = 1; i < n; i++) this.time.delayedCall(pals ? i * 28 : i * GAP, show, [i]);
     },
     // your own hits climb up the scale, until the finishing blow
     beat: function (e) {

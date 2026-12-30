@@ -112,23 +112,24 @@ window.LC = window.LC || {};
     hair: function (p, x, y) { p.ell(x - 1, y - 1.6, 7.4, 6.8, '#2a1a22'); p.rect(x - 8, y - 1, 3, 5, '#2a1a22'); },
     hat: function (p, x, y, q) { var k = Math.round((q.hs || 0) * 0.5); p.poly([[x - 9, y - 4], [x + 9, y - 4], [x + 5, y - 9], [x + 1 - k, y - 17], [x - 5 - k, y - 19], [x - 4, y - 12]], '#e8b83a'); p.poly([[x - 9, y - 4], [x - 4, y - 4], [x - 2, y - 12], [x - 5 - k, y - 19], [x - 4, y - 12]], '#b98724'); p.line(x + 1 - k, y - 16, x + 5, y - 9, '#ffe99a'); p.rect(x - 10, y - 5, 21, 2, '#c98f2e'); p.rect(x - 6, y - 7, 13, 1, '#7a4a8a'); }
   }), kudin = K.human(KU);
-  var leman = K.human(clone(small, {
+  var LE = clone(small, {
     skin: '#a8683e', dark: '#7e4a2c', light: '#c4885a', brow: '#2a1a22', sleeve: ['#e8803a', '#b85a24'], shine: ['#ffe27a', '#ff9a3c'], end: 9, gear: keg, sh: 6,
     low: function (p, o) { X.trousers(p, o, { a: '#7a5a34', b: '#5a4226', boot: '#a8683e', boot2: '#7e4a2c' }); }, coat: function (p, o) { X.shirt(p, o, { a: '#b85a24', b: '#e8803a', c: '#ffb06a', w: 6, v: 6 }); X.sash(p, o, '#5a4226', '#8a683c', 6, 2); },
     hair: function (p, x, y) { p.ell(x - 1, y - 2, 7.8, 7.2, '#3a2430'); return function () { p.poly([[x - 8, y + 1], [x - 8, y - 5], [x - 3, y - 9], [x + 4, y - 9], [x + 8, y - 4], [x + 3, y - 6], [x - 3, y - 4]], '#3a2430'); }; },
     hat: function (p, x, y) { p.ell(x - 1, y - 11, 3.4, 3, '#3a2430'); p.rect(x - 3, y - 9, 5, 1, '#ffd166'); p.px(x - 2, y - 13, '#6a4a58'); }
-  }));
-  var sani = K.human(clone(small, {
+  }), leman = K.human(LE);
+  var SA = clone(small, {
     skin: '#c4844f', dark: '#96603a', light: '#dda270', brow: '#2a1a22', sleeve: ['#f2eee6', '#c4bcc8'], shine: ['#8fe4ff', '#ffffff'], end: 13, gear: rebab,
     low: function (p, o) { X.trousers(p, o, { a: '#33507e', b: '#223658', boot: '#c4844f', boot2: '#96603a' }); }, coat: function (p, o) { X.shirt(p, o, { a: '#c4bcc8', b: '#f2eee6', c: '#ffffff' }); p.rect(o.sx - 4, o.sy + 4, 9, 2, '#3f78c0'); },
     hair: function (p, x, y) { p.ell(x - 1, y - 1.8, 7.6, 7, '#2e2030'); },
     hat: function (p, x, y, q) { var k = Math.round((q.hs || 0) * 0.4), i; for (i = 0; i < 6; i++) p.poly([[x - 9 + i * 3, y - 4], [x - 9 + i * 3 - k, y - 13 - (i % 2) * 3], [x - 5 + i * 3, y - 5]], '#2e2030'); p.rect(x - 8, y - 6, 16, 3, '#2e2030'); p.rect(x + 9, y - 4, 2, 3, '#8fe4ff'); p.px(x + 9, y - 5, '#ffffff'); }
-  }));
+  }), sani = K.human(SA);
   // each pose has the three of them: k, l and s. at: where they stand. z: who is drawn last, so in front
   function trio(q) {
     var s = P.sheet(W, H), at = q.at; q.z.forEach(function (n) { var o = q[n]; if (!o) return; s.shift(at[n === 'k' ? 0 : n === 'l' ? 1 : 2], 0); (n === 'k' ? kudin : n === 'l' ? leman : sani)(o, s); }); s.shift(0, 0); return s;
   }
-  // The friends appear separately in Story.
+  // The friends appear separately in Story. In Lima Pendekar they have moves of their own: moba-art-sekawan.js
+  K.looks = { kudin: KU, leman: LE, sani: SA };
   K.friends = { kudin: [kudin, 'k'], leman: [leman, 'l'], sani: [sani, 's'] };
   function ku(q) { return Object.assign({ f: ST, n: [7, 5], r: [-5, 7], w: 'none' }, q); }
   function le(q) { return Object.assign({ f: ST, n: [6, 6], r: [-6, 7], w: 'none' }, q); }

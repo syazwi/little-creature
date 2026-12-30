@@ -22,7 +22,8 @@ window.LC = window.LC || {};
     return e;
   }
   function at(pair, level) { return pair[0] + pair[1] * (level - 1); }
-  function spec(h) { return h.mix ? LC.MobaOwn.spec(h.mix) : D.heroes[h.kind]; }   // a hero of your own has numbers of its own
+  function mates(h) { return h.mix ? null : D.heroes[h.kind].friends || null; }   // Sekawan: the three of whom one is on the field, h.who
+  function spec(h) { var F; return h.mix ? LC.MobaOwn.spec(h.mix) : (F = D.heroes[h.kind].friends) ? F[h.who | 0] : D.heroes[h.kind]; }   // a hero of your own has numbers of its own
   function powerOf(e) { return e.type === 'hero' ? (at(spec(e).power, e.level) + e.gear.power) * (1 + Rise.up(e, 'power')) * brave(e) * (e.dark ? 1 + e.dark : 1) : e.power; }
   function brave(h) { var p = spec(h).passive.brave; return p && h.max ? 1 + p * (1 - clamp(h.hp / h.max, 0, 1)) : 1; }   // Hang Tuah hits harder the less health he has
   function maxOf(h) { return Math.round((at(spec(h).hp, h.level) + h.gear.hp) * (1 + Rise.up(h, 'hp'))); }   // full health
@@ -64,6 +65,8 @@ window.LC = window.LC || {};
   var FEET = /^(dash|leap|hop|step)$/;   // skills that need free feet
   function bound(h, slot) { return slot < 3 && !!effect(h, 'mute') || !!effect(h, 'tied') && (slot === 3 ? !!D.spells[h.spell].dash : slot >= 0 && FEET.test(skillOf(h, slot).shape)); }   // slot 3: the battle spell
   var LEAP = 4;   // the tiger's leap has a place of its own, so that a spark already on its way stays a spark
+  var MATE = 10;   // and so has each skill of each friend, 3 for each: a durian in the air stays a durian, whoever is on the field when it lands
+  function placeOf(h, slot) { return slot === 0 && tigerOf(h) ? LEAP : mates(h) ? MATE + h.who * 3 + slot : slot; }
   // the skill a button has now
   function skillOf(h, slot, part) { return keptSkill(h, slot === 0 && tigerOf(h) ? LEAP : slot, part); }
   // the skill of something that has begun: a shot, a zone, a dash
@@ -73,13 +76,15 @@ window.LC = window.LC || {};
     if (h.type === 'tower') return D.towerPowers[D.towers[h.tier].powers[slot]];
     if (h.type === 'leader') return D.command.strike;
     if (slot === LEAP) return spec(h).tiger.leap;
-    var sk = spec(h).skills[slot];
+    var F = mates(h), sk = slot >= MATE && F ? F[Math.floor((slot - MATE) / 3)].skills[(slot - MATE) % 3] : spec(h).skills[slot];
     return sk.parts ? sk.parts[part === undefined ? h.stepOn === slot ? h.step : 0 : part] : sk;
   }
   // what the team has from the boss it beat, while it lasts
   var NO_BOON = {};
   function boonOf(m, team) { return m.t < m.cheer[team] && m.boon[team] && D.camps[m.boon[team]].boon || NO_BOON; }
-  function castOf(h, e) { var T = h.type === 'hero' && spec(h).tiger; return keptSkill(h, T && e.skill === T.leap.id ? LEAP : e.slot); }   // the skill a cast event speaks of
+  function castOf(h, e) { var T = h.type === 'hero' && spec(h).tiger; return keptSkill(h, T && e.skill === T.leap.id ? LEAP : e.as !== undefined && mates(h) ? MATE + e.as * 3 + e.slot : e.slot); }   // the skill a cast event speaks of
+  // the place of the one skill among those of the friends that flies in a line (moba-wire.js has room for one)
+  function songOf(h) { var F = mates(h), at = -1; if (F) F.forEach(function (f, i) { f.skills.forEach(function (sk, n) { if (sk.shape === 'bolt') at = MATE + i * 3 + n; }); }); return at; }
   function opened(h, slot) { return h.level >= D.unlock[slot]; }
   function cooldown(h, slot) { return slot === 3 ? D.spells[h.spell].cd : skillOf(h, slot).cd * (1 - h.gear.sooner); }   // 3 is the battle spell
   function damage(h, sk, m) { return h.type === 'beast' ? h.power * sk.part : h.type === 'tower' ? (sk.dmg[0] + sk.dmg[1] * m.t / 60) * (1 + C.boost(h, 'garang')) : h.type === 'leader' ? sk.dmg[0] + sk.dmg[1] * m.t / 60 : sk.dmg ? sk.dmg[0] + sk.dmg[1] * (h.level - 1) + sk.dmg[2] * powerOf(h) : 0; }
@@ -154,7 +159,8 @@ window.LC = window.LC || {};
         spirit: 0, spiritBy: {}, rises: 0, rise: null, riseOff: false, act: 'stand', actT: 0, aimX: 0, aimY: 0, cds: [0, 0, 0], step: 0, stepOn: 0, stepT: 0, stepCd: 0, atkCd: 0, wind: 0, windOn: 0, count: 0, tapT: 0, tapped: false, heat: 0, charge: 0, big: false, woven: false, root: 0, dash: null, lock: 0,
         effects: [], recall: 0, bridge: null, stay: 0, back: 0, kos: 0, falls: 0, helps: 0, items: [], tiers: [], streak: 0, best: 0, run: null, most: 0, slump: 0, razed: 0, dealt: 0,
         fightT: -99, hurtT: -99, hitHeroT: -99, hitHero: 0, hurtBy: {}, recap: {}, loud: -99, bush: 0, seen: true, aid: {}, mended: 0,
-        spell: D.spellOrder.indexOf(p.spell) >= 0 ? p.spell : H.spell, spellCd: 0, gear: gearOf([], []), guardT: 0, pingT: 0, taken: 0, held: 0, lasts: 0, camps: 0 });
+        spell: D.spellOrder.indexOf(p.spell) >= 0 ? p.spell : H.spell, spellCd: 0, gear: gearOf([], []), guardT: 0, pingT: 0, taken: 0, held: 0, lasts: 0, camps: 0,
+        who: 0, swapCd: 0, bench: [[0, 0], [0, 0], [0, 0]], trio: 0, join: 0 });   // Sekawan: who is on the field, and how long the skills of the others still need. trio: until when all three fight, and how much the other two add
       home(m.heroes[i]);
     });
     [0, 1].forEach(function (team) {
@@ -400,7 +406,7 @@ window.LC = window.LC || {};
       first: !!by && !m.firstKo, streak: by ? by.streak : 0, ended: e.streak >= K.streak, run: by && by.run.who.length > 1 ? by.run.who : undefined, court: M.inCourt(e.x, e.y), recap: recap });
     if (by) m.firstKo = true;
     e.falls++; e.slump++; e.streak = 0;
-    e.hp = 0; e.shield = e.shieldLeft = 0; e.effects = []; e.wind = e.root = e.recall = e.heat = e.charge = e.tapT = 0; e.big = false; e.dash = e.bridge = null; e.lock = 0;
+    e.hp = 0; e.shield = e.shieldLeft = 0; e.effects = []; e.wind = e.root = e.recall = e.heat = e.charge = e.tapT = 0; e.big = false; e.dash = e.bridge = null; e.lock = 0; e.trio = 0;
     e.act = 'ko'; e.actT = 0; e.vx = e.vy = 0; e.hurtBy = {}; e.aid = {}; endSteps(e);
     e.back = m.t + K.back + K.backLevel * e.level + K.late * Math.max(0, m.t - D.times.group) / 60;
     Rise.down(m, e);
@@ -425,7 +431,7 @@ window.LC = window.LC || {};
 
   // ------------------------------------------------------------------ what a player may ask for
   function num(v) { return Number.isFinite(v) ? clamp(v, -1, 1) : 0; }
-  var IDLE = { x: 0, y: 0, attack: false, taps: 0, target: 0, cast: null, recall: false, spell: false, buy: '', sell: '', ping: null, rise: null, answer: 0 };
+  var IDLE = { x: 0, y: 0, attack: false, taps: 0, target: 0, cast: null, recall: false, spell: false, buy: '', sell: '', ping: null, rise: null, answer: 0, swap: 0 };
   function clean(raw) {
     if (!raw || typeof raw !== 'object') return IDLE;
     var x = num(raw.x), y = num(raw.y), d = Math.hypot(x, y), c = raw.cast, cast = null, p = raw.ping, ping = null;
@@ -437,7 +443,7 @@ window.LC = window.LC || {};
     }
     if (p && typeof p === 'object' && D.pingOrder.indexOf(p.kind) >= 0 && Number.isFinite(p.x) && Number.isFinite(p.y)) ping = { kind: p.kind, x: clamp(p.x, 0, D.w), y: clamp(p.y, 0, D.h) };
     return { x: d < 0.12 ? 0 : x, y: d < 0.12 ? 0 : y, attack: raw.attack === true, taps: Number.isInteger(raw.taps) ? clamp(raw.taps, 0, 3) : 0, cast: cast, recall: raw.recall === true, spell: raw.spell === true, ping: ping,
-      buy: typeof raw.buy === 'string' ? raw.buy : '', sell: typeof raw.sell === 'string' ? raw.sell : '', tier: Number.isInteger(raw.tier) ? raw.tier : 0, rise: Rise.clean(raw.rise), answer: raw.answer === 1 || raw.answer === -1 ? raw.answer : 0,
+      buy: typeof raw.buy === 'string' ? raw.buy : '', sell: typeof raw.sell === 'string' ? raw.sell : '', tier: Number.isInteger(raw.tier) ? raw.tier : 0, rise: Rise.clean(raw.rise), answer: raw.answer === 1 || raw.answer === -1 ? raw.answer : 0, swap: raw.swap === 1 || raw.swap === 2 || raw.swap === 3 ? raw.swap : 0,
       target: Number.isInteger(raw.target) && raw.target > 0 ? raw.target : 0 };
   }
 
@@ -491,6 +497,7 @@ window.LC = window.LC || {};
     var lurk = effect(h, 'ambush'); if (lurk) { power *= 1 + lurk.amount; h.effects = h.effects.filter(function (f) { return f.kind !== 'ambush' && f.kind !== 'hidden'; }); }   // Larut: the blow out of the shadow
     h.count++; h.loud = m.t;
     if (p.every && h.count % p.every === 0) { if (p.more) power *= 1 + p.more; else if (p.splash) extra = { splash: p.splash, spread: p.spread }; else if (p.daze) extra = { stun: p.daze }; else if (p.bloom) bloom(m, h, p); else extra = { slow: p.slow, slowFor: p.last }; }
+    if (m.t < h.trio) { power *= 1 + h.join; if (!big) hits = 3; }   // Tiga Sekawan: his two friends strike with him
     if (hits > 1 || big) { extra = extra || {}; extra.hits = hits; extra.big = big; }
     if (H.shot && !T) shoot(m, h, target, 'attack', H.shot, power, extra);
     else if (dist(h, target) <= reach(rangeOf(h, target), target) + 14 && hurt(m, target, power, h, 'attack', hits, big)) {
@@ -602,8 +609,19 @@ window.LC = window.LC || {};
     afflict(m, h, 'aloft', t + 0.02);
     return true;
   }
+  // One of Sekawan steps back and another runs in. Which one is said in so many words, so that a press that arrives twice does no harm
+  function canSwap(h, to) { return !!mates(h) && to >= 0 && to < 3 && to !== h.who && h.swapCd <= 0 && h.hp > 0 && !h.root && !h.dash && !h.bridge && !effect(h, 'stun') && !effect(h, 'fear') && !effect(h, 'charm'); }
+  function swap(m, h, to) {
+    if (!canSwap(h, to)) return;
+    var was = h.who;
+    h.bench[was] = [h.cds[0], h.cds[1]]; h.who = to; h.cds[0] = h.bench[to][0]; h.cds[1] = h.bench[to][1];
+    h.swapCd = D.swap.cd; h.wind = 0; h.big = false;
+    if (h.act === 'attack') { h.act = 'stand'; h.actT = 0; }
+    afflict(m, h, 'haste', D.swap.last, D.swap.run);
+    emit(m, 'swap', { who: h.id, to: to, was: was, x: Math.round(h.x), y: Math.round(h.y) });
+  }
   function cast(m, h, slot, ax, ay) {
-    var sk = skillOf(h, slot), keep = slot === 0 && tigerOf(h) ? LEAP : slot, d = Math.hypot(ax, ay), held = sk.shape === 'grab' ? grabbed(m, h, sk) : null;
+    var sk = skillOf(h, slot), keep = placeOf(h, slot), d = Math.hypot(ax, ay), held = sk.shape === 'grab' ? grabbed(m, h, sk) : null;
     if (sk.shape === 'grab' && !held) { emit(m, 'none', { who: h.id, slot: slot }); return; }   // nobody to lock: the cooldown is not spent
     var ux = d > 0.05 ? ax / d : h.fx, uy = d > 0.05 ? ay / d : h.fy, k = Math.hypot(ux, uy) || 1;
     ux /= k; uy /= k;
@@ -623,15 +641,17 @@ window.LC = window.LC || {};
     if (!/self|slam|heal|ward/.test(sk.shape)) { h.fx = ux; h.fy = uy; }
     var e = emit(m, 'cast', { who: h.id, skill: sk.id, slot: slot, x: Math.round(h.x), y: Math.round(h.y), ax: ux, ay: uy });
     if (part !== undefined) e.part = part;
+    if (mates(h)) e.as = h.who;
     if (sk.shape === 'bolt') {
-      m.shots.push({ id: ++m.lastId, kind: sk.id, team: h.team, by: h.id, slot: slot, x: h.x, y: h.y, tx: ux, ty: uy, line: true, left: sk.range, speed: sk.speed, hit: [] });
+      m.shots.push({ id: ++m.lastId, kind: sk.id, team: h.team, by: h.id, slot: keep, x: h.x, y: h.y, tx: ux, ty: uy, line: true, left: sk.range, speed: sk.speed, hit: [] });
     } else if (sk.shape === 'cone') {
       near(h.x, h.y, sk.range + 8, h.team, true).slice().forEach(function (u) { if (inCone(h, ux, uy, sk, u)) { harm(m, h, sk, u); if (sk.push) { var far = dist(u, h) || 1; shove(m, u, (u.x - h.x) / far, (u.y - h.y) / far, sk.push); } } });
       if (sk.guard) cover(m, h, sk.guard[0] + sk.guard[1] * (h.level - 1), sk.last, h);   // Tampi: and a shield for herself
     } else if (sk.shape === 'lob' || sk.shape === 'slam') {
       var x = sk.shape === 'lob' ? h.x + ax * sk.range : h.x, y = sk.shape === 'lob' ? h.y + ay * sk.range : h.y;
-      zone(m, h, sk, slot, x, y).trap = !!sk.trap;
+      zone(m, h, sk, keep, x, y).trap = !!sk.trap;
       if (sk.shape === 'slam' && !sk.free) h.root = sk.wait;
+      if (sk.guard) cover(m, h, sk.guard[0] + sk.guard[1] * (h.level - 1), sk.keep, h);   // Gelang Asap: nobody hits well in the smoke
       if (sk.stone) { h.effects = h.effects.filter(function (f) { return f.kind !== 'slow' && f.kind !== 'burn' && f.kind !== 'tied'; }); afflict(m, h, 'stoned', sk.wait + 0.02); afflict(m, h, 'aloft', sk.wait + 0.02); }   // Jadi Batu: nobody can hurt a stone
       e.tx = Math.round(x); e.ty = Math.round(y);
     } else if (sk.shape === 'self') {
@@ -643,25 +663,25 @@ window.LC = window.LC || {};
       if (sk.ambush) afflict(m, h, 'ambush', sk.last, sk.ambush);
       if (sk.steady) { h.effects = h.effects.filter(function (f) { return f.kind !== 'slow'; }); afflict(m, h, 'steady', sk.last); }
     } else if (sk.shape === 'hop') {   // away from the way you aim; the trap stays where you stood
-      zone(m, h, sk, slot, h.x, h.y).trap = true;
+      zone(m, h, sk, keep, h.x, h.y).trap = true;
       if (!vault(m, h, sk, undefined, undefined, -ux, -uy)) h.dash = { x: -ux * sk.range / 0.18, y: -uy * sk.range / 0.18, left: 0.18 };
       else { e.tx = Math.round(h.dash.tx); e.ty = Math.round(h.dash.ty); }
     } else if (sk.shape === 'step' && !facing(m, h, ux, uy, sk) && vault(m, h, sk, slot, part, ux, uy)) {
       e.tx = Math.round(h.dash.tx); e.ty = Math.round(h.dash.ty);
     } else if (sk.shape === 'dash' || sk.shape === 'step') {
-      h.dash = { x: ux * sk.range / sk.time, y: uy * sk.range / sk.time, left: sk.time, slot: slot, part: part, ux: ux, uy: uy, hit: [] };
+      h.dash = { x: ux * sk.range / sk.time, y: uy * sk.range / sk.time, left: sk.time, slot: keep, part: part, ux: ux, uy: uy, hit: [] };
     } else if (sk.shape === 'leap') {
       var far = Math.max(18, Math.min(1, Math.hypot(ax, ay)) * sk.range), to = landing(h, ux, uy, far);
       h.dash = { x: (to.x - h.x) / sk.time, y: (to.y - h.y) / sk.time, left: sk.time, slot: keep, part: part, over: true, tx: to.x, ty: to.y };
       afflict(m, h, 'aloft', sk.time + 0.02);
       e.tx = Math.round(to.x); e.ty = Math.round(to.y);
     } else if (sk.shape === 'line' || sk.shape === 'drift') {
-      var l = zone(m, h, sk, slot, h.x, h.y);
+      var l = zone(m, h, sk, keep, h.x, h.y);
       l.ax = ux; l.ay = uy;
       if (sk.shape === 'line') { l.shape = 'line'; l.len = sk.range; l.left = sk.track || sk.last || 0; }
       else { l.rest = sk.rest; l.vx = ux * sk.range / (sk.last - sk.rest); l.vy = uy * sk.range / (sk.last - sk.rest); l.hit = []; }
     } else if (sk.shape === 'decoy') {
-      var copy = zone(m, h, sk, slot, h.x, h.y);
+      var copy = zone(m, h, sk, keep, h.x, h.y);
       copy.ax = ux; copy.ay = uy; copy.vx = ux * sk.speed; copy.vy = uy * sk.speed; copy.copy = true; copy.hp = h.hp; copy.level = h.level;
       afflict(m, h, 'hidden', sk.hide);
       h.lock = 0;
@@ -762,7 +782,8 @@ window.LC = window.LC || {};
       z.wait -= dt;
       if (z.wait > 0) return true;
       z.wait = 0;
-      if (!z.left || sk.track || sk.lay) {
+      if (sk.join && h.hp > 0) { h.trio = m.t + sk.last; h.join = sk.join; }   // from now on the other two stand by him
+      if (!z.left || sk.track || sk.lay || sk.join) {
         var use = sk.back && h.parried ? Object.assign({}, sk, sk.back) : sk, burst = emit(m, 'burst', { kind: z.kind, by: z.by, x: Math.round(z.x), y: Math.round(z.y), r: z.r, ax: z.ax, ay: z.ay, len: z.len });
         if (use !== sk) burst.back = 1;   // he blocked something, and gives it back
         caught(z).forEach(function (u) {
@@ -903,7 +924,7 @@ window.LC = window.LC || {};
   }
   function stepHero(m, h, raw, dt) {
     var i, input = clean(raw);
-    h.spellCd = Math.max(0, h.spellCd - dt);
+    h.spellCd = Math.max(0, h.spellCd - dt); h.swapCd = Math.max(0, h.swapCd - dt);
     if (input.buy || input.sell) shop(m, h, input);
     if (input.ping) ping(m, h, input.ping);
     if (h.hp <= 0) {
@@ -922,6 +943,7 @@ window.LC = window.LC || {};
     h.atkCd = Math.max(0, h.atkCd - dt * rateOf(h) / calmRate(h));   // faster taps, and the next blow is nearer at once
     var calm = effect(h, 'calm'), cool = dt * (1 + (boonOf(m, h.team).quick || 0) + (calm ? calm.amount : 0));
     for (i = 0; i < 3; i++) h.cds[i] = Math.max(0, h.cds[i] - cool);
+    if (mates(h)) h.bench.forEach(function (b, n) { if (n !== h.who) { b[0] = Math.max(0, b[0] - cool * D.swap.rest); b[1] = Math.max(0, b[1] - cool * D.swap.rest); } });   // whoever waits gets his breath back, too, but slower
     if (h.stepCd > 0) { h.stepCd = Math.max(0.01, h.stepCd - cool); if ((h.stepT -= dt) <= 0) endSteps(h); }
     if (h.shieldLeft > 0 && (h.shieldLeft -= dt) <= 0) h.shield = h.shieldLeft = 0;
     for (i = h.effects.length - 1; i >= 0; i--) {
@@ -962,6 +984,7 @@ window.LC = window.LC || {};
       }
     }
     if (lost && !hard && !tied && !h.root && !h.dash) astray(m, h, lost, dt);
+    if (input.swap) swap(m, h, input.swap - 1);
     if (input.cast && !stun && !h.root && opened(h, input.cast.slot) && h.cds[input.cast.slot] <= 0 && !bound(h, input.cast.slot)) {
       cast(m, h, input.cast.slot, input.cast.ax, input.cast.ay);
       moving = moving && !h.root && !h.dash;
@@ -983,8 +1006,8 @@ window.LC = window.LC || {};
     } else if ((input.attack || h.tapT > 0) && !stun && !h.root && !h.dash) {
       target = pickTarget(m, h, 0);
       if (target && h.atkCd <= 0) {
-        var d = dist(h, target) || 1;
-        h.fx = (target.x - h.x) / d; h.fy = (target.y - h.y) / d;
+        var d = dist(h, target);
+        if (d > 0.01) { h.fx = (target.x - h.x) / d; h.fy = (target.y - h.y) / d; }   // right on top of him: he looks where he looked before
         h.wind = Math.min(0.26, 0.3 / rateOf(h)); h.windOn = target.id; h.atkCd = 1 / calmRate(h);
         h.tapped = h.tapT > 0; h.tapT = 0;
         h.big = h.charge >= TAP.need && tempoOf(h) > 0;
@@ -1199,7 +1222,8 @@ window.LC = window.LC || {};
     if (!t || t.hp <= 0 || !t.seen || dist(t, b) > 170 || C.blows && b.cd <= 0 && dist(t, b) > C.range) {   // the nearest one who is still about, or home
       t = null;
       var list = m.t - b.hurtT < (C.heavy ? 10 : 6) ? near(b.x, b.y, 120, 2, true) : [];
-      for (i = 0, d = 1e9; i < list.length; i++) { u = list[i]; if (u.type === 'hero' && u.seen && dist(u, b) < d) { d = dist(u, b); t = u; } }
+      // two who lean against it are equally near: then they take turns, or it would always be the one on the left
+      for (i = 0, d = 1e9; i < list.length; i++) { u = list[i]; if (u.type !== 'hero' || !u.seen) continue; var way = dist(u, b); if (way < d - 1e-6 || t && way < d + 1e-6 && (u.id * 7 + (b.turn || 0) * 3) % 10 < (t.id * 7 + (b.turn || 0) * 3) % 10) { d = way; t = u; } }
       b.target = t ? t.id : 0;
       if (!t) { b.wind = 0; if (b.act === 'walk') b.act = 'stand'; if (m.t - b.hurtT > (C.heavy ? 10 : 2) && (far > 6 || b.hp < b.max || C.grow)) b.homeward = true; return; }
     }
@@ -1226,7 +1250,7 @@ window.LC = window.LC || {};
   function reaches(sk, d) { return d <= (sk.shape === 'slam' ? sk.r : sk.range || sk.leap || sk.ahead + sk.r * 0.6) + 4; }
   // The Gergasi and the bosses: two blows by turns, all round them or at the one in front. The first is drawn as an attack, the second as a cast
   function strikeOut(m, b, C, t, d) {
-    var slot = b.turn++ % 2, ux = d > 1 ? (t.x - b.x) / d : b.fx, uy = d > 1 ? (t.y - b.y) / d : 0, sk, z, far;
+    var slot = b.turn++ % 2, ux = d > 1 ? (t.x - b.x) / d : (t.fx || (t.team ? -1 : 1)) < 0 ? -1 : 1, uy = d > 1 ? (t.y - b.y) / d : 0, sk, z, far;   // whoever leapt right onto him: the way they look
     if (!reaches(C.blows[slot], d) && reaches(C.blows[1 - slot], d)) slot = 1 - slot;
     sk = C.blows[slot]; b.act = slot ? 'cast' : 'attack';
     if (sk.shape === 'slam') { zone(m, b, sk, slot, b.x, b.y).bound = true; return; }
@@ -1418,7 +1442,7 @@ window.LC = window.LC || {};
   Rise.wire({ emit: emit, random: random, refit: refit });
   C.wire({ emit: emit, near: near, effect: effect, afflict: afflict, zone: zone, shoot: shoot, ping: ping });
   Night.wire({ emit: emit, near: near, find: find, effect: effect, dist: dist, hurt: hurt, gain: gain, walk: walk });
-  LC.Moba = { create: create, spec: spec, life: life, kos: kos, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill, drift: drift,
+  LC.Moba = { create: create, spec: spec, mates: mates, canSwap: canSwap, songOf: songOf, life: life, kos: kos, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill, drift: drift,
     guarded: guarded, standing: standing, targetable: targetable, maxOf: maxOf, power: powerOf, defence: defenceOf, damage: damage, speed: speedOf,
     skill: skillOf, kept: keptSkill, castOf: castOf, tiger: tigerOf, range: rangeOf, boon: boonOf, become: become, opened: opened, bound: bound, effect: effect, form: form, inZone: inZone, sight: sight, rate: rateOf, tempo: tempoOf, reach: reach, blow: function (h) { return blowOf(h) * lightness(h); }, mend: mend, heavy: heavy, landing: landing, dist: dist, clean: clean, hurt: hurt, gain: gain, random: random,
     xpPart: function (h) { return h.level >= 10 ? 1 : (h.xp - D.xp[h.level - 1]) / (D.xp[h.level] - D.xp[h.level - 1]); } };

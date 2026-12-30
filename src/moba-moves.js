@@ -98,6 +98,7 @@ window.LC = window.LC || {};
     big: [['_in', 0.03], ['0', 0.16], ['0m', 0.21], ['1', 0.4], ['_out', 9]],
     castd: [['_in', 0.03], ['0', 0.22], ['0m', 0.27], ['1', 0.46], ['_out', 9]],
     kesuma_castd: [['_in', 0.02], ['0', 0.05], ['0m', 0.07], ['1', 0.3], ['_out', 9]],
+    leman_castb: [['_in', 0.02], ['0', 0.17], ['0m', 0.22], ['1', 0.44], ['_out', 9]],   // in the air until 0.24
     badang_ult: [['_in', 0.03], ['0', 0.07], ['0m', 0.12], ['1', 0.35], ['1m', 0.4], ['2', 0.64], ['_out', 9]],   // he lands at 0.42
     ko: [['0', 0.15], ['0m', 0.23], ['1', 9]]
   };
@@ -126,7 +127,13 @@ window.LC = window.LC || {};
 
   // whose pictures a hero has now. at: how long the action has run. Pelita first rises in light, and out of the light comes the tiger
   var RISE = 0.24;
-  function look(h, at) { return LC.Moba.tiger(h) && h.act !== 'ko' && !(h.act === 'ult' && at < RISE) ? 'rimau' : h.kind; }
+  function look(h, at) { return LC.Moba.tiger(h) && h.act !== 'ko' && !(h.act === 'ult' && at < RISE) ? 'rimau' : mateOf(h) || h.kind; }
+  function mateOf(h) { var F = LC.Moba.mates(h); return F && F[h.who | 0].key; }   // Sekawan: whichever friend is on the field
+  function kinds(heroes) {   // every kind of picture these heroes will need: all three friends of Sekawan, also for whoever has their ultimate
+    var out = [], add = function (k) { if (out.indexOf(k) < 0) out.push(k); };
+    heroes.forEach(function (h) { var F = LC.Moba.mates(h); if (F || LC.Moba.spec(h).skills[2].join) LC.MobaData.heroes.sekawan.friends.forEach(function (f) { add(f.key); }); if (!F) add(h.kind); });
+    return out;
+  }
   function tall(h) { return LC.MobaArt.height[look(h, h.actT)]; }
 
   // for the screen where you choose: standing, walking, then every blow and every skill, one running into the next
@@ -145,5 +152,5 @@ window.LC = window.LC || {};
     return frame(list[i][4] || kind, list[i][0], k + (list[i][3] || 0), list[i][2]);
   }
 
-  LC.MobaMoves = { preview: preview, look: look, tall: tall, frames: frames, frame: frame, blows: blows, letter: letter, steep: steep, turns: turns, stride: stride, base: base, own: own, styles: STYLES, two: function (kind) { return !!TWO[kind] || full(kind); }, knots: KNOTS };
+  LC.MobaMoves = { preview: preview, look: look, mate: mateOf, kinds: kinds, tall: tall, frames: frames, frame: frame, blows: blows, letter: letter, steep: steep, turns: turns, stride: stride, base: base, own: own, styles: STYLES, two: function (kind) { return !!TWO[kind] || full(kind); }, knots: KNOTS };
 })(window.LC);

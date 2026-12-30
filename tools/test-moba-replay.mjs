@@ -12,13 +12,13 @@ async function test(name, run) { try { await run(); checks++; } catch (e) { cons
 const cast = (seed) => ({ seed, heroes: B.lineup('badang', 'top', seed).map((h) => ({ ...h, bot: true })), leaders: [{ bot: true }, { bot: true }] });
 
 // a whole match of bots, and where everybody was at each step
-function whole(seed, film = true) {
-  const start = cast(seed), m = S.create(plain(start)), tape = film && new R.Tape(m, [1]), inputs = [], orders = [null, null], was = {}, fell = [];
+function whole(seed, film = true, first) {
+  const start = cast(seed); if (first) start.heroes[0] = { ...start.heroes[0], kind: first }; const m = S.create(plain(start)), tape = film && new R.Tape(m, [1]), inputs = [], orders = [null, null], was = {}, fell = [], who = {};
   while (m.phase === 'play') {
     B.fill(m, inputs, 'normal'); C.fill(m, orders, 'normal'); S.step(m, inputs, dt, orders); if (tape) tape.after();
-    was[m.n] = m.heroes.map((h) => [h.x, h.y, Math.ceil(h.hp)]); for (const e of m.events) if (e.type === 'ko' && e.t === m.t) fell.push([m.n, e.who, e.by]);
+    was[m.n] = m.heroes.map((h) => [h.x, h.y, Math.ceil(h.hp)]); who[m.n] = m.heroes[0].who; for (const e of m.events) if (e.type === 'ko' && e.t === m.t) fell.push([m.n, e.who, e.by]);
   }
-  return { start, m, tape, was, fell };
+  return { start, m, tape, was, fell, who };
 }
 // what the reel shows of one piece: who falls, and how far everybody is from where they really were. A picture is taken every third step,
 // so whoever jumps across the field (home with the rainbow beam, or back on their feet) may be shown up to three steps late: that is counted apart
@@ -42,6 +42,10 @@ await test('whole matches: the last ten seconds with the fall of the Tiang Seri,
     }
   }
   assert.ok(falls > 0 && best);
+});
+await test('a replay shows the friend of Sekawan who was on the field', () => {
+  let all = 0, wrong = 0; const seen = new Set(); for (const seed of [702, 705]) { const q = whole(seed, true, 'sekawan'); for (const c of q.tape.clips()) for (const s of c.segs) { const r = new R.Reel(q.start, s); while (!r.done) { r.step(); all++; seen.add(q.who[r.f]); if (r.m.heroes[0].who !== q.who[r.f]) wrong++; } } }
+  assert.ok(all > 300 && wrong / all < 0.05, `${wrong} of ${all}`); assert.ok(seen.size > 1, 'more than one of them');
 });
 await test('the tape changes nothing in the match', () => {
   const a = whole(702), b = whole(702, false); assert.equal(a.m.t, b.m.t); assert.deepEqual(plain(a.m.heroes.map((h) => [h.x, h.y, h.hp, h.kos, h.manik])), plain(b.m.heroes.map((h) => [h.x, h.y, h.hp, h.kos, h.manik])));

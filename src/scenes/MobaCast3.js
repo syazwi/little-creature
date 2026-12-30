@@ -1,5 +1,5 @@
 /* Lima Pendekar on screen: the skills of Puteri Bongsu, Maya, the three friends Kudin, Leman and Sani, and Si Kelam (v3.91).
- * What the words of an entry mean stands at the top of MobaCast.js. Below: what is seen on a hero who is frightened, charmed, or whose
+ * What Kudin, Leman and Sani do one by one, and the ultimate of all three: MobaSekawan.js. What the words of an entry mean stands at the top of MobaCast.js. Below: what is seen on a hero who is frightened, charmed, or whose
  * skills have gone dark. */
 window.LC = window.LC || {};
 (function (LC) {
@@ -69,11 +69,6 @@ window.LC = window.LC || {};
       this.heroViews.forEach(function (v) { if (v.h.team === who.team && v.h.hp > 0 && S.dist(v.h, who) <= sk.range + 2) for (i = 0; i < 6; i++) this.part(v.h.x + some(-10, 10), v.h.y - some(0, 16), 0, -42, 0, 0.55, i % 2 ? 0x8fe4ff : 0xffffff, 2); }, this);
     } },
     rempuh: { land: 'thump', cast: function (e, who, quiet) { this.motif('langkah', e.x, e.y - 6, 26, quiet ? 0.55 : 1, 0xffd166); this.puffsAt(e.x, e.y + 1, 6, 34, 9, 0.5, 0.5); this.streaks(e.x, e.y - 12, e.ax, e.ay, quiet ? 8 : 18, FOUR, 320, 30); } },
-    empat: { land: 'zap', cast: function (e, who, quiet) { var i; for (i = 0; i < 4; i++) this.ring(e.x + (i - 1.5) * 9, e.y - 14, 30, 5, 0.4, FOUR[i], 3, 0.15); this.motif('suria', e.x, e.y - 8, 36, quiet ? 0.55 : 1, 0xffd166); },
-      burst: function (e, near) {
-        var i, k; this.say('empatsinar', near ? 1 : 3, e.x, e.y); if (near) this.shake(6, 320); this.rays.push({ x: e.x, y: e.y, ax: e.ax, ay: e.ay, len: e.len, r: e.r, t: 0, life: 0.6 }); this.ring(e.x + e.ax * e.len, e.y + e.ay * e.len, 6, 40, 0.4, 0xffffff, 6, 0.4);
-        for (i = 0; i < 40; i++) { k = Math.random() * e.len; var s = some(-e.r, e.r); this.part(e.x + e.ax * k - e.ay * s, e.y + e.ay * k + e.ax * s, e.ax * 130, e.ay * 130 - 20, 0, some(0.3, 0.6), FOUR[Math.max(0, Math.min(3, Math.floor((s / e.r + 1) * 2)))], 3); }
-      } },
     // ---- Si Kelam
     telan: { land: 'gigit', cast: function (e, who, quiet) {   // light is torn out of everything before him, and he swallows it
       var sk = S.castOf(who, e), a = Math.atan2(e.ay, e.ax), i, b, r; this.sweep(e.x, e.y - 10, sk.range, a - sk.half, sk.half * 2, 0.26, 0xa58ae8, 0.8); this.sweep(e.x, e.y - 10, sk.range * 0.6, a + sk.half, -sk.half * 2, 0.3, 0x5e4a8c, 0.8);
@@ -92,15 +87,6 @@ window.LC = window.LC || {};
   });
 
   Object.assign(LC.MobaScene.prototype, {
-    rayFrame: function (g, dt) {   // Empat Sekawan: one beam for each of them, and one for you
-      var i, j, n = 0, q, k, u, w, t = this.time.now;
-      for (i = 0; i < this.rays.length; i++) {
-        q = this.rays[i]; q.t += dt; if (q.t >= q.life) continue; this.rays[n++] = q; k = q.t / q.life; u = Math.min(1, k * 5); w = 1 - part01((k - 0.35) / 0.65);
-        for (j = 0; j < 4; j++) { var off = (j - 1.5) * q.r * 0.46, s = Math.sin(t / 60 + j * 1.6) * 2; g.fillStyle(FOUR[j], 0.85 * w).fillPoints(this.band(q.x - q.ay * (off + s), q.y - 10 + q.ax * (off + s), q.ax, q.ay, q.len * u, q.r * 0.3 * (0.6 + w * 0.4)), true); }
-        g.fillStyle(0xffffff, 0.75 * w).fillPoints(this.band(q.x, q.y - 10, q.ax, q.ay, q.len * u, q.r * 0.2 * w), true);
-      }
-      this.rays.length = n;
-    },
     // after the hero has been drawn: fear, a song in the ears, the dark
     lastMarks: function (g, o, v, time) {
       var h = v.h, x = v.rx, y = v.ry, tall = LC.MobaMoves.tall(h), i, a, u; if (h.hp <= 0) return;

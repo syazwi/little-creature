@@ -247,7 +247,7 @@ window.LC = window.LC || {};
       this.button(g, L, T, 54, 48, '<', done, { size: 30, back: 1 });
       this.label(L + 72, T + 25, 'Choose your aura', 32, GOLD, { stroke: 4 });
       var c = this.label(R1, T + 25, 'Colour: ' + G.name, 22, G.css, { ox: 1, stroke: 3 }); g.fillStyle(C.dark, 1).fillCircle(c.x - c.width - 18, T + 25, 11).fillStyle(G.color, 1).fillCircle(c.x - c.width - 18, T + 25, 9);
-      this.label(L + 2, T + 72, w < 1000 ? 'Win a small game in the match to get it' : 'Win a small game after a knockout to get it. Every win makes it bigger. All looks are equally strong.', 22, TXT, { stroke: 3 });
+      this.label(L + 2, T + 72, w < 1000 ? 'Win a small game in the match to get it' : 'Win a small game after a knockout to get it. Each win makes it bigger, the fourth is the rainbow.', 22, TXT, { stroke: 3 });
       var top = T + 92, foot = 60, gap = 12, cw = (wide - gap * 2) / 3, ch = (Bt - foot - 12 - top - gap) / 2, live;
       R.styleOrder.forEach(function (id, i) {
         var S = R.styles[id], on = self.store.aura === id, x = L + (i % 3) * (cw + gap), y = top + Math.floor(i / 3) * (ch + gap), small = cw < 340, stage = ch - (small ? 44 : 66);
@@ -261,13 +261,13 @@ window.LC = window.LC || {};
       live = LC.MobaArt.quick(this.add.graphics()); this.screen.add(live);
       views.forEach(function (v) { v.h = { kind: who.kind, mix: who.mix, look: v.look }; v.P = [0, 1, 2, 3].map(function () { return self.pic(0, 0, 'badang_face', 1).setVisible(false); }); });
       // how many wins it shows just now
-      var by = Bt - foot, dots = LC.MobaArt.quick(this.add.graphics()), say = this.label(L + 92, by + foot / 2, '', 24, TXT, { stroke: 3 }); this.screen.add(dots);
-      this.button(g, Math.max(L + 300, R1 - 420), by, Math.min(420, wide - 300), foot, 'Done', done, { main: 1, size: 30, start: 1 });
+      var by = Bt - foot, dots = LC.MobaArt.quick(this.add.graphics()), say = this.label(L + 118, by + foot / 2, '', 24, TXT, { stroke: 3 }); this.screen.add(dots);
+      this.button(g, Math.max(L + 350, R1 - 420), by, Math.min(420, wide - 350), foot, 'Done', done, { main: 1, size: 30, start: 1 });
       this.screenTick = function (time) {
         if (!live.active) return;
-        var age = Math.max(0, time - self.aurasAt), n = calm ? 3 : 1 + Math.floor(age / GROW) % 3, since = calm ? 9 : (age % GROW) / 1000, i;
-        live.clear(); views.forEach(function (v) { self.auraShow(v.P, v.h, live, v.x, v.floor, 2, n, G, time, since); });
-        if (had !== n) { had = n; dots.clear(); for (i = 0; i < 3; i++) { dots.fillStyle(C.dark, 1).fillCircle(L + 16 + i * 26, by + foot / 2, 12); dots.fillStyle(i < n ? G.color : 0x4a3c4a, 1).fillCircle(L + 16 + i * 26, by + foot / 2, 9.5); } self.put(say, 'After ' + n + (n > 1 ? ' wins' : ' win')); }
+        var age = Math.max(0, time - self.aurasAt), n = calm ? R.most : 1 + Math.floor(age / GROW) % R.most, bow = LC.MobaRise.rainbow(n), since = calm ? 9 : (age % GROW) / 1000, i;
+        live.clear(); views.forEach(function (v) { self.auraShow(v.P, v.h, live, v.x, v.floor, 2, n, LC.MobaRise.shade(kind, n), time, since); });
+        if (had !== n) { had = n; dots.clear(); for (i = 0; i < R.most; i++) { dots.fillStyle(C.dark, 1).fillCircle(L + 16 + i * 26, by + foot / 2, 12); dots.fillStyle(0x4a3c4a, 1).fillCircle(L + 16 + i * 26, by + foot / 2, 9.5); if (i < n) LC.MobaRise.dot(dots, kind, i + 1, L + 16 + i * 26, by + foot / 2, 9.5, 1); } self.put(say, bow ? 'After ' + n + ' wins: Rainbow!' : 'After ' + n + (n > 1 ? ' wins' : ' win'), 0, bow ? R.rainbow.css : TXT); }
       };
       this.screenTick(this.time.now);
       this.panelKeys = function (c) {

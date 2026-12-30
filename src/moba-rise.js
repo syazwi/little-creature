@@ -13,12 +13,18 @@ window.LC = window.LC || {};
 
   function cat(h) { return h.mix ? h.mix.cat : R.of[h.kind]; }   // the category of a hero in a match
   function giftOf(h) { return R.gifts[cat(h)]; }
-  // what the wins of this hero add to one thing: hp, def, power, speed, rate or range
-  function up(h, what) { return h.rises ? (giftOf(h).gives[what] || 0) * h.rises : 0; }
+  // what the wins of this hero add to one thing: hp, def, power, speed, rate or range. The last win is the Rainbow aura: some of each
+  function up(h, what) { return h.rises ? (giftOf(h).gives[what] || 0) * Math.min(h.rises, R.most - 1) + (h.rises >= R.most ? R.rainbow.gives[what] || 0 : 0) : 0; }
+  function rainbow(n) { return n >= R.most; }   // is the win with this number the Rainbow aura?
+  function shade(kind, n) { return rainbow(n) ? R.rainbow : R.gifts[kind]; }   // what win number n is called, and its colour
+  function dot(g, kind, n, x, y, r, alpha) {   // the mark for win number n: a disc, or seven rings inside each other
+    if (!rainbow(n)) { g.fillStyle(R.gifts[kind].color, alpha).fillCircle(x, y, r); return; }
+    R.rainbow.colors.forEach(function (c, i) { g.fillStyle(c, alpha).fillCircle(x, y, r * (1 - i / 7)); });
+  }
   function open(m, h) { return m.t >= R.from && h.rises < R.most; }   // may the bar fill, and a game come?
   function full(h) { return h.spirit >= 1; }
   // for the screen. sum: what n wins give together, in words. short: only the first thing. worth: the attribute itself, as it is with n wins
-  function sum(kind, n, short) { var s = R.gifts[kind].text.replace(/\d+/g, function (d) { return d * n; }); return short ? s.split(/,| and/)[0] : s; }
+  function sum(kind, n, short) { if (rainbow(n) && !short) return R.rainbow.text; var s = R.gifts[kind].text.replace(/\d+/g, function (d) { return d * Math.min(n, R.most - 1); }); return short ? s.split(/,| and/)[0] : s; }
   function worth(m, h, n) {
     var kind = cat(h), S = LC.Moba, was = h.rises, v;
     h.rises = n;
@@ -30,7 +36,7 @@ window.LC = window.LC || {};
   // Points from the same one count less and less, so two friends on opposite teams cannot fill it for each other
   function feed(m, h, from, points) {
     if (h.rises >= R.most || h.spirit >= 1 || h.rise || !(points > 0)) return;
-    var part = points / R.need / (h.mix ? LC.MobaOwn.pace(h.mix) : R.pace[h.kind]), had = h.spiritBy[from] || 0, room = Math.max(0, R.fair - had), fresh = Math.min(part, room);
+    var part = points / R.need * (1 + R.before * h.rises) / (h.mix ? LC.MobaOwn.pace(h.mix) : R.pace[h.kind]), had = h.spiritBy[from] || 0, room = Math.max(0, R.fair - had), fresh = Math.min(part, room);
     part = fresh + (part - fresh) * R.stale;
     h.spiritBy[from] = had + part;
     h.spirit = Math.min(1, h.spirit + part);
@@ -139,5 +145,5 @@ window.LC = window.LC || {};
     }, []);
   }
 
-  LC.MobaRise = { cat: cat, gift: giftOf, sum: sum, worth: worth, up: up, full: full, open: open, fought: fought, helped: helped, down: down, step: step, clean: clean, script: script, judge: judge, aimAt: aimAt, play: play, wire: function (a) { api = a; } };
+  LC.MobaRise = { cat: cat, gift: giftOf, sum: sum, worth: worth, up: up, rainbow: rainbow, shade: shade, dot: dot, full: full, open: open, fought: fought, helped: helped, down: down, step: step, clean: clean, script: script, judge: judge, aimAt: aimAt, play: play, wire: function (a) { api = a; } };
 })(window.LC);

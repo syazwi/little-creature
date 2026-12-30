@@ -10,7 +10,7 @@ window.LC = window.LC || {};
   var C = { panel: 0x211a2c, row: 0x2d2339, pick: 0x55394b, edge: 0xa47a62, inner: 0x6b4c5a, gold: 0xffd694, red: 0xe76f51, green: 0x8fe388 };
   var TXT = '#fbecc8', QUIET = '#c9b48e', GOLD = '#ffd694', SMALL = 22;
   var KIND = { gold: ['#ffd166', 24], coin: ['#dcc08c', 22], deal: ['#fff6dd', 26], hurt: ['#ff8a72', 28], heal: ['#8fe388', 26], big: ['#ffe27a', 40], ult: ['#ffd694', 24], ally: ['#9bf0e6', 24], foe: ['#ffb09c', 24] };
-  Object.keys(D.rise.gifts).forEach(function (k) { KIND['up_' + k] = [D.rise.gifts[k].css, 28]; });
+  Object.keys(D.rise.gifts).forEach(function (k) { KIND['up_' + k] = [D.rise.gifts[k].css, 28]; }); KIND.up_rainbow = [D.rise.rainbow.css, 30];
   var JOBS = [['top', 'Top'], ['mid', 'Middle'], ['bottom', 'Bottom'], ['roam', 'Roam']];
   var CURSOR = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="25" height="25"><path d="M12.5 1v8M12.5 16v8M1 12.5h8M16 12.5h8" stroke="#181425" stroke-width="5"/><path d="M12.5 2v6M12.5 17v6M2 12.5h6M17 12.5h6" stroke="#ffd166" stroke-width="2"/></svg>') + '") 12 12, crosshair';
 
@@ -37,6 +37,9 @@ window.LC = window.LC || {};
     { id: 's2', slot: 2, key: 'ult', touch: function (w, h) { return [w - 101, h - 266, 48]; }, keys: function (w, h) { return [w / 2, h - 34, 28]; } },
     { id: 'spell', key: 'spell', touch: function (w, h) { return [w - 349, h - 184, 43]; }, keys: function (w, h) { return [w / 2 + 68, h - 34, 26]; } },
     { id: 'recall', key: 'recall', touch: function (w, h) { return [w - 367, h - 62, 43]; }, keys: function (w, h) { return [w / 2 + 130, h - 34, 24]; } },
+    // Sekawan only: the two friends who are waiting. A press, and one of them runs in
+    { id: 'mate0', mate: 0, key: 'swap1', touch: function (w, h) { return [w - 198, h - 316, 36]; }, left: function (w, h) { return [318, h - 279, 36]; }, keys: function (w, h) { return [w / 2 + 194, h - 34, 24]; } },
+    { id: 'mate1', mate: 1, key: 'swap2', touch: function (w, h) { return [w - 305, h - 283, 36]; }, left: function (w, h) { return [400, h - 252, 36]; }, keys: function (w, h) { return [w / 2 + 252, h - 34, 24]; } },
     { id: 'cancel', aim: true, touch: function (w, h) { return [w - 104, h - 418, 40]; }, left: function (w, h) { return [250, h - 330, 40]; } },   // left-handed, the corner belongs to the quick buy box
     { id: 'board', key: 'board', top: true, touch: function (w) { return [w - 146, 48, 26, 43]; }, keys: function (w) { return [w - 146, 48, 26]; } },
     { id: 'menu', top: true, touch: function (w) { return [w - 52, 48, 26, 43]; }, keys: function (w) { return [w - 52, 48, 26]; } }
@@ -55,6 +58,7 @@ window.LC = window.LC || {};
     { id: 'move', touch: 'Slide your left thumb to walk. Follow the gold arrow', keys: 'Walk with {up} {left} {down} {right}. Follow the gold arrow', when: function () { return true; } },
     { id: 'attack', touch: 'Tap or hold the big button to attack the enemy laskar', keys: 'Click or hold the left mouse button to attack the laskar', when: function (m, h) { return S.near(h.x, h.y, 150, 1 - h.team).length > 0; } },
     { id: 'skill0', touch: 'Tap a skill to use it, or drag from it to aim', keys: 'Press {skill1} to use a skill. It goes toward the mouse', when: function (m, h, s) { return s.attack && h.cds[0] <= 0 && S.near(h.x, h.y, 110, 1 - h.team).length > 0; } },
+    { id: 'swap', touch: 'Tap a face to change places: Kudin is the Tank, Leman the Fighter, Sani the Mage', keys: 'Press {swap1} or {swap2} to change places: Kudin is the Tank, Leman the Fighter, Sani the Mage', last: 10, when: function (m, h) { return !!S.mates(h) && m.t > 4; } },
     { id: 'tap', touch: 'Tap the big button fast! The gold ring fills for a big finishing blow', keys: 'Click fast, or tap {attack}! The gold ring fills for a finishing blow', last: 9,
       when: function (m, h, s) { return s.attack && m.t > 20 && S.near(h.x, h.y, S.range(h) + 10, 1 - h.team).length > 0; } },
     { id: 'tower', touch: 'Towers shoot laskar first. Let yours walk in before you', keys: 'Towers shoot laskar first. Let yours walk in before you', last: 7,
@@ -264,14 +268,14 @@ window.LC = window.LC || {};
 
     // ------------------------------------------------------------------ inputs
     letGo() {   // nothing stays held: another window, the menu, being knocked out
-      this.boardHeld = false; this.down.clear(); this.taps = this.heat = 0; this.poke = null; this.stick = this.attackBy = this.aimBy = this.panBy = null; this.aimKey = -1; this.cast = null; this.wantRecall = false; this.wantSpell = 0; this.closePing();
+      this.boardHeld = false; this.down.clear(); this.taps = this.heat = 0; this.poke = null; this.stick = this.attackBy = this.aimBy = this.panBy = null; this.aimKey = -1; this.cast = null; this.wantRecall = false; this.wantSpell = 0; this.wantSwap = null; this.closePing();
       this.world.aiming = null;
     }
     buttonAt(x, y) {
       if (!this.playing()) return null;
       var best = null, d = 1e9, self = this;
       this.btns.forEach(function (b) {
-        if (!b.on || b.d.aim && !b.showing || self.world.chief && !b.d.top) return;
+        if (!b.on || (b.d.aim || b.d.mate !== undefined) && !b.showing || self.world.chief && !b.d.top) return;
         var q = Math.hypot(x - b.x, y - b.y);
         if (q <= b.hit + 3 && q - b.hit < d) { d = q - b.hit; best = b; }
       });
@@ -301,6 +305,7 @@ window.LC = window.LC || {};
         else if (b.id === 'attack') { this.attackBy = { id: p.id }; this.tapped(); }
         else if (b.id === 'recall') this.tryRecall(b);
         else if (b.id === 'spell') this.trySpell(b);
+        else if (b.d.mate !== undefined) this.trySwap(b.d.mate);
         else if (b.slot !== undefined) {
           if (!this.canCast(b.slot, b)) return;
           if (touch) this.aimBy = { id: p.id, slot: b.slot, x0: b.x, y0: b.y, x: p.x, y: p.y, drag: false };
@@ -413,6 +418,22 @@ window.LC = window.LC || {};
       this.wantRecall = true;
       if (b) b.glow = 1;
     }
+    // ---- Sekawan: which friend each of the two small buttons calls. Whoever steps back takes the place of the one who runs in
+    mateOn(n) {
+      var h = this.hero(), at = this.mateAt || (this.mateAt = [1, 2]);
+      if (!h || !S.mates(h)) return -1;
+      if (at[0] === h.who || at[1] === h.who) at[at[0] === h.who ? 0 : 1] = 3 - at[0] - at[1];
+      return at[n];
+    }
+    trySwap(n) {
+      var h = this.hero(), to = this.mateOn(n);
+      if (to < 0 || h.hp <= 0) return;
+      if (h.swapCd > 0.35) { this.shakeBtn['mate' + n] = this.time.now; LC.MobaSound.play('no'); return; }
+      this.wantSwap = { to: to, until: this.time.now + 450 };
+    }
+    swapped() {   // it was you: what you were aiming belonged to the other friend
+      this.aimBy = null; this.aimKey = -1; this.cast = null; this.world.aiming = null; this.did('swap');
+    }
     pressable(code) { return { skill1: 0, skill2: 1, ult: 2 }[this.actOf(code)]; }
     keyDown(e) {
       if (e.ctrlKey || e.metaKey || e.altKey || LC.FriendsUI && LC.FriendsUI.isOpen || LC.Profile.isOpen) return;
@@ -438,6 +459,7 @@ window.LC = window.LC || {};
       else if (act === 'attack') { if (this.hero().hp > 0) this.tapped(); }
       else if (act === 'recall') this.tryRecall();
       else if (act === 'spell') this.trySpell();
+      else if (act === 'swap1' || act === 'swap2') this.trySwap(act === 'swap1' ? 0 : 1);
     }
     keyUp(e) {
       this.down.delete(e.code);
@@ -450,10 +472,11 @@ window.LC = window.LC || {};
     }
     // asked for once before each step of the match
     takeInput() {
-      var out = { x: 0, y: 0, attack: false, taps: 0, target: 0, cast: null, recall: false, spell: false, buy: '', tier: 0, sell: '', ping: null, rise: this.trialAnswer || null, answer: this.answered || 0 }, h = this.hero(), self = this, asked = this.asked;
+      var out = { x: 0, y: 0, attack: false, taps: 0, target: 0, cast: null, recall: false, spell: false, buy: '', tier: 0, sell: '', ping: null, rise: this.trialAnswer || null, answer: this.answered || 0, swap: 0 }, h = this.hero(), self = this, asked = this.asked;
       this.trialAnswer = null; this.answered = 0;
       this.asked = {}; out.buy = asked.buy || ''; out.tier = asked.tier || 0; out.sell = asked.sell || ''; out.ping = asked.ping || null;   // these work while waiting to come back, too
-      if (this.panel || !h || h.hp <= 0 || this.trialOn()) { this.cast = null; this.wantRecall = false; this.wantSpell = this.taps = 0; return out; }
+      if (this.panel || !h || h.hp <= 0 || this.trialOn()) { this.cast = null; this.wantRecall = false; this.wantSpell = this.taps = 0; this.wantSwap = null; return out; }
+      if (this.wantSwap) { if (this.time.now > this.wantSwap.until) this.wantSwap = null; else if (S.canSwap(h, this.wantSwap.to)) { out.swap = this.wantSwap.to + 1; this.wantSwap = null; } }
       function on(act) { return self.held(act) ? 1 : 0; }
       out.x = on('right') - on('left'); out.y = on('down') - on('up');
       if (this.stick) { var s = this.stick, dx = s.x - s.bx, dy = s.y - s.by, d = Math.hypot(dx, dy); if (d >= 10) { var q = Math.min(1, d / 48) / d; out.x = dx * q; out.y = dy * q; } else out.x = out.y = 0; }
@@ -648,11 +671,11 @@ window.LC = window.LC || {};
     drawButtons(m, dt, time) {
       var L = this.round, P = this.pies, h = this.hero(), self = this, show = this.playing() && h.hp > 0 && !this.trialOn(), all = !!S.effect(h, 'stun'), fadeRow = 1;
       if (this.device === 'keys') {   // an enemy behind the row? let them be seen
-        m.heroes.forEach(function (u) { if (u.team !== self.world.side && u.hp > 0) { var q = self.world.toScreen(u.x, u.y - 12); if (q.y > self.H - 96 && Math.abs(q.x - self.W / 2 + 34) < 234) fadeRow = 0.4; } });
+        m.heroes.forEach(function (u) { if (u.team !== self.world.side && u.hp > 0) { var q = self.world.toScreen(u.x, u.y - 12); if (q.y > self.H - 96 && q.x > self.W / 2 - 268 && q.x < self.W / 2 + (S.mates(h) ? 290 : 200)) fadeRow = 0.4; } });
       }
       L.begin(); P.begin();
       this.btns.forEach(function (b) {
-        var vis = b.on && (b.d.top ? !self.panel && m.phase === 'play' || b.id === 'menu' && !self.panel : show) && (!b.d.aim || !!self.aimBy && self.aimBy.drag);
+        var vis = b.on && (b.d.top ? !self.panel && m.phase === 'play' || b.id === 'menu' && !self.panel : show) && (!b.d.aim || !!self.aimBy && self.aimBy.drag) && (b.d.mate === undefined || !!S.mates(h));
         var stun = all || S.bound(h, b.slot !== undefined ? b.slot : b.id === 'spell' ? 3 : -1);   // tied: only the skills that need free feet
         b.showing = vis;
         b.icon.setVisible(vis); b.label.setVisible(false); b.badge.setVisible(vis && self.device === 'keys' && !!b.d.key);
@@ -685,7 +708,8 @@ window.LC = window.LC || {};
           b.was = wait;
           L.disc(x, y, b.r, fill, 0.9 * f); L.ring(x, y, b.r - 1, wait > 0 ? C.edge : 0x79c8e6, f, ringW);
           if (wait > 0) { P.pie(x, y, b.r - 3, Math.min(1, wait / S.cooldown(h, 3)), 0x181425, 0.78 * f); if (!stun) self.put(b.label, Math.ceil(wait), 26, '#ffffff').setVisible(true); }
-        } else if (b.id === 'attack') self.drawAttack(b, h, x, y, f, fill, stun, dt, time);
+        } else if (b.d.mate !== undefined) self.drawMate(b, h, x, y, f, fill, stun, L, P);
+        else if (b.id === 'attack') self.drawAttack(b, h, x, y, f, fill, stun, dt, time);
         else { L.disc(x, y, b.r, fill, 0.9 * f); L.ring(x, y, b.r - 1, ring, f, ringW); b.icon.setPosition(x, y).setAlpha(f * (stun && !b.d.top && b.id !== 'cancel' ? 0.45 : 1)); }
         if (b.glow > 0) { b.glow = Math.max(0, b.glow - dt * 3); L.ring(x, y, b.r + 5 + (1 - b.glow) * 9, 0xffe9a8, b.glow * f, 4); }
         b.label.setPosition(x, b.id === 'attack' ? y + Math.round(b.r * 0.62) : y).setAlpha(f); b.badge.setAlpha(f);
@@ -699,6 +723,17 @@ window.LC = window.LC || {};
       if (this.world.chief) this.chiefButtons(L, P, dt, time);
       L.end(); P.end();
     }
+    // a friend who waits: his face, a ring in the colour of his role, and one light for each of his two skills that is ready
+    drawMate(b, h, x, y, f, fill, stun, L, P) {
+      var n = this.mateOn(b.d.mate), F = S.mates(h)[n], wait = h.swapCd, big = this.device === 'touch', i, px, pr = big ? 4.4 : 3.4;
+      if (b.was > 0 && wait <= 0) b.glow = 1;
+      b.was = wait;
+      L.disc(x, y, b.r, LC.MobaUIScene.ROLE[F.role], f); L.ring(x, y, b.r - 1, wait > 0 ? C.edge : 0xfff2d2, f, big ? 4 : 3);
+      b.icon.setFrame(F.key + '_face').setPosition(x, y + 1).setScale(big ? 2.25 : 1.5).setAlpha((wait > 0 || stun ? 0.6 : 1) * f);
+      if (wait > 0) P.pie(x, y, b.r - 3, Math.min(1, wait / D.swap.cd), 0x181425, 0.7 * f); else if (stun) P.disc(x, y, b.r - 3, 0x181425, 0.6 * f);
+      for (i = 0; i < 2; i++) { px = x + (i ? 1 : -1) * (big ? 9 : 7); P.disc(px, y + b.r - 1, pr + 1.8, 0x181425, f); P.disc(px, y + b.r - 1, pr, S.opened(h, i) && h.bench[n][i] <= 0 ? 0xffd166 : 0x6b4c5a, f); }
+      if (big) { this.put(b.badge, F.role, 22, '#fbecc8').setPosition(x, y - b.r - 3).setVisible(true); } else this.put(b.badge, this.keyName(this.keys[b.d.key]), 22, GOLD).setPosition(x, y - b.r - 1);
+    }
     // the button that is tapped: it jumps at every tap, a wave runs off it, and round it fills the ring of the finishing blow. The faster the taps, the more gold
     drawAttack(b, h, x, y, f, fill, stun, dt, time) {
       var L = this.round, T = this.tempo(), full = Math.min(1, h.charge / TAP.need), big = b.r > 40, wide = big ? 10 : 6, self = this, r, hits, gold = T >= 0.95 ? 0xffe27a : T > 0.45 ? 0xffc94a : 0xe0a06a;
@@ -711,7 +746,7 @@ window.LC = window.LC || {};
         L.disc(x, y, r + wide, 0x181425, 0.62 * f); L.pie(x, y, r + wide - 1, this.fill, full >= 1 ? (Math.floor(time / 90) % 2 ? 0xfff6cf : 0xffd166) : gold, f);
       }
       L.disc(x, y, r, this.pop > 0.4 ? 0x7a4c3c : fill, (this.fill > 0.02 || T > 0 ? 1 : 0.9) * f); L.ring(x, y, r - 1, full >= 1 ? 0xffe27a : gold, f, T > 0.45 ? 5 : 3);
-      b.icon.setFrame('ic_hit_' + (S.tiger(h) ? 'rimau' : LC.MobaMoves.base(h.kind))).setPosition(x, y).setScale(b.scale * (1 + 0.14 * this.pop)).setAlpha(f * (stun ? 0.45 : 1));
+      b.icon.setFrame('ic_hit_' + LC.MobaMoves.base(LC.MobaMoves.look(h, 1))).setPosition(x, y).setScale(b.scale * (1 + 0.14 * this.pop)).setAlpha(f * (stun ? 0.45 : 1));
       hits = T >= TAP.three ? 3 : T >= TAP.two ? 2 : 0;
       if (hits && !stun) self.put(b.label, '\u00d7' + hits, big ? 32 : 22, hits > 2 ? '#ffe27a' : '#ffd694').setVisible(true);
     }
@@ -806,7 +841,7 @@ window.LC = window.LC || {};
     showHint(q) {
       this.hint = q; this.hintDevice = this.device; this.hintW = this.W; this.hintBare = !!this.world.chief && this.bare();
       var b = this.box.hint, low = b.low && this.hintBare ? Math.min(b.low, this.cBtns[3].y - this.cBtns[3].r - 26) : b.low, g = this.hintG.clear().setVisible(true);
-      this.hintT.setWordWrapWidth(b.w - 154); this.put(this.hintT, this.withKeys(q[this.device])); b.h = Math.max(62, Math.ceil(this.hintT.height) + 14); if (b.low) b.y = low - b.h;
+      this.hintT.setWordWrapWidth(b.w - 154); this.put(this.hintT, this.withKeys(q[this.device]).replace('left thumb', this.left ? 'right thumb' : 'left thumb')); b.h = Math.max(62, Math.ceil(this.hintT.height) + 14); if (b.low) b.y = low - b.h;
       this.frame(g, b, C.panel, C.gold); g.fillStyle(C.row, 1).fillRoundedRect(b.x + b.w - 128, b.y + b.h / 2 - 23, 120, 46, 10); g.lineStyle(2, C.inner, 1).strokeRoundedRect(b.x + b.w - 128, b.y + b.h / 2 - 23, 120, 46, 10);
       this.hintT.setPosition(b.x + 16, b.y + b.h / 2).setVisible(true); this.hintSkip.setPosition(b.x + b.w - 68, b.y + b.h / 2).setVisible(true);
     }
@@ -886,7 +921,7 @@ window.LC = window.LC || {};
         if (open) {
           g.fillStyle(0x181425, 0.35).fillEllipse(cx + cardW / 2, floor - 1, 23 * big, 5 * big);
           var im = self.figure(cx + cardW / 2 - (big > 2 ? 4 : 2), floor, k, big, floor - cy - 4), name = by && !says ? by.name : q.short;
-          self.label(cx + cardW / 2, cy + cardH - (says ? 37 : 15), name, says && cardW > 134 ? 24 : 22, by && !says ? '#79e6da' : on ? '#fff2d2' : TXT, { ox: 0.5 }); if (says) self.label(cx + cardW / 2, cy + cardH - 14, by ? by.name : q.role, 22, by ? '#79e6da' : QUIET, { ox: 0.5 });
+          self.label(cx + cardW / 2, cy + cardH - (says ? 37 : 15), name, says && cardW > 134 ? 24 : 22, by && !says ? '#79e6da' : on ? '#fff2d2' : TXT, { ox: 0.5 }); if (says) self.label(cx + cardW / 2, cy + cardH - 14, by ? by.name : q.friends ? 'Three in one' : q.role, 22, by ? '#79e6da' : QUIET, { ox: 0.5 });
           g.fillStyle(0x181425, 1).fillCircle(cx + 14, cy + 14, 7.5).fillStyle(G.color, 1).fillCircle(cx + 14, cy + 14, 5.5);   // the colour of the aura this hero can win
           if (by) im.setAlpha(0.35);   // a teammate has this one
           self.zone(cx, cy, cardW, cardH, function () { if (by) LC.MobaSound.play('no'); else self.choose(k); }, { card: k });
@@ -896,16 +931,18 @@ window.LC = window.LC || {};
       // the chosen one
       var dx = L + wide * 0.58, dw = R - dx, dh = Bt - foot - 12 - top;
       this.frame(g, { x: dx, y: top, w: dw, h: dh });
-      var tall = mix ? Math.max(144, dh - (narrow ? 330 : 280)) : Math.max(96, dh - (narrow ? 330 : 300)), roomy = dw > 400 || tall > 200, px = dx + (body === 'belalang' ? 62 : body === 'bualang' ? 94 : 76), py = top + tall - 12;   // a long blowpipe needs room
+      var tall = mix ? Math.max(144, dh - (narrow ? 330 : 280)) : Math.max(96, dh - (narrow ? 330 : 300)), roomy = dw > 400 || tall > 200, px = dx + (body === 'belalang' ? 62 : body === 'sekawan' ? 92 : body === 'bualang' ? 94 : 76), py = top + tall - 12;   // a long blowpipe needs room
       g.fillStyle(0x2f4a34, 1).fillRoundedRect(dx + 12, top + 12, 150, tall - 8, 10); g.fillStyle(0x181425, 0.4).fillEllipse(px, py, 84, 18);
-      var trio = body === 'sekawan', show = this.pic(trio ? dx + 87 : px, py, body + '_stand0', trio ? 2 : 3); show.setOrigin(0.5, LC.MobaArt.anchor[body + '_stand0']);
+      var F = H.friends, name = H.name; if (F) { H = F[this.pal = this.pal || 0]; body = H.key; }   // Sekawan: one of the three at a time, each with his own numbers and skills
+      var show = this.pic(px, py, body + '_stand0', 3); show.setOrigin(0.5, LC.MobaArt.anchor[body + '_stand0']);
       this.screenTick = function (time) {   // the hero stands, walks, and then shows the blows and the skills
         if (!show.active) return;
         var f = LC.MobaMoves.preview(body, (time - self.previewAt) / 1000, H), cat = f.indexOf('rimau') === 0;
-        show.setFrame(f).setScale(cat || trio ? 2 : 3).setX(cat || trio ? dx + 87 : px);   // the tiger is long: smaller, to fit its box
+        show.setFrame(f).setScale(cat ? 2 : 3).setX(cat ? dx + 87 : px);   // the tiger is long: smaller, to fit its box
       };
-      this.label(dx + 176, top + (mix ? 27 : 32), H.name, 30, GOLD);
+      this.label(dx + 176, top + (mix ? 27 : 32), F ? 'Sekawan' : H.name, 30, GOLD);
       if (mix) { var comes = this.label(dx + 176, top + 43, H.title, 22, QUIET, { oy: 0, wrap: dw - 186 }); if (43 + comes.height > tall - 93) comes.destroy(); }   // what comes with the weapon, if there is room
+      else if (F) this.friendTabs(g, F, dx + 176, top + 48, dw - 186, tall - 102);
       else { this.label(dx + 176, top + 62, H.role + ', ' + H.level.toLowerCase(), 22, TXT); if (roomy) this.label(dx + 176, top + 76, H.title.charAt(0).toUpperCase() + H.title.slice(1), 22, QUIET, { oy: 0, wrap: dw - 186 }); }
       this.auraButton(g, dx + 176, top + tall - (mix ? 42 : 46), dw - 188); if (mix) this.lookButton(g, dx + 176, top + tall - 93, dw - 188);
       H.skills.forEach(function (sk, i) {
@@ -930,6 +967,7 @@ window.LC = window.LC || {};
         if (c === 'Tab') { LC.Audio.sfx('click'); self.nextTab(); return true; }
         if (c === 'KeyR') { LC.Audio.sfx('click'); self.openAuras(); return true; }
         if (mix && c === 'KeyL') { LC.Audio.sfx('click'); self.openLook(); return true; }
+        if (F && c === 'KeyZ') { LC.Audio.sfx('click'); self.pal = (self.pal + 1) % 3; self.previewAt = self.time.now; self.drawPick(); return true; }
         if (mix && self.ownKey(c)) return true;
         function go2(by) { for (var N = D.order.length, i = D.order.indexOf(self.kind), t = 0; t < N; t++) { i = (i + by + N) % N; if (D.heroes[D.order[i]].hp && !(room && room.takenBy(D.order[i]))) { self.choose(D.order[i]); return; } } }   // past those a friend has
         var n = /^(Digit|Numpad)[1-7]$/.test(c) ? +c.slice(-1) : 0;
@@ -947,6 +985,17 @@ window.LC = window.LC || {};
     figure(x, y, k, scale, room) {   // a hero who stands there, for a card. room: px over the feet. The later ones have a picture for it, so that nobody has to paint their whole page
       var f = k + (LC.MobaCast.heroes[k] ? '_card' : '_stand0'), im = this.pic(x, y, f, Math.min(scale, room / (LC.MobaArt.height[k] + 2))); return im.setOrigin(0.5, LC.MobaArt.anchor[f]);
     }
+    // Kudin, Leman and Sani on the hero page: a face each, with his role under it. h: how much room there is
+    friendTabs(g, F, x, y, w, h) {
+      var self = this, cw = w / 3, now = F[this.pal], tall = h > 118;
+      F.forEach(function (f, i) {
+        var cx = Math.round(x + cw * (i + 0.5)), on = i === self.pal, r = 25;
+        g.fillStyle(LC.MobaUIScene.ROLE[f.role], on ? 1 : 0.55).fillCircle(cx, y + 28, r); g.lineStyle(on ? 4 : 2, on ? C.gold : C.edge, 1).strokeCircle(cx, y + 28, r); self.pic(cx, y + 28, f.key + '_face', 1.5).setAlpha(on ? 1 : 0.75);
+        self.label(cx, y + 66, w < 230 ? { Tank: 'Tank', Fighter: 'Fight', Mage: 'Mage' }[f.role] : f.role, 22, on ? '#fff2d2' : QUIET, { ox: 0.5 });
+        self.zone(cx - cw / 2, y, cw, 78, function () { self.pal = i; self.previewAt = self.time.now; self.drawPick(); }, { pal: i });
+      });
+      if (tall) this.label(x + 2, y + 82, now.name + ': ' + now.says.charAt(0).toLowerCase() + now.says.slice(1), 22, TXT, { oy: 0, wrap: w });
+    }
     numbersOf(H, sk, i) {
       var t = sk.name + '\n', dmg = sk.dmg ? 'Damage ' + sk.dmg[0] + ', +' + sk.dmg[1] + ' a level, +' + Math.round(sk.dmg[2] * 100) + '% of Power.\n' : '';
       if (sk.shield) dmg = 'Shield ' + sk.shield[0] + ', +' + sk.shield[1] + ' a level, for ' + sk.last + ' s.\n';
@@ -955,7 +1004,8 @@ window.LC = window.LC || {};
       if (sk.charm) dmg += 'They walk to you for ' + sk.charm + ' s and can do nothing else.\n';
       if (sk.sip) dmg += 'Heals you by ' + Math.round(sk.sip * 100) + '% of the harm to heroes.\n';
       if (sk.hide) dmg += 'Unseen for ' + sk.hide + ' s' + (sk.ambush ? ', ' + Math.round(sk.fast * 100) + '% faster, and your next blow does ' + Math.round(sk.ambush * 100) + '% more' : '') + '.\n';
-      if (sk.guard) dmg += 'A shield for you: ' + sk.guard[0] + ', +' + sk.guard[1] + ' a level, for ' + sk.last + ' s.\n';
+      if (sk.guard) dmg += 'A shield for you: ' + sk.guard[0] + ', +' + sk.guard[1] + ' a level, for ' + (sk.keep || sk.last) + ' s.\n';
+      if (sk.join) dmg += 'Then the other two fight beside you for ' + sk.last + ' s: your blows hit ' + Math.round(sk.join * 100) + '% harder.\n';
       if (sk.pound) dmg += 'All that in ' + sk.ticks + ' blows. Each stuns for ' + sk.pound + ' s.\n';
       if (sk.stone) dmg += 'Nothing hurts you for ' + sk.wait + ' s, but you cannot move.\n';
       if (sk.heal) dmg = 'Heals ' + (sk.all ? 'each of you ' : '') + sk.heal[0] + ', +' + sk.heal[1] + ' a level, +' + Math.round(sk.heal[2] * 100) + '% of Power.\n';
@@ -1037,7 +1087,7 @@ window.LC = window.LC || {};
         if (h.id === self.hero().id) g.lineStyle(2, C.gold, 1).strokeRoundedRect(r.x + 1, r.y + 1, r.w - 2, self.boardTall - 2, 8);
         r.face.setFrame(h.kind + '_face').setAlpha(out ? 0.4 : 1);
         self.put(r.level, out ? Math.max(1, Math.ceil(h.back - m.t)) + ' s' : h.level, 0, out ? '#ff8a72' : QUIET);   // out: the seconds until they are back
-        for (var u = 0; u < h.rises; u++) { g.fillStyle(0x181425, 1).fillCircle(r.x + 50 - u * 11, r.y + self.boardTall - 7, 6); g.fillStyle(LC.MobaRise.gift(h).color, out ? 0.5 : 1).fillCircle(r.x + 50 - u * 11, r.y + self.boardTall - 7, 4); }   // how often they rose
+        for (var u = 0; u < h.rises; u++) { g.fillStyle(0x181425, 1).fillCircle(r.x + 50 - u * 11, r.y + self.boardTall - 7, 6); LC.MobaRise.dot(g, LC.MobaRise.cat(h), u + 1, r.x + 50 - u * 11, r.y + self.boardTall - 7, 4, out ? 0.5 : 1); }   // how often they rose. The last one is the rainbow
         self.put(r.name, h.name).setAlpha(out ? 0.55 : 1); self.put(r.score, h.kos + ' / ' + h.falls + ' / ' + h.helps); self.put(r.manik, Math.floor(h.manik));
         r.items.forEach(function (im, i) { var id = h.items[i]; im.setVisible(!!id); if (!id) return; im.setFrame('ic_it_' + id).setAlpha(out ? 0.5 : 1); if (h.tiers[i] > 1) g.lineStyle(2, h.tiers[i] > 2 ? 0xffd166 : 0xd5e2f0, out ? 0.5 : 1).strokeRoundedRect(im.x - 12, im.y - 11, 24, 22, 5); });   // silver: level 2, gold: level 3
       });

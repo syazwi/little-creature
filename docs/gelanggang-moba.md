@@ -382,7 +382,7 @@ The owner's idea: whoever is almost beaten gets a chance to come back stronger, 
 
 - **The fighting bar** fills when you hurt an enemy hero, when one hurts you, and when you heal a friend who is in a fight. It is full after about five full health bars' worth of that, a little more or less for each hero (`pace`), so that everybody gets about the same number of games. Laskar, monsters and towers do not count. More than a third of a bar from the same enemy counts only a quarter, so two friends in opposite teams cannot fill it for each other.
 - **The small game** opens with a full bar, from 2:00 on, when you are knocked out, or when you reach the pool at home with less than 30% health (once for each visit). A page that explains it comes first (v3.79), and it begins with **Start**. Then it gives 1.4 s to get ready and takes at most 5 s. The wait does not get longer for it, and it does not open when the wait is too short.
-- **A win** raises one attribute until the match is over, three times at most, and the aura grows with it. **A miss** empties the bar and costs nothing else. **Skip**, or doing nothing, keeps the bar full for the next time.
+- **A win** raises one attribute until the match is over, and the aura grows with it. The fourth win is the last one and gives the **Rainbow aura** (v3.94). **A miss** empties the bar and costs nothing else. **Skip**, or doing nothing, keeps the bar full for the next time.
 - The pattern is new every time and harder after each win. The host works the result out again from every press and its time.
 
 **The aura is the Lightning Crown (v3.77):** a crown over the head, bolts beside the shoulders and a shock on the ground, in the colour of the category. With one win it is small, with three it is full, with stones on the points. Winning brings it down with a stroke of lightning. The health bar moves up to make room. The owner chose it from six styles, see [docs/previews/aura-options.html](previews/aura-options.html).
@@ -409,6 +409,7 @@ The owner's idea: whoever is almost beaten gets a chance to come back stronger, 
 - Towers do not feel any of it: damage on them stays the same, and Belalang never reaches further than a tower.
 - Sang Kancil's running copy wears the same aura, with its health bar at the same height. Nobody sees the aura of a hero they cannot see.
 - Bots win 35%, 55% and 75% of theirs (Easy, Normal, Hard).
+- **The Rainbow aura (v3.94)** is the same look in seven colours, and gives some of everything on top of the three wins: Health +4%, Defence +6, Power +4%, Speed +3%, Hit speed +3%, Range +3.
 
 ### Knocked out, going home
 
@@ -452,14 +453,14 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 | Hero | Role | Health | Power | Defence | Attacks per second | Range | Speed | Difficulty | Phase |
 |---|---|---|---|---|---|---|---|---|---|
 | Badang | Tank | 900 +110 | 48 +5 | 30 +4 | 0.80 | 22 | 76 | Easy | 1 |
-| Belalang | Marksman | 562 +66.5 | 53.5 +5.5 | 14 +2 | 1.00 | 105 | 78 | Easy | 1 |
+| Belalang | Marksman | 562 +66.5 | 52 +5.35 | 14 +2 | 1.00 | 105 | 78 | Easy | 1 |
 | Nek Lampai | Mage | 580 +64 | 56 +8 | 14 +2 | 0.75 | 90 | 76 | Medium | 1 |
 | Awang Semaun | Fighter | 980 +119 | 61.5 +7.4 | 29 +3.6 | 0.95 | 22 | 84 | Easy | 2A |
 | Pelita | Support | 645 +71 | 44 +5 | 18 +2 | 0.80 | 85 | 79 | Medium | 2A |
-| Sang Kancil | Trickster | 755 +88 | 60.5 +8.1 | 16 +2 | 1.05 | 20 | 90 | Hard | 2A |
+| Sang Kancil | Trickster | 775 +90 | 60.5 +8.1 | 16 +2 | 1.05 | 20 | 90 | Hard | 2A |
 | Kesuma | Fighter | 955 +117 | 62 +7.55 | 29 +3.6 | 1.00 | 20 | 87 | Medium | 2A |
 | Sang Bualang | Mage | 600 +65.5 | 49 +6.2 | 15 +2 | 0.80 | 88 | 80 | Medium | 2A |
-| Hang Tuah | Fighter | 880 +106 | 61.5 +7.35 | 26 +3.3 | 0.98 | 22 | 84 | Medium | v3.89 |
+| Hang Tuah | Fighter | 905 +109 | 62.5 +7.5 | 26 +3.3 | 0.98 | 22 | 84 | Medium | v3.89 |
 | Laksamana Kebo Taruna | Tank | 880 +107 | 47 +5 | 29 +4 | 0.78 | 24 | 76 | Medium | v3.89 |
 | Pak Damit | Marksman | 575 +68 | 59 +6.15 | 15 +2 | 0.86 | 103 | 76 | Medium | v3.89 |
 | Puteri Santubong | Support | 610 +67 | 46 +5.4 | 17 +2 | 0.80 | 88 | 79 | Medium | v3.89 |
@@ -469,7 +470,9 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 | Si Tanggang | Mage | 675 +76 | 55 +7.5 | 16 +2.2 | 0.76 | 90 | 77 | Medium | v3.90 |
 | Puteri Bongsu | Support | 605 +66 | 46 +5.3 | 16 +2 | 0.82 | 90 | 80 | Medium | v3.91 |
 | Maya | Mage | 690 +78 | 63.5 +8.8 | 17 +2.4 | 0.76 | 90 | 77 | Hard | v3.91 |
-| Kudin, Leman & Sani | Trickster | 608 +68.5 | 49.5 +6.2 | 17 +2 | 0.86 | 80 | 83 | Hard | v3.91 |
+| Kudin (of Kudin, Leman & Sani) | Tank | 725 +84, shared | 47 +5.6 | 31 +3.9 | 0.86 | 22 | 80 | Hard | v3.94 |
+| Leman (of Kudin, Leman & Sani) | Fighter | 725 +84, shared | 60 +7.6 | 21 +2.7 | 0.98 | 24 | 86 | Hard | v3.94 |
+| Sani (of Kudin, Leman & Sani) | Mage | 725 +84, shared | 49 +6.2 | 13 +1.8 | 0.82 | 86 | 81 | Hard | v3.94 |
 | Si Kelam | Trickster | 775 +91 | 59 +7.8 | 22 +2.7 | 1.00 | 22 | 88 | Hard | v3.91 |
 
 **Badang**, the strongman of the river
@@ -480,7 +483,7 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 
 **Belalang**, the kampung sharpshooter
 - Passive, *Damak Berbisa:* every third attack slows by 25% for 1 s.
-- Skill 1, *Sumpit Tembus* (7.4 s): a dart that passes through everyone for 120 px: 75 + 11/lv + 80%.
+- Skill 1, *Sumpit Tembus* (7.4 s): a dart that passes through everyone for 120 px: 72 + 10.6/lv + 78%.
 - Skill 2, *Undur* (11 s): hop back 55 px, further over trees, and leave a thorn trap: 30 + 5/lv + 30% and a 40% slow for 1.5 s.
 - Ultimate, *Hujan Damak* (54 s): darts rain on a circle of radius 45 within 120 px for 1.5 s: 150 + 24/lv + 90% in total.
 
@@ -505,8 +508,8 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 **Sang Kancil**, the clever mousedeer
 - Passive, *Helah:* 15% faster for 2 s after using a skill.
 - Skill 1, *Lompat* (7.2 s): leap 65 px, further over trees: 80 + 11/lv + 65% where he lands. Cannot be hit in the air.
-- Skill 2, *Bayang Kancil* (11.4 s): leave a running copy for 3 s while he is unseen for 1 s. The copy bursts for 60 + 9/lv + 60%.
-- Ultimate, *Hitung Buaya* (42 s): crocodile backs surface in a line 120 x 36: 140 + 24/lv + 95%, held for 0.8 s. He may run along them.
+- Skill 2, *Bayang Kancil* (10.6 s): leave a running copy for 3 s while he is unseen for 1 s. The copy bursts for 60 + 9/lv + 60%.
+- Ultimate, *Hitung Buaya* (39 s): crocodile backs surface in a line 120 x 36: 140 + 24/lv + 95%, held for 0.9 s. He may run along them.
 
 **Kesuma**, the silat master of the hidden village
 - Passive, *Rentak:* every third hit in a row does 25% more.
@@ -539,8 +542,8 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 
 **Pak Damit**, the cannon master of Kampong Ayer (v3.89)
 - Passive, *Peluru Pecah:* every fourth shot bursts, and does 60% to everyone within 32 px.
-- Skill 1, *Peluru Berantai* (8.5 s): two balls on a chain, 118 px: 75 + 11/lv + 70% and a 40% slow for 1.5 s.
-- Skill 2, *Tong Bedil* (14.5 s): a barrel within 85 px. It waits 8 s for an enemy hero and blows up over 36 px: 80 + 11/lv + 60% and a 0.5 s stun.
+- Skill 1, *Peluru Berantai* (9 s): two balls on a chain, 118 px: 75 + 11/lv + 70% and a 40% slow for 1.5 s.
+- Skill 2, *Tong Bedil* (15.5 s): a barrel within 85 px. It waits 8 s for an enemy hero and blows up over 36 px: 80 + 11/lv + 60% and a 0.5 s stun.
 - Ultimate, *Meriam Kampong Ayer* (50 s): a cannonball through everyone for 240 px, the one thing that reaches further than a tower: 160 + 25/lv + 95%.
 
 **Puteri Santubong**, the weaving princess (v3.89)
@@ -585,11 +588,14 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 - Skill 2, *Hilang Sekejap* (10 s): up to 80 px, also over trees: 45 + 8/lv + 40% where she comes out.
 - Ultimate, *Jeritan Malam* (51 s): a scream over 78 px: 138 + 22/lv + 85%, and they run for 1.3 s.
 
-**Kudin, Leman & Sani**, three friends as one hero (v3.91)
+**Kudin, Leman & Sani**, three friends who take turns (v3.94; in v3.91 they walked together)
+- One is on the field. A switch every 6 s, and whoever comes in is 20% faster for 0.8 s. The skills of those who wait come back at 50% of the speed. Not while stunned, frightened or charmed.
 - Passive, *Setia Kawan:* below 35% health they get a shield of 60 + 13/lv for 3 s and run 20% faster, once every 40 s.
-- Skill 1, *Tiga Mantera* (14.6 s, three presses): Kudin's smoke, 24 + 4/lv + 20% and a 35% slow for 1.4 s; Sani's durian, 34 + 5.5/lv + 28% and a 0.3 s stun; Leman's song, 28 + 6/lv + 20% for every friend within 90 px.
-- Skill 2, *Tolak Ramai-ramai* (13.2 s): a rush of 60 px: 46 + 7/lv + 35%, pushed 30 px.
-- Ultimate, *Empat Sekawan* (60 s): a beam 120 px long: 120 + 18/lv + 60% and a 0.5 s stun.
+- Kudin, *Gelang Asap* (9 s): smoke over 50 px: 48 + 7/lv + 35%, a 35% slow for 1.5 s and a shield of 55 + 10/lv. *Rempuh* (11.5 s): a charge of 64 px: 52 + 8/lv + 40%, pushed 30 px.
+- Leman, *Baling Durian* (9.3 s): thrown up to 96 px: 58 + 9/lv + 50% and a 0.4 s stun. *Durian Luruh* (9.5 s): a leap of 74 px that lands on a circle of 32 px: 64 + 10/lv + 55%.
+- Sani, *Nada Tinggi* (8.4 s): a note that flies 128 px through everyone: 57 + 8.8/lv + 55%. *Lagu Semangat* (16 s): 34 + 7/lv + 24% health for every friend within 90 px.
+- Ultimate, *Tiga Sekawan* (64 s): thrown up to 105 px, all three strike a circle of 44 px together: 130 + 20/lv + 70% and a 0.5 s stun. For 5 s after that every blow is three and does 50% more.
+- A hero of your own can still take *Tiga Mantera*, *Tolak Ramai-ramai* and *Tiga Sekawan*.
 
 **Si Kelam**, the shadow that eats light (v3.91)
 - Passive, *Anak Malam:* at night 8% more harm and 6% faster on foot.
@@ -828,6 +834,7 @@ Positions are in game pixels. The game is always 640 high or more, and `w` is th
 | Battle spell (Phase 2B) | `w/2+68`, `h-34` | r 26 | C |
 | Balik (recall) | `w/2+130`, `h-34` | r 24 | B |
 | Attack (v3.75) | `w/2-204`, `h-34` | r 28 | Space |
+| The other two of Sekawan (v3.94) | right of Balik | r 24 | Z, X |
 
 The ring round the attack button, on both layouts, fills and turns gold as the finishing blow comes near, and the button says ×2 and ×3 (v3.75).
 
@@ -894,7 +901,7 @@ E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. T
 **The small game (v3.76)** takes the place of that box while it lasts: 480 x 244, with a border in the colour of the aura, the time left as a line, one large picture, a dot for each try, and how to play it in one line for the layout in use. A finger can press anywhere (left or right half, or the crocodile itself, where that matters). On a computer: Space, the arrow or walking keys, or the mouse, and X skips. Since v3.79 a page comes before it and another after a win, see below. At home it opens in the same place while your hero stands in the pool. The shop still opens, over it. The **fighting bar** is the line under your experience, in the colour of your aura, with three marks for the wins. It glows when it is full.
 
 **How to get your aura (v3.79, asked by the owner).** Three places:
-- *In the box after a knockout*, when no small game opens: how full the fighting bar is in percent, and the two steps ("1. Fight enemy heroes to fill it", "2. Win a small game: +8 defence"). Before 2:00 it says from when, and with three wins it says what you have.
+- *In the box after a knockout*, when no small game opens: how full the fighting bar is in percent, and the two steps ("1. Fight enemy heroes to fill it", "2. Win a small game: +8 defence"). Before 2:00 it says from when, and with all four wins it says what you have.
 - *The page before a small game* (560 x 430): how many you need, an example of the same game that plays itself with a hand or the keys of the layout in use, what a win gives ("+8 defence", "Defence 38 to 46"), your own hero under the crown, and **Start** (a tap, a click, Space or Enter). Skip keeps the bar full. The first time you see each kind it waits 12 s, later 6 to 12 s, and then starts by itself. Who reads for long is back in the pool before it is over and finishes it there. A key pressed in the first 0.6 s does not start it, because everyone is still hitting keys then.
 - *The page after a win* (480 x 318, 4 s): your hero, the new crown coming down, the number counting up from old to new, the wins so far, and all that your aura gives by now.
 
