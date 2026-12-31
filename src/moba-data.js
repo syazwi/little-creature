@@ -305,7 +305,7 @@ window.LC = window.LC || {};
       semaun: {
         name: 'Awang Semaun', short: 'Semaun', role: 'Fighter', title: 'the swift warrior', level: 'Easy', job: 'top', phase: 2,
         build: ['gelang', 'keris', 'rantai', 'perisai', 'lembing'], spell: 'penawar',
-        hp: [1040, 126], power: [61.5, 7.4], def: [29, 3.6], rate: 0.95, range: 22, speed: 84,
+        hp: [1090, 132], power: [61.5, 7.4], def: [29, 3.6], rate: 0.95, range: 22, speed: 84,
         passive: { name: 'Semangat', text: 'Each hit on a hero makes the next one come faster.', zeal: 0.05, most: 0.25, last: 4 },
         skills: [
           { id: 'langkah', name: 'Langkah Semaun', text: 'Press 3 times: cut, cut, then leap and knock them up.', cd: 6.8, again: 3.5, gap: 0.42, parts: [

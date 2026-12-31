@@ -377,6 +377,13 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Lima Pendekar: the call's timing measured, and a tougher Awang Semaun (v3.114.1)
+The owner asked: "is the timing okay? or else fix it and ensure it is balance".
+- **The timing stays.** 300 bot matches, 2,557 calls: when they are called, half the heroes are 0.9 s from the stand and 90% within 4 s, the longest 12 s, so 15 seconds is plenty. 90% of those who come are there within 7.6 s. Any other second of the round would be about as good (somebody hurt is near enough 81 to 87% of the time). At 2:30, 5:00 and so on no wave starts (they start at :15 and :45). Both sides got the same, 860 and 861 Ketupat. Of those who do not come, 82% are in a fight.
+- **Awang Semaun was weak:** 43% of 300 matches with him in every one, since his ultimate became the leap across the map (4 seconds of fury, not 7). Health 1040 +126 to **1090 +132** gives 50% in the same matches. A longer ultimate gave the same, but this leaves his skills alone.
+- **All twenty:** 660 fresh matches: 11:53 on average, the River 49%, heroes 44 (Kesuma) to 56% (Pelita), Semaun 48%. Over the last four runs together everybody is between 46 and 54%. Kesuma and Si Kelam are the lowest: look at them first next time.
+- **Rooms:** `VERSION` 36, because the numbers changed.
+
 ### Lima Pendekar: the crowd calls a hero by name (v3.114)
 The owner asked that the crowd talks and asks a hero to come closer by saying their name, "every 2.30 minutes". The rules are in [docs/gelanggang-moba.md](docs/gelanggang-moba.md), the words in [docs/sang-murai-script.md](docs/sang-murai-script.md).
 - **Rule:** at 2:30, 5:00, 7:30 and so on, both sides at once. Each crowd calls its most hurt hero (below 85%) from the nearest stand on its own half. Whoever comes within 15 seconds is thrown one Ketupat (15%, a thief 3%). Nobody hurt: they only cheer. `D.crowd`, `src/moba-crowd.js`. It has no chance in it, so the same seed still gives the same match.

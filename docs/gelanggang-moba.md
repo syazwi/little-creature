@@ -479,7 +479,7 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 | Badang | Tank | 900 +110 | 48 +5 | 30 +4 | 0.80 | 22 | 76 | Easy | 1 |
 | Belalang | Marksman | 562 +66.5 | 52 +5.35 | 14 +2 | 1.00 | 105 | 78 | Easy | 1 |
 | Nek Lampai | Mage | 580 +64 | 56 +8 | 14 +2 | 0.75 | 90 | 76 | Medium | 1 |
-| Awang Semaun | Fighter | 1040 +126 | 61.5 +7.4 | 29 +3.6 | 0.95 | 22 | 84 | Easy | 2A |
+| Awang Semaun | Fighter | 1090 +132 | 61.5 +7.4 | 29 +3.6 | 0.95 | 22 | 84 | Easy | 2A |
 | Pelita | Support | 665 +73 | 44 +5 | 18 +2 | 0.80 | 85 | 79 | Medium | 2A |
 | Sang Kancil | Trickster | 800 +93 | 60.5 +8.1 | 16 +2 | 1.05 | 20 | 90 | Hard | 2A |
 | Kesuma | Fighter | 955 +117 | 62 +7.55 | 29 +3.6 | 1.00 | 20 | 87 | Medium | 2A |

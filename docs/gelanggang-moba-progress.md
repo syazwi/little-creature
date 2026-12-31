@@ -1,5 +1,6 @@
 # Lima Pendekar: progress
 
+- **v3.114.1** gives Awang Semaun about 5% more health (1090 +132), because he had become weak: 43% of 300 matches won, 50% with it. The timing of the crowd's call was measured and stays. Room version 36.
 - **v3.114.0** lets the crowd in the stands talk (asked by the owner): every 2:30 they call the most hurt hero of their side by name, and throw one Ketupat to whoever comes to the stand. Also: a friend who comes back into a room now sees the food that lies on the ground. Room version 35.
 - **v3.113.0** gives the Commander two orders (asked by the owner): Ketupat, food thrown by the crowd that an enemy can steal for very little, and Serbu, the spirits of the night rushing at the enemy heroes near them. Room version 34 carries both. Everyone in a room needs this update.
 
