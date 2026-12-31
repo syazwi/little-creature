@@ -36,15 +36,26 @@ window.LC = window.LC || {};
     return u && u.hp > 0 && (friendly(u, h) || u.type !== 'hero' || u.seen);
   }
   function inReach(h, u) { return S.dist(h, u) <= S.reach(S.range(h, u), u); }
-  function nearestEnemy(m, h) {
-    var best = null, distance = Infinity;
+  // A sweep has no manual lock. Check again every input, including during the previous blow.
+  function sweepTarget(m, h) {
+    var best = null, rank = Infinity, health = Infinity, distance = Infinity, hit = S.blow(h);
     function scan(u) {
       if (!S.targetable(m, u, h.team)) return;
-      var d = S.dist(h, u);
-      if (d < distance && d <= S.reach(S.range(h, u), u) + 30) { best = u; distance = d; }
+      var d = S.dist(h, u), limit = S.reach(S.range(h, u), u);
+      if (d > limit + 30) return;
+      if (u.type === 'beast') {
+        var foe = S.find(m, u.target);
+        if (u.asleep || u.homeward || !(foe && foe.hp > 0 && foe.team === h.team || u.fighting === h.team && m.t < u.fightingUntil)) return;
+      }
+      // Match pickTarget, including the most valuable last hit. Only step up if nothing is in reach.
+      var r = u.type === 'hero' ? 0 : u.type === 'laskar' ? u.hp <= hit ? 1 : 2 : u.type === 'beast' ? 3 : u.type === 'tower' ? 4 : 5;
+      var value = r === 1 ? -u.hp : r >= 4 ? 0 : u.hp;
+      if (d > limit) r += 6;
+      if (r < rank || r === rank && (value < health || value === health && d < distance)) {
+        best = u; rank = r; health = value; distance = d;
+      }
     }
-    // Don't wake a neutral jungle camp just by passing it.
-    m.heroes.forEach(scan); m.laskar.forEach(scan); m.posts.forEach(scan); m.towers.forEach(scan);
+    m.heroes.forEach(scan); m.laskar.forEach(scan); m.camps.forEach(scan); m.towers.forEach(scan); m.posts.forEach(scan);
     return best;
   }
   Object.assign(LC.MobaUIScene.prototype, {
@@ -174,7 +185,7 @@ window.LC = window.LC || {};
       out.x = out.y = out.target = 0; out.attack = false;
       if (this.pcHalt) { out.stop = true; this.pcHalt = false; }
       if (order) {
-        var u = order.id ? S.find(m, order.id) : order.sweep ? nearestEnemy(m, h) : null;
+        var u = order.id ? S.find(m, order.id) : order.sweep ? sweepTarget(m, h) : null;
         if (order.id && !S.targetable(m, u, h.team)) {
           this.pcOrder = null; this.lock = out.taps = 0; out.stop = true; return;
         }

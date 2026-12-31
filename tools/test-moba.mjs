@@ -132,12 +132,19 @@ test('attacks: wind-up, moving cancels it, the cooldown is spent', () => {
 });
 test('attacks: the target order', () => {
   const m = match([['belalang', 0, 800, 480], ['badang', 1, 870, 480], ['lampai', 1, 800, 560]]), [a, b, c] = m.heroes;
+  const [monster] = camp(m, 'raptor'), tower = m.towers.find(t => t.team === 1 && t.tier === 'outer');
+  Object.assign(monster, { x: 805, y: 480 });
+  Object.assign(tower, { x: 810, y: 480 });
+  c.hp = c.max * 0.2;
   const weak = laskar(m, 1, 780, 480, { hp: 30 }), full = laskar(m, 1, 790, 480);
   assert.equal(S.pickTarget(m, a), c, 'the hero with the least health');
   a.lock = b.id; assert.equal(S.pickTarget(m, a), b, 'the locked one'); a.lock = 0;
-  b.x = c.x = 1500; S.fill(m);
+  c.x = 1500; S.fill(m); assert.equal(S.pickTarget(m, a), b, 'even a full hero comes before laskar');
+  b.x = 1500; S.fill(m);
   assert.equal(S.pickTarget(m, a), weak, 'the laskar this blow finishes');
   weak.hp = 0; S.fill(m); assert.equal(S.pickTarget(m, a), full);
+  full.hp = 0; S.fill(m); assert.equal(S.pickTarget(m, a), monster, 'monster before tower');
+  monster.hp = 0; S.fill(m); assert.equal(S.pickTarget(m, a), tower, 'tower last');
 });
 test('every third dart slows', () => {
   const m = match([['belalang', 0, 800, 480], ['badang', 1, 880, 480]]);

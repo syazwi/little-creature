@@ -517,8 +517,12 @@ window.LC = window.LC || {};
       out.attack = !!this.attackBy || !!on('attack'); out.taps = this.taps || 0; this.taps = 0;
       var foe = this.lock ? S.find(this.world.m, this.lock) : null;
       if (foe && (foe.hp <= 0 || S.dist(foe, h) > 320)) { this.lock = 0; foe = null; }
-      out.target = foe ? foe.id : this.poke && this.time.now - this.poke.at < 700 ? this.poke.id : 0;
-      var aim = this.poke && this.time.now - this.poke.at < 700 && !out.x && !out.y && !out.attack ? S.find(this.world.m, this.poke.id) : null;
+      var recent = this.poke && this.time.now - this.poke.at < 700 ? this.poke.id : 0, m = this.world.m;
+      if (foe && foe.type === 'beast' && this.device === 'touch' && recent !== foe.id && m.heroes.some(function (u) {
+        return S.targetable(m, u, h.team) && S.dist(h, u) <= S.reach(S.range(h, u), u);
+      })) { this.lock = 0; foe = null; }
+      out.target = recent || (foe ? foe.id : 0);
+      var aim = recent && !out.x && !out.y && !out.attack ? S.find(m, recent) : null;
       if (aim && S.targetable(this.world.m, aim, h.team) && S.dist(aim, h) > S.reach(S.range(h, aim), aim) - 1) {   // a finger on an enemy just out of reach: step up to that one first, do not hit somebody else
         var way = M.steer(h.x, h.y, aim.x, aim.y); out.x = way.x; out.y = way.y; this.taps = out.taps; out.taps = 0;
       }

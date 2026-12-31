@@ -255,7 +255,9 @@ Skills have no mana, only cooldowns. After 5 s without fighting, a hero regains 
 
 ### Attacking
 
-Holding Attack picks a target within range in this order: your locked target, the enemy hero with the least health, a laskar this hit would finish, the weakest laskar, a monster, a tower, the core. With nothing in range, the hero steps toward the nearest enemy within range + 40. Moving cancels the wind-up but not the cooldown.
+Holding Attack picks a target within range. Your manual choice comes first. Otherwise the hero attacks the visible enemy hero with the least health, then other enemy heroes, a laskar this blow can finish, the weakest remaining laskar, a monster and finally towers, the core or Commander towers. With nothing in range, the hero can step forward up to 40 px. Moving cancels the wind-up and keeps the cooldown.
+
+PC attack move checks the same order before every blow. It passes resting camps and can help fight a monster attacking your team. Right-click a monster to keep fighting it. On touch, a monster lock gives way to a visible hero in attack range once 0.7 seconds have passed since your last tap on the monster. A hero chosen by hand stays selected.
 
 **Tapping (v3.75).** A tap is one attack: it is not broken off by walking, and a tap up to 0.5 s early is remembered. Faster taps raise the *tempo* from 0 (single taps) to 1 (five a second or more):
 

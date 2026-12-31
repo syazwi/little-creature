@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.111.0 · Pick your target in Lima Pendekar.** Attack move checks for the weakest enemy hero before each blow. It leaves resting jungle camps alone. On touch, keep tapping a monster to stay on it when a hero gets close. Tap a hero or right-click a target to focus your attacks.
+
 **v3.110.0:** **A fairer MVP in Lima Pendekar.** Your knockouts, helps, falls and the manik you earn now decide most of who is the best of the team, and [the MVP page shows all four](docs/previews/5v5-mvp-3.110.png). The table with everyone shows the manik each hero earned in the match, not what they had left. Healing, holding enemies and taking blows still count, so a healer or a tank can win it too. In a room, everyone should have this version, or two screens may name a different MVP.
 
 **v3.109.1 · Lima Pendekar on PC and touch.** The [Kedai shop](docs/previews/5v5-kedai-3.109.png) opens in the middle of the screen, on **Recommended** every time. Choose **Counters** to see which items help against the enemy team, or **All items** for the full catalogue. [Balik](docs/previews/5v5-balik-3.109.png) now shows a four-second progress bar and carries your hero home in their aura colour. Where they stood, a [burnt ring stays on the ground](docs/previews/5v5-balik-mark-3.109.png) for 30 seconds, then slowly fades.

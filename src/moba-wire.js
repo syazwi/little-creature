@@ -576,6 +576,13 @@ window.LC = window.LC || {};
         if (d.shot) { if (late < 20) self.shoot(d.shot, late); return; }
         if (d.hit) {
           var t = S.find(self.m, d.hit.target);
+          // Guests see hits but do not receive the camp's target. Remember only an observed fight.
+          var from = S.find(self.m, d.hit.from), beast = t && t.type === 'beast' ? t : from && from.type === 'beast' ? from : null;
+          var hero = beast === t ? from : t;
+          if (beast && hero && hero.type === 'hero' && late < 45) {
+            beast.fighting = hero.team;
+            beast.fightingUntil = self.m.t + 2;
+          }
           if (t && late < 45) self.emit(Object.assign({ type: 'hit' }, d.hit, { x: Math.round(t.x), y: Math.round(t.y) }));
           return;
         }
