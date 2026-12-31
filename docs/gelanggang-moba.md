@@ -388,6 +388,7 @@ At night ten spirits come out on each side, and at sunrise they are gone:
 - They strike every 1.3 s from 22 px away, and are slower than any hero (60 px a second), so you can always run.
 - A beaten one comes back the next night. Nobody is paid for those that go at sunrise.
 - Both kinds have the same numbers and mirrored rounds, so neither side has more of it.
+- **Serbu (v3.113):** a Commander can make them rush at the enemy heroes near them for 7 s, also out of their half ([nakhoda-panglima.md](nakhoda-panglima.md)). They have the bit 64 in their state byte while they do.
 
 It gets darker for everyone alike, and it hides nobody: heroes, towers and every mark of danger stay easy to see.
 
@@ -1000,6 +1001,7 @@ src/scenes/MobaWild.js  more of the same scene: bushes, camp monsters, lit rings
 src/scenes/MobaFight.js  more of the same scene: ribbons behind blows, shot trails, the patterns of the skills, Laskar Perkasa, the towers' powers
 src/scenes/MobaFall.js  more of the same scene: towers that break down, the end at the Tiang Seri, stars over a knocked-out hero
 src/scenes/MobaPerisai.js  more of the same scene (v3.78): the armour of the Tiang Seri, how it comes down, smoke and debris, and the orang kampung who put it up again
+src/scenes/MobaSerbu.js   more of the same scene (v3.113): the Ketupat that the crowd throws, and the spirits that rush
 src/scenes/MobaTukang.js  more of the same scene (v3.88): Pak Mat and Jah run to a hurt tower, hammer and run home, and the knockout by a Commander's strike
 src/moba-art-tukang.js  their pictures: running, hammering, glad and ducking, for each side. Loaded right after moba-art-perisai.js
 src/moba-art-cast.js  the heroes who came after the first eight (v3.89): how a person is drawn, their clothes, and the page with all faces, icons and thrown things

@@ -527,6 +527,17 @@ window.LC = window.LC || {};
     return best;
   }
   // from where it stands: strike whoever is in reach, and help its friends
+  // food that the crowd threw (Ketupat) and that is worth a few steps: their own when they are hurt, or the other side's, so that nobody there gets it
+  function morsel(m, h, hp, foes, ratio) {
+    var best = null, near = 1e9;
+    m.food.forEach(function (f) {
+      var d = S.dist(f, h), own = f.team === h.team, close = foes.some(function (u) { return S.dist(u, h) < 115; });
+      if (f.land - m.t > 1 || d > (own ? close ? 60 : 90 + (1 - hp) * 180 : 80) || d >= near) return;
+      if (own ? hp > 0.85 || !LC.MobaCommand.eats(h, f) : hp < 0.35 || ratio < 0.9 || close && d > 45) return;
+      near = d; best = f;
+    });
+    return best;
+  }
   function parry(m, h, out) { out.cast = support(m, h); if (S.pickTarget(m, h, 0)) out.attack = true; return out; }
   function globalCast(m, h, ai, L) {
     if (!S.opened(h, 2) || h.cds[2] > 0 || h.dash || h.root || h.bridge || h.recall) return null;
@@ -604,6 +615,8 @@ window.LC = window.LC || {};
     if (hunted && !urgent && !foes.length && hp < 0.5) ai.home = true;
     if (ai.home && hp > (urgent ? 0.5 : view.end[h.team] ? atBase ? 0.7 : 0.3 : 0.93)) ai.home = false;
     if (ai.home && atBase) return parry(m, h, out);
+    var meal = m.food.length && !atBase && !(zone && ai.dodge) && !(tower && tower.target === h.id) ? morsel(m, h, hp, foes, ratio) : null;
+    if (meal) { go = careful(m, h, toward(h, meal.x, meal.y, 3), false); out.x = go.x; out.y = go.y; return parry(m, h, out); }
     if (ai.home) {
       var well = !urgent && !foes.length && !ghost && h.recall <= 0 ? haven(m, h, base) : null;
       if (!well) return homeward(base, 260);

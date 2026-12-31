@@ -191,7 +191,13 @@ window.LC = window.LC || {};
 
   // ------------------------------------------------------------------ what flies and falls, and the icons
   function durian(p, x, y, r) { LC.Art.drawDurian(p, x, y, r + 1, r * 1.05); }
+  function ketupat(p, x, y, r) {   // rice boiled in a little basket of young coconut leaves: a woven diamond with loose ends
+    p.line(x, y - r, x - r * 0.75, y - r * 1.75, '#7f9c3a', 1); p.line(x, y - r, x + r * 0.8, y - r * 1.6, '#a9c455', 1); p.line(x, y + r, x - r * 0.6, y + r * 1.6, '#7f9c3a', 1); p.line(x, y + r, x + r * 0.5, y + r * 1.65, '#a9c455', 1);
+    p.poly([[x, y - r], [x + r, y], [x, y + r], [x - r, y]], '#7f9c3a');
+    var s = r / 3; for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) { var cx = x + (i - j) * s, cy = y - r + (i + j + 1) * s, q = s * 0.84; p.poly([[cx, cy - q], [cx + q, cy], [cx, cy + q], [cx - q, cy]], (i + j) % 2 ? '#b9cf62' : '#eceba0'); }
+  }
   var PROPS = {
+    ketupat: [20, 26, function (p) { ketupat(p, 10, 13, 7.5); }],
     pellet: [9, 9, function (p) { p.ell(4.5, 4.5, 3.2, 3.2, '#4a3a3e'); p.ell(4, 4, 1.8, 1.6, '#ffb45a'); p.px(3, 3, '#fff6d0'); }],
     ball: [11, 11, function (p) { p.ell(5.5, 5.5, 4, 4, '#4d4a5a'); p.ell(4.5, 4.5, 2, 1.8, '#9d99ad'); p.px(4, 4, '#ffffff'); }],
     shell: [17, 17, function (p) { p.ell(8.5, 8.5, 6.6, 6.6, '#3f3c4a'); p.ell(7, 6.6, 3.6, 3, '#77728a'); p.ell(6, 5.6, 1.5, 1.2, '#e6e2f2'); }],
@@ -214,6 +220,16 @@ window.LC = window.LC || {};
     bekal: function (p) { p.poly([[4, 9], [18, 9], [20, 18], [16, 21], [6, 21], [2, 18]], '#b98757'); p.poly([[5, 10], [10, 10], [8, 20], [4, 18]], '#e0b46c'); p.rect(6, 6, 10, 3, '#efe0b4'); p.poly([[7, 6], [5, 1], [11, 4], [17, 1], [15, 6]], '#c98f4e'); p.ell(12, 15, 3.4, 3.4, GOLD); p.ell(12, 15, 1.4, 1.4, '#8a5c3e'); },
     raise: function (p) { p.poly([[11, 1], [20, 11], [15, 11], [15, 20], [7, 20], [7, 11], [2, 11]], GOLD); p.poly([[11, 3], [16, 9], [9, 9]], '#fff2c8'); },
     sell: function (p) { p.ell(9, 8, 6.6, 6.6, '#c9963f'); p.ell(8.4, 7.4, 4.8, 4.8, GOLD); p.rect(8, 4, 2, 7, '#8a5c3e'); p.poly([[10, 15], [15, 10], [15, 13], [21, 13], [21, 17], [15, 17], [15, 20]], '#ff8a72'); },
+    feed: function (p) { ketupat(p, 9, 11, 6.6); p.rect(15, 13, 2, 8, '#8fe388'); p.rect(12, 16, 8, 2, '#8fe388'); p.rect(15, 13, 2, 1, '#e6ffd9'); },
+    rush0: function (p) {   // a sea spirit, and one of the dead of the forest, in a hurry
+      [[1, 6, 6], [0, 11, 5], [2, 16, 5]].forEach(function (q) { p.rect(q[0], q[1], q[2], 2, '#8ffcff'); });
+      p.poly([[8, 21], [8, 8], [11, 3], [16, 2], [20, 6], [21, 13], [18, 21], [15, 18], [12, 21]], '#2c6f8c'); p.poly([[9, 20], [10, 9], [13, 5], [17, 5], [19, 9], [18, 18]], '#4aa7bd'); p.ell(15, 9.5, 4, 4.4, '#d8f6ff'); p.rect(13, 9, 2, 2, '#1f3f52'); p.rect(17, 9, 2, 2, '#1f3f52'); p.rect(15, 12, 2, 2, '#1f3f52'); p.rect(12, 5, 7, 1, '#ffd694');
+    },
+    rush1: function (p) {
+      [[0, 5, 6], [1, 10, 5], [0, 15, 6]].forEach(function (q) { p.rect(q[0], q[1], q[2], 2, '#b6f07a'); });
+      p.ell(14, 8.5, 6, 6, '#7f9f5a'); p.ell(13, 7.5, 4.2, 4, '#a5c778'); p.poly([[8, 6], [10, 2], [16, 1], [20, 5], [16, 4], [12, 5]], '#3a3128'); p.rect(11, 8, 3, 3, '#fff2a8'); p.rect(16, 8, 3, 3, '#fff2a8'); p.px(12, 9, '#3a2620'); p.px(17, 9, '#3a2620'); p.rect(12, 12, 6, 1, '#3a2620');
+      p.poly([[9, 21], [10, 14], [18, 14], [20, 21]], '#614430'); p.line(17, 16, 21, 13, '#a5c778', 2);
+    },
     better_kukuh: function (p) { p.poly([[3, 3], [11, 1], [19, 3], [19, 12], [11, 21], [3, 12]], '#6aa85a'); p.poly([[11, 3], [17, 5], [17, 11], [11, 18]], '#a8e08a'); p.rect(9, 6, 4, 10, '#ffffff'); p.rect(6, 9, 10, 4, '#ffffff'); },
     better_garang: function (p) { p.poly([[11, 1], [15, 7], [20, 9], [16, 13], [17, 20], [11, 16], [5, 20], [6, 13], [2, 9], [7, 7]], '#e0603a'); p.poly([[11, 5], [13, 9], [16, 10], [13, 12], [13, 16], [11, 14], [8, 16], [9, 12], [6, 10], [9, 9]], '#ffd166'); },
     better_jauh: function (p) { p.ell(11, 11, 10, 7, '#e6edf4'); p.ell(11, 11, 7.4, 5, '#5f86c4'); p.ell(11, 11, 4, 4, '#26344f'); p.ell(9.6, 9.6, 1.4, 1.4, '#ffffff'); p.line(1, 3, 4, 5, GOLD); p.line(21, 3, 18, 5, GOLD); p.line(11, 0, 11, 2, GOLD); }

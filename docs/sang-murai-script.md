@@ -92,6 +92,11 @@ A Commander hears their own greeting instead of a hero's. *Everyone in the team*
 | `call_1` ★ | Your Commander calls every hero home with Titian Pelangi, once a match. Everyone in the team | Titian Pelangi terbentang! Pulang, pendekar! | The rainbow bridge is open! Come home, pendekar! | Loud and urgent |
 | `call_2` | Another version | Pelangi turun dari langit! Pulang semua! | A rainbow from the sky! Everyone, come home! | Full of wonder, then urgent |
 | `call_foe_1` | The enemy Commander calls their heroes home. Everyone in your team | Lawan dipanggil pulang! Hati-hati! | The enemy is called home! Be careful! | A quick warning |
+| `food_1` ★ | The crowd throws Ketupat for your team. Everyone in the team | Ketupat dari penonton! Makan dulu, pendekar! | Ketupat from the crowd! Eat first, pendekar! | Pleased, like an aunt at a feast |
+| `food_2` | Another version | Rezeki datang melayang! | A treat comes flying! | Delighted |
+| `stolen_1` | An enemy eats your team's Ketupat. Everyone in the team | Alamak! Ketupat kita dicuri! | Oh no! They stole our ketupat! | Shocked, and a little funny |
+| `serbu_1` ★ | Your Commander sends the spirits of the night (Serbu). Everyone in the team | Semangat malam menyerbu! Lawan lari lintang-pukang! | The spirits of the night rush in! Look at the enemy run! | Loud and thrilled |
+| `serbu_foe_1` | The enemy Commander sends their spirits. Everyone in your team | Awas, mereka menyerbu! Lari, pendekar! | Watch out, they rush in! Run, pendekar! | A quick warning |
 | `held_1` ★ | A whole wave is stopped before it hurts a tower. Only the Commander | Satu gelombang ranap! Tiada yang lepas! | A whole wave flattened! Not one got through! | Triumphant |
 | `held_2` | Another version | Kukuh sungguh! Macam akar bakau! | So strong! Like mangrove roots! | Proud |
 | `saved_1` ★ | A tower that was nearly gone is safe again. Everyone in the team | Fuh, nyaris-nyaris! Menara kita selamat! | Phew, that was close! Our tower is safe! | A big sigh, then happy |

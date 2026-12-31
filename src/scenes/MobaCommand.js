@@ -169,7 +169,7 @@ window.LC = window.LC || {};
       });
       this.drawGuards(g, o, dt, time, me);
       this.drawHealing(g, dt, time, me);
-      this.drawStrikes(g, o, time);
+      this.drawStrikes(g, o, time); this.drawFood(g, o, dt, time); this.drawHunted(this.nightG, time);
       if (mine) this.drawChoice(g, o, time);
     },
     drummed: function (o, x, y, time) { if (this.calm) return; var k = time / 1100 % 1; o.lineStyle(1.4 * (1 - k) + 0.3, GOLDEN, (1 - k) * 0.7).strokeEllipse(x, y, 26 + k * 16, 10 + k * 7); },
@@ -224,6 +224,14 @@ window.LC = window.LC || {};
         var o1 = ui.fixOf(e); if (e.team !== team || e.hp <= 0 || C.refuse(self.m, self.chief, o1) === 'no') return;
         var wait = !!C.refuse(self.m, self.chief, o1), b = self.calm ? 0 : Math.sin(time / 160) * 2; g.lineStyle(3, wait ? 0x9a8f86 : GREEN, 1).strokeEllipse(e.x, e.y + 2, (e.tier === 'core' ? 74 : 46) + b, (e.tier === 'core' ? 34 : 24) + b);
       });
+      if (ui.cMode === 'feed') {   // where the food would lie, who is hurt, and who could reach it
+        var spot = ui.strikeAt(), F = Q.feed;
+        this.m.heroes.forEach(function (h) {
+          if (h.team !== team || h.hp <= 0 || h.hp > h.max * 0.85) return;
+          var near = spot && Math.hypot(h.x - spot.x, h.y - spot.y) < 130, b = self.calm ? 0 : Math.sin(time / 150) * 2; g.lineStyle(near ? 3.4 : 2.4, h.hp < h.max * 0.4 ? 0xff9276 : GREEN, 1).strokeEllipse(h.x, h.y + 1, 40 + b, 19 + b * 0.5); if (near) g.lineStyle(2, GREEN, 0.7).lineBetween(h.x, h.y, spot.x, spot.y);
+        });
+        if (spot) { g.fillStyle(GREEN, 0.16).fillEllipse(spot.x, spot.y, (F.spread + F.r) * 2, (F.spread + F.r) * 1.6); o.lineStyle(2.4, GREEN, 1).strokeEllipse(spot.x, spot.y, (F.spread + F.r) * 2, (F.spread + F.r) * 1.6); for (var fk = 0; fk < F.n; fk++) { var fa = (fk / F.n + (team ? 0.5 : 0)) * Math.PI * 2; g.fillStyle(0xf2f0b0, 0.95).fillEllipse(spot.x + Math.cos(fa) * F.spread, spot.y + Math.sin(fa) * F.spread * 0.8, 11, 8); } }
+      }
       if (ui.cMode === 'strike') {
         var at = ui.strikeAt(), doomed = null; if (!at) return;
         C.row(at.x, at.y).forEach(function (c) { var under = self.m.laskar.concat(self.m.heroes).filter(function (u) { return u.team !== team && u.hp > 0 && u.seen !== false && Math.hypot(u.x - c.x, u.y - c.y) < Q.strike.r; }), hit = under.length > 0, out = under.some(function (u) { return u.type === 'hero' && u.hp <= u.max * Q.strike.finish; }), col = out ? 0xff6a4a : hit ? GOLDEN : 0xffffff; if (out) doomed = c; g.fillStyle(col, 0.26).fillCircle(c.x, c.y, Q.strike.r); g.lineStyle(2 * Math.max(1, 1.8 / self.zoom), col, 0.95).strokeCircle(c.x, c.y, Q.strike.r); });
@@ -244,6 +252,7 @@ window.LC = window.LC || {};
 
     // ------------------------------------------------------------------ what happened. true when that was all
     playCommand: function (e) {
+      if (this.playSerbu(e)) return true;
       if (e.type === 'earn') { if (this.chief && e.who === this.myId && !this.replay) this.ui.earned(e); return true; }
       var m = this.m, ui = this.ui, ours = e.team === this.side;
       if (e.type === 'order') {

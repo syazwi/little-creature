@@ -377,6 +377,16 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Lima Pendekar: Ketupat and Serbu, two new orders for the Commander (v3.113)
+The owner asked that the crowd can be told to throw food that heals, that an enemy who steals it heals very little, and that at night the Commander can send the ghosts or the zombies at an enemy hero who is near, in a rush. The full rules are in [docs/nakhoda-panglima.md](docs/nakhoda-panglima.md).
+- **Ketupat** (`feed`, the button Food, key Z): three from the nearest stand, 50 bekal, once in 45 s. 15% of full health for an own hero, 3% for a thief. They lie for 12 s. Numbers in `D.command.feed`, the food on the ground in `m.food`.
+- **Serbu** (`rush`, key X): night only, 50 bekal, once in 30 s. Every own spirit within 380 px of an enemy hero runs at that hero for 7 s, at most four at one. A bush shakes them off. Numbers in `D.command.rush`, the running in `src/moba-night.js`.
+- **They come from several sides:** each rusher has its own place round the hero. Without that, four of them stood on one spot and their light hid the hero.
+- **Bots:** `morsel` (hero bots eat and steal), `meal` and `hunt` (Commanders). With the first prices, bot Commanders spent so much on the two orders that they built 8.1 towers a match and not 10.1. Cheaper and choosier it is 8.7.
+- **Balance:** 660 bot matches with these prices: 11:50 on average (11:53 before), the River 50 to 51%. Heroes between 41 and 58% in one run of 330, but the outer ones changed places from run to run (Badang 51 and 58%, Kelam 53 and 41%). Semaun was low in both (47 and 42%, 51% before): watch him. A Commander throws 19 Ketupat a match, 91% eaten by their own. Serbu is used 6.3 times, with 4.8 spirits and about 300 harm, and knocks out 0.1 to 0.2 heroes a match: it chases people away more than it beats them.
+- **Rooms:** `VERSION` 34. On a guest's screen a rushing spirit can be up to 85 px behind on a slow line.
+- **Drawing and sound:** `src/scenes/MobaSerbu.js`, `src/moba-art-command.js`, `src/moba-sound.js`.
+
 ### A bonus for runs of knockouts (v3.105)
 The owner asked what a double or triple knockout pays, and then: "yes please add small bonus".
 - **Rule:** `D.ko.runPay` (50) for each step of a run, on top of the knockout: Rebah Dua 50, Rebah Tiga 100, Rebah Empat 150, Sapu Gelanggang 200. It goes through `gain`, so a team that is behind gets more of it. Ending a streak of three stays at 100.

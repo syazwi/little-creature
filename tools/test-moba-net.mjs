@@ -309,6 +309,18 @@ test('Titian Pelangi over a slow line: a guest calls, a guest accepts, a guest d
   for (const id of [2, 4]) assert.ok(seen[-1].some((s) => s.startsWith('reply') && s.endsWith(id)), 'the Commander reads every answer: ' + seen[-1].join()); assert.ok(seen[7].includes('order') && !seen[7].some((s) => /^(offer|reply)/.test(s)), 'the other side hears of the call and no more: ' + seen[7].join());
   assert.equal(yes.mirror.me.bridge, null); assert.ok(S.dist(m.heroes[1], yes.mirror.me) < 25, 'no rubber band after the landing'); assert.ok(m.heroes[1].x < 420 && no.i === 3);
 });
+test('Ketupat and Serbu over a slow line: a guest gives both orders, and every copy sees the food, who took it, and the spirits that rush', () => {
+  const seen = {}; let rushed = 0, wild = 0, lying = 0, same = 0; const { m, guests } = play({ who: [10, 7], delay: 0.1, loss: 0.03, seconds: 145, seed: 29, until: (m) => m.t > 140, watch: (g, m) => {
+    m.leaders[0].bot = false; m.leaders[0].bekal = Math.max(m.leaders[0].bekal, 300); if (m.t > 121 && m.t < 128) { const h = m.heroes[6], b = m.camps.filter((c) => c.home === 0 && c.hp > 0)[3]; h.hp = h.max; if (b && m.t < 124) { h.x = b.hx + 120; h.y = b.hy; } }
+    const c = g.mirror.m; if (m.t > 30 && m.t < 60) { lying++; if (c.food.length === m.food.length) same++; } if (m.t > 122) { const n = m.camps.filter((b) => b.rush > m.t).length, k = c.camps.filter((b) => b.rush > c.t).length; if (n) rushed++; if (n && k) wild++; }
+    c.events.forEach((e) => { if (e.type === 'food' || e.type === 'rush' || e.type === 'eat') { const k = (seen[g.i] = seen[g.i] || {}); k[e.type + (e.food || e.team) + (e.items ? e.items.length : '')] = 1; } });
+  }, input: (g, m) => { if (g.i >= 0) return {}; const c = g.mirror.m, L = g.mirror.chief; if (m.t > 32 && !g.fed) { g.fed = 1; return { do: 'feed', x: 420, y: 480 }; } if (c.t > 122 && !g.sent && !C.refuse(c, L, { do: 'rush' })) { g.sent = 1; return { do: 'rush' }; } return null; } });
+  const chief = guests.find((g) => g.i < 0); assert.ok(chief.fed && chief.sent, 'both orders were given'); assert.ok(m.leaders[0].spent >= D.command.feed.cost + D.command.rush.cost); for (const g of guests) { const k = Object.keys(seen[g.i] || {}); assert.ok(k.includes('food03'), k.join()); assert.ok(k.includes('rush0'), k.join()); assert.deepEqual(plain(g.mirror.m.food.map((f) => f.id)), plain(m.food.map((f) => f.id))); }
+  assert.ok(same > lying * 0.8, same + ' of ' + lying); assert.ok(rushed > 30 && wild > rushed * 0.3, wild + ' of ' + rushed); assert.ok(Math.abs(chief.mirror.chief.rushCd - m.leaders[0].rushCd) < 1);
+  const f = new W.Feed(m); m.food.length = 0; C.dish(m, { team: 1, sx: 640, sy: 300, items: [[9, 500, 480, 1], [10, 520, 480, 1.2]] }, m.t); const back = plain(f.resume()), q = new W.Mirror(plain({ seed: 1, heroes: m.heroes.map((h) => ({ kind: h.kind, team: h.team })), leaders: [{}, {}], you: 1, resume: back })); assert.deepEqual(plain(q.m.food.map((v) => [v.id, v.team, v.x])), [[9, 1, 500], [10, 1, 520]]);
+  const had = q.m.events.length; [{ type: 'food', who: C.LEADER, team: 1, items: [] }, { type: 'food', who: 1, team: 0, x: 1, y: 1, sx: 1, sy: 1, items: [] }, { type: 'eat', who: 99, food: 1 }, { type: 'rush', who: C.LEADER, team: 0, kind: 'nobody', on: [1] }, { type: 'rush', who: C.LEADER, team: 0, kind: 'mayang' }].forEach((n) => q.note(n, 0)); assert.equal(q.m.events.length, had, 'rubbish is dropped');
+  q.note(plain({ type: 'eat', who: 1, food: 9, team: 1, stolen: true, amount: 20, x: 500, y: 480 }), 0); assert.deepEqual(plain(q.m.food.map((v) => v.id)), [10]);
+});
 test('Balik leaves a mark for everybody in the room, and a hidden hero leaves one only for their own side', () => {
   const m = small({}), bush = LC.MobaMap.bushes[0], [a, b] = m.heroes, f = new W.Feed(m), own = f.join(0), foe = f.join(1), chief = f.join(-1, 1), marks = (g) => f.news(g).map((q) => q[1]).filter((q) => q.type === 'mark');
   Object.assign(b, { x: 1200, y: 480 }); Object.assign(a, { x: 500, y: 480, recall: D.times.recall - STEP / 2 }); S.step(m, [], STEP); f.look(); const all = [own, foe, chief].map(marks);
@@ -399,7 +411,7 @@ test('day and night: a guest sees the spirits near them where the host has them,
       if (b.home === undefined || b.hp <= 0) return;
       const o = m.camps[i];
       if (!q.on && q.since > 0.6) late++;
-      if (o.hp > 0 && S.dist(b, me) < 220) { near++; const d = Math.hypot(b.x - o.x, b.y - o.y); most = Math.max(most, d); if (d > 26) off++; }
+      if (o.hp > 0 && S.dist(b, me) < 220) { near++; const d = Math.hypot(b.x - o.x, b.y - o.y); most = Math.max(most, d); if (d > (o.rush > m.t - 1 ? 85 : 26)) off++; }   // a spirit that rushes runs 165 px a second, and is seen a third of a second later
     });
   } });
   assert.ok(near > 200, `only ${near} looks at a spirit`); assert.ok(off < near * 0.02, `${off} of ${near} were more than 26 px off, the furthest ${most.toFixed(0)}`); assert.equal(late, 0, 'still there by day');

@@ -21,7 +21,8 @@ window.LC = window.LC || {};
   var SHOTS_OF = ['attack', 'laskar', 'tower', 'wail', '', '', '', '', 'damak', 'lela', 'jaring', Q.guard.id];   // 4 to 7: a hero's skill that flies in a line
   var BUILT = Q.kindOrder.length * 3, RUBBLE = BUILT + 1;   // how a building place is written: 0 free, 1 to BUILT its kind and level, RUBBLE
   // news everyone must hear, and in order: sent apart, on the other connection
-  var NEWS = { rose: 1, ko: 1, tower: 1, wave: 1, dusk: 1, cleared: 1, giant: 1, soon: 1, wake: 1, post: 1, sky: 1, armour: 1 };
+  var NEWS = { rose: 1, ko: 1, tower: 1, wave: 1, dusk: 1, cleared: 1, giant: 1, soon: 1, wake: 1, post: 1, sky: 1, armour: 1, food: 1, eat: 1, rush: 1 };
+  var FOOD = ['id', 'team', 'x', 'y', 'sx', 'sy', 't', 'land', 'gone'];   // one thrown Ketupat, for whoever comes late
   var CREW = ['', 'go', 'work', 'home'];   // what the orang kampung are doing
   var UNSEEN = { ping: 1, offer: 1, reply: 1, buy: 1, sell: 1, trial: 1, last: 1, none: 1, recall: 1, earn: 1 };   // what one player alone was told, and so not for a replay
   var LEAD = ['stopped', 'harm', 'fixed', 'healed', 'built', 'got', 'spent', 'kos', 'solo'];
@@ -85,7 +86,7 @@ window.LC = window.LC || {};
       return g;
     },
     film: function () {   // nobody's: a camera over the whole field for the replay (moba-replay.js). It sees whoever hides, too
-      var g = this.join(0); g.film = true; g.i = -1; g.id = -5; g.chief = { bekal: 0, strikeCd: 0, send: [], called: false, pingT: 0 };
+      var g = this.join(0); g.film = true; g.i = -1; g.id = -5; g.chief = { bekal: 0, strikeCd: 0, feedCd: 0, rushCd: 0, send: [], called: false, pingT: 0 };
       return g;
     },
     leave: function (g) { this.guests = this.guests.filter(function (q) { return q !== g; }); },
@@ -179,7 +180,7 @@ window.LC = window.LC || {};
         var j = v.janji;
         u8(v.id); u8(j.on); u16(j.x * 32); u16(j.y * 32); u8((j.until - m.t) / STEP);
       });
-      if (L) { u16(Math.floor(L.bekal)); u16(L.strikeCd * 400); u8(L.send.reduce(function (n, q, k) { return n | Q.sendOrder.indexOf(q) + 1 << 2 * k; }, L.called ? 64 : 0)); u8((L.pingT - m.t) * 20); u8(m.behind[g.side]); }
+      if (L) { u16(Math.floor(L.bekal)); u16(L.strikeCd * 400); u8(L.send.reduce(function (n, q, k) { return n | Q.sendOrder.indexOf(q) + 1 << 2 * k; }, L.called ? 64 : 0)); u8((L.pingT - m.t) * 20); u8(m.behind[g.side]); u8(L.feedCd * 4); u8(L.rushCd * 4); }
       else for (i = 0; i < 3; i++) u16(h.cds[i] * 400);
       if (h) { u16(h.spellCd * 400); u16(S.speed(m, h) * 64); u8((S.effect(h, 'stun') || S.effect(h, 'fear') || S.effect(h, 'charm') ? 1 : 0) | (h.root > 0 ? 2 : 0) | (h.dash ? 4 : 0) | (h.wind > 0 ? 8 : 0) | (S.effect(h, 'tied') ? 16 : 0) | (S.mates(h) ? 32 | h.who << 6 : 0)); u16(Math.floor(h.manik)); u16(h.xp); u8(h.stepCd > 0 ? h.step | h.stepOn << 2 : 0); u8(h.stepCd > 0 ? h.stepT * 50 : 0); u8(h.heat * 200); u8(h.charge * 50); u8(h.spirit * 250); if (S.mates(h)) { u8(Math.ceil(h.swapCd * 25)); h.bench.forEach(function (b, n) { u8(Math.ceil((n === h.who ? h.cds[0] : b[0]) * 8)); u8(Math.ceil((n === h.who ? h.cds[1] : b[1]) * 8)); }); } }
       if (parts & UNITS) {
@@ -189,7 +190,7 @@ window.LC = window.LC || {};
         count = at; u8(0); k = 0;
         m.camps.forEach(function (c, n) {
           if (c.hp <= 0 || !all && Math.hypot(c.x - w.x, c.y - w.y) >= NEAR) return;
-          k++; u8(n); u8(ACTS.indexOf(c.act) | (c.fx < 0 ? 0 : 8) | (c.asleep ? 16 : 0) | (c.homeward ? 32 : 0)); u8(c.actT * 40); u16(c.x * 32); u16(c.y * 32); u16(Math.ceil(c.hp)); u16(c.max);
+          k++; u8(n); u8(ACTS.indexOf(c.act) | (c.fx < 0 ? 0 : 8) | (c.asleep ? 16 : 0) | (c.homeward ? 32 : 0) | (c.rush > m.t ? 64 : 0)); u8(c.actT * 40); u16(c.x * 32); u16(c.y * 32); u16(Math.ceil(c.hp)); u16(c.max);
         });
         view.setUint8(count, k); this.alive();
       }
@@ -232,7 +233,7 @@ window.LC = window.LC || {};
     resume: function () {
       var m = this.m;
       return { n: m.n, cheer: m.cheer.map(short), boon: m.boon.slice(), boss: m.boss, dusk: m.dusk, zones: m.zones.map(plain), back: m.heroes.map(function (h) { return short(h.back); }), camps: m.camps.map(function (c) { return [short(c.back), c.warned]; }),
-        asked: m.heroes.map(function (h) { return h.bridge && !h.bridge.yes ? short(Math.max(0, Q.call.answer - (m.t - h.bridge.t))) : 0; }), called: m.leaders.map(function (L) { return L.called; }) };
+        asked: m.heroes.map(function (h) { return h.bridge && !h.bridge.yes ? short(Math.max(0, Q.call.answer - (m.t - h.bridge.t))) : 0; }), called: m.leaders.map(function (L) { return L.called; }), food: m.food.map(function (f) { return FOOD.map(function (k) { return short(f[k]); }); }) };
     },
     result: function () {   // the end, the same numbers on every screen
       var m = this.m;
@@ -263,13 +264,13 @@ window.LC = window.LC || {};
         if (!s.heroes[caster - 1] || !s.heroes[target - 1]) return null;
         s.heroes[caster - 1].janji = { on: target, x: r.u16() / 32, y: r.u16() / 32, until: (s.n + r.u8()) * STEP };
       }
-      if (s.chief) { s.me = { bekal: r.u16(), strikeCd: r.u16() / 400 }; k = r.u8(); s.me.send = [0, 2, 4].map(function (b) { return Q.sendOrder[(k >> b & 3) - 1] || ''; }); s.me.called = !!(k & 64); s.me.ping = r.u8() / 20; s.me.behind = r.u8(); }
+      if (s.chief) { s.me = { bekal: r.u16(), strikeCd: r.u16() / 400 }; k = r.u8(); s.me.send = [0, 2, 4].map(function (b) { return Q.sendOrder[(k >> b & 3) - 1] || ''; }); s.me.called = !!(k & 64); s.me.ping = r.u8() / 20; s.me.behind = r.u8(); s.me.feedCd = r.u8() / 4; s.me.rushCd = r.u8() / 4; }
       else s.me = { cds: [r.u16() / 400, r.u16() / 400, r.u16() / 400], spellCd: r.u16() / 400, speed: r.u16() / 64, stuck: r.u8(), manik: r.u16(), xp: r.u16(), step: r.u8(), stepT: r.u8() / 50, heat: r.u8() / 200, charge: r.u8() / 50, spirit: r.u8() / 250 };
       if (!s.chief && s.me.stuck & 32) { s.me.who = Math.min(2, s.me.stuck >> 6); s.me.swapCd = r.u8() / 25; s.me.bench = [0, 1, 2].map(function () { return [r.u8() / 8, r.u8() / 8]; }); }
       if (s.parts & UNITS) {
         s.laskar = []; s.beasts = [];
         for (n = r.u8(); n > 0; n--) { q = { id: r.u16() }; k = r.u8(); q.team = k & 1; q.kind = LASKAR[k >> 1 & 3 | k >> 4 & 4] || 'spear'; q.act = ['stand', 'walk', 'attack', 'cast'][k >> 3 & 3]; q.fx = k & 32 ? 1 : -1; q.x = r.u16() / 32; q.y = r.u16() / 32; q.hp = r.u8(); s.laskar.push(q); }
-        for (n = r.u8(); n > 0; n--) { q = { i: r.u8() }; k = r.u8(); q.act = ACTS[k & 7]; q.fx = k & 8 ? 1 : -1; q.asleep = !!(k & 16); q.homeward = !!(k & 32); q.actT = r.u8() / 40; q.x = r.u16() / 32; q.y = r.u16() / 32; q.hp = r.u16(); q.max = r.u16(); if (q.i < camps) s.beasts.push(q); }
+        for (n = r.u8(); n > 0; n--) { q = { i: r.u8() }; k = r.u8(); q.act = ACTS[k & 7]; q.fx = k & 8 ? 1 : -1; q.asleep = !!(k & 16); q.homeward = !!(k & 32); q.rush = !!(k & 64); q.actT = r.u8() / 40; q.x = r.u16() / 32; q.y = r.u16() / 32; q.hp = r.u16(); q.max = r.u16(); if (q.i < camps) s.beasts.push(q); }
         s.alive = upOf(r, camps);
       }
       if (s.parts & DOTS) { s.dots = []; for (n = r.u8(); n > 0; n--) { q = { x: r.u8() * 8 + 4 }; k = r.u8(); q.y = (k & 127) * 8 + 4; q.team = k >> 7; q.kind = 'spear'; s.dots.push(q); } s.alive = upOf(r, camps); }
@@ -314,6 +315,7 @@ window.LC = window.LC || {};
       m.heroes.forEach(function (h, i) { h.back = back.back[i]; });
       m.camps.forEach(function (c, i) { if (back.camps[i]) { c.back = back.camps[i][0] === null ? 1e9 : back.camps[i][0]; c.warned = back.camps[i][1]; } });
       back.zones.forEach(function (z) { m.zones.push(z); });
+      if (Array.isArray(back.food)) back.food.slice(0, 20).forEach(function (v) { if (Array.isArray(v) && FOOD.every(function (k, i) { return Number.isFinite(v[i]); })) { var f = {}; FOOD.forEach(function (k, i) { f[k] = v[i]; }); m.food.push(f); } });
       if (Array.isArray(back.called)) m.leaders.forEach(function (L, i) { L.called = !!back.called[i]; });
       if (this.me && Array.isArray(back.asked) && back.asked[this.you] > 0.5) { this.me.bridge = { t: m.t, yes: false, lift: 0 }; this.emit({ type: 'offer', who: this.id, team: this.me.team, last: Math.min(Q.call.answer, back.asked[this.you]) }); }
     }
@@ -384,7 +386,7 @@ window.LC = window.LC || {};
     takeOwn: function (s) {   // cooldowns and such at once, and where the host has you
       var h = this.me, q = s.heroes[this.you], v = s.me, L = this.chief;
       if (s.chief !== !!L) return;
-      if (L) { L.bekal = v.bekal; L.strikeCd = v.strikeCd; L.send = v.send; L.called = L.called || v.called; L.pingT = this.m.t + v.ping; this.m.behind[L.team] = v.behind; return; }
+      if (L) { L.bekal = v.bekal; L.strikeCd = v.strikeCd; L.feedCd = v.feedCd; L.rushCd = v.rushCd; L.send = v.send; L.called = L.called || v.called; L.pingT = this.m.t + v.ping; this.m.behind[L.team] = v.behind; return; }
       if (q.hidden) return;
       h.cds = v.cds; h.spellCd = v.spellCd; h.manik = v.manik; h.xp = v.xp; h.level = q.level; h.step = Math.min(2, v.step & 3); h.stepOn = Math.min(2, v.step >> 2); h.stepT = v.stepT; h.heat = v.heat; h.charge = v.charge; h.spirit = v.spirit; this.speed = v.speed; this.stuck = v.stuck; this.serverMe = q;
       if (v.bench && S.mates(h)) { h.who = v.who; h.swapCd = v.swapCd; h.bench = v.bench; }
@@ -433,6 +435,7 @@ window.LC = window.LC || {};
       m.heroes.forEach(function (h) { h.bush = M.bushAt(h.x, h.y); });
       m.events = m.events.filter(function (e) { return m.t - e.t < 2 && m.t >= e.t - 1; });
       m.pings = m.pings.filter(function (p) { return m.t - p.t < D.ping.last; });
+      if (m.food.length) m.food = m.food.filter(function (f) { return m.t < f.gone; });
     },
     command: function (order) {   // orders go with the words: every one arrives, once and in turn. The small packet only says that you are still here
       var out = null;
@@ -530,7 +533,7 @@ window.LC = window.LC || {};
         if (!L.length && c.home !== undefined) { c.hp = 0; c.act = 'stand'; return; }   // the night's spirits walk about: where nobody tells of one, there is none to see
         if (!L.length) { if (c.hp <= 0) { c.hp = c.max; c.x = c.hx; c.y = c.hy; c.act = D.camps[c.kind].grow ? 'sleep' : 'stand'; c.asleep = !!D.camps[c.kind].grow; c.actT = 0; } return; }
         var p = self.between(L, g), q = p.q, ran = q.actT + Math.max(0, g - p.n) * STEP;   // ran: how long he is at it by now. What we know of him is a little old
-        c.x = p.x; c.y = p.y; c.fx = q.fx; c.hp = L[L.length - 1].q.hp; c.max = q.max || c.max; c.asleep = q.asleep; c.homeward = q.homeward;
+        c.x = p.x; c.y = p.y; c.fx = q.fx; c.hp = L[L.length - 1].q.hp; c.max = q.max || c.max; c.asleep = q.asleep; c.homeward = q.homeward; if (c.home !== undefined) c.rush = q.rush ? m.t + 0.4 : 0;
         if (c.act !== q.act || ran < c.actT - 0.4) { c.act = q.act; c.actT = ran; }
       });
     },
@@ -643,6 +646,12 @@ window.LC = window.LC || {};
         case 'trial': if (!who || who !== this.me || !Number.isInteger(e.game) || !Number.isFinite(e.seed) || !(e.stage >= 0 && e.stage < D.rise.most)) return; break;
         case 'buy': case 'sell': if (!D.items[e.item]) return; break;
         case 'order': if (!who || who.type !== 'leader' || e.team !== who.team || e.do === 'build' && !Q.kinds[e.kind] || e.do === 'send' && !Q.send[e.kind]) return; break;
+        case 'food':
+          if (!who || who.type !== 'leader' || e.team !== who.team || !Number.isFinite(e.x + e.y + e.sx + e.sy) || !Array.isArray(e.items)) return;
+          e.items = e.items.filter(function (q) { return Array.isArray(q) && q.length === 4 && q.every(Number.isFinite) && q[3] > 0 && q[3] < 5; }).slice(0, Q.feed.n);
+          C.dish(m, e, m.t - Math.max(0, late) * STEP); break;
+        case 'eat': m.food = m.food.filter(function (q) { return q.id !== e.food; }); if (!who || who.type !== 'hero' || !Number.isFinite(e.x + e.y + e.amount)) return; break;
+        case 'rush': if (!who || who.type !== 'leader' || e.team !== who.team || !Array.isArray(e.on) || !D.camps[e.kind]) return; e.on = e.on.filter(function (id) { return !!m.heroes[id - 1]; }); break;
         case 'earn': if (!who || who.type !== 'leader' || !Number.isFinite(e.amount + e.x + e.y)) return; break;
         case 'armour': if (!m.towers.some(function (t) { return t.id === e.tower && t.armourMax && t.team === e.team; })) return; break;
         case 'post': if (!m.leaders[e.team] || !Q.kinds[e.kind] || !(e.lane >= 0 && e.lane <= 2)) return; break;

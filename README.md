@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.113.0 · The crowd feeds your heroes, and the night rushes in.** Two new orders for the Commander in Lima Pendekar. **Food** (`Z`, 50 bekal, every 45 s): point at the ground and the villagers in the stands [throw three Ketupat](docs/previews/5v5-ketupat-3.113.png). A hurt hero of yours who walks over one gets back 15% of their health. An enemy can steal it, but gets only 3%. **Serbu** (`X`, 50 bekal, at night, every 30 s): your spirits [rush at the enemy heroes near them](docs/previews/5v5-serbu-3.113.png), sea spirits for the River and zombies for the Rimba. Hide in a bush to shake them off. Bot Commanders use both. **Everyone in a room needs this update.**
+
 **v3.112.0 · Three ultimates reach across the 5v5 map.** Hang Tuah can protect a teammate, Awang Semaun can leap to a wounded enemy, and Pak Damit can fire from one end of the field to the other. On PC, press **R** and click a hero or the minimap. On touch, hold the ultimate and [slide to a portrait or the minimap](docs/previews/5v5-janji-3.112.png). Aim the cannon by direction. Tap or press **Shift + R** for an automatic cast. **Everyone in a room needs this update.**
 
 **v3.111.0 · Pick your target in Lima Pendekar.** Attack move checks for the weakest enemy hero before each blow. It leaves resting jungle camps alone. On touch, keep tapping a monster to stay on it when a hero gets close. Tap a hero or right-click a target to focus your attacks.

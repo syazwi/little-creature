@@ -151,7 +151,7 @@ window.LC = window.LC || {};
     var o = options || {}, seed = (o.seed || 1) | 0;
     var m = { v: 1, seed: seed, rng: seed, t: 0, n: 0, phase: 'play', winner: -1, reason: '', dusk: false,
       nextWave: D.times.wave, waves: 0, lastId: 99, lastEvent: 0, firstKo: false, cheer: [0, 0], boon: ['', ''], boss: '', met: [], behind: [0, 0], short: [0, 0],
-      heroes: [], laskar: [], towers: [], posts: [], leaders: [], guards: [], crews: [], camps: [], shots: [], zones: [], pings: [], events: [] };
+      heroes: [], laskar: [], towers: [], posts: [], leaders: [], guards: [], crews: [], camps: [], shots: [], zones: [], food: [], foodN: 0, pings: [], events: [] };
     var count = [0, 0];
     (o.heroes || []).slice(0, 10).forEach(function (p, i) {
       var mix = LC.MobaOwn.clean(p.mix), kind = mix ? LC.MobaOwn.kind(mix) : D.heroes[p.kind] && D.heroes[p.kind].hp ? p.kind : 'badang', team = p.team ? 1 : 0, H = mix ? LC.MobaOwn.spec(mix) : D.heroes[kind];
@@ -1510,7 +1510,7 @@ window.LC = window.LC || {};
   }
 
   Rise.wire({ emit: emit, random: random, refit: refit });
-  C.wire({ emit: emit, near: near, effect: effect, afflict: afflict, zone: zone, shoot: shoot, ping: ping });
+  C.wire({ emit: emit, near: near, mend: mend, effect: effect, afflict: afflict, zone: zone, shoot: shoot, ping: ping });
   Night.wire({ emit: emit, near: near, find: find, effect: effect, dist: dist, hurt: hurt, gain: gain, walk: walk });
   LC.Moba = { create: create, spec: spec, mates: mates, canSwap: canSwap, songOf: songOf, life: life, kos: kos, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill, drift: drift,
     globalTarget: globalTarget,

@@ -84,14 +84,15 @@ window.LC = window.LC || {};
         if (gone) up += (1 - fade) * 16;
         if (key !== v.key) { v.key = key; spr.setTexture('moba', key).setOrigin(25 / 54, LC.MobaArt.anchor[key]); }
       } else {
-        key = 'grave_zombie_' + b.id % 8 + (age < 1 && !gone ? '_rise_' + Math.min(4, Math.floor(age * 5)) : hit ? '_2' : b.act === 'walk' ? '_' + Math.floor(t * 5) % 4 : '_0');
+        key = 'grave_zombie_' + b.id % 8 + (age < 1 && !gone ? '_rise_' + Math.min(4, Math.floor(age * 5)) : hit ? '_2' : b.act === 'walk' ? '_' + Math.floor(t * (b.rush > this.m.t ? 13 : 5)) % 4 : '_0');
         if (gone) sy = Math.max(0.3, fade);
         if (key !== v.key) { v.key = key; spr.setTexture(key).setOrigin(0.5, 0.97); }
       }
-      spr.setPosition(v.rx, y + 2 - up).setDepth(y + 0.1).setFlipX(b.fx < 0).setScale(L.scale, L.scale * sy).setAlpha(Math.max(0, Math.min(1, alpha)));
+      var wild = b.rush > this.m.t && !gone; var runs = wild && b.act === 'walk'; if (wild) this.rushTrail(this.nightG, v, b, time, runs);   // MobaSerbu.js. Bright while it runs, and dim round whoever it strikes: four of them would hide a hero in their light
+      spr.setRotation(runs ? (b.fx < 0 ? -0.2 : 0.2) : 0).setPosition(v.rx, y + 2 - up).setDepth(y + 0.1).setFlipX(b.fx < 0).setScale(L.scale, L.scale * sy).setAlpha(Math.max(0, Math.min(1, alpha)));
       if (sea && spr.flipX) spr.setOrigin(29 / 54, spr.originY); else if (sea) spr.setOrigin(25 / 54, spr.originY);
       if (!v.halo) v.halo = this.add.image(0, 0, 'glow').setTint(LIGHT[b.home]).setBlendMode(ADD).setDepth(1496);
-      v.halo.setVisible(true).setPosition(v.rx, y - 16 - up).setScale(sea ? 1.05 : 0.85).setAlpha((sea ? 0.42 : 0.3) * alpha * (this.calm ? 1 : 0.9 + Math.sin(time / 300 + b.id * 2) * 0.1));
+      v.halo.setVisible(true).setPosition(v.rx, y - 16 - up).setScale((sea ? 1.05 : 0.85) * (runs ? 1.4 : 1)).setAlpha((runs ? 0.6 : wild ? 0.14 : sea ? 0.42 : 0.3) * alpha * (this.calm ? 1 : 0.9 + Math.sin(time / 300 + b.id * 2) * 0.1));
     },
     sparkle: function (x, y, home, n) {   // light that drifts up
       for (var i = LC.Display.effectCount(this.calm ? Math.min(3, n) : n); i > 0; i--) this.part(x + (Math.random() - 0.5) * 20, y - Math.random() * 30, (Math.random() - 0.5) * 10, -22 - Math.random() * 40, 0, 0.7 + Math.random() * 0.6, SPARK[home][i % 2], i % 3 ? 1 : 2);

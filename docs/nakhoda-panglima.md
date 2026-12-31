@@ -134,6 +134,28 @@ The owner asked for a button that works only once, to bring all heroes home when
 - **Bots** nearly always say yes. They say no when they are about to bring down the enemy Tiang Seri, or an enemy tower when nobody is at their own door. For ten seconds after they land they look after the Tiang Seri.
 - **A bot Commander** calls when attackers come to the door of the Tiang Seri, before the first blow, once it has less than 85% of its health and armour (Easy 60%, Hard 95%), those at home are not more than the attackers, and two or more heroes are too far away to walk. A person counts for two (v3.86): bots hear the alarm and walk home by themselves.
 
+### Ketupat, food from the crowd (v3.113)
+
+The owner asked for a way to tell the crowd to throw something that heals, and that does an enemy who steals it very little good.
+
+- **The button:** Food (key Z). On a phone it stands above Strike. Press it, then the ground: the circle shows where the three Ketupat land, and every hurt friend has a ring, red below 40% health. It costs 50 bekal, once in 45 s, for the first time at 0:20.
+- **The throw:** the villagers in the nearest of the four stands round the court throw them in an arc. They are in the air for 0.7 s and one second more for each 620 px, so far throws take longer. They land on open ground, never in trees or water, and lie there for 12 s. Both teams see them.
+- **Who eats:** an own hero gets back **15%** of their full health for each one. A hero with more than 97% leaves it for a friend. An enemy gets **3%**, and can take it with full health too, so that nobody else gets it. Laskar and spirits don't eat.
+- **On the field:** green rings are yours, orange ones are the enemy's. Food for your team is a green dot on the minimap.
+- **Bots:** hurt heroes walk to food that is near, and steal the enemy's when it lies at their feet and no fight is going badly. A bot Commander throws when two or more friends are hurt close together, or for one person who is alone and below about 30%, and a little on the way home from them.
+
+### Serbu, the rush of the night (v3.113)
+
+The owner asked that at night the Commander can send the ghosts or the zombies at an enemy hero who is near, in a rush.
+
+- **The button:** Serbu (key X), only at night. By day it is dim and says "Night only". On a phone it stands above Send help. One press, no aiming. It costs 50 bekal, once in 30 s, and lights up when an enemy hero is near enough.
+- **Who goes:** every spirit of your own side with an enemy hero within 380 px, the River's sea spirits or the Rimba's zombies. Each goes for the hero nearest to it, never more than four at one hero.
+- **How:** for 7 s they run 165 px a second (60 at other times, heroes 76 to 90), strike 40% more often and 25% harder. They leave their own half for it, up to 180 px past the middle, but never go into the enemy's home.
+- **Getting away:** out of sight in a bush they lose you. They can be knocked out like at any other time.
+- **Warning:** a hunted hero reads "Sea spirits rush at you! Run, or hide in a bush", and rings close in on them.
+- **A knockout by a spirit that rushes** counts for the Commander: 60 bekal, and for the team when no hero had hurt them.
+- **Bots:** a bot Commander sends them when they find somebody who is hurt or already in a fight.
+
 ### Working with the heroes
 
 - A hero's ping reaches the Commander with a sound and an arrow. "Defend here" from a teammate is where a bot Commander looks first.
@@ -168,6 +190,8 @@ These are for the River. The Rimba's are mirrored: `x` becomes `1600 - x`.
 | Improve, sell | Click a tower | Tap a tower |
 | Repair, strike, send | Q, E, R, then click | Tap the button, then the place |
 | Call home, once a match | B, twice | Tap the button twice |
+| Food from the crowd | Z, then click | Tap Food, then the place |
+| Serbu, at night | X | Tap Serbu |
 | Go to the last alarm | Space | Tap the arrow at the edge |
 | Ping, menu, board | As for heroes | As for heroes |
 
@@ -201,6 +225,7 @@ It looks twice a second and can do one thing each time.
 3. Strike when four soldiers or two heroes stand close together on your half. A hero with 25% health or less counts for much more (v3.88).
 4. Build or improve in the most dangerous lane: Lela against crowds, Damak against strongmen, Jaring where a Lela stands, Kentung beside two or more, Pancur beside a gun where hurt heroes fight (three at most).
 5. Send help where three or more of your heroes are pushing.
+6. Food for friends who are hurt, and Serbu at night (v3.113, see section 2).
 
 Easy looks about twice a minute and often picks without thinking. Normal looks every second, Hard twice a second, and both save for the better choice. None of them ever knows about a hidden hero.
 

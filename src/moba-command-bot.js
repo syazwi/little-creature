@@ -6,11 +6,12 @@ window.LC = window.LC || {};
   var D = LC.MobaData, M = LC.MobaMap, S = LC.Moba, C = LC.MobaCommand, Q = D.command;
   // every: seconds between looks. wild: chance to buy anything at all instead of the best. strike: how many must stand together.
   // mend: repair below this share of health. save: how much bekal it may still lack for what it wants and wait for it.
+  // feed: how much good thrown food must do before it is worth it. rush: how much of a fight the spirits must find
   // call: everyone home over the rainbow bridge when attackers are at the door and the Tiang Seri with its armour has less than this share left
   var LEVELS = {
-    easy: { every: 28, wild: 0.6, strike: 8, mend: 0.25, save: 0, send: 0.1, call: 0.6 },
-    normal: { every: 1, wild: 0.12, strike: 4.5, mend: 0.6, save: 130, send: 0.5, call: 0.85 },
-    hard: { every: 0.5, wild: 0, strike: 4, mend: 0.7, save: 170, send: 0.7, call: 0.95 }
+    easy: { every: 28, wild: 0.6, strike: 8, mend: 0.25, save: 0, send: 0.1, call: 0.6, feed: 2.8, rush: 3.2 },
+    normal: { every: 1, wild: 0.12, strike: 4.5, mend: 0.6, save: 130, send: 0.5, call: 0.85, feed: 2.1, rush: 2.3 },
+    hard: { every: 0.5, wild: 0, strike: 4, mend: 0.7, save: 170, send: 0.7, call: 0.95, feed: 1.8, rush: 1.9 }
   };
   var FINISH = 2.2;   // so much more worth is a hero whom a strike would knock out at once
   function chance(ai) {
@@ -49,6 +50,29 @@ window.LC = window.LC || {};
       if (n > most) { most = n; best = u; }
     });
     return best && { do: 'strike', x: best.x, y: best.y };
+  }
+  // food for the friends who are hurt: near enough for them to reach it, a little on the way home, and not at the feet of their enemies
+  function meal(m, L, need) {   // a person who is hurt and alone gets some too; for bots it takes two of them
+    if (C.refuse(m, L, { do: 'feed', x: 0, y: 0 })) return null;
+    var team = L.team, base = M.mirror(M.spots.fountain, team), best = null, most = need;
+    var sore = m.heroes.filter(function (h) { return h.team === team && h.hp > 0 && h.hp < h.max * 0.7 && h.recall <= 0 && !C.healing(m, h) && S.dist(h, base) > 240; });
+    sore.forEach(function (h) {
+      var foes = m.heroes.filter(function (u) { return u.team !== team && u.hp > 0 && u.seen && S.dist(u, h) < 130; }).length, friends = m.heroes.filter(function (u) { return u.team === team && u.hp > 0 && S.dist(u, h) < 130; }).length;
+      var good = sore.reduce(function (n, o) { return S.dist(o, h) < 110 ? n + Math.min(1.2, (1 - o.hp / o.max) * 1.7) * (o.bot ? 1 : 1.8) : n; }, 0) * (foes > friends ? 0.4 : 1);
+      if (good > most) { most = good; best = h; }
+    });
+    if (!best) return null;
+    var d = S.dist(best, base) || 1, back = 34;
+    return { do: 'feed', x: best.x + (base.x - best.x) / d * back, y: best.y + (base.y - best.y) / d * back };
+  }
+  // the spirits, when they find someone who is hurt or already in a fight
+  function hunt(m, L, need) {
+    if (C.refuse(m, L, { do: 'rush' })) return null;
+    var good = LC.MobaNight.pack(m, L.team).reduce(function (n, p) {
+      var h = p.at, fight = m.heroes.some(function (u) { return u.team === L.team && u.hp > 0 && S.dist(u, h) < 150; });
+      return n + (p.d < 240 ? 0.5 : 0.3) * (1 + (1 - h.hp / h.max) * 1.4) * (fight ? 1.5 : 1);
+    }, 0);
+    return good >= need ? { do: 'rush' } : null;
   }
   // everything that could be bought now or soon, with how much good it would do
   function wishes(m, L, ai, now) {
@@ -113,6 +137,7 @@ window.LC = window.LC || {};
     if (ok(crew)) return crew;
     if (ok(fix) && !(bare && C.refuse(m, L, crew) === 'bekal')) return fix;
     if (L.strikeCd <= 0) { var hit = target(m, L, sos.on && sos.big ? T.strike * 0.55 : T.strike); if (hit) return hit; }   // in danger it is worth it for fewer of them
+    if (!bare || C.refuse(m, L, crew) !== 'bekal') { var gift = meal(m, L, T.feed) || hunt(m, L, T.rush); if (gift) return gift; }
     // what to buy. It keeps to its choice for a while, so that it can save for it
     if (ai.goal && (m.t - ai.goalT > 45 || !ok(ai.goal) && C.refuse(m, L, ai.goal) !== 'bekal')) ai.goal = null;
     if (!ai.goal) {

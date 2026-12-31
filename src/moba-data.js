@@ -219,6 +219,13 @@ window.LC = window.LC || {};
       // answer: seconds to say so. grace: and so much longer for an answer that is still on its way over a slow line. near: whoever is this close to the Tiang Seri is home already.
       // lift: seconds in the light, where nobody can hurt them. at: where they come down, one place for each of the five
       call: { id: 'titian', name: 'Titian Pelangi', answer: 6, grace: 0.5, near: 200, lift: 1, at: [[70, 430], [90, 450], [62, 458], [72, 486], [56, 520]] },
+      // Ketupat: the crowd round the court throws food where the Commander points. An own hero who is hurt gets well from it, and an enemy may steal it.
+      // n: how many. spread: how far from the point they fall. part, stolen: the share of their health that an own hero gets back, and a thief. hurt: with more health than this an own hero
+      // leaves it for a friend. r: how near one must walk. stay: seconds on the ground. air: seconds in the air, and pixels for each second more
+      feed: { id: 'ketupat', name: 'Ketupat', cost: 50, cd: 45, first: 20, n: 3, spread: 24, part: 0.15, stolen: 0.03, hurt: 0.97, r: 15, stay: 12, air: [0.7, 620] },
+      // Serbu: at night the spirits of the Commander's own side rush at the enemy heroes who are near them. reach: how near. most: never more than this at one hero. last: seconds. speed, rate, harm: while they rush (rate and harm: so many times the usual).
+      // edge: how far from their own home they go for it, so nobody is hunted into their own base. dawn: not in the last seconds of a night
+      rush: { id: 'serbu', name: 'Serbu', cost: 50, cd: 30, reach: 380, most: 4, last: 7, speed: 165, rate: 1.4, harm: 1.25, wind: 0.2, edge: 980, again: 200, dawn: 2 },
       send: { spear: { name: 'Two spears', cost: 60, who: ['spear', 'spear'] }, tank: { name: 'Laskar Perkasa', cost: 110, who: ['tank'] } }, sendOrder: ['spear', 'tank']
     },
     // heroes without laskar do 35% to a tower while one of its own heroes is near (within `by` px), and all of it when nobody defends it

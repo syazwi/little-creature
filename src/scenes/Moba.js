@@ -196,7 +196,7 @@ window.LC = window.LC || {};
       this.buildBeasts();
     }
     clearViews() {
-      this.clearLights(); this.clearFalls(); this.clearPosts(); this.clearArmour(); this.clearMenders(); this.clearDarts(); this.clearCast(); this.clearSlash();
+      this.clearLights(); this.clearFalls(); this.clearPosts(); this.clearFood(); this.clearArmour(); this.clearMenders(); this.clearDarts(); this.clearCast(); this.clearSlash();
       this.heroViews.forEach(function (v) { v.spr.destroy(); v.mark.destroy(); });
       this.towerViews.forEach(function (v) { v.spr.destroy(); v.glow.destroy(); if (v.arm) { v.arm.destroy(); v.stone.destroy(); } });
       this.beastViews.forEach(function (v) { v.spr.destroy(); if (v.halo) v.halo.destroy(); this.dropClub(v); }, this); this.pingIms.forEach(function (im) { im.setVisible(false); });

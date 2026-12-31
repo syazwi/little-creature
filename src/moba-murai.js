@@ -46,6 +46,11 @@ window.LC = window.LC || {};
     call_1: ['Titian Pelangi terbentang!|Pulang, pendekar!', 'The rainbow bridge is open!|Come home, pendekar!', 'shout'],
     call_2: ['Pelangi turun dari langit!|Pulang semua!', 'A rainbow from the sky!|Everyone, come home!', 'shout'],
     call_foe_1: ['Lawan dipanggil pulang!|Hati-hati!', 'The enemy is called home!|Be careful!', 'shout'],
+    food_1: ['Ketupat dari penonton!|Makan dulu, pendekar!', 'Ketupat from the crowd!|Eat first, pendekar!', 'glad'],
+    food_2: ['Rezeki datang melayang!', 'A treat comes flying!', 'glad'],
+    stolen_1: ['Alamak!|Ketupat kita dicuri!', 'Oh no!|They stole our ketupat!', 'low'],
+    serbu_1: ['Semangat malam menyerbu!|Lawan lari lintang-pukang!', 'The spirits of the night rush in!|Look at the enemy run!', 'shout'],
+    serbu_foe_1: ['Awas, mereka menyerbu!|Lari, pendekar!', 'Watch out, they rush in!|Run, pendekar!', 'shout'],
     held_1: ['Satu gelombang ranap!|Tiada yang lepas!', 'A whole wave flattened!|Not one got through!', 'glad'],
     held_2: ['Kukuh sungguh!|Macam akar bakau!', 'So strong!|Like mangrove roots!', 'glad'],
     saved_1: ['Fuh, nyaris-nyaris!|Menara kita selamat!', 'Phew, that was close!|Our tower is safe!', 'glad'],
@@ -133,7 +138,7 @@ window.LC = window.LC || {};
     core_own_low: [1, 40], call: [1, 0, 1], call_foe: [4, 0, 1], armour_own: [2], armour_foe: [3], armour_up: [5], rainbow_you: [3], rainbow_own: [5], rainbow_foe: [5, 30], you_down: [2], first: [3, 0, 1], you_ko: [3], streak3: [3], streak5: [3], ended: [3], run2: [3], run3: [3], run4: [3], run5: [3], run_foe: [5],
     gergasi_soon: [4], gergasi_wake: [4, 60], gergasi_own: [4], gergasi_foe: [4], dusk: [4], malam: [4, 0, 1],
     tower_foe: [5], tower_own: [5], core_foe_low: [5, 0, 1], saved: [5, 60], post_own: [5, 45],
-    built: [6, 0, 1], meriam: [4, 15], durian: [4, 15], strike: [6, 90], held: [6, 90],
+    built: [6, 0, 1], meriam: [4, 15], durian: [4, 15], strike: [6, 90], held: [6, 90], food: [6, 90, 3], stolen: [7, 90, 2], serbu: [5, 60, 3], serbu_foe: [3, 45, 4],
     start: [6], wave: [6, 0, 1], tank: [6, 0, 1], siren_soon: [6], harimau_soon: [6], ketam_soon: [6], naga_soon: [6], kala_soon: [6], kraken_soon: [6], cheer_own: [6], cheer_foe: [6], boon_own: [6], boon_foe: [6], night_soon: [6], night: [6], day: [6], back: [6, 60],
     mate_ko: [7, 60], mate_down: [7, 60], quiet: [8, 0, 2]
   };
@@ -197,6 +202,9 @@ window.LC = window.LC || {};
           this.built = true;
           if (m.t < 150 && m.posts.filter(function (p) { return p.team === ours && p.hp > 0; }).length < 3) this.say('built', { old: 14 });
           break;
+        case 'food': if (e.team === ours) this.say('food'); break;
+        case 'eat': if (e.stolen && e.team === ours) this.say('stolen'); break;
+        case 'rush': this.say(e.team === ours ? 'serbu' : 'serbu_foe'); break;
         case 'post': if (e.team === ours && me.type === 'leader') this.say('post_own'); break;
       }
     },

@@ -282,6 +282,12 @@ window.LC = window.LC || {};
       A.tone(t, 'sine', 140, 40, 0.4, 0.42); A.tone(t, 'triangle', 420, 76, 0.24, 0.46); A.noise(t, 0.03, 0.5, 'highpass', 2600, 4600); A.noise(t, 0.3, 0.5, 'bandpass', 1500, 320);
       A.gong(A.freq(0), t + 0.02, 1.4, 0.16); [14, 12, 10, 9, 7, 5].forEach(function (d, i) { A.bell(A.freq(d), t + 0.03 + i * 0.045, 0.8, 0.1); });
     },
+    // Ketupat: the crowd throws it, somebody eats it, a thief eats it. Serbu: the sea spirits, and the dead of the forest, rush
+    lontar: function (t) { [0, 0.09, 0.2].forEach(function (d, i) { A.noise(t + d, 0.2, 0.34, 'bandpass', near(700 + i * 120), 2600); A.tone(t + d, 'triangle', near(300 + i * 50), near(760), 0.16, 0.16); }); [0, 4, 7].forEach(function (d, i) { A.tone(t + i * 0.03, 'triangle', A.freq(d), A.freq(d) * 1.12, 0.2, 0.14); }); },
+    kunyah: function (t) { [0, 0.11, 0.21].forEach(function (d, i) { A.noise(t + d, 0.05, 0.5, 'bandpass', near(1500 - i * 200), 620); A.tone(t + d, 'triangle', near(300), 170, 0.05, 0.26); }); [4, 7, 12].forEach(function (d, i) { A.bell(A.freq(d + 5), t + 0.16 + i * 0.07, 0.5, 0.12); }); },
+    curi: function (t) { [0, 0.1].forEach(function (d) { A.noise(t + d, 0.05, 0.5, 'bandpass', near(1400), 560); A.tone(t + d, 'triangle', near(290), 160, 0.05, 0.26); }); A.tone(t + 0.18, 'triangle', 620, 400, 0.11, 0.24); A.tone(t + 0.31, 'triangle', 500, 270, 0.17, 0.24); },
+    serbu0: function (t) { A.noise(t, 0.7, 0.34, 'bandpass', 420, 3000); [0, 0.13, 0.26].forEach(function (d, i) { var f = near(520 + i * 130); A.tone(t + d, 'sine', f, f * 1.7, 0.42, 0.2); A.tone(t + d, 'triangle', f * 1.5, f * 2.3, 0.36, 0.09); }); [0, 0.16, 0.32, 0.44, 0.54].forEach(function (d) { A.tone(t + d, 'triangle', 330, 120, 0.09, 0.34); }); },
+    serbu1: function (t) { [0, 0.12, 0.26].forEach(function (d, i) { A.tone(t + d, 'sawtooth', near(130 + i * 26), 74, 0.42, 0.12); A.tone(t + d, 'triangle', near(390 + i * 40), 210, 0.34, 0.2); A.noise(t + d, 0.26, 0.4, 'bandpass', near(800), 320); }); [0, 0.16, 0.32, 0.44, 0.54].forEach(function (d) { A.tone(t + d, 'triangle', 300, 100, 0.1, 0.4); A.noise(t + d, 0.04, 0.3, 'bandpass', 900, 400); }); },
     terima: function (t) { [5, 7, 10].forEach(function (d, i) { A.bell(A.freq(d), t + i * 0.06, 0.6, 0.18); }); A.tone(t, 'triangle', 440, 880, 0.14, 0.16); },
     tolak: function (t) { A.tone(t, 'triangle', 392, 330, 0.1, 0.3); A.tone(t + 0.12, 'triangle', 330, 247, 0.16, 0.3); },
     begin: function (t) { A.gong(116, t, 1.6, 0.2); [0, 2, 4].forEach(function (d, i) { A.bell(A.freq(d + 5), t + 0.2 + i * 0.1, 0.8, 0.09); }); },
@@ -323,7 +329,7 @@ window.LC = window.LC || {};
     bina: 2.6, naik: 1.3, tukul: 1.97, hantar: 2.54, damak: 7.5, lela: 3.5, jaring: 6.46, gendang: 1.93, bedil: 2.49, gugur: 2.04, letup: 3.47, buah: 3.63, rentaka: 3.85, pantul: 5.3, segar: 1.88,
     ketuk: 2.4, rentak: 2, himpun: 2.4, pemutus: 2.6, putus: 2, tiba: 0.8, pulang: 0.5,
     bersedia: 1.2, denyut: 1.3, tepat: 1.7, silap: 2, gemilang: 1, belum: 2, semangat: 1.1, bangkitlah: 1.1,
-    panggil: 1.5, panggilFoe: 1.2, titian: 2.6, turun: 1.9, terima: 1.9, tolak: 2.3,
+    panggil: 1.5, panggilFoe: 1.2, titian: 2.6, turun: 1.9, terima: 1.9, tolak: 2.3, lontar: 2.4, kunyah: 2.2, curi: 2.4, serbu0: 1.9, serbu1: 1.9,
     tumpas: 2.2, dentang: 1.45, runtuh: 1.2, keping: 1.4, gotong: 1.05, palu: 2.7, perisai: 1,
     kolam: 2.4, mayangjatuh: 2.1, lagu: 2.1, terpikat: 1.7, beradik: 1.6, hilai: 2.1, takut: 2.3, hilang: 2.4, muncul: 2.3, jerit: 1.8, asap: 2.4, durian2: 2.6, sorak3: 2.1, rempuh: 2, empat: 1.8, durian: 2.6, sorak: 2.1, tukar: 2.2, nada: 2.1, luruh: 2.2, luruhjatuh: 2, tigasama: 1.7, telan: 2.2, gigit: 2.4, larut: 2.4, gelap: 1.8, kawan: 1.8,
     antan: 2.2, belah: 2.6, retak: 1.8, tampi: 2.6, lesung: 1.9, jambatan: 1.8, emas: 1.6, embun: 1.9, kabus: 1.9, pancut: 2.5, selam: 2.4, percikair: 2.2, ombak: 1.9, karang: 2.6, batukarang: 2, jadibatu: 2, retakbatu: 2, pecahbatu: 1.8, sumpah: 1.8, sihir: 1.7, bunga: 1.8,

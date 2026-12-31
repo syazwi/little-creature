@@ -244,5 +244,63 @@ test('hurt bots heal at a Pancur when that is quicker, and go on when they are w
   const m = S.create({ seed: 4, heroes: [['badang', 0], ['semaun', 0], ['bualang', 0], ['pelita', 0], ['kancil', 0]].map(([kind, team], i) => ({ kind, team, job: D.jobOrder[i], bot: true })), leaders: [{ bot: false }, { bot: false }] }), inputs = [], p = C.post(m, 0, 4), h = m.heroes[2]; m.nextWave = 1e9; m.camps.forEach((b) => { b.back = 1e9; }); m.leaders[0].bekal = 900; give(m, { do: 'build', place: 4, kind: 'pancur' }); give(m, { do: 'raise', place: 4, level: 2 }); give(m, { do: 'raise', place: 4, level: 3 });
   run(m, 2); Object.assign(h, { x: p.x + 90, y: p.y - 20 }); hurt(h, 0.28); let there = 0; for (let i = 0; i < 20 / dt; i++) { MobaBots.fill(m, inputs, 'normal'); S.step(m, inputs, dt); if (S.dist(h, p) < Q.kinds.pancur.range) there += dt; } assert.ok(there > 6, 'it stood by the spring ' + there); assert.ok(h.hp > h.max * 0.85); assert.ok(!h.ai.home);
 });
+// ------------------------------------------------------------------ Ketupat: food from the crowd
+const FEED = Q.feed, RUSH = Q.rush;
+const meal = (kinds, more) => { const m = match(kinds, more); m.leaders.forEach((l) => { l.feedCd = 0; }); return m; };
+test('food: the crowd throws it where the Commander points, onto open ground, and both sides get the same', () => {
+  const m = meal(), L = m.leaders[0]; give(m, { do: 'feed', x: 500, y: 480 }); assert.equal(m.food.length, FEED.n); assert.equal(L.spent, FEED.cost); near(L.feedCd, FEED.cd, 0.1);
+  m.food.forEach((f) => { assert.ok(!M.blocked(f.x, f.y, 8)); assert.ok(Math.hypot(f.x - 500, f.y - 480) < 60); assert.ok(f.land > m.t + 0.5 && f.land < m.t + 3); assert.ok(M.stands.some((r) => M.inRect ? f.sx > r[0] && f.sx < r[0] + r[2] && f.sy > r[1] && f.sy < r[1] + r[3] : true), 'it comes from a stand'); });
+  assert.deepEqual(plain(said(m, 'food')[0].items), plain(m.food.map((f) => [f.id, f.x, f.y, Math.round((f.land - f.t) * 100) / 100])));
+  assert.equal(C.refuse(m, L, { do: 'feed', x: 1, y: 1 }), 'wait'); run(m, FEED.stay + 3); assert.equal(m.food.length, 0, 'it does not lie there for ever');
+  const a = meal(), b = meal(); give(a, { do: 'feed', x: 420, y: 300 }, 0); give(b, { do: 'feed', x: 1180, y: 300 }, 1); const flip = b.food.map((f) => [1600 - f.x, f.y].join()).sort(); assert.deepEqual(plain(a.food.map((f) => [f.x, f.y].join()).sort()), plain(flip));
+  for (const [x, y] of [[0, 0], [1600, 960], [660, 230], [800, 480]]) { const c = meal(); give(c, { do: 'feed', x, y }); c.food.forEach((f) => assert.ok(!M.blocked(f.x, f.y, 8), `${x}, ${y}`)); }
+});
+test('food: an own hero who is hurt gets well from it, one who is well leaves it for a friend', () => {
+  const m = meal([['badang', 0, 100, 480], ['badang', 0, 100, 500]]), [h, well] = m.heroes; h.hp = h.max * 0.4; give(m, { do: 'feed', x: 500, y: 480 }); const [f] = m.food; Object.assign(well, { x: f.x, y: f.y });
+  run(m, f.land - m.t + 0.5); assert.ok(m.food.includes(f), 'the one who is well leaves it'); Object.assign(well, { x: 100, y: 500 }); const was = h.hp; Object.assign(h, { x: f.x, y: f.y }); S.step(m, [], dt);
+  near(h.hp - was, h.max * FEED.part, h.max * 0.01); assert.ok(!m.food.includes(f)); assert.equal(m.food.length, FEED.n - 1); near(m.leaders[0].healed, h.max * FEED.part, 1);
+  const e = said(m, 'eat')[0]; assert.deepEqual([e.who, e.team, !!e.stolen, e.food], [h.id, 0, false, f.id]); assert.equal(h.mended, 0, 'he did not heal himself');
+});
+test('food: an enemy can steal it, also when he is well, and it does him very little good', () => {
+  const m = meal([['badang', 1, 1500, 480], ['badang', 1, 1500, 500]]), [h, full] = m.heroes; h.hp = h.max * 0.4; give(m, { do: 'feed', x: 500, y: 480 }); const [f, g] = m.food; run(m, 3); const was = h.hp; Object.assign(h, { x: f.x, y: f.y }); S.step(m, [], dt);
+  near(h.hp - was, h.max * FEED.stolen, h.max * 0.01); assert.ok(FEED.stolen <= FEED.part / 4); assert.equal(m.leaders[0].healed, 0); assert.equal(m.leaders[1].healed, 0); Object.assign(full, { x: g.x, y: g.y }); S.step(m, [], dt); assert.ok(!m.food.includes(g)); assert.equal(said(m, 'eat').filter((e) => e.stolen).length, 2);
+});
+test('food: nobody eats it while it is in the air, nor someone who is knocked out', () => {
+  const m = meal([['badang', 0, 100, 480]]), h = m.heroes[0]; h.hp = h.max * 0.4; give(m, { do: 'feed', x: 500, y: 480 }); const f = m.food[0]; Object.assign(h, { x: f.x, y: f.y }); run(m, f.land - m.t - 0.1); assert.equal(m.food.length, FEED.n); assert.equal(said(m, 'eat').length, 0);
+  h.hp = 0; h.act = 'ko'; h.back = 1e9; run(m, 1); assert.equal(said(m, 'eat').length, 0);
+});
+test('food and rush: orders from outside are made safe', () => {
+  assert.equal(C.clean({ do: 'feed', x: 'a', y: 1 }), null); assert.equal(C.clean({ do: 'feed' }), null); assert.deepEqual(plain(C.clean({ do: 'feed', x: -50, y: 1e9, more: 1 })), { do: 'feed', x: 0, y: 960 }); assert.deepEqual(plain(C.clean({ do: 'rush', x: 3 })), { do: 'rush' });
+  const m = meal([], { bekal: FEED.cost - 1 }), L = m.leaders[0]; assert.equal(C.refuse(m, L, { do: 'feed', x: 1, y: 1 }), 'bekal'); L.feedCd = 5; assert.equal(C.refuse(m, L, { do: 'feed', x: 1, y: 1 }), 'wait');
+});
+// ------------------------------------------------------------------ Serbu: the spirits of the night rush
+const dark = (kinds, more) => { const m = match(kinds, more); m.t = D.night.first - 0.01; m.camps.forEach((b) => { if (b.home !== undefined) b.back = 0; }); run(m, D.night.up + 0.1); m.heroes.forEach((h) => { h.hp = h.max = 1e5; }); return m; };
+const ghosts = (m, team) => m.camps.filter((b) => b.home === team && b.hp > 0);
+test('rush: only at night, only when an enemy hero is near them, and it costs', () => {
+  const day = match([['badang', 1, 400, 480]]); assert.equal(C.refuse(day, day.leaders[0], { do: 'rush' }), 'day');
+  const none = dark([['badang', 1, 1540, 480]]); assert.equal(C.refuse(none, none.leaders[0], { do: 'rush' }), 'far');
+  const m = dark([['badang', 1, 1540, 480]]), L = m.leaders[0], b = ghosts(m, 0)[3]; Object.assign(m.heroes[0], { x: b.x + 200, y: b.y }); S.fill(m); m.heroes[0].seen = true; assert.equal(C.refuse(m, L, { do: 'rush' }), ''); assert.equal(C.refuse(m, m.leaders[1], { do: 'rush' }), 'far', 'their own spirits do not go for them');
+  give(m, { do: 'rush' }); assert.equal(L.spent, RUSH.cost); near(L.rushCd, RUSH.cd, 0.1); assert.equal(C.refuse(m, L, { do: 'rush' }), 'wait'); const e = said(m, 'rush')[0]; assert.deepEqual([e.team, e.kind, plain(e.on)], [0, 'mayang', [m.heroes[0].id]]); assert.ok(e.n >= 1 && e.n <= RUSH.most);
+});
+test('rush: they come much faster than they walk, for whoever is nearest, and never too many at one hero', () => {
+  for (const team of [0, 1]) {
+    const m = dark([['badang', 1 - team, 60, 480]]), h = m.heroes[0], b = ghosts(m, team)[3], side = team ? 1 : -1; Object.assign(h, M.destination(b.x - side * 190, b.y)); S.step(m, [], dt); give(m, { do: 'rush' }, team);
+    const on = ghosts(m, team).filter((q) => q.rush > m.t); assert.ok(on.length >= 1 && on.length <= RUSH.most, on.length + ' rush'); assert.ok(on.every((q) => q.target === h.id)); const q = on[0], from = S.dist(q, h); const at = { x: q.x, y: q.y }; run(m, 0.5); const went = Math.hypot(q.x - at.x, q.y - at.y);
+    assert.ok(went > D.camps[q.kind].speed * 0.5 * 1.7 || from < 60, 'it went ' + went); const was = h.hp; run(m, 3); assert.ok(h.hp < was, 'they reach them'); run(m, RUSH.last); assert.ok(ghosts(m, team).every((s) => !(s.rush > m.t)), 'it ends');
+  }
+});
+test('rush: whoever hides in a bush, or gets home, is let go', () => {
+  const m = dark([['badang', 1, 1540, 480]]), h = m.heroes[0], b = ghosts(m, 0)[3]; Object.assign(h, { x: b.x + 150, y: b.y }); S.step(m, [], dt); give(m, { do: 'rush' }); assert.ok(ghosts(m, 0).some((q) => q.rush > m.t)); Object.assign(h, { x: 1540, y: 480 }); run(m, 0.3); assert.ok(ghosts(m, 0).every((q) => !(q.rush > m.t)));
+});
+test('rush: a hero whom they knock out counts for the Commander who sent them', () => {
+  const m = dark([['badang', 1, 1540, 480]], { bekal: 1000 }), L = m.leaders[0], h = m.heroes[0], b = ghosts(m, 0)[3]; Object.assign(h, { x: b.x + 60, y: b.y }); S.step(m, [], dt); give(m, { do: 'rush' }); h.max = 1000; h.hp = 1; run(m, 2); assert.equal(h.hp, 0); assert.equal(L.kos, 1); assert.equal(S.kos(m, 0), 1); assert.equal(said(m, 'ko')[0].chief, L.id);
+  const n = dark([['badang', 1, 1540, 480]]), g = n.heroes[0], c = ghosts(n, 0)[3]; Object.assign(g, { x: c.x + 20, y: c.y }); S.step(n, [], dt); g.max = 1000; g.hp = 1; run(n, 4); assert.equal(g.hp, 0); assert.equal(n.leaders[0].kos, 0, 'nobody sent them');
+});
+test('bots: a Commander feeds friends who are hurt, sends the spirits, and hurt heroes walk to the food', () => {
+  const m = meal([['badang', 0, 420, 480], ['semaun', 0, 440, 500]]), orders = [null, null], inputs = [], L = m.leaders[0]; L.bot = true; m.heroes.forEach((h) => { h.bot = true; h.hp = h.max * 0.33; }); let fed = 0, ate = 0;
+  for (let i = 0; i < 12 / dt; i++) { MobaBots.fill(m, inputs, 'normal'); C.fill(m, orders, 'normal'); if (orders[0] && orders[0].do === 'feed') fed++; S.step(m, inputs, dt, orders); ate += said(m, 'eat').filter((e) => e.t === m.t).length; } assert.ok(fed >= 1, 'no food'); assert.ok(ate >= 1, 'nobody ate');
+  const alone = (bot) => { const q = meal([['badang', 0, 420, 480]]), o = [null, null]; q.leaders[0].bot = true; q.heroes[0].bot = bot; q.heroes[0].hp = q.heroes[0].max * 0.25; C.fill(q, o, 'normal'); return !!o[0] && o[0].do === 'feed'; }; assert.deepEqual([alone(true), alone(false)], [false, true], 'a person who is alone gets some, too');
+  const n = dark([['badang', 1, 1540, 480], ['badang', 0, 60, 480]]), b = ghosts(n, 0)[3], h = n.heroes[0]; n.leaders[0].bot = true; n.leaders[0].ai = undefined; h.hp = h.max = 1000; let sent = 0; for (let i = 0; i < 3 / dt; i++) { Object.assign(h, { x: b.hx + 60, y: b.hy, hp: 450 }); Object.assign(n.heroes[1], { x: b.hx + 20, y: b.hy + 30, hp: 1e5 }); const o = [null, null]; C.fill(n, o, 'normal'); if (o[0] && o[0].do === 'rush') sent++; S.step(n, [], dt, o); } assert.equal(sent, 1);
+});
 
 console.log(`Lima Pendekar, the Commanders: ${checks} checks passed`);

@@ -68,7 +68,7 @@ const level0 = (n) => duel ? n % 2 ? [levels[1], levels[0]] : levels : levels[0]
 function play(from, to) {
   const log = { length: [], reasons: {}, wins: [0, 0, 0], hero: {}, spread: [], firstTower: [0, 0], kos: [], lv4: [], lv10: [], stuck: 0, worst: 0, ms: 0, steps: 0,
     first: 0, bought: [[], [], []], bags: [], left: [], prizes: {}, prizeKinds: [], spells: 0, mvp: {},
-    bosses: Object.fromEntries(Array.from(D.bosses, (k) => [k, [0, 0]])), five: 0, contested: 0, giants: [], giantWin: [0, 0], ghosts: 0, jungle: 0, times: [[], [], [], []], fallen: [], sieges: [], cries: [], came: [0, 0], orders: {}, kinds: {}, where: {}, wrecked: 0, stopped: [], built: [], got: [], spare: [], fixed: [], harm: [], headWins: 0, early: [], ups: [0, 0, 0], struck: [0, 0], leadKo: 0, waits: [] };
+    bosses: Object.fromEntries(Array.from(D.bosses, (k) => [k, [0, 0]])), five: 0, contested: 0, giants: [], giantWin: [0, 0], ghosts: 0, jungle: 0, times: [[], [], [], []], fallen: [], sieges: [], cries: [], came: [0, 0], orders: {}, kinds: {}, where: {}, food: { thrown: 0, own: 0, stolen: 0, health: 0 }, rush: { n: 0, spirits: 0, blows: 0, harm: 0, kos: 0 }, wrecked: 0, stopped: [], built: [], got: [], spare: [], fixed: [], harm: [], headWins: 0, early: [], ups: [0, 0, 0], struck: [0, 0], leadKo: 0, waits: [] };
   for (const k of ready) { log.hero[k] = { n: 0, w: 0, dealt: 0, kos: 0, falls: 0, prizes: 0 }; }
   for (let n = from; n < to; n++) {
     const m = Moba.create({ seed: first + n, heroes: lineup(n), leaders: commanders ? [{ bot: true }, { bot: true }] : null }), inputs = [], orders = [null, null], chief = heads.length > 1 ? n % 2 ? [heads[1], heads[0]] : heads : heads[0] || level0(n), last = [0, 0], level = duel ? n % 2 ? [levels[1], levels[0]] : levels : levels[0], count = Array(10).fill(0);
@@ -85,6 +85,11 @@ function play(from, to) {
         if (e.type === 'tower' && tower < 0) tower = 1 - e.team;
         if (e.type === 'order') { log.orders[e.do] = (log.orders[e.do] || 0) + 1; log.waits.push(m.t - last[e.team]); last[e.team] = m.t; if (e.do === 'build') { log.kinds[e.kind] = (log.kinds[e.kind] || 0) + 1; const w = ['home', 'between', 'front'][m.posts.find((p) => p.id === e.on).place % 3]; log.where[w] = (log.where[w] || 0) + 1; } if (e.do === 'raise') log.ups[e.level - 1]++; }
         if (e.type === 'post') log.wrecked++;
+        if (e.type === 'food') log.food.thrown += e.items.length;
+        if (e.type === 'eat') { log.food[e.stolen ? 'stolen' : 'own']++; if (!e.stolen) log.food.health += e.amount; }
+        if (e.type === 'rush') { log.rush.n++; log.rush.spirits += e.n; }
+        if (e.type === 'hit' && e.what === 'malam') { const b = m.camps.find((c) => c.id === e.from); if (b && b.rush > m.t) { log.rush.blows++; log.rush.harm += e.amount; } }
+        if (e.type === 'ko' && e.what === 'malam' && e.chief) log.rush.kos++;
         if (e.type === 'ko' && e.recap[0] && /^(post|leader)$/.test(e.recap[0].from)) log.leadKo++;
         if (e.type === 'buy' && count[e.who - 1] < 3) log.bought[count[e.who - 1]++].push(m.t);
         if (e.type === 'spell') log.spells++;
@@ -174,6 +179,8 @@ function report(log) {
     if (heads.length > 1) console.log(`commanders  a ${heads[0]} one beats a ${heads[1]} one with the same heroes ${pc(log.headWins, decided)}   (want 60% to 70%)`);
     console.log(`commanders  each builds ${mean(log.built).toFixed(1)} towers (${Object.entries(log.kinds).map(([k, v]) => `${k} ${pc(v, all)}`).join(', ')}; want 15% each; ${Object.entries(log.where).map(([k, v]) => `${k} ${pc(v, all)}`).join(', ')}), to level 2 ${(log.ups[1] / matches / 2).toFixed(1)}, to level 3 ${(log.ups[2] / matches / 2).toFixed(1)}; ${(log.wrecked / matches / 2).toFixed(1)} are broken`);
     console.log(`bekal       comes in ${mean(log.got).toFixed(0)}, left at the end ${pc(mean(log.spare), mean(log.got))}   (want under 15%); an order every ${mean(log.waits).toFixed(0)} s: ${Object.entries(log.orders).map(([k, v]) => `${k} ${(v / matches / 2).toFixed(1)}`).join(', ')}`);
+    console.log(`ketupat     ${(log.food.thrown / matches / 2).toFixed(1)} thrown by each: ${pc(log.food.own, log.food.thrown)} eaten by their own, ${pc(log.food.stolen, log.food.thrown)} stolen; ${(log.food.health / matches / 2).toFixed(0)} health given`);
+    console.log(`serbu       ${(log.rush.n / matches / 2).toFixed(1)} by each, ${(log.rush.spirits / Math.max(1, log.rush.n)).toFixed(1)} spirits at a time, ${(log.rush.blows / Math.max(1, log.rush.n)).toFixed(1)} blows and ${(log.rush.harm / Math.max(1, log.rush.n)).toFixed(0)} harm each time; ${(log.rush.kos / matches / 2).toFixed(2)} knocked out by them`);
     console.log(`their work  ${mean(log.stopped).toFixed(0)} laskar stopped at home, ${mean(log.harm).toFixed(0)} harm, ${mean(log.fixed).toFixed(0)} repaired; most of a knockout came from them in ${pc(log.leadKo, kos)}   (want under 10%)`);
   }
   for (const [k, r] of Object.entries(log.hero)) console.log(`${D.heroes[k].short.padEnd(11)} wins ${pc(r.w, r.n)}, in ${pc(r.n, matches * 10)} of places, knocks out ${(r.kos / r.n).toFixed(1)}, falls ${(r.falls / r.n).toFixed(1)}, damage ${(r.dealt / r.n).toFixed(0)}`);
