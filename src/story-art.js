@@ -13,14 +13,21 @@
     npc_puteri_ledang: 'ledang', npc_sejinjang: 'sejinjang', npc_puteri_bongsu: 'bongsu',
     npc_tanggang: 'tanggang_arwah', npc19_maya: 'maya', npc18_kudin: 'kudin', npc18_leman: 'leman', npc18_sani: 'sani'
   };
+  // Story characters walk with one foot on the ground even where the
+  // shared combat run has both in the air. The stance spans half a stride.
+  var feet = [[[-7, 0], [7, 0]], [[-2, 4], [0, 0]], [[7, 0], [-7, 0]], [[0, 0], [1, 3]]];
+  function grounded(q, i) {
+    return Object.assign({}, q, { f: feet[i], y: 0, b: i % 2 ? 0 : 1, l: 2 });
+  }
   function pack(kind) {
     if (packs[kind]) return packs[kind];
     var frames = {}, radius = 0, top = LC.MobaArt.tools.floor, moves = ['stand'];
     if (Object.values(cast).includes(kind)) moves.push('walk', 'attack', 'cast');
     else if (kind === 'maya') moves.push('walk', 'sad');
-    else if (kind === 'kancil' || LC.MobaCast.friends[kind]) moves.push('walk');
+    else if (kind !== 'tanggang_arwah' && kind !== 'naga' && kind !== 'kelam') moves.push('walk');
     moves.forEach(function (move) {
-      frames[move] = LC.MobaArt.actorFrames(kind, move);
+      var onFoot = move === 'walk' && !/^(bualang|maya|bongsu|kancil)$/.test(kind);
+      frames[move] = LC.MobaArt.actorFrames(kind, move, onFoot ? grounded : null);
       frames[move].forEach(function (c) {
         var d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
         for (var y = 0; y < c.height; y++) for (var x = 0; x < c.width; x++) {
@@ -63,6 +70,10 @@
     if (kind === 'maya' || LC.MobaCast.friends[kind]) {
       actor(key + '_w1', kind, 'walk', 0);
       actor(key + '_w2', kind, 'walk', 2);
+      if (LC.MobaCast.friends[kind]) {
+        actor(key + '_w3', kind, 'walk', 1);
+        actor(key + '_w4', kind, 'walk', 3);
+      }
     }
   });
   actor('npc19_maya_sad', 'maya', 'sad', 0);
@@ -152,5 +163,18 @@
       });
     });
   };
-  LC.StoryArt = { cast: cast, keys: keys, pack: pack, actor: actor };   // its What's new note (v3.82) is in scenes/TitleLobby.js, with all the others
+  function walk(scene, base, fright) {
+    if (/^(npc|mirror)18_/.test(base)) return { keys: [1, 3, 2, 4].map(function (i) { return base + '_w' + i; }), stride: 28 * sizes.kudin };
+    var kind = keys[base + '_0'];
+    if (!kind) return LC.StoryFolk.walk(scene, base, fright);
+    var a = pack(kind);
+    if (!a.frames.walk || kind === 'bualang') return null;
+    var frames = a.frames.walk.map(function (_, i) {
+      var key = 'story_' + base + '_walk' + i;
+      if (!scene.textures.exists(key)) Art.make(scene, key, a.w, a.h, function (p) { paintActor(p, kind, 'walk', i); });
+      return key;
+    });
+    return { keys: frames, stride: 28 * a.scale };
+  }
+  LC.StoryArt = { cast: cast, keys: keys, pack: pack, actor: actor, walk: walk, feet: feet };
 })(window.LC);

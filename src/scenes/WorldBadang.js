@@ -88,8 +88,7 @@ window.LC = window.LC || {};
         if (Math.abs(mx) > 0.15) s.setFlipX(mx < 0); else if (Math.abs(p.x - b.x) > 4) s.setFlipX(p.x < b.x);
         if (Math.hypot(p.x - b.x, p.y - b.y) > 220) { b.x = p.x - 18; b.y = p.y + 2; }   // he catches up
       }
-      var hop = b.target ? -Math.round(Math.abs(Math.sin(time / 70)) * 2) : 0;
-      s.setPosition(Math.round(b.x), Math.round(b.y) + hop).setDepth(b.y);
+      s.setPosition(Math.round(b.x), Math.round(b.y)).setDepth(b.y);
     },
     badangPunch: function (e) {
       var s = this.buddy.spr, F = LC.BADANG_FIGHT, stone = e.stoneT > 0, n = stone ? F.dmg * 2 : F.dmg;

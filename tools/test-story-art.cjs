@@ -34,7 +34,7 @@ const server = http.createServer((req, res) => {
       for (const [key, kind] of Object.entries(LC.StoryArt.keys)) {
         if (!textures.exists(key) || textures.get(key).getSourceImage().width !== LC.StoryArt.pack(kind).w) missing.push(key);
       }
-      for (const who of ['kudin', 'leman', 'sani']) for (const suffix of ['_0', '_w1', '_w2']) {
+      for (const who of ['kudin', 'leman', 'sani']) for (const suffix of ['_0', '_w1', '_w2', '_w3', '_w4']) {
         const key = who + suffix, eyes = textures.get('npc18_' + key).getSourceImage().mirrorEyes;
         const mirror = textures.get('mirror18_' + key).getSourceImage().getContext('2d');
         if (!eyes || eyes.some(([x, y]) => mirror.getImageData(x, y, 1, 1).data[0] !== 255)) missing.push('mirror18_' + key);
@@ -94,12 +94,85 @@ const server = http.createServer((req, res) => {
     await page.screenshot({ path: path.join(output, 'forest-night.png') });
     console.log('Honey collection, canopy visibility, low graphics and night passed.');
     for (const area of ['farm', 'kampung', 'barunai', 'bunian', 'island', 'mountain']) {
+      if (area === 'barunai') await page.evaluate(() => {
+        const s = LC.State.s;
+        s.minutes = 720; s.quests.ch2 = 4;
+        s.quests.ch2found = Object.fromEntries(LC.BROTHERS.map(id => [id, true]));
+      });
       await page.evaluate(area => LC.game.scene.getScene('World').scene.restart({ area }), area);
       await page.waitForFunction(area => LC.game.scene.getScene('World').area === area && LC.game.scene.getScene('World').storyTrees, area);
       await page.waitForTimeout(250);
+      if (area === 'barunai') {
+        const parade = await page.evaluate(() => new Promise(resolve => {
+          const w = LC.game.scene.getScene('World'), people = ['alak', 'semaun', ...LC.BROTHERS];
+          const walking = new Set();
+          function sample() {
+            for (const id of people) if (/(stride|walk)\d$/.test(w.npcs[id]?.spr.texture.key)) walking.add(id);
+          }
+          w.events.on('postupdate', sample);
+          w.foundBarunai();
+          w.time.delayedCall(1350, () => {
+            w.events.off('postupdate', sample);
+            resolve([...walking]);
+          });
+        }));
+        assert.equal(parade.length, 14, JSON.stringify(parade));
+        console.log('Barunai villagers walking to the river:', parade.length);
+      }
     }
     await page.evaluate(() => { LC.State.s.minutes = 720; LC.State.s.quests.badang = 3; LC.game.scene.getScene('World').scene.restart({ area: 'farm' }); });
     await page.waitForFunction(() => LC.game.scene.getScene('World').area === 'farm');
+    const follower = await page.evaluate(() => new Promise(resolve => {
+      const w = LC.game.scene.getScene('World'), seen = new Set();
+      w.followBelalang10();
+      const { spr, sh } = w.c10.fol;
+      spr.x -= 75;
+      const observe = () => { if (spr.texture.key.startsWith('story_npc_belalang_walk')) seen.add(spr.texture.key); };
+      w.events.on('postupdate', observe);
+      w.time.delayedCall(2000, () => {
+        w.events.off('postupdate', observe);
+        resolve({ steps: seen.size, stopped: /^npc_belalang_[01]$/.test(spr.texture.key) });
+        spr.destroy(); sh.destroy(); w.c10.fol = null;
+      });
+    }));
+    assert.ok(follower.steps >= 3 && follower.stopped, JSON.stringify(follower));
+    const walks = await page.evaluate(() => {
+      const w = LC.game.scene.getScene('World'), before = w.storyWalkers.size, failed = [];
+      const sleeper = LC.StoryFolk.asleep(w, 'npc14_jusoh_0');
+      const cast = ['npc_belalang_0', 'npc_badangK_0', 'npc_lampir_0', 'npc_jack12_0', 'npc_h_masak_0',
+        'npc_mat_0', 'npc_nenek_0', 'npc14_jusoh_0', sleeper, 'npc17_alibaba_0', 'npc18_kudin_0',
+        'mirror18_kudin_0', 'npc19_maya_0', 'npc20_esah_0'];
+      const sheet = document.createElement('canvas'), g = sheet.getContext('2d');
+      sheet.width = 5 * 160; sheet.height = cast.length * 110;
+      g.imageSmoothingEnabled = false; g.fillStyle = '#557245'; g.fillRect(0, 0, sheet.width, sheet.height);
+      for (const [row, key] of cast.entries()) {
+        const s = w.add.sprite(100, 100, key).setOrigin(.5, 1), seen = new Set([key]);
+        const idle = key.replace(/_0$/, '_idle');
+        if (w.anims.exists(idle)) s.play(idle);
+        for (let i = 1; i <= 80; i++) {
+          s.x -= .5; w.updateStoryWalks(w.time.now + i * 16);
+          seen.add(s.texture.key);
+        }
+        const poses = [...seen].map(k => w.textures.get(k).getSourceImage());
+        if (new Set(poses.slice(1).map(c => c.toDataURL())).size < 4 || !s.flipX) failed.push([key, ...seen]);
+        poses.forEach((im, col) => g.drawImage(im, 80 + col * 160 - im.width * 1.5, row * 110 + 105 - im.height * 3, im.width * 3, im.height * 3));
+        w.updateStoryWalks(w.time.now + 1600);
+        if (s.texture.key !== key) failed.push([key, 'rest', s.texture.key]);
+        s.y += 90; w.updateStoryWalks(w.time.now + 1616);
+        if (s.texture.key !== key) failed.push([key, 'teleport', s.texture.key]);
+        s.destroy();
+      }
+      for (const key of ['npc_tanggang_0', 'npc_bualang_0', 'npc19_maya_sad']) {
+        const s = w.add.sprite(100, 100, key);
+        s.y += 6; w.updateStoryWalks(w.time.now);
+        if (s.texture.key !== key) failed.push([key, 'unexpected step', s.texture.key]);
+        s.destroy();
+      }
+      return { failed, leaked: w.storyWalkers.size - before, sheet: sheet.toDataURL().split(',')[1] };
+    });
+    fs.writeFileSync(path.join(output, 'story-walks.png'), Buffer.from(walks.sheet, 'base64'));
+    assert.deepEqual(walks.failed, []); assert.equal(walks.leaked, 0);
+    console.log('Story walking, facing, stopping, floating and sprite cleanup passed.');
     const punch = await page.evaluate(() => {
       const w = LC.game.scene.getScene('World'); w.startBuddy();
       const enemy = { spr: w.add.sprite(w.player.x + 12, w.player.y, 'bayang_0'), hp: 1000, def: { w: 8 }, stoneT: 0 };

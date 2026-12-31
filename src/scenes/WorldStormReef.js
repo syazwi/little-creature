@@ -662,8 +662,10 @@ window.LC = window.LC || {};
       var p = this.player, spr = this.add.sprite(p.x - 16, p.y + 5, 'npc_jack12_0').setOrigin(0.5, 1).setDepth(p.y);
       spr.play('npc_jack12_idle');
       if (this.area === 'stormdeck') {
+        spr.storyFloating = true;
         spr.setY(p.y - 50).setAlpha(0.2);
-        this.tweens.add({ targets: spr, y: p.y + 5, alpha: 1, duration: 680, ease: 'Back.easeOut' });
+        this.tweens.add({ targets: spr, y: p.y + 5, alpha: 1, duration: 680, ease: 'Back.easeOut',
+          onComplete: function () { spr.storyFloating = false; } });
       }
       this.storm.jack = { spr: spr, cd: 1.6, entrance: this.area === 'stormdeck' ? 0.7 : 0 };
     },

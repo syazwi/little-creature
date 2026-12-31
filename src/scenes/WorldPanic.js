@@ -48,18 +48,6 @@ window.LC = window.LC || {};
     if (!scene.anims.exists('chicken_fly')) scene.anims.create({ key: 'chicken_fly', frames: [{ key: 'chicken_fly_0' }, { key: 'chicken_fly_1' }], frameRate: 14, repeat: -1 });
     return true;
   }
-  // a villager running in a fright: their own look, wide eyes, two stepping frames (special pictures just bounce)
-  function runArt(scene, vid) {
-    var key = LC.villagerKey(vid), k0 = 'npc_' + key + '_r0';
-    if (scene.anims.exists('npc_' + key + '_run')) return 'npc_' + key + '_run';
-    var v = LC.villager(vid), L = v && v.look;
-    if (!L || v.sprite || (Art.FOLK && Art.FOLK['npc_' + key + '_0']) || !Art.chibi) return null;
-    var scared = {}; Object.keys(L).forEach(function (k) { scared[k] = L[k]; }); scared.eyeWide = true;
-    Art.make(scene, k0, 16, 20, function (p) { Art.chibi(p, scared, { step: 1 }); });
-    Art.make(scene, 'npc_' + key + '_r1', 16, 20, function (p) { Art.chibi(p, scared, { step: 2 }); });
-    scene.anims.create({ key: 'npc_' + key + '_run', frames: [{ key: k0 }, { key: 'npc_' + key + '_r1' }], frameRate: 10, repeat: -1 });
-    return 'npc_' + key + '_run';
-  }
   LC.chickenFlyArt = chickenArt;   // (for tests)
   function markArt(scene) {   // a red "!" and a drop of sweat
     if (scene.textures.exists('panic_mark')) return;
@@ -112,11 +100,11 @@ window.LC = window.LC || {};
       var self = this, p = this.player, shouts = 0;
       markArt(this);
       crowd.forEach(function (vid, i) {
-        var n = self.npcs[vid], run = runArt(self, vid);
-        n.panic = { t: 4.5 + Math.random() * 2.5, hx: n.spr.x, hy: n.spr.y, tx: n.spr.x, ty: n.spr.y, back: false, run: run, ph: Math.random() * 6 };
+        var n = self.npcs[vid];
+        n.panic = { t: 4.5 + Math.random() * 2.5, hx: n.spr.x, hy: n.spr.y, tx: n.spr.x, ty: n.spr.y, back: false };
         self.solid[n.ty][n.tx] = false; self.objAt[n.ty][n.tx] = null;
         self.panicTarget(n, true);
-        if (run) n.spr.play(run); else n.spr.stop();
+        n.spr.storyFright = true;
         n.mark = self.add.image(n.spr.x, n.spr.y - n.spr.height, 'panic_mark').setOrigin(0.5, 1).setDepth(9003);
         // a few of them scream (the ones nearest you first)
         if (shouts < 4 && Math.hypot(n.spr.x - p.x, n.spr.y - p.y) < 260) {
@@ -153,6 +141,7 @@ window.LC = window.LC || {};
         if (d <= Math.max(1, v)) {
           if (P.back) {   // home again: back to what they were doing
             s.setPosition(P.hx, P.hy).setOrigin(0.5, 1).setDepth(P.hy);
+            s.storyFright = false;
             s.play('npc_' + LC.villagerKey(vid) + '_idle');
             if (n.here) { self.solid[n.ty][n.tx] = true; self.objAt[n.ty][n.tx] = n.o; }
             if (n.mark) { n.mark.destroy(); n.mark = null; }
@@ -166,10 +155,8 @@ window.LC = window.LC || {};
           else { s.x = nx; s.y = ny; }
           if (Math.abs(dx) > 1) s.setFlipX(dx < 0);
         }
-        // a frantic bounce while they run (a calmer one on the way back)
-        var hop = Math.abs(Math.sin(time / (P.back ? 140 : 70) + P.ph)) * (P.back ? 1 : 2);
-        s.setOrigin(0.5, 1 + hop / s.height).setDepth(s.y);
-        if (n.mark) n.mark.setPosition(Math.round(s.x + 5), Math.round(s.y - s.height - hop)).setVisible(!P.back || P.t > -1.2);
+        s.setDepth(s.y);
+        if (n.mark) n.mark.setPosition(Math.round(s.x + 5), Math.round(s.y - s.height)).setVisible(!P.back || P.t > -1.2);
       });
     }
   });

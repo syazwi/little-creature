@@ -234,10 +234,21 @@ window.LC = window.LC || {};
   // ------------------------------------------------------------------ pictures: painted once for each look and each pose, and kept
   var people = new Map();
   function sizeOf(L) { return L.size || (L.child ? 0.58 : L.build === 'broad' ? 0.72 : L.build === 'tall' ? 0.7 : 0.67); }
+  // At contact the shoes share the ground. As one passes, lift its knee
+  // and keep the other shoe planted below the hips. The opposite arm leads.
+  var HANDS = [{ n: [-3, 8], r: [8, 5] }, { n: [3, 10], r: [0, 9] }, { n: [9, 5], r: [-7, 7] }, { n: [3, 10], r: [0, 9] }];
   function poseOf(L, q) {   // q: { blink, step 0..4, f: another breath, e, m, sit }
     var s = STANDS[standOf(fill(L))], step = q.step || 0, still = { f: ST, n: s.n, r: s.r, b: s.b || 0 };
     if (s.w) still.w = s.w;
-    if (step) Object.assign(still, [[[-8, 1], [7, 1]], [[-2, 3], [2, 0]], [[7, 1], [-8, 1]], [[2, 0], [-2, 3]]][step - 1] ? { f: [[[-8, 1], [7, 1]], [[-2, 3], [2, 0]], [[7, 1], [-8, 1]], [[2, 0], [-2, 3]]][step - 1], l: 2, hs: 1 + step % 2, y: step % 2 ? 1 : 0 } : {}, s.w || L.gear ? {} : [{ n: [8, 6], r: [-6, 7] }, { n: [3, 10], r: [0, 9] }, { n: [-3, 9], r: [6, 6] }, { n: [3, 10], r: [0, 9] }][step - 1]);
+    if (step) {
+      still.f = LC.StoryArt.feet[step - 1]; still.l = 2; still.hs = 1 + step % 2; still.b += step % 2;
+      if (!s.w && !L.gear) Object.assign(still, HANDS[step - 1]);
+      else if (s !== STANDS.sack) {
+        still.r = HANDS[step - 1].r;
+        if (s === STANDS.cane) still.n = [[6, 5], [9, 3], [12, 5], [9, 6]][step - 1];
+        else still.n = [s.n[0] + [-2, 0, 2, 0][step - 1], s.n[1] - step % 2];
+      }
+    }
     if (q.f) { still.b = (still.b || 0) + 1; still.hs = (still.hs || 0) + 1; still.sway = 1; }
     if (L.float) still.y = 3 + (q.f ? 1 : 0);
     if (!still.m && (L.mood || pick(L) % 3 === 0) && !step) still.m = L.mood || 'glad';
@@ -394,9 +405,41 @@ window.LC = window.LC || {};
   function asleep(scene, tex) {
     var key = tex + '_asleep', v = (/^npc_(\w+)_0$/.exec(tex) || [])[1], L = LOOKS[tex] || v && LC.VILLAGERS[v] && whole(LC.VILLAGERS[v].look, v);
     if (!L) return tex;
-    if (!scene.textures.exists(key)) Art.make(scene, key, 8, 8, function (p) { paint(p, Object.assign({}, L, { gear: null, stand: 'reach', mood: null }), { blink: 1, n: [14, 1], r: [12, 3], m: '' }); });
+    if (!scene.textures.exists(key)) {
+      LOOKS[key] = Object.assign({}, L, { gear: null, stand: 'reach', mood: null });
+      Art.make(scene, key, 8, 8, function (p) { paint(p, LOOKS[key], sleepPose); });
+    }
     return key;
   }
+  var sleepPose = { blink: 1, n: [14, 1], r: [12, 3], m: '' };
 
-  LC.StoryFolk = { asleep: asleep, picture: picture, face: face, paint: paint, small: small, put: put, dress: dress, gear: GEAR, hats: HATS, looks: LOOKS, whole: whole };
+  // Only paint a walk the first time somebody takes a step. Some chapters
+  // give people different clothes or props on the road (Jusoh's pan, for example).
+  function walk(scene, base, fright) {
+    var first = base + '_0', asleep = /_asleep$/.test(base), id = base.slice(4);
+    var L = LOOKS[base + '_w1'] || LOOKS[first] || LOOKS[base];
+    if (!L && /^npc20_/.test(base)) {
+      var neighbour = LC.C20.folk[base.slice(6)];
+      if (neighbour) L = whole(neighbour.look, base.slice(6));
+    }
+    if (!L && /^npc_/.test(base)) {
+      var helper = id.slice(0, 2) === 'h_', v = helper ? LC.HELPERS[id.slice(2)] : LC.VILLAGERS[id];
+      if (v && v.look && !v.glow && !v.sprite) L = whole(v.look, id);
+    }
+    if (!L || L.float || L.tail) return null;
+    var keys = [];
+    for (var i = 0; i < 4; i++) {
+      var key = base + (fright ? '_fright' : '_stride') + i;
+      if (!scene.textures.exists(key)) {
+        var pose = { step: i + 1 };
+        if (asleep) Object.assign(pose, sleepPose);
+        if (fright) pose.fright = 1;
+        scene.textures.addCanvas(key, picture(L, pose));
+      }
+      keys.push(key);
+    }
+    return { keys: keys, stride: 28 * sizeOf(L) };
+  }
+
+  LC.StoryFolk = { asleep: asleep, walk: walk, picture: picture, face: face, paint: paint, small: small, put: put, dress: dress, gear: GEAR, hats: HATS, looks: LOOKS, whole: whole };
 })(window.LC);

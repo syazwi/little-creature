@@ -37,6 +37,7 @@ window.LC = window.LC || {};
       var spr = this.add.sprite(x, y, 'npc_' + key + '_0').setOrigin(0.5, 1).setDepth(y);
       spr.play('npc_' + key + '_idle');
       if (v.glow) {   // a ghost glows in the dark, above the shadows
+        spr.storyFloating = true;
         spr.setDepth(9002).setAlpha(0.9);
         glow = this.add.image(x, y - 10, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(9001).setTint(v.glow).setScale(0.9).setAlpha(0.5);
         this.tweens.add({ targets: glow, alpha: 0.25, duration: 1600, yoyo: true, repeat: -1 });

@@ -57,14 +57,18 @@ window.LC = window.LC || {};
   Art.generate31 = function (scene) {
     var make = function (key, w, h, draw, outline) { Art.make(scene, key, w, h, draw, outline === undefined ? true : outline); };
     var a = scene.anims;
-    // ---- the three bachelors (idle, blink, two walking frames) and their mirror selves
+    // ---- the three bachelors and their mirror selves, including the passing steps
     ['kudin', 'leman', 'sani'].forEach(function (who) {
       var k = 'npc18_' + who, m = 'mirror18_' + who;
       person(scene, k + '_0', who, false, 0); person(scene, k + '_1', who, true, 0);
-      person(scene, k + '_w1', who, false, 1); person(scene, k + '_w2', who, false, 2);
-      ['_0', '_1', '_w1', '_w2'].forEach(function (f) { Art.mirrorCopy(scene, k + f, m + f, SHADE[who], f === '_1' ? [] : [[6, 11], [6, 12], [9, 11], [9, 12]]); });
+      ['_0', '_1'].forEach(function (f) { Art.mirrorCopy(scene, k + f, m + f, SHADE[who], f === '_1' ? [] : [[6, 11], [6, 12], [9, 11], [9, 12]]); });
+      [1, 3, 2, 4].forEach(function (n) {
+        var suffix = '_w' + n;
+        person(scene, k + suffix, who, false, n);
+        Art.mirrorCopy(scene, k + suffix, m + suffix, SHADE[who], [[6, 11], [6, 12], [9, 11], [9, 12]]);
+      });
       [k, m].forEach(function (b) {
-        if (!a.exists(b + '_walk')) a.create({ key: b + '_walk', frames: [{ key: b + '_w1' }, { key: b + '_w2' }], frameRate: 7, repeat: -1 });
+        if (!a.exists(b + '_walk')) a.create({ key: b + '_walk', frames: [1, 3, 2, 4].map(function (i) { return { key: b + '_w' + i }; }), frameRate: 9, repeat: -1 });
         if (!a.exists(b + '_idle')) a.create({ key: b + '_idle', frames: [{ key: b + '_0', duration: 2200 }, { key: b + '_1', duration: 160 }], repeat: -1 });
       });
     });
