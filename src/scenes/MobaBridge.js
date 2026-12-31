@@ -17,7 +17,7 @@ window.LC = window.LC || {};
   Object.assign(LC.MobaScene.prototype, {
     clearLights: function () {
       (this.lights || []).concat(this.lightPool || []).forEach(function (l) { l.ims.forEach(function (im) { im.destroy(); }); });
-      (this.scars || []).forEach(function (s) { s.im.destroy(); if (s.hot) s.hot.destroy(); });
+      (this.scars || []).forEach(function (s) { s.im.destroy(); if (s.hot) { s.hot.destroy(); s.core.destroy(); } });
       this.lights = []; this.lightPool = []; this.scars = []; this.bows = [];
     },
     bridgeClock: function () { return this.m ? this.m.t - (this.paused ? 0 : (1 - Math.min(1, this.acc / D.step)) * D.step) : 0; },
@@ -56,13 +56,13 @@ window.LC = window.LC || {};
         o.fillTriangle(dx - size, dy, dx + size, dy, dx, dy - size * 2).fillTriangle(dx - size, dy, dx + size, dy, dx, dy + size * 2);
       }
     },
-    // What Balik leaves where they stood: a songket pattern burnt into the ground, its lines still aglow in the colour of their aura
+    // What Balik leaves where they stood: a ring burnt into the ground, still aglow in the colour of their aura
     balikMark: function (e) {
       var h = S.find(this.m, e.who), key = A.titian(this), self = this, gift, i, a;
       if (!h || h.type !== 'hero' || e.hid && e.team !== this.side) return;
       gift = LC.MobaRise.gift(h);
       function flat(frame, depth) { return self.add.image(Math.round(e.x), Math.round(e.y) + 1, key, frame).setDepth(depth).setAlpha(0); }
-      this.scars.push({ x: e.x, y: e.y, at: e.t - (e.ago || 0), stay: MARK, cool: COOL, im: flat('seared', -4.6), hot: flat('ember', -4.55).setTint(gift.color) });
+      this.scars.push({ x: e.x, y: e.y, at: e.t - (e.ago || 0), stay: MARK, cool: COOL, im: flat('seared', -4.6), hot: flat('ember', -4.55).setTint(gift.color), core: flat('core', -4.54).setTint(gift.light) });
       if (e.ago > 0.5 || this.finale || !this.sees(e.x, e.y, 60)) return;
       this.ring(e.x, e.y, 5, 24, 0.4, gift.light, 2); this.ring(e.x, e.y, 4, 18, 0.3, gift.color, 2);
       if (this.calm) return;
@@ -147,10 +147,10 @@ window.LC = window.LC || {};
       });
       this.scars = this.scars.filter(function (s) {   // the pattern: it glows, and then it cools and goes
         var t = now - s.at, a, near; if (done) s.at -= dt * 12;
-        if (t > s.stay + s.cool || t < -2) { s.im.destroy(); if (s.hot) s.hot.destroy(); return false; }
+        if (t > s.stay + s.cool || t < -2) { s.im.destroy(); if (s.hot) { s.hot.destroy(); s.core.destroy(); } return false; }
         near = self.sees(s.x, s.y, 60); a = part01(t / 0.3) * part01((s.stay + s.cool - t) / s.cool);
         s.im.setVisible(near).setAlpha(a * 0.85);
-        if (s.hot) s.hot.setVisible(near).setAlpha(a * (0.42 + 0.58 * Math.exp(-t / 3) + (self.calm ? 0 : 0.07 * Math.sin(t * 2.1))));   // it cools, and breathes a little
+        if (s.hot) { s.hot.setVisible(near).setAlpha(a * (0.42 + 0.58 * Math.exp(-t / 3) + (self.calm ? 0 : 0.07 * Math.sin(t * 2.1)))); s.core.setVisible(near).setAlpha(a * Math.exp(-t / 2)); }   // it cools, and breathes a little
         return true;
       });
       this.bows = this.bows.filter(function (b) { return !done && self.drawBow(o, b, now - b.at); });
