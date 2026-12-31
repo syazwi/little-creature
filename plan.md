@@ -377,6 +377,13 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### A bonus for runs of knockouts (v3.105)
+The owner asked what a double or triple knockout pays, and then: "yes please add small bonus".
+- **Rule:** `D.ko.runPay` (50) for each step of a run, on top of the knockout: Rebah Dua 50, Rebah Tiga 100, Rebah Empat 150, Sapu Gelanggang 200. It goes through `gain`, so a team that is behind gets more of it. Ending a streak of three stays at 100.
+- **Told with the knockout:** the event `ko` has `bonus`, what was really paid, and the ribbon shows it to the hero who did it (`pay` in `src/moba-ui-run.js`). A host on v3.102 or v3.104 sends none, and then none is shown: the rooms' `VERSION` stays 32.
+- **Balance:** 330 bot matches: 11:45 on average (11:50 without it), all heroes 44 to 55%, the River 46% (52% in the 990 before, and 330 matches are only good to about 5 points either way).
+- **A test that looks for its match:** Sang Murai's test in `tools/test-moba-net.mjs` compares one seeded match, and a change of numbers can take the strikes out of it. It now tries more seeds until it has one with everything it compares.
+
 ### No time limit in Lima Pendekar (v3.102)
 The owner saw a Tiang Seri collapse with nobody near it, and no replay of it: the match had reached 13:00, and `timeUp` let the Tiang Seri of the losing side fall. "remove it, it should fell down and over when someone is attacking it".
 - **Gone:** `times.end` and `timeUp` (`src/moba-sim.js`), the draw, "Time is up" on the result page, and Sang Murai's "One minute left". `finish` is called from one place only, when a blow takes the last health of a Tiang Seri, so `reason` is always `core` and every match has the replay of its end.
@@ -571,7 +578,7 @@ The owner: "i want commander to have this features, a button that can only be us
 
 ### Lima Pendekar: runs of knockouts (v3.80)
 The owner: "i want there is a annoucement double kill, triple kill, quqdra kill, penta kill but i.dont want to copyright league of legends". So the names, the look and the sound are our own, and nobody is killed: **Rebah Dua**, **Rebah Tiga**, **Rebah Empat** and **Sapu Gelanggang**, with plain English below ("Double knockout"). Do not use "Quadra Kill" or "Penta Kill", or anything that sounds like that game's announcer.
-- **Rule** (`fall` in `src/moba-sim.js`): `hero.run` is `{ t, who }`. A knockout within `D.ko.again` (10 s) of that hero's last one joins the run, up to `D.ko.run` (5), and then a new one starts. The event `ko` carries `run`, the list of who fell, from two on. `hero.most` is the longest of the match, for the line on the result page. It pays nothing, so the balance is as it was.
+- **Rule** (`fall` in `src/moba-sim.js`): `hero.run` is `{ t, who }`. A knockout within `D.ko.again` (10 s) of that hero's last one joins the run, up to `D.ko.run` (5), and then a new one starts. The event `ko` carries `run`, the list of who fell, from two on. `hero.most` is the longest of the match, for the line on the result page. It paid nothing until v3.105.
 - **On screen** (`src/moba-ui-run.js`): a ribbon in the place of the news box, with a face for everyone who fell. It is one line in the news box instead when another box is there (`runCrowded`). Your own is never pushed away by somebody else's. While any news is up, your own health bar moves down if a crown would lift it behind the news (`newsBox`).
 - **Sounds:** `rebah` and `rebahFoe`: as many beats of the drum as heroes who fell, then a gong with bells that go up, or down when it is the enemy. The faces come in on the same beats (`BEAT`).
 - **Why ten seconds:** 242 matches of bots, both teams together: a double 3.4 times a match, a triple in 36% of matches, four in 5% and five in 1%, and never the same hero twice in one run. At 15 s that happened, and then "clean sweep" would be a lie.

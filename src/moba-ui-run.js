@@ -1,6 +1,6 @@
 /* Lima Pendekar: a run of knockouts. Two or more by the same hero, each soon after the last (D.ko.again), are called out:
  * Rebah Dua, Rebah Tiga, Rebah Empat and Sapu Gelanggang. A ribbon under the score shows who did it, and a face for everyone
- * who fell, in step with the drum. Where a box is in the way it is one line in the news box instead.
+ * who fell, in step with the drum, and your own says how much more manik it paid. Where a box is in the way it is one line in the news box instead.
  * The rule is in moba-sim.js (fall), what Sang Murai says in moba-murai.js. */
 window.LC = window.LC || {};
 (function (LC) {
@@ -32,19 +32,19 @@ window.LC = window.LC || {};
       this.says = this.says.filter(function (q) { return q.by !== by.id; });   // his knockouts one by one are old news
       if (this.saying) { if (this.saying.by !== by.id && this.saying.left > 0.4) this.says.unshift(this.saying); this.hideSay(); }
       this.closeRun();
-      if (this.runCrowded()) { this.says.unshift({ text: R[0] + ' ' + R[2], faces: [by, m.heroes[e.run[e.run.length - 1] - 1]], tone: by.team, by: by.id }); return true; }
-      this.run = { n: n, by: by, mine: mine, ours: by.team === me.team, who: e.run.slice(-5).map(function (id) { return m.heroes[id - 1]; }), t: 0, last: R[5] };
+      if (this.runCrowded()) { this.says.unshift({ text: R[0] + ' ' + R[2] + (mine && e.bonus ? ', +' + e.bonus : ''), faces: [by, m.heroes[e.run[e.run.length - 1] - 1]], tone: by.team, by: by.id }); return true; }
+      this.run = { n: n, by: by, mine: mine, pay: mine && e.bonus || 0, ours: by.team === me.team, who: e.run.slice(-5).map(function (id) { return m.heroes[id - 1]; }), t: 0, last: R[5] };
       this.placeRun();
       return true;
     },
     closeRun: function () { if (!this.run) return; this.run = null; this.runBox.setVisible(false); this.runRays.clear(); },
     placeRun: function () {   // everything that stays the same while it is up
-      var r = this.run, R = RUNS[r.n], T = this.runT, B = this.box, name = r.mine ? R[1] + '!' : r.by.name + ': ' + R[1].charAt(0).toLowerCase() + R[1].slice(1), slots = 5 * SLOT + 4 * 5, face = 68, w, self = this, L, E, all;
+      var r = this.run, R = RUNS[r.n], T = this.runT, B = this.box, name = r.mine ? r.pay ? (r.n > 4 ? R[2] : R[1]) + '! +' + r.pay + ' manik' : R[1] + '!' : r.by.name + ': ' + R[1].charAt(0).toLowerCase() + R[1].slice(1), slots = 5 * SLOT + 4 * 5, face = 68, w, self = this, L, E, all;
       this.put(T[0], R[0], 32, r.ours ? R[3] : FOE[0]); this.put(T[1], name);
       // between the boxes under your map and those at the right, when they reach down here. In the middle where there is room
       L = (B.quick.y < B.say.y + HIGH ? B.quick.x + B.quick.w : this.safe.l) + 8; E = (B.record.y + B.record.h > B.say.y ? B.record.x : this.W - this.safe.r) - 8; all = E - L;
       w = Math.max(T[0].width, T[1].width); r.slots = face + w + 32 + slots <= all;
-      if (r.slots) w += 16 + slots; else if (face + w + 16 > all) { this.put(T[1], R[2] + '!'); T[0].setFontSize(28); w = Math.max(T[0].width, T[1].width); }
+      if (r.slots) w += 16 + slots; else if (face + w + 16 > all) { this.put(T[1], R[2] + '!' + (r.pay ? ' +' + r.pay : '')); T[0].setFontSize(28); w = Math.max(T[0].width, T[1].width); }
       r.w = face + w + 16; r.x = -r.w / 2; r.W = this.W; r.cx = Math.round(Math.max(L + r.w / 2, Math.min(E - r.w / 2, this.W / 2))); this.runAt = { x: r.cx + r.x, y: B.say.y - 3, w: r.w, h: HIGH };
       T[0].setPosition(r.x + face - 2, -12); T[1].setPosition(r.x + face, 12);
       this.runFace.setFrame(r.by.kind + '_face').setPosition(r.x + 35, 0);

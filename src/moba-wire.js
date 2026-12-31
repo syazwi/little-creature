@@ -591,6 +591,7 @@ window.LC = window.LC || {};
           who.back = e.back; who.hp = 0; e.recap = Array.isArray(e.recap) ? e.recap : []; stale = false;
           var by = m.heroes[e.by - 1], run = Array.isArray(e.run) && by ? e.run.filter(function (id) { return m.heroes[id - 1]; }).slice(0, D.ko.run) : [];
           if (run.length > 1) { e.run = run; by.most = Math.max(by.most, run.length); } else delete e.run;
+          if (!e.run || !(e.bonus > 0 && e.bonus < 1000)) delete e.bonus;   // an older host pays none
           who.bridge = null;
           if (who === this.me) { this.downN = Math.max(this.downN, (this.snapN || 0) + 1); if (this.serverMe) this.serverMe.hp = 0; }
           break;

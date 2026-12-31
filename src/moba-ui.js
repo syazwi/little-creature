@@ -87,7 +87,7 @@ window.LC = window.LC || {};
       when: function (m, h) { return !h.items.length && !!S.nextItem(h) && S.canBuy(h, S.nextItem(h)); } }
   ];
 
-  LC.MobaTips = ['Tap the attack button fast, and your hero lands a finishing blow.', 'Towers shoot laskar first. Let yours walk in before you.', 'Go with your laskar! With no hero near, they do only half the harm to a tower.', 'Stay by your tower! Alone it falls much faster.', 'Hurt? Stand by a Pancur, the jar with running water. It heals you.', 'Your leap can cross trees! Aim it straight at them.', 'At night, spirits guard the enemy\'s side. Yours are friendly.'];   // one of them on the loading screen (loading.js)
+  LC.MobaTips = ['Tap the attack button fast, and your hero lands a finishing blow.', 'Towers shoot laskar first. Let yours walk in before you.', 'Knock out two or more heroes within 10 seconds of each other, and you earn extra manik.', 'A hero who has knocked out three in a row is worth 100 manik more.', 'Go with your laskar! With no hero near, they do only half the harm to a tower.', 'Stay by your tower! Alone it falls much faster.', 'Hurt? Stand by a Pancur, the jar with running water. It heals you.', 'Your leap can cross trees! Aim it straight at them.', 'At night, spirits guard the enemy\'s side. Yours are friendly.'];   // one of them on the loading screen (loading.js)
   LC.MobaHints = HINTS;   // moba-ui-command.js adds a Commander's
 
   LC.MobaUIScene = class extends Phaser.Scene {

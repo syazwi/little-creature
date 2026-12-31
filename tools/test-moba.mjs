@@ -253,7 +253,7 @@ test('laskar pay: alone, shared, and the last hit', () => {
 });
 test('knockouts: finisher, helpers, streaks and the lower limit', () => {
   const m = match([['belalang', 0, 800, 480], ['badang', 0, 820, 480], ['lampai', 1, 850, 480]]), [a, b, v] = m.heroes;
-  const fell = (by, helper) => { v.hp = v.max; const was = [a.manik, b.manik]; if (helper) S.hurt(m, v, 5, helper, 'attack'); S.hurt(m, v, 1e5, by, 'attack'); return [a.manik - was[0], b.manik - was[1]]; };
+  const fell = (by, helper) => { v.hp = v.max; m.t += D.ko.again + 1; const was = [a.manik, b.manik]; if (helper) S.hurt(m, v, 5, helper, 'attack'); S.hurt(m, v, 1e5, by, 'attack'); return [a.manik - was[0], b.manik - was[1]]; };
   const gives = (got, want) => got.forEach((g, i) => near(g, want[i], 0.01, 'manik'));
   gives(fell(a, b), [200, 200]); assert.equal(b.helps, 1); near(a.xp, b.xp, 0.01, 'experience is split evenly');
   v.hurtBy = {}; gives(fell(a), [400 * 0.75, 0]);
@@ -263,13 +263,13 @@ test('knockouts: finisher, helpers, streaks and the lower limit', () => {
   const had = v.manik; a.hp = a.max; S.hurt(m, a, 1e5, v, 'attack');
   near(v.manik - had, 500, 0.01, 'ending a streak pays 100 more'); assert.equal(a.streak, 0); assert.equal(v.slump, 0);
 });
-test('a run of knockouts: each soon after the last, up to five, and it pays nothing more', () => {
+test('a run of knockouts: each soon after the last, up to five, and each step pays a little more', () => {
   const heroes = [['belalang', 0, 800, 480], ['badang', 0, 60, 480], ...['lampai', 'kancil', 'kesuma', 'semaun', 'pelita'].map((k, i) => [k, 1, 830 + i * 6, 480])], m = match(heroes), [a, b] = m.heroes, foes = m.heroes.slice(2), K = D.ko;
-  const down = (v, by = a, what = 'attack') => { v.hp = v.max; v.slump = 0; v.hurtBy = {}; const n = m.events.length; S.hurt(m, v, 1e5, by, what); return m.events.slice(n).find((e) => e.type === 'ko').run; };
-  m.t = 100; const had = a.manik; assert.equal(down(foes[0]), undefined, 'the first is no run'); const one = a.manik - had;
-  m.t += K.again; assert.deepEqual([...down(foes[1])], [foes[0].id, foes[1].id], 'just in time'); near(a.manik - had, 2 * one, 0.01, 'the same pay for each');
-  for (const n of [2, 3, 4]) { m.t += K.again - 0.1; assert.equal(down(foes[n]).length, n + 1, 'the time counts from the last one'); } assert.equal(a.most, 5);
-  m.t += 1; assert.equal(down(foes[0]), undefined, 'after five it starts again'); m.t += K.again + 0.1; assert.equal(down(foes[1]), undefined, 'too late'); assert.equal(a.most, 5);
+  const down = (v, by = a, what = 'attack') => { v.hp = v.max; v.slump = 0; v.hurtBy = {}; const n = m.events.length; S.hurt(m, v, 1e5, by, what); const e = m.events.slice(n).find((e) => e.type === 'ko'); assert.equal(e.bonus, e.run ? K.runPay * (e.run.length - 1) : undefined, 'told with the knockout'); return e.run; };
+  m.t = 100; let had = a.manik; assert.equal(down(foes[0]), undefined, 'the first is no run'); const one = a.manik - had;
+  m.t += K.again; assert.deepEqual([...down(foes[1])], [foes[0].id, foes[1].id], 'just in time'); near(a.manik - had, 2 * one + 50, 0.01, 'Rebah Dua pays 50 more');
+  for (const n of [2, 3, 4]) { m.t += K.again - 0.1; had = a.manik; assert.equal(down(foes[n]).length, n + 1, 'the time counts from the last one'); near(a.manik - had, one + 50 * n, 0.01, 'and 50 more for each step'); } assert.equal(a.most, 5);
+  m.t += 1; had = a.manik; assert.equal(down(foes[0]), undefined, 'after five it starts again'); near(a.manik - had, one, 0.01, 'without a bonus'); m.t += K.again + 0.1; assert.equal(down(foes[1]), undefined, 'too late'); assert.equal(a.most, 5);
   m.t += 1; assert.equal(down(foes[2], b), undefined, 'each hero has their own'); m.t += 1; foes[3].hp = foes[3].max; S.hurt(m, foes[3], 1, a, 'attack'); const n = m.events.length; S.hurt(m, foes[3], 1e5, m.towers[0], 'tower'); assert.equal(m.events.slice(n).find((e) => e.type === 'ko').run.length, 2, 'a tower that finishes your work counts for you');
 });
 test('a tower finishing a hero gives the knockout to whoever hurt them last', () => {

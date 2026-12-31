@@ -396,8 +396,9 @@ window.LC = window.LC || {};
     if (by) {
       var worth = Math.max(0.5, 1 - 0.25 * e.slump), xp = (K.xp + K.xpLevel * e.level) / (helpers.length + 1);
       by.kos++; by.streak++; by.slump = 0; by.best = Math.max(by.best, by.streak);
-      by.run = { t: m.t, who: by.run && m.t - by.run.t <= K.again && by.run.who.length < K.run ? by.run.who.concat(e.id) : [e.id] }; by.most = Math.max(by.most, by.run.who.length);   // one soon after the other
-      gain(m, by, xp, K.finish * worth + (helpers.length ? 0 : K.share * worth) + (e.streak >= K.streak ? K.streakPay : 0));
+      by.run = { t: m.t, who: by.run && m.t - by.run.t <= K.again && by.run.who.length < K.run ? by.run.who.concat(e.id) : [e.id] }; by.most = Math.max(by.most, by.run.who.length);
+      var extra = K.runPay * (by.run.who.length - 1);   // nothing for the first one   // one soon after the other
+      gain(m, by, xp, K.finish * worth + (helpers.length ? 0 : K.share * worth) + (e.streak >= K.streak ? K.streakPay : 0) + extra);
       helpers.forEach(function (h) { h.helps++; h.slump = 0; gain(m, h, xp, K.share * worth / helpers.length); });
     }
     var chief = C.knocked(m, e, from, by);
@@ -405,7 +406,7 @@ window.LC = window.LC || {};
       .map(function (k) { return { from: k.split(':')[0], what: k.split(':')[1], amount: Math.round(e.recap[k].amount) }; })
       .sort(function (a, b) { return b.amount - a.amount; }).slice(0, 3);
     emit(m, 'ko', { who: e.id, by: by ? by.id : 0, chief: chief, what: what, helps: helpers.map(function (h) { return h.id; }), x: Math.round(e.x), y: Math.round(e.y),
-      first: !!by && !m.firstKo, streak: by ? by.streak : 0, ended: e.streak >= K.streak, run: by && by.run.who.length > 1 ? by.run.who : undefined, court: M.inCourt(e.x, e.y), recap: recap });
+      first: !!by && !m.firstKo, streak: by ? by.streak : 0, ended: e.streak >= K.streak, run: by && by.run.who.length > 1 ? by.run.who : undefined, bonus: extra ? Math.round(extra * (1 + m.short[by.team])) : undefined, court: M.inCourt(e.x, e.y), recap: recap });
     if (by) m.firstKo = true;
     e.falls++; e.slump++; e.streak = 0;
     e.hp = 0; e.shield = e.shieldLeft = 0; e.effects = []; e.rock = false; e.wind = e.root = e.recall = e.heat = e.charge = e.tapT = 0; e.big = false; e.dash = e.bridge = null; e.lock = 0; e.trio = 0;

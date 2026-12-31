@@ -23,7 +23,7 @@ window.LC = window.LC || {};
     start: 300, income: 1.6, behind: 1.2, share: 140, sharePart: 0.8, maxLaskar: 72,
     xp: [0, 80, 190, 330, 510, 730, 990, 1290, 1630, 2000],
     unlock: [1, 2, 4],                 // the level that opens Skill 1, Skill 2 and the ultimate
-    ko: { finish: 200, share: 200, xp: 40, xpLevel: 14, streak: 3, streakPay: 100, back: 4, backLevel: 1.6, late: 4, again: 10, run: 5 },   // late: seconds more for each minute after times.group. again: knockouts by the same hero no further apart than this are a run (Rebah Dua, Rebah Tiga ...), up to `run` of them
+    ko: { finish: 200, share: 200, xp: 40, xpLevel: 14, streak: 3, streakPay: 100, back: 4, backLevel: 1.6, late: 4, again: 10, run: 5, runPay: 50 },   // late: seconds more for each minute after times.group. again: knockouts by the same hero no further apart than this. runPay: Rebah Dua pays this much more, Rebah Tiga twice as much, and so on are a run (Rebah Dua, Rebah Tiga ...), up to `run` of them
     towerPay: 100, towerXp: 80,
     // The jungle and the court. count: how many stand there. pay is for the whole camp, shared by the heroes near it;
     // gift is manik for everyone on the team that clears it. first and every: when it appears, and returns.
