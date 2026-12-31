@@ -129,7 +129,7 @@ window.LC = window.LC || {};
       }
       if (S.effect(h, 'setia')) {
         if (v.setiaAt === undefined) v.setiaAt = this.m.t;
-        var last = (S.spec(h).skills[2].last || 3), left = part01(1 - (this.m.t - v.setiaAt) / last), n = Math.max(2, Math.ceil(26 * left)), pts = [];
+        var last = LC.MobaData.heroes.tuah.skills[2].last, left = part01(1 - (this.m.t - v.setiaAt) / last), n = Math.max(2, Math.ceil(26 * left)), pts = [];
         g.fillStyle(0xffb52e, 0.3 * (quiet ? 0.7 : 1)).fillEllipse(x, y + 1, 50, 21); for (i = 0; i <= n; i++) { a = -Math.PI / 2 + Math.PI * 2 * left * i / n; pts.push({ x: x + Math.cos(a) * 25, y: y + 1 + Math.sin(a) * 10.5 }); }
         g.lineStyle(2.6, 0xffe27a, 1).strokePoints(pts, false); o.lineStyle(2, 0xfff0b0, 0.55 + Math.sin(time / 80) * 0.3).strokeEllipse(x, y - tall / 2, 32, tall + 10);
         if (Math.random() < 0.8) this.part(x + some(-14, 14), y - some(0, 20), 0, -54, 0, 0.5, Math.random() < 0.5 ? 0xffd166 : 0xff9a3c, Math.random() < 0.4 ? 2 : 1);

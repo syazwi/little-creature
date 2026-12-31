@@ -218,8 +218,7 @@ window.LC = window.LC || {};
       if (sk.tiger) { if (mode === 'fight' && d < 95 && hp > 0.45 && target.hp < target.max * 0.6) return { slot: slot, ax: 0, ay: 0 }; continue; }   // as a tiger it can finish this
       if (sk.shape === 'heal' || sk.shape === 'ward') continue;   // see support
       if (mode === 'camp' && (slot === 2 || sk.shape === 'hop' || sk.shape === 'decoy')) continue;
-      if (sk.fury) { if (mode === 'fight' && d < 70 && hp > 0.25) return { slot: slot, ax: 0, ay: 0 }; continue; }
-      if (sk.stand) { if ((mode === 'fight' || mode === 'flee') && hp < 0.32 && m.t - h.hurtT < 1 && foes.some(function (f) { return S.dist(f, h) < 120; })) return { slot: slot, ax: 0, ay: 0 }; continue; }   // Sumpah Setia: when the end is near
+      if (sk.global || sk.id === 'dentum') continue;   // global ultimates are considered even outside a local fight
       if (sk.parry) {   // Patah Serangan: someone is striking, and near enough to get it back
         if (mode !== 'wave' && m.t - h.hurtT < 0.7 && (foes.some(function (f) { return S.dist(f, h) < sk.r + 12; }) || mode === 'camp' && hp < 0.85)) return { slot: slot, ax: 0, ay: 0 };
         continue;
@@ -529,6 +528,59 @@ window.LC = window.LC || {};
   }
   // from where it stands: strike whoever is in reach, and help its friends
   function parry(m, h, out) { out.cast = support(m, h); if (S.pickTarget(m, h, 0)) out.attack = true; return out; }
+  function globalCast(m, h, ai, L) {
+    if (!S.opened(h, 2) || h.cds[2] > 0 || h.dash || h.root || h.bridge || h.recall) return null;
+    var sk = S.skill(h, 2), pick, best, foe, range, i;
+    if (!sk.global && sk.id !== 'dentum') return null;
+    if (sk.stand) {
+      // Protect a teammate in immediate danger. In a melee, keep the oath for Tuah's own last stand.
+      var danger = m.t - h.enemyHit < 1 && m.heroes.some(function (u) { return S.targetable(m, u, h.team) && S.dist(h, u) < 125; });
+      if (danger && h.hp < h.max * (0.25 + L.low * 0.32)) pick = h;
+      else if (!danger || h.hp > h.max * 0.65) {
+        pick = S.globalTarget(m, h, sk, 0);
+        if (pick.hp > pick.max * 0.23 || !(m.t - pick.enemyHit < 0.8)) return null;
+      }
+      if (!pick || S.effect(pick, 'setia')) return null;
+    } else if (sk.id === 'janji') {
+      if (h.hp < h.max * 0.45 || enemyTower(m, h, 0)) return null;
+      var weak = false, fighting = false;
+      for (i = 0; i < m.heroes.length; i++) {
+        foe = m.heroes[i];
+        if (!S.targetable(m, foe, h.team)) continue;
+        if (S.dist(foe, h) < 65) fighting = true;
+        if (foe.hp >= foe.max * sk.below) continue;
+        weak = true;
+        var dest = { x: foe.x, y: foe.y, team: h.team };
+        if (S.dist(foe, h) < 50 || S.effect(foe, 'setia') || enemyTower(m, dest, 24) || LC.MobaCommand.bathing(foe)) continue;
+        if (m.posts.some(function (p) {
+          var type = D.command.kinds[p.kind];
+          return p.hp > 0 && p.team !== h.team && type.harm && S.dist(foe, p) < type.range + 16;
+        })) continue;
+        if (alarm(m, h.team).on && S.dist(foe, heart(m, h.team)) > 280) continue;
+        if (foe.hp + foe.shield > S.power(h) * 4 || foe.hp > h.hp * 0.55) continue;
+        if (!pick || foe.hp < pick.hp) pick = foe;
+      }
+      if (!pick && (weak || !fighting)) return null;   // no mark available: use the original fighting boost
+    } else {
+      for (i = 0; i < m.heroes.length; i++) {
+        foe = m.heroes[i];
+        if (!S.targetable(m, foe, h.team) || S.effect(foe, 'setia')) continue;
+        range = S.dist(h, foe);
+        if (range > sk.full && LC.MobaCommand.bathing(foe)) continue;
+        var weight = (foe.hp + foe.shield) / S.damage(h, sk) + range / 1800;
+        if (weight > 1.6 || pick && weight >= best) continue;
+        pick = foe; best = weight;
+      }
+      if (!pick) return null;
+    }
+    if (ai.want !== 2 && chance(ai) > L.ult) return null;
+    if (sk.global) return { slot: 2, target: pick ? pick.id : 0, ax: 0, ay: 0 };
+    var lead = S.dist(h, pick) / sk.speed;
+    var x = pick.x - h.x + pick.vx * lead + (chance(ai) * 2 - 1) * L.miss;
+    var y = pick.y - h.y + pick.vy * lead + (chance(ai) * 2 - 1) * L.miss;
+    var d = Math.hypot(x, y) || 1;
+    return { slot: 2, ax: x / d, ay: y / d };
+  }
   function decide(m, h, ai, L) {
     var out = still(), hp = h.hp / h.max, foe = 1 - h.team, view = survey(m);
     var sos = alarm(m, h.team), urgent = answers(m, h, L, sos), core = urgent && heart(m, h.team), cry = urgent || view.end[h.team] ? null : plea(m, h, L);
@@ -761,7 +813,7 @@ window.LC = window.LC || {};
     var item = S.nextItem(h), buy = item && S.canBuy(h, item) ? item : '';
     if (h.hp <= 0) { ai.home = false; ai.want = -1; ai.stuck = 0; ai.input = still(); ai.input.buy = buy; return ai.input; }
     if ((m.n + i * 3) % EVERY) { last.cast = null; last.recall = last.spell = false; last.buy = ''; last.swap = 0; return last; }
-    var out = decide(m, h, ai, L), want = out.cast;
+    var out = decide(m, h, ai, L), want = out.cast = globalCast(m, h, ai, L) || out.cast;
     out.buy = buy; out.swap = turn(m, h, ai, L);
     // people need a moment to react
     if (want) {

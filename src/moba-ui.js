@@ -176,6 +176,7 @@ window.LC = window.LC || {};
       this.tRecord = this.text(0, 0, '', 22, TXT, { ox: 0.5 }); this.tManik = this.text(0, 0, '', 22, '#ffd166', { ox: 0.5 });
       this.tHealth = this.text(0, 0, '', 22, '#ffffff', { ox: 0.5, stroke: 4, depth: 6 }).setVisible(false);   // your health in numbers, over your own bar
       this.tBalik = this.text(0, 0, '', 22, '#ffffff', { ox: 0.5, depth: 6 }).setVisible(false);
+      this.buildGlobals();
       this.faces = []; this.tags = []; this.dooms = [0, 1, 2, 3, 4, 5].map(function () { return self.add.image(0, 0, 'moba', 'shell').setDepth(6).setVisible(false); });   // over whoever a strike would finish
       for (i = 0; i < 11; i++) {   // ten heroes, and Kancil's running copy
         this.faces.push(this.add.image(0, 0, 'moba', 'badang_face').setDepth(23).setScale(0.75));
@@ -262,6 +263,7 @@ window.LC = window.LC || {};
       if (team) g.fillCircle(x, y, r * 0.36); else g.fillTriangle(x - r * 0.4, y, x, y - r * 0.4, x + r * 0.4, y).fillTriangle(x - r * 0.4, y, x, y + r * 0.4, x + r * 0.4, y);
     }
     showMatchParts() {
+      this.hideGlobals();
       var on = this.world.mode !== 'pick' && !!this.world.m && !this.world.finale && !this.world.replay, self = this;
       this.hideDock();
       this.matchParts.forEach(function (o) { o.setVisible(on); }); this.tHealth.setVisible(false); this.tBalik.setVisible(false); this.dooms.forEach(function (im) { im.setVisible(false); });
@@ -310,6 +312,7 @@ window.LC = window.LC || {};
       if (!p.wasTouch) this.mouse.seen = true;
       if (this.clickMode() && this.playing() && !this.dead && p.button === 2 && this.cancelAimPC()) return;
       if (!this.panel && this.offerPress(p)) return;   // moba-ui-bridge.js
+      if (this.pressGlobal(p)) return;
       if (!this.panel && this.world.mode === 'play' && this.pressChoice(p)) return;
       if (!this.panel && this.trialPress(p)) return;   // moba-ui-rise.js
       if (this.panel || this.dead) {
@@ -405,7 +408,11 @@ window.LC = window.LC || {};
       this.dragChoice(p); if (this.world.chief && this.playing()) this.chiefDrag(p);
       var hold = this.panBy;
       if (hold && hold.id === p.id && this.dead && this.playing()) { this.world.roamBy((hold.x - p.x) / this.world.zoom, (hold.y - p.y) / this.world.zoom); hold.x = p.x; hold.y = p.y; }
-      if (this.aimBy && this.aimBy.id === p.id) { this.aimBy.x = p.x; this.aimBy.y = p.y; if (this.store.aim !== 'tap' && Math.hypot(p.x - this.aimBy.x0, p.y - this.aimBy.y0) > 26) this.aimBy.drag = true; }
+      if (this.aimBy && this.aimBy.id === p.id) {
+        var skill = S.skill(this.hero(), this.aimBy.slot);
+        this.aimBy.x = p.x; this.aimBy.y = p.y;
+        if ((this.store.aim !== 'tap' || skill.global || skill.id === 'dentum') && Math.hypot(p.x - this.aimBy.x0, p.y - this.aimBy.y0) > 26) this.aimBy.drag = true;
+      }
       if (this.panel || this.dead) { var i = this.zoneAt(p.x, p.y); if (!p.wasTouch && i !== this.hover) { this.hover = i; this.drawFocus(); if (i >= 0 && this.zones[i].tip) this.showTip(this.zones[i]); else this.hideTip(); } }
       if (!p.wasTouch && !p.isDown) this.cursor();
     }
@@ -423,12 +430,20 @@ window.LC = window.LC || {};
       if (!this.playing() || this.hero().hp <= 0) return;
       var c = this.btns.find(function (b) { return b.id === 'cancel'; });
       if (a.drag && (Math.hypot(p.x - c.x, p.y - c.y) < c.r + 8 || Math.hypot(p.x - a.x0, p.y - a.y0) < 26)) return;   // cancelled, no cooldown used
-      if (!a.drag && this.store.aim === 'drag' && !/none|ring/.test(S.form(S.skill(this.hero(), a.slot)).kind)) return;   // this player always aims by hand
+      var sk = S.skill(this.hero(), a.slot);
+      if (a.drag && (sk.global || sk.id === 'dentum' && this.onMini(p))) { this.pickGlobal(a.slot, p); return; }
+      if (!a.drag && this.store.aim === 'drag' && sk.id !== 'dentum' && !/none|ring/.test(S.form(sk).kind)) return;   // this player always aims by hand
       this.castAt(a.slot, a.drag ? this.dragAim(a) : S.aim(this.world.m, this.hero(), a.slot));
     }
-    dragAim(a) { var dx = a.x - a.x0, dy = a.y - a.y0, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 110) / d; return { ax: dx * k, ay: dy * k }; }
+    dragAim(a) {
+      var sk = S.skill(this.hero(), a.slot);
+      if (sk.id === 'dentum' && this.onMini(a)) return this.globalAim(sk, a);
+      var dx = a.x - a.x0, dy = a.y - a.y0, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 110) / d;
+      return { ax: dx * k, ay: dy * k };
+    }
     mouseAim(slot) {
       var h = this.hero(), sk = S.skill(h, slot), v = this.world.heroViews[this.world.me], q = this.world.toWorld(this.mouse.x, this.mouse.y), R = sk.range || 60;
+      if (sk.id === 'dentum') return this.globalAim(sk, this.mouse);
       var dx = (q.x - v.rx) / R, dy = (q.y - v.ry) / R, d = Math.hypot(dx, dy);
       if (d > 1) { dx /= d; dy /= d; }
       return { ax: dx, ay: dy };
@@ -442,7 +457,7 @@ window.LC = window.LC || {};
       return false;
     }
     next(h, slot) { return h.step > 0 && h.stepOn === slot; }   // the next of three moves waits for its press
-    castAt(slot, a) { if (this.tempo()) this.heat = Math.min(TAP.most, this.heat + TAP.skill); this.pressN = (this.pressN || 0) % 1e6 + 1; this.cast = { slot: slot, ax: a.ax, ay: a.ay, press: this.pressN, until: this.time.now + (this.next(this.hero(), slot) ? 550 : 300) }; }
+    castAt(slot, a) { if (this.tempo()) this.heat = Math.min(TAP.most, this.heat + TAP.skill); this.pressN = (this.pressN || 0) % 1e6 + 1; this.cast = { slot: slot, ax: a.ax, ay: a.ay, target: a.target || 0, press: this.pressN, until: this.time.now + (this.next(this.hero(), slot) ? 550 : 300) }; }
     tryRecall(b) {
       var h = this.hero();
       if (h.recall > 0) return;
@@ -487,6 +502,10 @@ window.LC = window.LC || {};
       if (this.dead) { if (/^(Digit|Numpad)[1-9]$/.test(c)) this.watchMate(+c.slice(-1)); else if (c === 'KeyH') { LC.Audio.sfx('click'); this.foldDead(); } this.down.add(c); return; }
       this.down.add(c);
       var slot = this.pressable(c);
+      if (slot === 2 && !LC.MOBILE && !this.clickMode()) {
+        var ultimate = S.skill(this.hero(), slot);
+        if (ultimate.global || ultimate.id === 'dentum') { if (this.canCast(slot)) this.armPC(slot, e.shiftKey); return; }
+      }
       if (this.clickMode() && this.keyPC(act, slot, e.shiftKey)) return;
       if (slot !== undefined) { if (this.canCast(slot)) this.aimKey = slot; }
       else if (act === 'attack') { if (this.hero().hp > 0) this.tapped(); }
@@ -501,6 +520,7 @@ window.LC = window.LC || {};
       if (this.clickMode()) return;
       var slot = this.pressable(e.code);
       if (slot === undefined || slot !== this.aimKey) return;
+      if (slot === 2 && !LC.MOBILE && (S.skill(this.hero(), slot).global || S.skill(this.hero(), slot).id === 'dentum')) return;
       this.aimKey = -1; this.world.aiming = null;
       if (this.playing() && this.hero().hp > 0) this.castAt(slot, this.mouse.seen ? this.mouseAim(slot) : S.aim(this.world.m, this.hero(), slot));
     }
@@ -529,7 +549,7 @@ window.LC = window.LC || {};
       if (this.cast) {   // kept for a moment, so a press just before it is ready still counts
         if (h.cds[this.cast.slot] > 1 || this.time.now > this.cast.until) this.cast = null;
         else if (S.bound(h, this.cast.slot)) { if (h.cds[this.cast.slot] <= 0) this.refuse(this.cast.slot); this.cast = null; }   // tied: no leaping away
-        else { out.cast = { slot: this.cast.slot, ax: this.cast.ax, ay: this.cast.ay, press: this.cast.press }; if (h.cds[this.cast.slot] <= 0 && !h.root && !S.effect(h, 'stun')) this.cast = null; }
+        else { out.cast = { slot: this.cast.slot, ax: this.cast.ax, ay: this.cast.ay, target: this.cast.target, press: this.cast.press }; if (h.cds[this.cast.slot] <= 0 && !h.root && !S.effect(h, 'stun')) this.cast = null; }
       }
       if (this.wantSpell) { if (h.spellCd > 1 || this.time.now > this.wantSpell) this.wantSpell = 0; else { out.spell = true; if (h.spellCd <= 0 && !h.root && !h.dash && !S.effect(h, 'stun')) this.wantSpell = 0; } }
       if (this.clickMode()) this.inputPC(out, h);
@@ -552,6 +572,7 @@ window.LC = window.LC || {};
       if (!W.chief) this.updateAim();
       this.drawBars(m);
       this.drawTop(m, time);
+      this.drawGlobals(m);
       if (W.chief) this.chiefTick(dt, m, time);
       this.drawButtons(m, dt, time);
       this.drawNumbers(dt);

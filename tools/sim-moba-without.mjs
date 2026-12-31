@@ -3,10 +3,10 @@
 // "with -> without" is the average for that hero in a match. With 90 matches the wins are good to about 10 points either way, so
 // look at falls and knockouts too: a difference under twice its +- may be chance. About 2 s a match on a PC with 6 cores.
 import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
+import { compileFunction } from 'node:vm';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 
-const KEYS = ['falls', 'kos', 'helps', 'dealt', 'earned'], THREADS = 6;
+const KEYS = ['falls', 'kos', 'helps', 'dealt', 'earned', 'teamFalls', 'teamKos'], THREADS = 6;
 if (isMainThread) {
   const count = Number(process.argv[2]), names = process.argv.slice(3);
   if (!(count > 0) || !names.length) { console.log('node tools/sim-moba-without.mjs <matches> <hero.skill> ...'); process.exit(1); }
@@ -22,7 +22,9 @@ if (isMainThread) {
   }
 } else {
   const LC = {};
-  for (const file of ['moba-data', 'moba-own', 'moba-map', 'moba-command', 'moba-night', 'moba-rise', 'moba-sim', 'moba-bots', 'moba-command-bot']) runInNewContext(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8'), { window: { LC } });
+  for (const file of ['moba-data', 'moba-own', 'moba-map', 'moba-command', 'moba-night', 'moba-rise', 'moba-sim', 'moba-bots', 'moba-command-bot']) {
+    compileFunction(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8'), ['window'], { filename: file + '.js' })({ LC });
+  }
   const { Moba: S, MobaBots: B, MobaCommand: C, MobaData: D } = LC;
   parentPort.on('message', ({ name, i, q }) => {
     const [kind, id] = name.split('.'), slot = D.heroes[kind] ? D.heroes[kind].skills.findIndex((s) => s.id === id) : -1;
@@ -31,6 +33,11 @@ if (isMainThread) {
     const m = S.create({ seed, heroes: [...five, ...five].map((h, n) => ({ ...h, team: n < 5 ? 0 : 1, bot: true })), leaders: [{ bot: true }, { bot: true }] });
     const [without, other] = [side, 1 - side].map((t) => m.heroes.find((h) => h.team === t && h.kind === kind)), pick = (h) => Object.fromEntries(KEYS.map((k) => [k, h[k]]));
     while (m.phase !== 'done' && m.n < 60000) { without.cds[slot] = 99; B.fill(m, a, 'normal'); C.fill(m, orders, 'normal'); S.step(m, a, D.step, orders); }
-    parentPort.postMessage({ name, won: m.winner === side, with: pick(other), without: pick(without) });
+    // A rescue can change a teammate's falls without changing the caster's own count.
+    function result(h) {
+      const team = m.heroes.filter(u => u.team === h.team);
+      return { ...pick(h), teamFalls: team.reduce((n, u) => n + u.falls, 0), teamKos: team.reduce((n, u) => n + u.kos, 0) };
+    }
+    parentPort.postMessage({ name, won: m.winner === side, with: result(other), without: result(without) });
   });
 }

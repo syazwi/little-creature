@@ -1,5 +1,7 @@
 # Lima Pendekar: progress
 
+- **v3.112.0** adds map-wide ultimates for Hang Tuah, Awang Semaun and Pak Damit, including My Hero. Room version 33 carries the chosen hero and leap warnings. Everyone in a room needs this update.
+
 - **v3.111.0** brings PC attack move in line with Attack and lets touch players switch from monsters to nearby heroes. Rooms still use version 32.
 
 The plan is `docs/gelanggang-moba.md`. Read this note first, and update it last.

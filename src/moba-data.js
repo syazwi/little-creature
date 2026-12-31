@@ -303,7 +303,7 @@ window.LC = window.LC || {};
             { shape: 'dash', range: 40, width: 15, time: 0.15, dmg: [26, 5, 0.26] },
             { shape: 'leap', range: 46, r: 38, time: 0.28, dmg: [40, 7, 0.4], stun: 0.7 }] },
           { id: 'libas', name: 'Libas', text: 'Spin and cut everyone round you.', cd: 6.2, shape: 'slam', r: 43, wait: 0.1, free: true, dmg: [70, 10, 0.7] },
-          { id: 'janji', name: 'Janji Pendekar', text: 'Strike faster, and heal from every hit.', cd: 46, shape: 'self', fury: 0.3, drain: 0.3, last: 7 }
+          { id: 'janji', name: 'Janji Pendekar', text: 'Leap to a foe below 35% HP after 1.5s. Strike faster and heal on hit.', cd: 50, shape: 'self', global: 'enemy', below: 0.35, warn: 1.5, fury: 0.3, drain: 0.3, last: 4, fallback: 7 }
         ]
       },
       pelita: {
@@ -358,7 +358,7 @@ window.LC = window.LC || {};
             dmg: [58, 9, 0.55] },
           { id: 'patah', name: 'Patah Serangan', text: 'Block every blow, then strike back all round.', cd: 10.2, shape: 'slam', r: 46, wait: 0.75, free: true, parry: true,
             dmg: [50, 8, 0.45], back: { dmg: [80, 13, 0.7], stun: 0.9 } },
-          { id: 'setia', name: 'Sumpah Setia', text: 'For 3 seconds nobody can knock him out. He strikes faster.', cd: 52, shape: 'self', stand: true, fury: 0.25, drain: 0.12, last: 3 }
+          { id: 'setia', name: 'Sumpah Setia', text: 'Prevent a knockout for you or an ally for 3s. Strike faster and heal on hit.', cd: 52, shape: 'self', global: 'ally', stand: true, fury: 0.25, drain: 0.12, last: 3 }
         ]
       },
       taruna: {
@@ -384,7 +384,7 @@ window.LC = window.LC || {};
             dmg: [75, 11, 0.7], slow: 0.4, slowFor: 1.5 },
           { id: 'tong', name: 'Tong Bedil', text: 'A barrel of powder. It blows up when an enemy hero comes near.', cd: 15.5, shape: 'lob', trap: true, range: 85, r: 36, wait: 0.4, last: 8,
             dmg: [80, 11, 0.6], stun: 0.5 },
-          { id: 'dentum', name: 'Meriam Kampong Ayer', text: 'A cannonball that flies very far, through everyone.', cd: 50, shape: 'bolt', range: 240, width: 13, speed: 470, pierce: true, push: 26,
+          { id: 'dentum', name: 'Meriam Kampong Ayer', text: 'Fire across the map. Far shots weaken and spare foes in their fountain.', cd: 55, shape: 'bolt', range: 1900, full: 240, half: 1200, width: 13, speed: 470, pierce: true, push: 26,
             dmg: [160, 25, 0.95] }
         ]
       },

@@ -259,6 +259,14 @@ Holding Attack picks a target within range. Your manual choice comes first. Othe
 
 PC attack move checks the same order before every blow. It passes resting camps and can help fight a monster attacking your team. Right-click a monster to keep fighting it. On touch, a monster lock gives way to a visible hero in attack range once 0.7 seconds have passed since your last tap on the monster. A hero chosen by hand stays selected.
 
+### Aiming across the map (v3.112)
+
+On PC, press R and click a hero, portrait or minimap location. Right-click or press Esc to cancel. Shift + R uses the automatic choice. On touch, hold the ultimate and slide to a portrait or the minimap. A tap casts automatically. For Pak Damit, aim the cannon by direction. The same targeting and damage rules apply on both layouts.
+
+In rooms everyone needs version 33 of the match protocol. A cast includes a chosen hero ID, or zero for the automatic choice. The host checks the choice before starting a cooldown. An invalid explicit choice is refused. The minimap warning for Janji Pendekar uses the last point visible to the caster. A hidden enemy's new position stays private.
+
+My Hero uses the same targeting, warning and cooldowns. The custom Janji Pendekar keeps its 60% attack speed and 40% healing for 4 s after landing or 8 s without a target. The custom Sumpah Setia keeps those bonuses for 3 s.
+
 **Tapping (v3.75).** A tap is one attack: it is not broken off by walking, and a tap up to 0.5 s early is remembered. Faster taps raise the *tempo* from 0 (single taps) to 1 (five a second or more):
 
 - attacks come up to 40% faster and are lighter in return, so that full tempo is worth **about 20% more damage a second** with everything counted, for every hero and whatever they bought;
@@ -505,7 +513,7 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 - Passive, *Semangat:* each hit on a hero gives 5% attack speed for 4 s, up to 25%.
 - Skill 1, *Langkah Semaun* (6.8 s, three moves, v3.62): press it three times. Twice a dash of 40 px that cuts everyone passed: 26 + 5/lv + 26%. Then a leap of 46 px that lands on a circle of 38 px: 40 + 7/lv + 40% and a 0.7 s stun.
 - Skill 2, *Libas* (6.2 s): a spin 43 px around him: 70 + 10/lv + 70%.
-- Ultimate, *Janji Pendekar* (46 s): for 7 s, 30% attack speed and he heals for 30% of the damage he deals.
+- *Janji Pendekar* has a 50 s cooldown. Mark a visible enemy hero below 35% health anywhere. A quick press picks the eligible hero with the least health. The enemy hears a warning and both teams see the mark. Semaun stands still for 1.5 s, then leaps beside the target. A stun interrupts him. Hiding sends him to the last place he saw the target. He strikes 30% faster and heals for 30% of his damage for 4 s after landing. With no eligible enemy a quick press grants the original 7 s boost.
 
 **Pelita**, your little lantern
 - Passive, *Hangat:* allies within 70 px regain 0.7% health a second.
@@ -540,7 +548,7 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 - Passive, *Semangat Waja:* the less health he has, the more he does, up to 30%.
 - Skill 1, *Tikam Taming Sari* (7.7 s): dash 62 px and cut everyone passed: 58 + 9/lv + 55%. Hitting a hero leaves only 55% of the cooldown.
 - Skill 2, *Patah Serangan* (10.2 s): for 0.75 s everything is turned away: blows, shots, pushes, stuns. Then a strike 46 px all round: 50 + 8/lv + 45%. If he blocked something: 80 + 13/lv + 70% and a 0.9 s stun. He can walk meanwhile.
-- Ultimate, *Sumpah Setia* (52 s): for 3 s he cannot fall below 1 health. He strikes 25% faster and heals for 12% of what he does.
+- *Sumpah Setia* has a 52 s cooldown. Pick one living teammate anywhere, including yourself, to survive at 1 HP for 3 s. A quick press picks the ally with the lowest share of health among those hit by enemies in the last 3 s. If nobody qualifies, Hang Tuah protects himself. He keeps 25% faster strikes and heals for 12% of his damage for those 3 s.
 
 **Laksamana Kebo Taruna**, the admiral of the great jong (v3.89)
 - Passive, *Benteng Jong:* 6 more defence for each enemy hero within 120 px.
@@ -552,7 +560,7 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 - Passive, *Peluru Pecah:* every fourth shot bursts, and does 60% to everyone within 32 px.
 - Skill 1, *Peluru Berantai* (9 s): two balls on a chain, 118 px: 75 + 11/lv + 70% and a 40% slow for 1.5 s.
 - Skill 2, *Tong Bedil* (15.5 s): a barrel within 85 px. It waits 8 s for an enemy hero and blows up over 36 px: 80 + 11/lv + 60% and a 0.5 s stun.
-- Ultimate, *Meriam Kampong Ayer* (50 s): a cannonball through everyone for 240 px, the one thing that reaches further than a tower: 160 + 25/lv + 95%.
+- *Meriam Kampong Ayer* has a 55 s cooldown. Aim by direction. The minimap shows the aim line and the moving shot. The cannonball travels up to 1,900 px and pierces units. It deals 160 + 25/lv + 95% Power up to 240 px, falling linearly to half at 1,200 px and beyond. Beyond 240 px heroes in their own fountain are safe from damage and push. It never hits structures.
 
 **Puteri Santubong**, the weaving princess (v3.89)
 - Passive, *Sulaman:* after a skill the nearest friend within 110 px gets a shield of 18 + 5/lv for 3 s.
@@ -674,6 +682,8 @@ The weapons. Reach in px, and attacks a second, before the category and items:
 - No attack reaches further than 105 px, so no mix can stand where a tower does not reach.
 
 ### Bots
+
+In v3.112, Hang Tuah watches for a teammate who has just taken a hit and has at most 23% health. When he is fighting nearby enemies he can save the oath for himself. Awang Semaun looks for a foe he can finish, avoids jumping under enemy towers and stays near home when the base is in danger. Pak Damit leads distant targets and skips heroes sheltered in their own fountain. Reaction time, aim and willingness to cast depend on bot difficulty.
 
 Every empty place is filled by a bot, so a match is always 5v5. Offline you play with four and against five. A bot thinks every 0.2 s, not all in the same step, and picks the best-scoring plan: retreat, fight, push a lane, defend, take a camp, take the giant, go home to heal. It uses the same inputs as a player and never sees more than a player would.
 
@@ -1158,6 +1168,33 @@ LC.Moba.step(m, inputs, 1 / 30)                                // inputs by hero
 - Try Chrome, Edge and Firefox on a computer, and the Android app. Safari and iPhone if you can. Say plainly which real devices were not tried.
 
 **Also run** `node tools/test-arena.mjs` and play one duel: the old mode must still work.
+
+### Map-wide ability checks (v3.112)
+
+`node tools/test-moba-globals.mjs` checks the full map, My Hero, interruptions, damage, guest casts, warnings and refusals. The PC browser suite also exercises keyboard, field clicks, the minimap and simulated touch.
+
+The first trial used 60 s for both Sumpah Setia and Janji Pendekar. Hang Tuah averaged only 0.09 fewer falls with his oath, and Semaun won 42% of his games. With more selective bot targeting, the final cooldowns are 52 s for Hang Tuah, 50 s for Semaun and 55 s for Pak Damit. Badang reached 56% in the first trial, so Bahu Besi stayed unchanged.
+
+Normal bots played `node tools/sim-moba.mjs 330` and then `node tools/sim-moba.mjs 660 331`. The earlier 420-match rates come from the handoff. Combined rates are estimates weighted by the number of times each hero played, using the rounded percentages from each run.
+
+| Hero | Earlier wins | First 330 | Next 660 | Combined wins | Team MVP |
+|---|---:|---:|---:|---:|---:|
+| Hang Tuah | 44% | 44% | 48% | ~47% | ~17% |
+| Awang Semaun | 47% | 45% | 47% | ~46% | ~18% |
+| Pak Damit | 47% | 46% | 50% | ~49% | ~27% |
+| Badang | 52% | 52% | 52% | ~52% | ~15% |
+
+Across the roster, combined team MVP rates were about 10–32%. Santubong was just above the 45–55% win target at roughly 56%. The separate samples vary by several points, so keep watching her before adjusting her kit.
+
+`node tools/sim-moba-without.mjs 90 tuah.setia semaun.janji damit.dentum` gives each side the same heroes and disables one ultimate on alternating sides. Each entry compares averages per match with the ability and without it.
+
+| Ability | Hero falls | Hero knockouts | Team falls |
+|---|---:|---:|---:|
+| Sumpah Setia | 2.98 → 3.44 | 2.39 → 2.09 | 19.29 → 21.13 |
+| Janji Pendekar | 2.08 → 1.97 | 2.86 → 2.40 | 19.13 → 20.66 |
+| Meriam Kampong Ayer | 5.76 → 6.86 | 7.26 → 4.32 | 18.63 → 22.38 |
+
+The initial difference in Semaun's knockouts was small relative to the sampling error. A separate `node tools/sim-moba-without.mjs 180 semaun.janji` run found 3.13 knockouts with Janji and 2.17 without it. His team averaged 19.10 falls with it and 20.91 without it.
 
 ---
 

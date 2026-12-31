@@ -56,9 +56,9 @@ window.LC = window.LC || {};
     other: {
       pusaran: { cd: 27, stun: 0.35, pull: 70, harm: 0.7 }, bumi: { cd: 74, stun: 0.5, harm: 0.8 }, buaya: { cd: 54, stun: 0.6, harm: 0.88 }, cahaya: { cd: 66 },
       batu: { cd: 11 }, sumpit: { cd: 9.5, harm: 0.8 }, lada: { cd: 9.5, harm: 0.86 }, bulatan: { cd: 15, harm: 0.8 }, besi: { cd: 16 },
-      undur: { cd: 6.5 }, bayang: { cd: 8, harm: 1.6 }, langkah: { cd: 7.5, harm: 1.2 }, tumbuk: { cd: 6, harm: 1.55 }, sapu: { cd: 7, harm: 1.2 }, janji: { cd: 24, fury: 0.6, drain: 0.4, last: 8 }, kunci: { cd: 22, stun: 1.1, harm: 1.85 },
+      undur: { cd: 6.5 }, bayang: { cd: 8, harm: 1.6 }, langkah: { cd: 7.5, harm: 1.2 }, tumbuk: { cd: 6, harm: 1.55 }, sapu: { cd: 7, harm: 1.2 }, janji: { cd: 50, fury: 0.6, drain: 0.4, last: 4, fallback: 8 }, kunci: { cd: 22, stun: 1.1, harm: 1.85 },
       // the heroes of v3.89
-      tenun: { cd: 70, bind: 1, harm: 0.78, mend: [45, 9, 0.34] }, setia: { cd: 38, fury: 0.6, drain: 0.4 }, sauh: { cd: 10, harm: 1.25 }, layar: { cd: 12, shield: [75, 17] }, tong: { cd: 14.5, harm: 0.86 }, patah: { cd: 13, harm: 0.92 }, benang: { cd: 10, harm: 0.92 }
+      tenun: { cd: 70, bind: 1, harm: 0.78, mend: [45, 9, 0.34] }, setia: { cd: 52, fury: 0.6, drain: 0.4 }, sauh: { cd: 10, harm: 1.25 }, layar: { cd: 12, shield: [75, 17] }, tong: { cd: 14.5, harm: 0.86 }, patah: { cd: 13, harm: 0.92 }, benang: { cd: 10, harm: 0.92 }
     }
   };
   function known(k) { return typeof k === 'string' && Object.prototype.hasOwnProperty.call(D.heroes, k) && !!D.heroes[k].hp; }

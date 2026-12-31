@@ -94,7 +94,12 @@ window.LC = window.LC || {};
     },
     armPC: function (slot, quick) {
       this.cancelAimPC();
-      var form = S.form(S.skill(this.hero(), slot));
+      var h = this.hero(), sk = S.skill(h, slot), form = S.form(sk);
+      if (sk.global || sk.id === 'dentum') {
+        if (quick) this.castAt(slot, S.aim(this.world.m, h, slot));
+        else this.aimKey = slot;
+        return;
+      }
       if (quick || form.kind === 'none' || form.kind === 'ring') this.castAt(slot, this.mouseAim(slot));
       else this.aimKey = slot;
     },

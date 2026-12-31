@@ -50,6 +50,7 @@ window.LC = window.LC || {};
     f.amount = Math.max(f.amount, amount || 0);
     if (extra) for (var k in extra) f[k] = extra[k];
     if (kind === 'stun') {
+      if (e.janji) { e.janji = null; e.root = 0; }
       e.wind = 0; e.recall = 0; e.dash = null;
       if (e.type === 'hero') emit(m, 'stun', { who: e.id, x: e.x, y: e.y });
     }
@@ -289,6 +290,7 @@ window.LC = window.LC || {};
       var skin = spec(e).passive;
       if (skin.after && what !== 'burn' && !doom && m.t - e.hurtT >= skin.after) { amount *= skin.part; emit(m, 'skin', { who: e.id, x: e.x, y: e.y }); }
       if (what !== 'burn') e.hurtT = m.t;
+      if (from && from.team === 1 - e.team) e.enemyHit = m.t;
       e.fightT = m.t;
       if (e.recall) { e.recall = 0; emit(m, 'recallStop', { who: e.id }); }
     }
@@ -410,7 +412,7 @@ window.LC = window.LC || {};
       first: !!by && !m.firstKo, streak: by ? by.streak : 0, ended: e.streak >= K.streak, run: by && by.run.who.length > 1 ? by.run.who : undefined, bonus: extra ? Math.round(extra * (1 + m.short[by.team])) : undefined, court: M.inCourt(e.x, e.y), recap: recap });
     if (by) m.firstKo = true;
     e.falls++; e.slump++; e.streak = 0;
-    e.hp = 0; e.shield = e.shieldLeft = 0; e.effects = []; e.rock = false; e.wind = e.root = e.recall = e.heat = e.charge = e.tapT = 0; e.big = false; e.dash = e.bridge = null; e.lock = 0; e.trio = 0;
+    e.hp = 0; e.shield = e.shieldLeft = 0; e.effects = []; e.rock = false; e.wind = e.root = e.recall = e.heat = e.charge = e.tapT = 0; e.big = false; e.dash = e.bridge = e.janji = null; e.lock = 0; e.trio = 0;
     e.act = 'ko'; e.actT = 0; e.vx = e.vy = 0; e.hurtBy = {}; e.aid = {}; endSteps(e);
     e.back = m.t + K.back + K.backLevel * e.level + K.late * Math.max(0, m.t - D.times.group) / 60;
     Rise.down(m, e);
@@ -432,7 +434,8 @@ window.LC = window.LC || {};
     if (c && typeof c === 'object' && (c.slot === 0 || c.slot === 1 || c.slot === 2)) {
       var ax = num(c.ax), ay = num(c.ay), n = Math.hypot(ax, ay);
       if (n > 1) { ax /= n; ay /= n; }
-      cast = { slot: c.slot, ax: ax, ay: ay, press: Number.isInteger(c.press) ? c.press : 0 };
+      var chosen = c.target === undefined ? 0 : Number.isInteger(c.target) && c.target >= 0 ? c.target : -1;
+      cast = { slot: c.slot, ax: ax, ay: ay, target: chosen, press: Number.isInteger(c.press) ? c.press : 0 };
     }
     if (p && typeof p === 'object' && D.pingOrder.indexOf(p.kind) >= 0 && Number.isFinite(p.x) && Number.isFinite(p.y)) ping = { kind: p.kind, x: clamp(p.x, 0, D.w), y: clamp(p.y, 0, D.h) };
     return { x: d < 0.12 ? 0 : x, y: d < 0.12 ? 0 : y, attack: raw.attack === true, taps: Number.isInteger(raw.taps) ? clamp(raw.taps, 0, 3) : 0, cast: cast, recall: raw.recall === true, spell: raw.spell === true, ping: ping,
@@ -512,10 +515,10 @@ window.LC = window.LC || {};
   function rateOf(h) { return calmRate(h) * (1 + TAP.rate * tempoOf(h) / quickness(h)); }   // attacks a second
 
   // ------------------------------------------------------------------ skills
-  function harm(m, h, sk, target) {   // what a landed skill does to one enemy
+  function harm(m, h, sk, target, scale) {   // what a landed skill does to one enemy
     if (h.type === 'leader' && target.type === 'beast') return;   // monsters are for the heroes
     if (target.type === 'hero' && effect(target, 'parry')) { hurt(m, target, 1, h, sk.id); return; }   // turned away, with everything that comes with it
-    var did = hurt(m, target, damage(h, sk, m) * (sk.laskar && target.type === 'laskar' ? sk.laskar : 1) * (sk.heroes && target.type === 'hero' ? sk.heroes : 1), h, sk.id);
+    var did = hurt(m, target, damage(h, sk, m) * (scale || 1) * (sk.laskar && target.type === 'laskar' ? sk.laskar : 1) * (sk.heroes && target.type === 'hero' ? sk.heroes : 1), h, sk.id);
     if (sk.stun) { afflict(m, target, 'stun', sk.stun); if (target.type === 'hero' && h.type === 'hero') h.held += sk.stun; }
     if (sk.sip && target.type === 'hero') mend(m, h, did * sk.sip, null);   // Telan Cahaya
     if (sk.fear || sk.charm) { afflict(m, target, sk.fear ? 'fear' : 'charm', sk.fear || sk.charm, 0, { by: h.id }); if (target.type === 'hero' && h.type === 'hero') h.held += (sk.fear || sk.charm) * 0.8; }
@@ -613,8 +616,40 @@ window.LC = window.LC || {};
     afflict(m, h, 'haste', D.swap.last, D.swap.run);
     emit(m, 'swap', { who: h.id, to: to, was: was, x: Math.round(h.x), y: Math.round(h.y) });
   }
-  function cast(m, h, slot, ax, ay) {
+  // The host always resolves the choice against this step's living heroes. A stale explicit
+  // choice is refused, never redirected to the automatic pick.
+  function globalTarget(m, h, sk, id) {
+    var ally = sk.global === 'ally', best = null;
+    for (var i = 0; i < m.heroes.length; i++) {
+      var u = m.heroes[i];
+      if (u.hp <= 0 || (id && id !== u.id)) continue;
+      if (ally) {
+        if (u.team !== h.team || !id && !(m.t - u.enemyHit <= 3)) continue;
+        if (!best || u.hp / u.max < best.hp / best.max) best = u;
+      } else if (targetable(m, u, h.team) && u.hp < u.max * sk.below && (!best || u.hp < best.hp)) best = u;
+    }
+    return best || (ally && !id ? h : null);
+  }
+  function fury(m, h, sk, last) {
+    afflict(m, h, 'fury', last, sk.fury);
+    afflict(m, h, 'drain', last, sk.drain);
+  }
+  function chargeJanji(m, h, stopped) {
+    var j = h.janji, u = find(m, j.on);
+    if (stopped || !u || u.hp <= 0) { h.janji = null; h.root = 0; return; }
+    if (u.seen) { j.x = u.x; j.y = u.y; }
+    if (m.t + 1e-6 < j.until) return;
+    h.janji = null;
+    var d = dist(j, h) || 1, ux = (j.x - h.x) / d, uy = (j.y - h.y) / d;
+    var to = u.seen ? nearest(j, -ux, -uy, 16) : j, time = 0.3;
+    h.root = time; h.fx = ux; h.fy = uy; h.act = 'ult'; h.actT = 0;
+    h.dash = { x: (to.x - h.x) / time, y: (to.y - h.y) / time, left: time, slot: j.slot, over: true, tx: to.x, ty: to.y };
+    afflict(m, h, 'aloft', time + 0.02);
+  }
+  function cast(m, h, slot, ax, ay, chosen) {
     var sk = skillOf(h, slot), keep = placeOf(h, slot), d = Math.hypot(ax, ay), held = sk.shape === 'grab' ? grabbed(m, h, sk) : null;
+    var picked = sk.global && globalTarget(m, h, sk, chosen);
+    if (chosen && !picked) { emit(m, 'none', { who: h.id, slot: slot }); return; }
     if (sk.shape === 'grab' && !held) { emit(m, 'none', { who: h.id, slot: slot }); return; }   // nobody to lock: the cooldown is not spent
     var ux = d > 0.05 ? ax / d : h.fx, uy = d > 0.05 ? ay / d : h.fy, k = Math.hypot(ux, uy) || 1;
     ux /= k; uy /= k;
@@ -649,8 +684,12 @@ window.LC = window.LC || {};
       e.tx = Math.round(x); e.ty = Math.round(y);
     } else if (sk.shape === 'self') {
       if (sk.shield) { h.shield = Math.max(h.shield, sk.shield[0] + sk.shield[1] * (h.level - 1)); h.shieldLeft = sk.last; }
-      if (sk.fury) { afflict(m, h, 'fury', sk.last, sk.fury); afflict(m, h, 'drain', sk.last, sk.drain); }
-      if (sk.stand) afflict(m, h, 'setia', sk.last);
+      if (picked) e.on = picked.id;
+      if (sk.stand) afflict(m, picked, 'setia', sk.last, 0, { by: h.id });
+      if (sk.id === 'janji' && picked) {
+        h.janji = { on: picked.id, x: picked.x, y: picked.y, until: m.t + sk.warn, slot: keep };
+        h.root = sk.warn; h.dash = null; h.tapT = 0;
+      } else if (sk.fury) fury(m, h, sk, sk.fallback || sk.last);
       if (sk.hide) { afflict(m, h, 'hidden', sk.hide); h.lock = 0; h.loud = m.t - 9; }
       if (sk.fast) afflict(m, h, 'haste', sk.last, sk.fast);
       if (sk.ambush) afflict(m, h, 'ambush', sk.last, sk.ambush);
@@ -714,6 +753,11 @@ window.LC = window.LC || {};
   }
   function dashed(m, h, D0) {   // a dash is over: what its skill does at the end
     var sk = keptSkill(h, D0.slot, D0.part), more = D0.part ? { part: D0.part } : null;
+    if (sk.id === 'janji') {
+      h.effects = h.effects.filter(function (f) { return f.kind !== 'aloft'; });
+      fury(m, h, sk, sk.last);
+      emit(m, 'janjiLand', { who: h.id, x: h.x, y: h.y });
+    }
     if (sk.shape === 'step') {
       emit(m, 'burst', Object.assign({ kind: sk.id, by: h.id, x: Math.round(h.x + D0.ux * 18), y: Math.round(h.y + D0.uy * 18), r: 20 }, more));
       near(h.x, h.y, sk.reach + 12, h.team, true).slice().forEach(function (u) { if (inCone(h, D0.ux, D0.uy, { range: sk.reach, half: sk.half }, u)) harm(m, h, sk, u); });
@@ -858,7 +902,14 @@ window.LC = window.LC || {};
       var u = list[i], along = clamp((u.x - x0) * s.tx + (u.y - y0) * s.ty, 0, go);
       if (s.hit.includes(u.id) || Math.hypot(u.x - x0 - s.tx * along, u.y - y0 - s.ty * along) > sk.width + sizeOf(u) * 0.8) continue;
       s.hit.push(u.id);
-      harm(m, h, sk, u);
+      var factor = 1;
+      if (sk.id === 'dentum') {
+        // Measure from the muzzle to the target centre along the shot, independent of caster movement.
+        var travel = sk.range - s.left + (u.x - s.x) * s.tx + (u.y - s.y) * s.ty;
+        if (travel > sk.full && u.type === 'hero' && C.bathing(u)) continue;
+        factor = 1 - 0.5 * clamp((travel - sk.full) / (sk.half - sk.full), 0, 1);
+      }
+      harm(m, h, sk, u, factor);
       if (sk.push) shove(m, u, s.tx, s.ty, sk.push);
       if (sk.reel) reel(m, h, u);
       if (!sk.pierce) { emit(m, 'burst', { kind: s.kind, by: s.by, x: Math.round(u.x), y: Math.round(u.y), r: 14 }); return false; }
@@ -954,7 +1005,7 @@ window.LC = window.LC || {};
       if (f.left <= 0) h.effects.splice(i, 1);
     }
     if (h.rock && !effect(h, 'aloft')) h.rock = false;
-    if (h.bridge && C.bridge(m, h, input.answer, dt)) return;   // in the light of the rainbow bridge
+    if (h.bridge && C.bridge(m, h, input.answer, dt)) { h.janji = null; return; }
     var target = input.target ? find(m, input.target) : null;
     h.lock = target && targetable(m, target, h.team) && dist(h, target) < 300 ? target.id : 0;
 
@@ -983,9 +1034,10 @@ window.LC = window.LC || {};
       }
     }
     if (lost && !hard && !tied && !h.root && !h.dash) astray(m, h, lost, dt);
+    if (h.janji) chargeJanji(m, h, stun || tied);
     if (input.swap) swap(m, h, input.swap - 1);
     if (input.cast && !stun && !h.root && opened(h, input.cast.slot) && h.cds[input.cast.slot] <= 0 && !bound(h, input.cast.slot)) {
-      cast(m, h, input.cast.slot, input.cast.ax, input.cast.ay);
+      cast(m, h, input.cast.slot, input.cast.ax, input.cast.ay, input.cast.target);
       moving = moving && !h.root && !h.dash;
     }
     if (input.spell && !stun && !h.root && !h.dash && h.spellCd <= 0 && !bound(h, 3)) {
@@ -1461,6 +1513,7 @@ window.LC = window.LC || {};
   C.wire({ emit: emit, near: near, effect: effect, afflict: afflict, zone: zone, shoot: shoot, ping: ping });
   Night.wire({ emit: emit, near: near, find: find, effect: effect, dist: dist, hurt: hurt, gain: gain, walk: walk });
   LC.Moba = { create: create, spec: spec, mates: mates, canSwap: canSwap, songOf: songOf, life: life, kos: kos, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill, drift: drift,
+    globalTarget: globalTarget,
     guarded: guarded, led: led, unled: unled, standing: standing, targetable: targetable, maxOf: maxOf, power: powerOf, defence: defenceOf, damage: damage, speed: speedOf,
     skill: skillOf, kept: keptSkill, castOf: castOf, tiger: tigerOf, range: rangeOf, boon: boonOf, become: become, opened: opened, bound: bound, effect: effect, form: form, inZone: inZone, sight: sight, rate: rateOf, tempo: tempoOf, reach: reach, blow: function (h) { return blowOf(h) * lightness(h); }, mend: mend, heavy: heavy, landing: landing, dist: dist, clean: clean, hurt: hurt, gain: gain, random: random,
     xpPart: function (h) { return h.level >= 10 ? 1 : (h.xp - D.xp[h.level - 1]) / (D.xp[h.level] - D.xp[h.level - 1]); } };

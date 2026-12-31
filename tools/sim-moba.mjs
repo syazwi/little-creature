@@ -3,13 +3,14 @@
 // Matches have a bot Commander on each side. MOBA_COMMAND=off: as it was before them. MOBA_LEADERS=hard,easy: two kinds of Commander (or none, who does nothing), the same heroes, sides swapped
 // To try numbers without editing moba-data.js: MOBA_TRY='{"towers.outer.hp":1400}' node tools/sim-moba.mjs 60
 import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
+import { compileFunction } from 'node:vm';
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 
 const LC = {};
 for (const file of ['moba-data.js', 'moba-own.js', 'moba-map.js', 'moba-command.js', 'moba-night.js', 'moba-rise.js', 'moba-sim.js', 'moba-bots.js', 'moba-command-bot.js']) {
-  runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC } });
+  // Each worker already owns its JS environment. Keep the game modules together as in a browser.
+  compileFunction(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), ['window'], { filename: file })({ LC });
 }
 const { Moba, MobaBots, MobaCommand, MobaData: D } = LC, STEP = D.step, commanders = process.env.MOBA_COMMAND !== 'off', heads = (process.env.MOBA_LEADERS || '').split(',').filter(Boolean);
 for (const [path, value] of Object.entries(JSON.parse(process.env.MOBA_TRY || '{}'))) {

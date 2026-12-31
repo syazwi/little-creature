@@ -734,6 +734,13 @@ window.LC = window.LC || {};
         case 'wave': if (!this.told) ui.announce(e.tank ? 'Laskar Perkasa leads this wave!' : 'The laskar are marching!'); break;
         case 'hit': this.playHit(e, me); break;
         case 'cast': this.playCast(e, who, view, mine); break;
+        case 'janjiLand':
+          if (mine) { ui.resetCameraPC(); this.look.x = e.x; this.look.y = e.y; }
+          if (this.sees(e.x, e.y, 60)) {
+            this.motif('suria', e.x, e.y, 38, 1, 0xf2802f);
+            this.burst(e.x, e.y - 6, 18, [0xf2802f, 0xffd166, 0xfff2c8], 85);
+          }
+          break;
         case 'burst': this.playBurst(e, me); break;
         case 'ko': this.playKo(e, who, me); break;
         case 'tower': {
@@ -822,6 +829,18 @@ window.LC = window.LC || {};
     }
     playCast(e, who, view, mine) {
       var sk = S.castOf(who, e), on = this.sees(e.x, e.y, 60), i;
+      if (e.on && (sk.stand || sk.id === 'janji')) {
+        var target = S.find(this.m, e.on);
+        if (mine && sk.id === 'janji') this.ui.clearPC();   // do not walk back to the old destination on landing
+        if (sk.stand && target) {
+          this.heroViews[target.id - 1].setiaAt = this.m.t;
+          if (this.sees(target.x, target.y, 50)) this.motif('suria', target.x, target.y, 36, 1, 0xffd166);
+        }
+        if (e.on === this.myId && !this.replay && !this.chief) {
+          if (sk.stand) this.ui.announce(mine ? 'Sumpah Setia protects you!' : S.spec(who).short + ' protects you!', 'ally');
+          else { this.say('warn', 0, 0, 0, true); this.ui.announce(S.spec(who).short + ' is leaping to you!', 'foe'); }
+        }
+      }
       this.say(sk.id === 'bumi' ? 'terbang' : sk.id + (e.part ? e.part + 1 : ''), mine ? 0 : who.team !== this.side ? 2 : 3, e.x, e.y);
       if (e.slot === 2) this.say(who.team === this.side ? 'agung' : 'agungFoe', mine ? 0 : who.team !== this.side ? 1 : 2, e.x, e.y);
       if (mine) this.ui.did('skill' + e.slot);
