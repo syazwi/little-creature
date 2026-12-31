@@ -18,10 +18,51 @@ window.LC = window.LC || {};
   // the items: keys for the twelve in the shop, the colour of each level, and what each kind of gear is called
   var CHIEF = { up: 'Look up', down: 'Look down', left: 'Look left', right: 'Look right', attack: 'Go to the alarm', skill1: 'Repair', skill2: 'Strike', ult: 'Send help', spell: 'Orang kampung', recall: 'Call home', board: 'Scoreboard' };   // what the same keys do for a Commander
   var SHOP_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'], TIER = [0, 0xc98f4e, 0xd5e2f0, 0xffd166];
-  var GIVES = [['speed', '+# speed'], ['hp', '+# health'], ['def', '+# defence'], ['power', '+# Power'], ['rate', 'hits # faster', 1], ['sooner', 'skills # sooner', 1], ['drain', 'heals # of your hits on heroes', 1],
-    ['mend', 'heals # a second'], ['thorns', 'returns # of hits', 1], ['pierce', 'ignores # of a hero\'s defence', 1]];
+  var GIVES = [['speed', '+# speed'], ['hp', '+# HP'], ['def', '+# DEF'], ['power', '+# Power'], ['rate', 'hits # faster', 1], ['sooner', 'skills # sooner', 1], ['drain', '# life steal on heroes', 1],
+    ['mend', 'heals # per second'], ['thorns', 'reflects # of attacks', 1], ['pierce', 'pierces # of hero DEF', 1]];
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function within(b, x, y) { return !!b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; }
+
+  var SHELVES = ['Recommended', 'Counters', 'All items'];
+  var USE = { terompah: 'Chase', selendang: 'Mobility', gelang: 'Health', jamu: 'Recovery', keris: 'Power', perisai: 'Defence',
+    landak: 'Reflect', busur: 'Hit speed', rantai: 'Life steal', lembing: 'Pierce', kitab: 'Cooldown', loket: 'Shield' };
+
+  // Rank each answer by its strongest matchup, with a bonus for threats shared by several enemies.
+  // Only use lasting stats and gear. A hidden hero moving or losing health must never change the shop.
+  function counters(m, h) {
+    var answers = {};
+    m.heroes.forEach(function (enemy) {
+      if (enemy.team === h.team) return;
+      var f = S.spec(enemy), gear = enemy.gear, rise = LC.MobaRise, level = enemy.level - 1;
+      function offer(id, score, reason) {
+        var a = answers[id] || (answers[id] = { id: id, reason: reason, matches: [], best: 0, total: 0 });
+        a.matches.push({ target: f.short, score: score });
+        a.total += score;
+        a.best = Math.max(a.best, score);
+      }
+      var power = (f.power[0] + f.power[1] * level + gear.power) * (1 + rise.up(enemy, 'power'));
+      var armour = f.def[0] + f.def[1] * level + gear.def + rise.up(enemy, 'def');
+      var rate = f.rate * (1 + gear.rate + rise.up(enemy, 'rate'));
+      var reach = f.range + rise.up(enemy, 'range');
+      offer('lembing', armour / (30 + level * 4), 'Pierce defence');
+      offer('busur', enemy.max / (1000 + level * 120), 'Wear down high HP');
+      offer('landak', rate * rate, 'Reflect attacks');
+      offer('loket', power / (65 + level * 8) + gear.sooner, 'Shield heavy hits');
+      offer('perisai', power * rate / (64 + level * 7) * (1 - gear.pierce), 'Soften repeated hits');
+      if (reach > 50) offer('jamu', reach / 95, 'Heal between hits');
+      offer('terompah', (f.speed + gear.speed - 65) / 30 + reach / 200, 'Close the gap');
+      if (gear.pierce) offer('gelang', 0.5 + 4 * gear.pierce, 'HP against pierce');
+    });
+    function score(a) { return a.best + a.total * 0.1; }
+    var seen = [];
+    return Object.values(answers).sort(function (a, b) { return score(b) - score(a); }).slice(0, 6).map(function (a) {
+      // For close matchups, show a different opponent instead of naming one fighter on every card.
+      a.matches.sort(function (a, b) { return b.score - a.score; });
+      var pick = a.matches.find(function (v) { return v.score >= a.best * 0.88 && seen.indexOf(v.target) < 0; }) || a.matches[0];
+      seen.push(pick.target);
+      return { id: a.id, target: pick.target, reason: a.reason };
+    });
+  }
 
   Object.assign(LC.MobaUIScene.prototype, {
     // ------------------------------------------------------------------ keys
@@ -82,7 +123,7 @@ window.LC = window.LC || {};
     },
     pressChoice: function (p) {
       var x = p.x, y = p.y, i, z;
-      if (this.clickMode() && !this.dead && p.button === 2 && within(this.box.map, x, y)) {
+      if (this.clickMode() && !this.dead && p.button === 2 && within(this.box.map, x, y) && !(this.shopOn && within(this.box.shop, x, y))) {
         this.closePing();
         this.movePC((x - this.box.map.x) / this.box.map.w * M.w, (y - this.box.map.y) / this.box.map.h * M.h, false);
         return true;
@@ -145,85 +186,182 @@ window.LC = window.LC || {};
       LC.MobaSound.play('no'); this.quickShake = this.time.now;
     },
     sell: function (id) { if (S.tier(this.hero(), id)) this.asked.sell = id; },
-    openShop: function () { if (!this.playing() || this.shopOn) return; this.closePing(); this.shopOn = true; this.shopPick = ''; this.shopWas = ''; LC.Audio.sfx('click'); this.drawShop(); },
+    openShop: function () { if (!this.playing() || this.shopOn) return; this.closePing(); this.shopOn = true; this.shopTab = 0; this.shopPick = ''; this.shopWas = ''; LC.Audio.sfx('click'); this.drawShop(); },
+    changeShelf: function (tab) {
+      this.shopTab = tab; this.shopPick = ''; this.shopWas = ''; LC.Audio.sfx('click'); this.drawShop();
+    },
+    shopShelf: function (h) {
+      if (this.shopTab === 1) return counters(this.world.m, h);
+      var ids = D.itemOrder;
+      if (!this.shopTab) {
+        var hero = S.spec(h), next = S.nextItem(h);
+        // Keep the hero's five choices in build order. Include quick buy even after buying off-build.
+        ids = hero.build.concat([next, hero.range > 50 ? 'selendang' : 'terompah', 'perisai', 'loket', 'keris'])
+          .filter(function (id, i, all) { return id && all.indexOf(id) === i; }).slice(0, 6);
+      }
+      return ids.map(function (id) { return { id: id }; });
+    },
     closeShop: function () { if (!this.shopOn) return; this.shopOn = false; this.shopZones = []; if (this.shopBox) { this.shopBox.destroy(); this.shopBox = null; } },
     pickItem: function (id) {   // look at one. A second tap on it buys it
       if (this.shopPick === id) { this.buy(id); return; }
       this.shopPick = id; this.shopWas = ''; LC.Audio.sfx('click');
     },
-    shownItem: function () { var h = this.hero(); return this.shopPick || S.nextItem(h) || h.items[0]; },
+    shownItem: function () {
+      var h = this.hero(), shelf = this.shopRows;
+      if (this.shopPick) return this.shopPick;
+      var next = this.shopTab !== 1 && S.nextItem(h);
+      if (next) return next;
+      return (shelf.find(function (a) { return S.allowed(h, a.id); }) || shelf[0]).id;
+    },
     shopKey: function (code, act) {   // keys while the shop is open. Walking still works
       if (act === 'shop') { if (this.shopOn) { LC.Audio.sfx('click'); this.closeShop(); } else this.openShop(); return true; }
       if (!this.shopOn) return false;
       if (code === 'Escape') { this.closeShop(); return true; }
-      var n = SHOP_KEYS.indexOf(code.replace('Numpad', 'Digit')), dir = { ArrowRight: 1, ArrowDown: 3, ArrowLeft: -1, ArrowUp: -3 }[code], all = D.itemOrder;
-      if (n >= 0) { this.shopPick = all[n]; this.shopWas = ''; this.buy(all[n]); return true; }
-      if (dir) { this.shopPick = all[(all.indexOf(this.shownItem()) + dir + all.length) % all.length]; this.shopWas = ''; LC.Audio.sfx('click'); return true; }
+      if (code === 'PageUp' || code === 'PageDown') { this.changeShelf((this.shopTab + (code === 'PageUp' ? 2 : 1)) % 3); return true; }
+      var n = SHOP_KEYS.indexOf(code.replace('Numpad', 'Digit')), cols = this.shopTab === 2 ? 3 : 2;
+      var dir = { ArrowRight: 1, ArrowDown: cols, ArrowLeft: -1, ArrowUp: -cols }[code];
+      if (n >= 0) { this.shopPick = D.itemOrder[n]; this.shopWas = ''; this.buy(this.shopPick); return true; }
+      if (dir) {
+        var rows = this.shopRows, id = this.shownItem(), i = rows.findIndex(function (a) { return a.id === id; });
+        this.pickItem(rows[i < 0 ? 0 : (i + dir + rows.length) % rows.length].id); return true;
+      }
       if (code === 'Enter' || code === 'NumpadEnter') { this.buy(this.shownItem()); return true; }
       if (code === 'Delete' || code === 'Backspace') { this.sell(this.shownItem()); return true; }
       return false;
     },
-    // what an item gives at a level, and what the next one adds: "+150 to 240 health"
+    // Compare the current and next levels, e.g. "+150 to 240 HP".
     itemText: function (id, now, then) {
       var I = D.items[id], out = [];
       function step(list, part) { var k = part ? 100 : 1, a = now ? Math.round(list[now - 1] * k) : 0, b = Math.round(list[then - 1] * k); return (now && now !== then ? a + ' to ' + b : b) + (part ? '%' : ''); }
       GIVES.forEach(function (q) { if (I.gear[q[0]]) out.push(q[1].replace('#', step(I.gear[q[0]], q[2]))); });
-      if (I.guard) out.push('a shield of ' + step(I.guard.shield) + ' when health is low');
+      if (I.guard) out.push(step(I.guard.shield) + ' shield at low HP');
       return out.join(', ');
     },
     tierDots: function (g, x, y, tier, r) {   // three beads, one filled for each level
       for (var i = 0; i < D.tiers.length; i++) { g.fillStyle(0x181425, 1).fillCircle(x + (i - 1) * r * 2.9, y, r + 1.6); g.fillStyle(i < tier ? TIER[tier] : 0x8b7280, 1).fillCircle(x + (i - 1) * r * 2.9, y, r); }
     },
     drawShop: function () {
-      var self = this, s = this.safe, h = this.hero(), w = Math.max(530, Math.min(Math.round(this.W * 0.6), this.W - 430 - s.l - s.r)), b = this.box.shop = { x: this.device === 'touch' && this.store.left ? this.W - 12 - s.r - w : 12 + s.l, y: 12 + s.t, w: w, h: Math.min(660, this.H - 24 - s.t - s.b) }, keys = this.device === 'keys';
+      var self = this, s = this.safe, h = this.hero(), keys = this.device === 'keys', tab = this.shopTab, all = tab === 2;
+      // In the middle of the screen. The house and the stall of the PC HUD stay in view beside it, and so do the main fight buttons on touch.
+      var dock = this.box.dock, side = dock ? Math.max(this.W - dock.shop, 2 * dock.x + dock.w - dock.shop) : (keys ? 240 : 306) + Math.max(s.l, s.r);
+      var w = Math.max(530, Math.min(740, this.W - 2 * (side + 8))), high = Math.min(660, this.H - 24 - 2 * Math.max(s.t, s.b));
+      var b = this.box.shop = { x: Math.round((this.W - w) / 2), y: Math.round((this.H - high) / 2), w: w, h: high };
       if (this.shopBox) this.shopBox.destroy();
       var box = this.shopBox = this.add.container(0, 0).setDepth(60), zones = this.shopZones = [], g = LC.MobaArt.quick(this.add.graphics()); box.add(g);
-      function label(x, y, t, size, color, o) { var q = self.text(x, y, t, size, color, o); box.add(q); return q; }
-      function pic(x, y, frame, scale) { var q = self.add.image(x, y, 'moba', frame).setScale(scale); box.add(q); return q; }
+      function label(x, y, t, size, color, max, ox) {
+        var q = self.text(Math.round(x), Math.round(y), t, size, color, { ox: ox });
+        if (size < 22) q.setFontSize(size);
+        if (max && q.width > max) q.setScale(max / q.width, 1);
+        box.add(q); return q;
+      }
+      function pic(x, y, frame, scale) { var q = self.add.image(Math.round(x), Math.round(y), 'moba', frame).setScale(scale); box.add(q); return q; }
       function spot(x, y, sw, sh, fn) { zones.push({ x: x, y: y, w: sw, h: sh, fn: fn }); }
-      g.fillStyle(C.panel, 0.96).fillRoundedRect(b.x, b.y, b.w, b.h, 12); g.lineStyle(2, C.edge, 1).strokeRoundedRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, 12);
-      var x = b.x + 14, y = b.y + 10, iw = b.w - 28, next = S.nextItem(h), open = S.places(h), most = D.tiers.length;
-      label(x, y + 24, 'Shop', 30, GOLD); this.tShop = label(x + 96, y + 25, Math.floor(h.manik) + ' manik', 24, COIN);
-      // the one you look at (at first: what the hero should have next), with one large button
-      var id = this.shownItem(), I = D.items[id], tier = S.tier(h, id), cost = tier < most ? S.price(id, tier + 1) : 0, can = S.canBuy(h, id), closed = !tier && h.items.length >= open;
-      var cy = y + 54, ch = 120, bw = 150, bx = x + iw - bw - 10;
-      g.fillStyle(C.pick, 1).fillRoundedRect(x, cy, iw, ch, 12); g.lineStyle(2, C.gold, 1).strokeRoundedRect(x + 1, cy + 1, iw - 2, ch - 2, 12);
-      pic(x + 40, cy + ch / 2 - 10, 'ic_it_' + id, 2.5); this.tierDots(g, x + 40, cy + ch - 18, tier, 4.5);
-      label(x + 82, cy + 20, I.name, 26, TXT);
-      label(x + 82, cy + 34, cap(this.itemText(id, tier, Math.min(most, tier + 1))), 22, QUIET, { oy: 0, wrap: bx - x - 90 }).setLineSpacing(-3);
-      g.fillStyle(can ? 0x8a5c3e : C.row, 1).fillRoundedRect(bx, cy + 10, bw, ch - 20, 12); g.lineStyle(2, can ? C.gold : C.inner, 1).strokeRoundedRect(bx + 1, cy + 11, bw - 2, ch - 22, 12);
-      if (!cost) label(bx + bw / 2, cy + ch / 2, 'Best level', 22, '#8fe388', { ox: 0.5 });
-      else if (closed) { label(bx + bw / 2, cy + ch / 2 - 15, 'No room', 24, QUIET, { ox: 0.5 }); label(bx + bw / 2, cy + ch / 2 + 15, open < D.places.length ? 'until lv ' + D.places[open] : 'Sell one', 22, '#ff9a82', { ox: 0.5 }); }
-      else { label(bx + bw / 2, cy + ch / 2 - 15, can ? tier ? 'Upgrade' : 'Buy' : 'Need', 26, can ? '#fff2d2' : QUIET, { ox: 0.5 }); label(bx + bw / 2, cy + ch / 2 + 15, cost, 24, can ? COIN : '#ff9a82', { ox: 0.5 }); }
-      spot(bx, cy + 10, bw, ch - 20, function () { self.buy(id); });
-      // all of them. A star marks the suggestion
-      var gy = cy + ch + 8, oh = 66, rows = (b.y + b.h - 12 - oh - 6 - gy) / 4, cw = (iw - 16) / 3;
-      D.itemOrder.forEach(function (it, i) {
-        var q = D.items[it], cx = x + (i % 3) * (cw + 8), ry = Math.round(gy + Math.floor(i / 3) * rows), rh = Math.round(rows - 7), t = S.tier(h, it), ok = S.canBuy(h, it), off = !t && h.items.length >= open, two = q.name.split(' '), ix = cx + (cw < 190 ? 27 : 32), tx = ix + (cw < 190 ? 25 : 32);
-        g.fillStyle(it === id ? C.pick : C.row, 1).fillRoundedRect(cx, ry, cw, rh, 10); g.lineStyle(2, it === id ? C.gold : t ? TIER[t] : C.inner, 1).strokeRoundedRect(cx + 1, ry + 1, cw - 2, rh - 2, 10);
-        pic(ix, ry + rh / 2 - 12, 'ic_it_' + it, 1.75).setAlpha(off ? 0.5 : 1);
-        label(ix, ry + rh - 14, t < most ? S.price(it, t + 1) : 'Max', 22, t >= most ? '#8fe388' : ok ? COIN : off ? QUIET : '#ff9a82', { ox: 0.5 });
-        label(tx, ry + 17, two[0], 22, off ? QUIET : TXT); label(tx, ry + 39, two[1], 22, off ? QUIET : TXT);
-        if (t) self.tierDots(g, tx + 18, ry + rh - 13, t, 4);
-        if (it === next) self.star(g, cx + cw - 16, ry + rh - 15, 8);
-        if (keys) label(cx + cw - 14, ry + 16, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='][i], 22, GOLD, { ox: 0.5 });
+      function tile(x, y, w, h, face, edge) {
+        g.fillStyle(edge, 1).fillRoundedRect(x, y, w, h, 7);
+        g.fillStyle(face, 1).fillRoundedRect(x + 2, y + 2, w - 4, h - 4, 5);
+      }
+      var x = b.x + 14, y = b.y + 14, iw = b.w - 28, right = x + iw, open = S.places(h), most = D.tiers.length, next = S.nextItem(h);
+      var shelf = this.shopRows = this.shopShelf(h), id = this.shownItem(), tier = S.tier(h, id), can = S.canBuy(h, id), closed = !tier && h.items.length >= open;
+      var match = shelf.find(function (a) { return a.id === id; }), mint = '#9eecd2', coral = '#ffb197', pale = '#fff1cf', ink = 0x171729;
+      // A striped cloth roof over the same timber stall as the PC basket.
+      g.fillStyle(0x100e19, 0.55).fillRoundedRect(b.x + 4, b.y + 6, w, b.h, 10);
+      tile(b.x, b.y, w, b.h, ink, 0xc38557);
+      g.fillStyle(0x432b33, 1).fillRect(b.x + 3, b.y + 4, w - 6, 59);
+      var stripes = 2 * Math.round(w / 58) + 1, span = (w - 4) / stripes;
+      for (var k = 0; k < stripes; k++) {
+        var left = Math.round(b.x + 2 + k * span), wide = Math.round(b.x + 2 + (k + 1) * span) - left;
+        g.fillStyle(k % 2 ? 0xb27045 : 0x175358, 1).fillRect(left, b.y + 2, wide, 12).fillRect(left + 3, b.y + 14, wide - 6, 3);
+        g.fillStyle(k % 2 ? 0xffdc97 : 0x4ab6a4, 1).fillRect(left, b.y + 2, wide, 8).fillRect(left + 3, b.y + 10, wide - 6, 3);
+      }
+      pic(x + 19, y + 26, 'ic_shop', 1.4);
+      label(x + 45, y + 26, 'Kedai', 30, pale);
+      this.shopNote = label(x + 140, y + 27, S.spec(h).short, 22, GOLD); this.shopNoteW = iw - 350;
+      this.shopBar = this.add.graphics(); box.add(this.shopBar); this.tickShopNote();
+      this.tShop = label(right - 60, y + 26, Math.floor(h.manik) + ' manik', 24, COIN, 142, 1);
+      pic(right - 18, y + 26, 'ic_cancel', 1.2);
+      spot(right - 46, y, 56, 48, function () { LC.Audio.sfx('click'); self.closeShop(); });
+      var tx = x;
+      SHELVES.forEach(function (title, i) {
+        var sx = tx, sw = Math.round((iw - 12) * [0.41, 0.3, 0.29][i]), active = i === tab;
+        tile(sx, y + 54, sw, 46, active ? 0x185753 : 0x2b263d, active ? 0x75dec4 : 0x544055);
+        label(sx + sw / 2, y + 77, title, 23, active ? '#e0fff1' : QUIET, sw - 12, 0.5);
+        if (active) g.fillStyle(0x75dec4).fillTriangle(sx + sw / 2 - 6, y + 100, sx + sw / 2 + 6, y + 100, sx + sw / 2, y + 105);
+        spot(sx, y + 54, sw, 46, function () { self.changeShelf(i); });
+        tx += sw + 6;
+      });
+
+      // The selected item and its actual next-tier stats stay in the same place on all three shelves.
+      var cy = y + 110, ch = 106, bw = Math.round(iw * 0.24), bx = right - bw - 9, space = bx - x - 88;
+      tile(x, cy, iw, ch, 0x302539, 0x91604e);
+      pic(x + 39, cy + 44, 'ic_it_' + id, 2.5); this.tierDots(g, x + 39, cy + 87, tier, 4.5);
+      label(x + 80, cy + 20, D.items[id].name, 26, pale, space);
+      var note = match && match.target ? match.target + '  ·  ' + match.reason : id === next ? 'Next for ' + S.spec(h).short : USE[id];
+      label(x + 80, cy + 47, note, 21, match && match.target ? coral : mint, space);
+      var stats = cap(this.itemText(id, tier, Math.min(most, tier + 1)));
+      var desc = label(x + 80, cy + 81, stats, 21, TXT, space);
+      if (desc.scaleX < 0.8) {
+        desc.setScale(1).setFontSize(18).setWordWrapWidth(space + 28, true).setLineSpacing(-3);
+        desc.setScale(Math.min(1, space / desc.width), Math.min(1, 40 / desc.height));
+      }
+      tile(bx, cy + 9, bw, ch - 18, can ? 0x196654 : 0x241f32, can ? 0x87e8bc : C.inner);
+      var action = closed ? 'No room' : tier === most ? 'Max level' : !can ? 'Need' : tier ? 'Upgrade' : 'Buy';
+      var cost = closed ? open < D.places.length ? 'Lv ' + D.places[open] : 'Sell one' : tier < most ? S.price(id, tier + 1) : '';
+      label(bx + bw / 2, cy + (cost ? 38 : 53), action, 25, can ? '#e6fff0' : QUIET, bw - 12, 0.5);
+      if (cost) label(bx + bw / 2, cy + 68, cost, 24, can ? COIN : coral, bw - 12, 0.5);
+      spot(bx, cy + 9, bw, ch - 18, function () { self.buy(id); });
+
+      var gy = cy + ch + 9, oh = 63, sy = b.y + b.h - 12 - oh, cols = all ? 3 : 2, cw = (iw + 7) / cols - 7;
+      var pitch = (sy - 7 - gy) / (all ? 4 : 3);
+      shelf.forEach(function (entry, i) {
+        var it = entry.id, cx = x + i % cols * (cw + 7), ry = Math.round(gy + Math.floor(i / cols) * pitch), rh = Math.round(pitch - 7), mid = ry + rh / 2;
+        var t = S.tier(h, it), ok = S.canBuy(h, it), off = !t && h.items.length >= open, selected = id === it;
+        var ix = cx + (all ? 25 : 36), tx = cx + (all ? 49 : 71), end = cx + cw - 10;
+        tile(cx, ry, cw, rh, selected ? 0x46333d : 0x292438, selected ? C.gold : t ? TIER[t] : 0x49394f);
+        pic(ix, mid - (all ? 2 : 4), 'ic_it_' + it, all ? 1.5 : 2).setAlpha(off ? 0.6 : 1);
+        if (t) self.tierDots(g, ix, ry + rh - 9, t, 3);
+        label(tx, mid - (all ? 13 : 16), D.items[it].name, all ? 20 : 23, off ? QUIET : pale, end - tx);
+        var row = mid + (all ? 12 : 16), price = t < most ? S.price(it, t + 1) : 'Max';
+        label(end, row, price, 21, t === most ? mint : ok ? COIN : off ? QUIET : coral, 48, 1);
+        if (all && keys) label(tx, row, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='][i], 19, QUIET);
+        if (it === next && tab !== 1) self.star(g, tx + (all && keys ? 28 : 8), row, 8);
+        if (!all) {
+          var offset = it === next && tab === 0 ? 21 : 0;
+          label(tx + offset, row, entry.target ? 'vs ' + entry.target : USE[it], 20, entry.target ? coral : mint, end - tx - 54 - offset);
+        }
         spot(cx, ry, cw, rh, function () { self.pickItem(it); });
       });
-      // your places, and the button that sells
-      var sy = b.y + b.h - 12 - oh, sell = 124, n = D.places.length, sw = (iw - sell - n * 6) / n;
+      // Inventory stays accessible on every shelf, including items outside the hero's build.
+      g.fillStyle(0x805246, 1).fillRect(x, sy - 9, iw, 2);
+      var sell = 114, n = D.places.length, sw = (iw - sell - n * 6) / n;
       for (var i = 0; i < n; i++) (function (i) {
         var it = h.items[i], sx = x + i * (sw + 6);
-        g.fillStyle(it && it === id ? C.pick : C.row, it ? 1 : 0.5).fillRoundedRect(sx, sy, sw, oh, 10); g.lineStyle(2, it ? it === id ? C.gold : TIER[h.tiers[i]] : C.inner, it || i < open ? 1 : 0.5).strokeRoundedRect(sx + 1, sy + 1, sw - 2, oh - 2, 10);
-        if (!it) { label(sx + sw / 2, sy + oh / 2, i < open ? '+' : 'Lv ' + D.places[i], i < open ? 30 : 22, i < open ? QUIET : '#8a7a72', { ox: 0.5 }); return; }
-        pic(sx + sw / 2, sy + oh / 2 - 7, 'ic_it_' + it, 1.75); self.tierDots(g, sx + sw / 2, sy + oh - 11, h.tiers[i], 3.6);
+        tile(sx, sy, sw, oh, it && it === id ? C.pick : 0x241e30, it ? it === id ? C.gold : TIER[h.tiers[i]] : 0x49394f);
+        if (!it) { label(sx + sw / 2, sy + oh / 2, i < open ? '+' : 'Lv ' + D.places[i], i < open ? 30 : 21, i < open ? QUIET : '#a69091', sw - 4, 0.5); return; }
+        pic(sx + sw / 2, sy + oh / 2 - 7, 'ic_it_' + it, 1.7); self.tierDots(g, sx + sw / 2, sy + oh - 11, h.tiers[i], 3.6);
         spot(sx, sy, sw, oh, function () { if (self.shopPick !== it) self.pickItem(it); });
       })(i);
-      var qx = x + iw - sell;
-      g.fillStyle(C.row, tier ? 1 : 0.5).fillRoundedRect(qx, sy, sell, oh, 10); g.lineStyle(2, tier ? C.edge : C.inner, tier ? 1 : 0.5).strokeRoundedRect(qx + 1, sy + 1, sell - 2, oh - 2, 10);
-      if (tier) { label(qx + sell / 2, sy + 20, keys ? 'Sell (Del)' : 'Sell for', 22, TXT, { ox: 0.5 }); label(qx + sell / 2, sy + 46, S.worth(h, id), 22, COIN, { ox: 0.5 }); spot(qx, sy, sell, oh, function () { self.sell(id); }); }
-      else label(qx + sell / 2, sy + oh / 2, 'Sell', 22, '#8a7a72', { ox: 0.5 });
-      g.fillStyle(C.row, 1).fillRoundedRect(b.x + b.w - 66, y - 2, 56, 50, 12); g.lineStyle(2, C.inner, 1).strokeRoundedRect(b.x + b.w - 65, y - 1, 54, 48, 12); pic(b.x + b.w - 38, y + 23, 'ic_cancel', 1);
-      spot(b.x + b.w - 70, b.y, 70, 60, function () { LC.Audio.sfx('click'); self.closeShop(); });
+      tile(right - sell, sy, sell, oh, tier ? 0x56313d : 0x241e30, tier ? 0xd18264 : 0x49394f);
+      label(right - sell / 2, sy + (tier ? 19 : oh / 2), tier && keys ? 'Sell (Del)' : 'Sell', 21, tier ? pale : '#a69091', sell - 10, 0.5);
+      if (tier) {
+        label(right - sell / 2, sy + 45, S.worth(h, id), 21, COIN, sell - 10, 0.5);
+        spot(right - sell, sy, sell, oh, function () { self.sell(id); });
+      }
+    },
+    // The shop covers your hero, so its header says what you would miss: the way home, or how long until you are back.
+    tickShopNote: function () {
+      var h = this.hero(), t = this.shopNote, g = this.shopBar.clear(), W = this.world, b = this.box.shop, down = h.hp <= 0, home = !down && h.recall > 0;
+      var gift = home && LC.MobaRise.gift(h), part = home && W.balikTime(h), y = b.y + (home ? 32 : 41);
+      this.put(t, down ? 'Back in ' + Math.max(0, Math.ceil(h.back - W.m.t)) : home ? this.balikText(part) : S.spec(h).short, 0, gift ? gift.css : down ? '#ffb197' : GOLD);
+      t.setY(y).setScale(1); if (t.width > this.shopNoteW) t.setScale(this.shopNoteW / t.width, 1);
+      if (!home) return;
+      var x = b.x + 155, w = Math.min(190, this.shopNoteW - 4);
+      g.fillStyle(0x181425, 1).fillRect(x - 2, b.y + 45, w + 4, 11); g.fillStyle(0x4a3c4a, 1).fillRect(x, b.y + 47, w, 7);
+      g.fillStyle(gift.color, 1).fillRect(x, b.y + 47, Math.round(w * part), 7);
+    },
+    balikText: function (part) { return 'Balik   ' + (Math.ceil((1 - part) * D.times.recall * 10) / 10).toFixed(1) + 's'; },
+    shopOver: function (b) {   // a round button that the shop covers, or would cut in half
+      var q = this.box.shop, r = b.r;
+      return this.shopOn && !!q && b.x + r > q.x && b.x - r < q.x + q.w && b.y + r > q.y && b.y - r < q.y + q.h;
     },
     star: function (g, x, y, r) {
       var pts = []; for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; pts.push({ x: x + Math.cos(a) * q, y: y + Math.sin(a) * q }); }
@@ -256,8 +394,11 @@ window.LC = window.LC || {};
       if (this.shopOn) {
         if (!show || this.panel) this.closeShop();
         else {
-          var now = [next, S.places(h), h.items.join(), h.tiers.join(), D.itemOrder.map(function (id) { return +S.canBuy(h, id); }).join(''), this.device].join('|');
-          if (now !== this.shopWas) { this.shopWas = now; this.drawShop(); } else if (this.tShop) this.put(this.tShop, Math.floor(h.manik) + ' manik');
+          var now = [next, h.who, S.places(h), h.items.join(), h.tiers.join(), D.itemOrder.map(function (id) { return +S.canBuy(h, id); }).join(''), this.device].join('|');
+          if (this.shopTab === 1) m.heroes.forEach(function (e) {
+            if (e.team !== h.team) now += '|' + [e.who, e.level, e.rises, e.items.join(), e.tiers.join()].join('/');
+          });
+          if (now !== this.shopWas) { this.shopWas = now; this.drawShop(); } else if (this.tShop) { this.put(this.tShop, Math.floor(h.manik) + ' manik'); this.tickShopNote(); }
         }
       }
       if (h.items.length) this.did('buy');

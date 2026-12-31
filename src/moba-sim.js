@@ -1028,7 +1028,10 @@ window.LC = window.LC || {};
     // going home: stand still for 4 s
     if (h.recall > 0) {
       if (moving || stun || h.dash || input.stop) { h.recall = 0; emit(m, 'recallStop', { who: h.id }); }
-      else if ((h.recall += dt) >= D.times.recall) { h.recall = 0; home(h); emit(m, 'home', { who: h.id }); }
+      else if ((h.recall += dt) >= D.times.recall) {
+        emit(m, 'mark', { who: h.id, team: h.team, x: Math.round(h.x), y: Math.round(h.y), hid: h.seen ? undefined : true });   // what stays on the ground where they stood. hid: no enemy saw them, so none is shown it
+        h.recall = 0; home(h); emit(m, 'home', { who: h.id });
+      }
     } else if (input.recall && !moving && !stun && !athome && !h.wind && !h.root) { h.recall = dt; emit(m, 'recall', { who: h.id }); }
     var busy = h.act === 'attack' && h.actT < 0.45 || h.act === 'cast' && h.actT < (h.airy ? 0.5 : 0.32) || h.act === 'ult' && h.actT < 0.7;
     if (lost && !hard) { if (h.act !== 'walk') { h.act = 'walk'; h.actT = 0; } }

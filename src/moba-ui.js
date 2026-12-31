@@ -175,6 +175,7 @@ window.LC = window.LC || {};
       this.skyIcon = this.add.image(0, 0, 'moba', 'ic_sun').setDepth(this.tTime.depth);
       this.tRecord = this.text(0, 0, '', 22, TXT, { ox: 0.5 }); this.tManik = this.text(0, 0, '', 22, '#ffd166', { ox: 0.5 });
       this.tHealth = this.text(0, 0, '', 22, '#ffffff', { ox: 0.5, stroke: 4, depth: 6 }).setVisible(false);   // your health in numbers, over your own bar
+      this.tBalik = this.text(0, 0, '', 22, '#ffffff', { ox: 0.5, depth: 6 }).setVisible(false);
       this.faces = []; this.tags = []; this.dooms = [0, 1, 2, 3, 4, 5].map(function () { return self.add.image(0, 0, 'moba', 'shell').setDepth(6).setVisible(false); });   // over whoever a strike would finish
       for (i = 0; i < 11; i++) {   // ten heroes, and Kancil's running copy
         this.faces.push(this.add.image(0, 0, 'moba', 'badang_face').setDepth(23).setScale(0.75));
@@ -263,7 +264,7 @@ window.LC = window.LC || {};
     showMatchParts() {
       var on = this.world.mode !== 'pick' && !!this.world.m && !this.world.finale && !this.world.replay, self = this;
       this.hideDock();
-      this.matchParts.forEach(function (o) { o.setVisible(on); }); this.tHealth.setVisible(false); this.dooms.forEach(function (im) { im.setVisible(false); });
+      this.matchParts.forEach(function (o) { o.setVisible(on); }); this.tHealth.setVisible(false); this.tBalik.setVisible(false); this.dooms.forEach(function (im) { im.setVisible(false); });
       if (this.box.dock) this.tManik.setVisible(false);
       this.tags.forEach(function (t) { t.lv.setVisible(false); t.name.setVisible(false); });
       this.btns.forEach(function (b) { b.icon.setVisible(false); b.label.setVisible(false); b.badge.setVisible(false); });
@@ -295,7 +296,7 @@ window.LC = window.LC || {};
       if (!this.playing()) return null;
       var best = null, d = 1e9, self = this;
       this.btns.forEach(function (b) {
-        if (!b.on || (b.d.aim || b.d.mate !== undefined) && !b.showing || self.world.chief && !b.d.top) return;
+        if (!b.on || (b.d.aim || b.d.mate !== undefined) && !b.showing || self.world.chief && !b.d.top || self.shopOver(b)) return;
         var q = self.box.dock && !b.d.top ? self.dockKeyHit(b, x, y) : Math.hypot(x - b.x, y - b.y);
         if (q <= b.hit + 3 && q - b.hit < d) { d = q - b.hit; best = b; }
       });
@@ -632,8 +633,20 @@ window.LC = window.LC || {};
         self.mark(g, h.team, x + w + 11, y + bh / 2, 7, true);
         self.put(tag.lv, h.level).setPosition(x - 13, y + bh / 2).setVisible(true);
         if (named) self.put(tag.name, h.name, 0, D.teams[h.team].css).setPosition(q.x, y - 16).setVisible(true);
+        if (h.recall > 0 && (!mine || W.chief || W.replay)) bar(x, y + bh + (mine ? 21 : 4), w, 5, W.balikTime(h), LC.MobaRise.gift(h).color);
         if (m.leaders.length && !W.replay && h.hp <= h.max * D.command.strike.finish && (mine || W.chief && h.team !== W.side)) self.doomMark(g, self.dooms[marks++], h, mine, mine ? x + w + 36 : q.x + 5, mine ? y + 6 : y - 27);
       });
+      // Your progress stays in view even if you pan away. While the shop is open it stands in its header.
+      var loading = !W.chief && !W.replay && !this.shopOn && me.hp > 0 && me.recall > 0;
+      this.tBalik.setVisible(loading);
+      if (loading) {
+        var gift = LC.MobaRise.gift(me), progress = W.balikTime(me), cx = Math.round(this.W / 2), cy = Math.round(this.H - this.safe.b - 173);
+        g.fillStyle(0x171729, 0.94).fillRoundedRect(cx - 136, cy - 26, 272, 54, 8);
+        g.lineStyle(2, gift.light, 0.9).strokeRoundedRect(cx - 136, cy - 26, 272, 54, 8);
+        this.put(this.tBalik, this.balikText(progress), 0, gift.css).setPosition(cx, cy - 10);
+        bar(cx - 122, cy + 6, 244, 11, progress, gift.color);
+        g.fillStyle(gift.light, 1).fillRect(cx - 123 + Math.round(244 * progress), cy + 4, 3, 15);
+      }
     }
     // under 25% of their health: the strike that would finish them. For a Commander over enemies, bright when it is ready; for yourself beside your bar, and it beats while you stand on marked ground
     doomMark(g, im, h, mine, x, y) {
@@ -711,7 +724,7 @@ window.LC = window.LC || {};
       }
       L.begin(); P.begin();
       this.btns.forEach(function (b) {
-        var vis = b.on && (b.d.top ? !self.panel && m.phase === 'play' || b.id === 'menu' && !self.panel : show) && (!b.d.aim || !!self.aimBy && self.aimBy.drag) && (b.d.mate === undefined || !!S.mates(h));
+        var vis = b.on && (b.d.top ? !self.panel && m.phase === 'play' || b.id === 'menu' && !self.panel : show) && (!b.d.aim || !!self.aimBy && self.aimBy.drag) && (b.d.mate === undefined || !!S.mates(h)) && !self.shopOver(b);
         var stun = all || S.bound(h, b.slot !== undefined ? b.slot : b.id === 'spell' ? 3 : -1);   // tied: only the skills that need free feet
         b.showing = vis;
         if (self.box.dock && !b.d.top) {
@@ -754,7 +767,7 @@ window.LC = window.LC || {};
         b.label.setPosition(x, b.id === 'attack' ? y + Math.round(b.r * 0.62) : y).setAlpha(f); b.badge.setAlpha(f);
       });
       this.drawDock(m, dt, time);
-      if (show && !this.box.dock) { this.btns.forEach(function (b) { if ((b.slot !== undefined || b.id === 'spell') && b.on && (all || S.bound(h, b.slot !== undefined ? b.slot : 3))) P.tex(self.chainTex(), b.x, b.y, 0xffffff, 1); }); }
+      if (show && !this.box.dock) { this.btns.forEach(function (b) { if ((b.slot !== undefined || b.id === 'spell') && b.on && b.showing && (all || S.bound(h, b.slot !== undefined ? b.slot : 3))) P.tex(self.chainTex(), b.x, b.y, 0xffffff, 1); }); }
       if (this.device === 'touch' && show) {
         var s = this.stick, q = s || this.stickHome, kx = s ? s.x : q.x, ky = s ? s.y : q.y;
         if (s) { q = { x: s.bx, y: s.by }; }
@@ -868,7 +881,7 @@ window.LC = window.LC || {};
     skipHints() { var s = this.store, lead = !!this.world.chief; HINTS.forEach(function (q) { if (!!q.chief === lead) s.hints[q.id] = 1; }); LC.MobaStore.save(s); LC.Audio.sfx('click'); this.hideHint(); }
     updateHint(dt, m) {
       var h = this.hero(), s = this.store.hints, self = this, lead = !!this.world.chief;
-      if (this.panel || this.shopOn || this.trial || this.offer || h.hp <= 0 && !lead || lead && (this.world.picked || this.cMode) || m.phase !== 'play') { if (this.hint) this.hideHint(); return; }
+      if (this.panel || this.shopOn || this.trial || this.offer || h.recall > 0 || h.hp <= 0 && !lead || lead && (this.world.picked || this.cMode) || m.phase !== 'play') { if (this.hint) this.hideHint(); return; }
       var bare = lead && this.bare();   // the armour of your Tiang Seri is down: that help comes before any other
       if (bare && this.hint && this.hint.id !== 'ccrew' && !s.ccrew && !LC.MobaCommand.refuse(m, this.world.chief, { do: 'crew' })) this.hideHint();
       if (this.hint) {

@@ -133,6 +133,7 @@ window.LC = window.LC || {};
         else if (type === 'order' && (e.team === g.side || e.do === 'strike' || e.do === 'call')) g.news.push([m.n, small]);   // what the other Commander builds is seen only by those near it
         else if (type === 'offer' || type === 'reply') { if (m.heroes[e.who - 1].team === g.side) g.news.push([m.n, small]); }   // Titian Pelangi: the other side is not told who comes
         else if (type === 'lift' || type === 'arrive' || type === 'landed') { if (e.team === g.side) g.news.push([m.n, small]); else if ((type !== 'lift' || m.heroes[e.who - 1].seen) && self.hears(g, e.x, e.y, e.who)) g.events.push([m.n, small]); }
+        else if (type === 'mark') { if (e.team === g.side || !e.hid) g.news.push([m.n, small]); }   // everybody, for they may walk by later
         else if (type === 'buy' || type === 'sell' || type === 'trial') { if (own) g.news.push([m.n, small]); }
         else if (type === 'last' || type === 'none' || type === 'recall' || type === 'earn') { if (own) g.events.push([m.n, small]); }
         else if (type === 'hit') { if (e.from === id || e.target === id || self.hears(g, e.x, e.y, e.target, NEAR) && self.hears(g, e.x, e.y, e.from, NEAR)) g.hits.push({ n: m.n, e: e }); }
@@ -599,6 +600,7 @@ window.LC = window.LC || {};
           break;
         case 'back': if (who === this.me) { this.pred = this.serverMe ? { x: this.serverMe.x, y: this.serverMe.y } : null; this.off = { x: 0, y: 0 }; } stale = false; break;
         case 'home': if (who === this.me) this.off = { x: 0, y: 0 }; break;
+        case 'mark': if (!who || who.type !== 'hero' || !Number.isFinite(e.x + e.y)) return; e.ago = Math.max(0, late) * STEP; stale = e.ago > D.times.mark + D.times.cool; break;
         case 'offer': if (!who || who.type !== 'hero' || who.team !== e.team) return; e.last = (e.last || Q.call.answer) - Math.max(0, late) * STEP; stale = e.last < 0.5; if (who === this.me && !stale) who.bridge = { t: m.t, yes: false, lift: 0 }; break;
         case 'reply': if (!who || who.type !== 'hero' || who.team !== e.team) return; if (who === this.me) { if (e.yes && who.bridge) who.bridge.yes = true; else who.bridge = null; } stale = false; break;
         case 'lift': case 'arrive': case 'landed': if (!who || who.type !== 'hero' || who.team !== e.team || !Number.isFinite(e.x + e.y) || e.type === 'lift' && !Number.isFinite(e.tx + e.ty)) return; if (e.type === 'landed' && who === this.me) { who.bridge = null; this.off = { x: 0, y: 0 }; } break;

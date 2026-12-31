@@ -461,7 +461,9 @@ window.LC = window.LC || {};
         }
         if (Math.abs(h.fx) > 0.15) v.flip = h.fx < 0;
         if (h.act === 'attack' || h.act === 'cast' || h.act === 'ult') { if (Math.abs(h.fx) > 0.02) v.flip = h.fx < 0; }
-        self.auraOf(g, o, v, time);
+        var balik = !self.finale && h.hp > 0 && h.recall > 0;
+        if (balik || v.bridge && v.bridge.gift) self.balikLight(g, o, v, balik);
+        else self.auraOf(g, o, v, time);
         self.count(v);
         var was = v.fx0 === undefined ? 0 : Math.hypot(v.rx - v.fx0, v.ry - v.fy0); v.fx0 = v.rx; v.fy0 = v.ry; v.far = ((v.far || 0) + Math.min(12, was)) % 100000;   // the feet turn as fast as the ground goes by
         v.mx = (v.x - v.px) / D.step; v.my = (v.y - v.py) / D.step;
@@ -476,13 +478,13 @@ window.LC = window.LC || {};
           .setAlpha(h.hp <= 0 ? h.actT > 2.4 ? Math.max(0, 1 - (h.actT - 2.4) * 2) : 1 : h.team === self.side && !h.seen ? 0.55 : 1);   // see-through while the enemy cannot see you
         self.move(g, o, v, y, v.lift, lean, dt);
         if (v.bridge) self.bridgeBody(v);
+        else if (balik && !self.calm) self.balikLift(v);
         self.marks(g, o, v, time, dt); self.castMarks(g, o, v, time); self.moreMarks(g, o, v, time); self.lastMarks(g, o, v, time);
-        if (mine && !self.finale && !self.replay) self.ringAtFeet(o, v, time, dt);
+        if (mine && !balik && !self.finale && !self.replay) self.ringAtFeet(o, v, time, dt);
         if (h.hp > 0) v.sat = false;
         else if (h.actT > 0.22) { if (!v.sat) { v.sat = true; if (h.actT < 0.6) self.puffsAt(v.rx, y + 1, 5, 26, 7, 0.5, 0.5); } if (spr.alpha > 0) self.dizzy(o, v, time); }
         if (v.mark.visible) v.mark.setPosition(v.rx + Math.sin(time / 130) * 3, y - LC.MobaMoves.tall(h) - 8 - self.crownRoom(h)).setDepth(1600);
         if (h.shield > 0) o.lineStyle(2, 0xdfe9ff, 0.55 + Math.sin(time / 90) * 0.15).strokeEllipse(v.rx, y - (tiger ? 17 : 14), tiger ? 60 : 30, tiger ? 44 : 38);
-        if (h.recall > 0) { o.lineStyle(2, 0xffd694, 0.9).beginPath(); o.arc(v.rx, y, 20, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * h.recall / D.times.recall); o.strokePath(); if (Math.random() < 0.4) self.part(v.rx + (Math.random() - 0.5) * 26, y, 0, -46, 0, 0.6, 0xffe9a8, 1); }
         if (S.effect(h, 'burn') && Math.random() < 0.25) self.part(v.rx + (Math.random() - 0.5) * 12, y - 12 - Math.random() * 12, 0, -20, 0, 0.4, 0xff7a3c, 1);
         self.fade(v, dt);
       });
@@ -751,7 +753,14 @@ window.LC = window.LC || {};
         case 'finisher': this.finisher(e, who, mine); break;
         case 'whirled': this.whirled(e); break;
         case 'swap': this.swapped(e, who, mine); break;   // MobaSekawan.js
-        case 'home': if (mine) { ui.resetCameraPC(); this.homeT = D.times.recall; this.stopHome(); this.say('tiba', 0, 0, 0, true); this.look.x = who.x; this.look.y = who.y; this.ring(who.x, who.y, 6, 34, 0.5, 0xffd694, 3); ui.did('home'); } break;
+        case 'home':
+          if (!view) break;
+          view.bridge = { down: e.t, gift: LC.MobaRise.gift(who), x: who.x, y: who.y };
+          if (mine) {
+            ui.resetCameraPC(); this.homeT = D.times.recall; this.stopHome(); this.say('tiba', 0, 0, 0, true);
+            this.look.x = who.x; this.look.y = who.y; ui.crossing = { home: e.t, gift: view.bridge.gift }; ui.did('home');
+          }
+          break;
         case 'back':
           if (mine) { this.grey(false); this.watch = this.me; this.roam = null; this.look.x = who.x; this.look.y = who.y; if (!this.calm) this.cameras.main.flash(180, 255, 240, 200); }
           this.ring(who.x, who.y, 6, 34, 0.5, D.teams[who.team].color, 3);

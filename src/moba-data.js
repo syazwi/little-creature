@@ -6,7 +6,7 @@ window.LC = window.LC || {};
   LC.MobaData = {
     step: 1 / 30,
     w: 1600, h: 960,
-    times: { wave: 15, waveEvery: 30, income: 20, dusk: 420, last: 720, crumble: 1, group: 360, fight: 5, assist: 8, recall: 4 },
+    times: { wave: 15, waveEvery: 30, income: 20, dusk: 420, last: 720, crumble: 1, group: 360, fight: 5, assist: 8, recall: 4, mark: 30, cool: 6 },   // mark: seconds the burnt pattern stays where somebody went home (the owner's wish), then it fades for `cool`
     // There is no time limit: a match ends when somebody destroys a Tiang Seri. last: the last night, which falls with the fifth one. From then on the orang kampung
     // no longer put the armour up again, and outer and inner towers crumble: every minute all blows on them get heavier by `crumble`, so that a long match comes to its end
     // Day and night: the first night falls after `first` seconds, lasts `last`, and one comes every `every`, so the third begins with the last dusk.

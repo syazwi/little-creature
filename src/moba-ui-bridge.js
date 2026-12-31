@@ -98,24 +98,31 @@ window.LC = window.LC || {};
     drawRush: function () {
       var c = this.crossing, g = this.rushG, w, h, t, a, i, j, k, x, y, R, n, r0, r1, turn, s, d, few, tint;
       if (!c) return;
-      g.clear(); if (this.rushI) this.rushI.setVisible(false); t = this.world.bridgeClock() - c.at - Q.lift;   // 0 is the moment they are home
+      g.clear(); if (this.rushI) this.rushI.setVisible(false);
+      // For Balik wait for a confirmed landing. A hit can still interrupt the very last frame.
+      var gift = c.gift;
+      t = this.world.bridgeClock() - (gift ? c.home : c.at + Q.lift);   // 0 is the moment they are home
       if (t > 0.42 || this.world.finale || this.hero().hp <= 0) { this.crossing = null; return; }
       a = Math.min(part01((t + 0.36) / 0.24), part01((0.42 - t) / 0.36)); if (a <= 0) return;
-      if (a > 0.35) { this.bars.clear(); this.tHealth.setVisible(false); this.tBoss.setVisible(false); this.tags.forEach(function (q) { q.lv.setVisible(false); q.name.setVisible(false); }); }   // nobody's health hangs in there
+      if (gift) a *= 0.64;
+      if (a > 0.35) { this.bars.clear(); this.tHealth.setVisible(false); this.tBalik.setVisible(false); this.tBoss.setVisible(false); this.tags.forEach(function (q) { q.lv.setVisible(false); q.name.setVisible(false); }); }   // nobody's health hangs in there
       w = this.W; h = this.H; x = w / 2; y = h / 2;
-      if (this.world.calm) { g.fillStyle(0xfff4dc, a * 0.92).fillRect(0, 0, w, h); return; }
-      few = !LC.Display.preset().flicker; R = Math.hypot(w, h) / 2 + 20; n = few ? 54 : 96; turn = t * 0.35; tint = this.rushC && this.rushC.length === n ? this.rushC : this.rushC = LC.MobaArt.bowRound(n, 3);
+      if (this.world.calm) { g.fillStyle(gift ? gift.light : 0xfff4dc, a * (gift ? 0.35 : 0.92)).fillRect(0, 0, w, h); return; }
+      few = !LC.Display.preset().flicker; R = Math.hypot(w, h) / 2 + 20; n = few ? 54 : 96; turn = gift ? 0 : t * 0.35;
+      if (!gift) tint = this.rushC && this.rushC.length === n ? this.rushC : this.rushC = LC.MobaArt.bowRound(n, 3);
       g.fillStyle(0x150d30, a).fillRect(0, 0, w, h);
       // walls of coloured light that rush past. Each colour stays at its own place on the round, so nothing flickers
       for (i = 0; i < n; i++) {
         s = i / n * Math.PI * 2 + turn; d = Math.PI / n;
-        g.fillStyle(tint[i], a * 0.34).fillTriangle(x, y, x + Math.cos(s - d) * R, y + Math.sin(s - d) * R, x + Math.cos(s + d) * R, y + Math.sin(s + d) * R);
+        var color = gift ? gift.color : tint[i];
+        g.fillStyle(color, a * 0.34).fillTriangle(x, y, x + Math.cos(s - d) * R, y + Math.sin(s - d) * R, x + Math.cos(s + d) * R, y + Math.sin(s + d) * R);
         for (j = 0; j < (few ? 2 : 3); j++) {
           k = ((i * 0.6180339 + j / 3 + (i % 5) * 0.13) % 1 + (t + 1) * 1.5) % 1; r0 = Math.pow(k, 2.1) * R; r1 = Math.min(R, r0 + 14 + k * k * R * 0.5); s = i / n * Math.PI * 2 + turn; d = Math.PI / n * (j ? 0.62 : 0.95);
-          g.fillStyle(j === 1 && i % 4 === 0 ? 0xffffff : tint[i], a * (0.35 + 0.6 * part01(k * 2.4))).fillTriangle(x + Math.cos(s) * r0, y + Math.sin(s) * r0, x + Math.cos(s - d) * r1, y + Math.sin(s - d) * r1, x + Math.cos(s + d) * r1, y + Math.sin(s + d) * r1);
+          g.fillStyle(j === 1 && i % 4 === 0 ? gift ? gift.light : 0xffffff : color, a * (0.35 + 0.6 * part01(k * 2.4))).fillTriangle(x + Math.cos(s) * r0, y + Math.sin(s) * r0, x + Math.cos(s - d) * r1, y + Math.sin(s - d) * r1, x + Math.cos(s + d) * r1, y + Math.sin(s + d) * r1);
         }
       }
       // the light at its end, that grows until you are there
+      if (gift) return;
       if (!this.rushI) this.rushI = this.add.image(0, 0, LC.MobaArt.titian(this), 'glow').setDepth(4.1);
       this.rushI.setVisible(true).setPosition(x, y).setAlpha(a).setScale(R / 96 * (0.7 + 2.2 * Math.pow(part01((t + 0.36) / 0.6), 2)));
     },

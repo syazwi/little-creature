@@ -419,7 +419,8 @@ The owner's idea: whoever is almost beaten gets a chance to come back stronger, 
 ### Knocked out, going home
 
 - You return after 4 + 1.6 x level seconds, and after 6:00 4 seconds more for each minute since then (v3.63), so that a fight won late is worth a tower. You can shop, watch teammates and look around the whole field while waiting (v3.72: drag, WASD or the small map). Enemies in bushes stay hidden.
-- **Balik (recall):** stand still for 4 s to return to the fountain. Being hit or moving cancels it. A rising hum with bells goes on meanwhile, breaks off when you do, and a warm chord greets you at home (v3.75).
+- **[Balik (recall)](previews/5v5-balik-3.109.png)** takes four seconds of standing still. The bar fills as the hum rises. Moving or taking a hit cancels the return, even during the lift. The column of light and the arrival at the fountain use your Bangkit category colour, including before your first win and at Rainbow rank. The Commander's Titian Pelangi keeps its rainbow.
+- **[The mark of Balik](previews/5v5-balik-mark-3.109.png)** (asked by the owner): where a hero went home, a songket pattern stays burnt into the ground. Its lines glow in the aura's colour and cool, it stays for 30 seconds and fades over six more (`D.times.mark` and `cool`). Everybody in a room sees it, except when an enemy left from a hiding place: then only their own side does. It is only a little wider than a hero (the owner's choice). The rainbow pattern of Titian Pelangi is another one and stays for a few seconds.
 - **Bushes (Phase 2A):** a hero in a bush cannot be seen or targeted by enemies unless they are in the same bush, within 40 px, or the hero attacked in the last 1 s.
 
 ### Battle spell (Phase 2B)
@@ -914,7 +915,15 @@ In full screen, browsers use Esc to leave it, so the Menu button must always be 
 
 **The call home (v3.81, asked by the owner).** When the Commander calls, a box of 412 x 146 opens under your hero, clear of the stick and the fight buttons: "Nakhoda Idris calls you home!", a line in seven colours that runs out in 6 s, a large green **Accept** (Y) and a smaller **Decline** (N). After Accept a column of coloured light strikes, your hero turns white, is drawn out and gone, a bow of seven colours grows over the field to the Tiang Seri, and for 0.8 s you rush through a tunnel of light. That also hides the jump of the camera. A songket pattern is left on the ground at both ends for 6.5 s. With reduced motion there is a soft cross-fade instead of the tunnel. An enemy who goes up from a bush is not shown.
 
-**Shop:** a panel from the left covering 60% of the screen, so you can still see your hero. In the left-handed touch layout it comes from the right, so the fight buttons stay free. The match keeps running. At the top is one item with what it gives now and what its next level gives ("+150 to 240 health"), and one large button: Buy or Upgrade. At first it is the suggestion, which also has a star in the grid. All twelve items sit below: tap one to see it, tap it again to buy. The beads and the frame show its level (bronze, silver, gold). Then come your five places, with the hero level that opens the closed ones, and Sell. Keys: P opens and closes it, 1 to 9, 0, - and = buy, the arrows and Enter choose, Delete sells.
+**[Kedai shop](previews/5v5-kedai-3.109.png) (v3.109)** opens in the middle of the screen, on every device (asked by the owner). The match keeps running. On PC the house and the stall stay in view beside it, and the boat makes room. On touch the round buttons it would cover are hidden until it closes, and the stick and the attack button stay. Because it covers your hero, its header shows the bar of Balik, or how long until you are back.
+
+- **Recommended** opens by default every time. A star marks the same purchase or upgrade as quick buy.
+- **Counters** ranks items against the enemy lineup and updates when opponents level up or change equipment. Pick a card to see the matchup and why the item helps. For example, Lembing Buluh pierces defence and Baju Landak reflects basic attacks.
+- **All items** shows all twelve pieces of equipment in number-key order.
+
+Tap a card once to inspect the next tier and again to buy, or use the Buy or Upgrade button. The beads show the current tier. Select an owned item in the bottom row to see its sale price. Locked slots show the level needed to open them.
+
+On PC, P opens and closes the shop. Page Up and Page Down change tabs. Use the arrows to select, Enter to buy and Delete to sell. The keys 1 through 9, 0, - and = always buy in catalogue order.
 
 **Scoreboard:** both teams side by side, five rows each: hero, level, knockouts / falls / helps, manik, items. The match keeps running.
 

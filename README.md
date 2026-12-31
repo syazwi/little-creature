@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.109.0 · Lima Pendekar on PC and touch.** The [Kedai shop](docs/previews/5v5-kedai-3.109.png) opens in the middle of the screen, on **Recommended** every time. Choose **Counters** to see which items help against the enemy team, or **All items** for the full catalogue. [Balik](docs/previews/5v5-balik-3.109.png) now shows a four-second progress bar and carries your hero home in their aura colour. Where they stood, a [songket pattern stays burnt into the ground](docs/previews/5v5-balik-mark-3.109.png) for 30 seconds, then slowly fades.
+
 **v3.108.0 · [The kampung comes to the PC 5v5 HUD](docs/previews/5v5-kampung-3.108.png).** Find your hero and stats in the house, use the drums aboard the riverboat to fight, and buy equipment at the market stall. Click your manik to open the shop or **+** to buy the suggested item. You can still right-click the field between the panels and pan at all four screen edges. Touch and Commander controls stay the same.
 
 **v3.106.0 · PC controls for Lima Pendekar.** Right-click the ground or minimap to walk, or an enemy to chase and attack. Left-click to inspect a unit. Press **A** then left-click to attack along the way, or **S** to stop. Aim **Q**, **W** or **R** and left-click to cast. **Shift** plus a skill casts at the cursor immediately. Use **D** for the battle spell, **B** to recall, **P** to shop and **Tab** for scores. Pan with the screen edges or arrow keys, hold **Space** to follow your hero or press **Y** to lock the camera. Choose **Esc → Movement** to switch back to WASD. Touch and Commander controls stay the same.

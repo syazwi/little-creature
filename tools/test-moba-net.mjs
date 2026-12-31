@@ -242,10 +242,10 @@ test('Sekawan over a slow line: a guest switches between the three, and everybod
 });
 test('back after losing the connection: a new copy in the middle of the match', () => {
   const { m, feed } = play({ who: [1], delay: 0.05, seconds: 150, seed: 12 }), start = plain({ seed: 12, heroes: m.heroes.map((h) => ({ kind: h.kind, team: h.team, job: h.job, name: h.name, spell: h.spell })), leaders: m.leaders.map((L) => ({ name: L.name, bot: L.bot })), you: 1, resume: feed.resume() });
-  const g = feed.join(1), q = new W.Mirror(start); let now = 900; const inputs = [], orders = [], jumped = {};   // who has just gone home or come back: a guest sees that a step or two later
-  for (let i = 0; i < 90; i++) { now += STEP; m.heroes[1].bot = true; const at = m.heroes.map((h) => ({ x: h.x, y: h.y })); B.fill(m, inputs, 'normal'); C.fill(m, orders, 'normal'); S.step(m, inputs, STEP, orders); feed.look(); if (i % 2 === 0) q.take(feed.pack(g), now); q.news(feed.news(g)); q.step({}, now); m.heroes.forEach((h, n) => { if (S.dist(h, at[n]) > 60) jumped[n] = i; }); }
+  const g = feed.join(1), q = new W.Mirror(start); let now = 900; const inputs = [], orders = [], jumped = {}, grown = {};   // who has just gone home or come back, or grown a level: a guest sees that a step or two later
+  for (let i = 0; i < 90; i++) { now += STEP; m.heroes[1].bot = true; const at = m.heroes.map((h) => ({ x: h.x, y: h.y, max: h.max })); B.fill(m, inputs, 'normal'); C.fill(m, orders, 'normal'); S.step(m, inputs, STEP, orders); feed.look(); if (i % 2 === 0) q.take(feed.pack(g), now); q.news(feed.news(g)); q.step({}, now); m.heroes.forEach((h, n) => { if (S.dist(h, at[n]) > 60) jumped[n] = i; if (h.max !== at[n].max) grown[n] = i; }); }
   assert.ok(Math.abs(q.m.t - m.t) < 0.4, 'the same time'); assert.equal(q.m.phase, 'play');
-  q.m.heroes.forEach((h, i) => { const o = m.heroes[i]; if (o.hp > 0 && h.hp > 0 && (h.seen || h.team === q.me.team) && !(jumped[i] > 84)) assert.ok(S.dist(h, o) < 45, `hero ${i} off by ${S.dist(h, o)}`); assert.equal(h.max, o.max); assert.equal(h.items.join(), o.items.join()); assert.equal(h.tiers.join(), o.tiers.join()); });
+  q.m.heroes.forEach((h, i) => { const o = m.heroes[i]; if (o.hp > 0 && h.hp > 0 && (h.seen || h.team === q.me.team) && !(jumped[i] > 84)) assert.ok(S.dist(h, o) < 45, `hero ${i} off by ${S.dist(h, o)}`); if (!(grown[i] > 84)) assert.equal(h.max, o.max); assert.equal(h.items.join(), o.items.join()); assert.equal(h.tiers.join(), o.tiers.join()); });
   q.m.towers.forEach((t, i) => { const o = m.towers[i], fresh = m.t - o.hurtT < 1.5 || o.fix > 0; assert.ok(Math.abs(Math.ceil(t.hp) - Math.ceil(o.hp)) <= (fresh ? 120 : 0), `tower ${i}: ${t.hp} and ${o.hp}`); });   // one that is being hit or repaired right now may be a moment behind assert.ok(q.m.laskar.length + q.m.far.length > m.laskar.length * 0.7);
   assert.equal(q.m.events.filter((e) => e.type === 'start').length, 0, 'no second beginning');
 });
@@ -308,6 +308,17 @@ test('Titian Pelangi over a slow line: a guest calls, a guest accepts, a guest d
   const [chief, yes, no, foe] = guests; assert.equal(m.leaders[0].called, true); assert.equal(chief.mirror.chief.called, true, 'the button stays used'); assert.ok(seen[1].includes('offer2') && seen[1].includes('reply+2') && seen[1].includes('lift2') && seen[1].includes('landed2'), seen[1].join()); assert.ok(seen[3].includes('offer4') && seen[3].includes('reply-4') && !seen[3].includes('landed4'), seen[3].join());
   for (const id of [2, 4]) assert.ok(seen[-1].some((s) => s.startsWith('reply') && s.endsWith(id)), 'the Commander reads every answer: ' + seen[-1].join()); assert.ok(seen[7].includes('order') && !seen[7].some((s) => /^(offer|reply)/.test(s)), 'the other side hears of the call and no more: ' + seen[7].join());
   assert.equal(yes.mirror.me.bridge, null); assert.ok(S.dist(m.heroes[1], yes.mirror.me) < 25, 'no rubber band after the landing'); assert.ok(m.heroes[1].x < 420 && no.i === 3);
+});
+test('Balik leaves a mark for everybody in the room, and a hidden hero leaves one only for their own side', () => {
+  const m = small({}), bush = LC.MobaMap.bushes[0], [a, b] = m.heroes, f = new W.Feed(m), own = f.join(0), foe = f.join(1), chief = f.join(-1, 1), marks = (g) => f.news(g).map((q) => q[1]).filter((q) => q.type === 'mark');
+  Object.assign(b, { x: 1200, y: 480 }); Object.assign(a, { x: 500, y: 480, recall: D.times.recall - STEP / 2 }); S.step(m, [], STEP); f.look(); const all = [own, foe, chief].map(marks);
+  all.forEach((n) => { assert.equal(n.length, 1); assert.deepEqual(plain([n[0].who, n[0].x, n[0].y]), [1, 500, 480]); });
+  Object.assign(a, { x: bush[0] + bush[2] / 2, y: bush[1] + bush[3] / 2, recall: 0 }); a.loud = -9; S.step(m, [], STEP); assert.equal(a.seen, false); a.recall = D.times.recall - STEP / 2; S.step(m, [], STEP); f.look();
+  assert.deepEqual([own, foe, chief].map((g) => marks(g).length), [1, 0, 0]);
+  const q = new W.Mirror(plain({ seed: 1, heroes: m.heroes.map((h) => ({ kind: h.kind, team: h.team })), leaders: [{}, {}], you: 1 })), had = q.m.events.length;
+  [{ type: 'mark', who: 99, x: 1, y: 1 }, { type: 'mark', who: 1, x: 'a', y: 1 }, { type: 'mark', who: 1 }].forEach((n) => q.note(n, 0)); assert.equal(q.m.events.length, had, 'rubbish is dropped');
+  q.note(plain(all[1][0]), 300); assert.equal(q.m.events.length, had + 1, 'a late one is still shown'); assert.ok(Math.abs(q.m.events[had].ago - 300 * STEP) < 1e-6, 'and as old as it is');
+  q.note(plain(all[1][0]), 40 / STEP); assert.equal(q.m.events.length, had + 1, 'but not one that has faded');
 });
 test('Titian Pelangi: a hidden hero who goes up is not given away, and an answer can still be given after coming back', () => {
   const m = small({}), bush = LC.MobaMap.bushes[0], [a, b] = m.heroes, f = new W.Feed(m); Object.assign(a, { x: bush[0] + bush[2] / 2, y: bush[1] + bush[3] / 2 }); Object.assign(b, { x: a.x + 300, y: a.y }); S.step(m, [], STEP); assert.equal(a.seen, false); const near = f.join(1), chief = f.join(-1, 1), own = f.join(-1, 0);

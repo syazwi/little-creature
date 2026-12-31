@@ -298,7 +298,13 @@ test('recall: 4 s standing still; moving or being hit ends it', () => {
   const m = match([['badang', 0, 800, 480], ['lampai', 1]]), h = m.heroes[0];
   once(m, 0, { recall: true }); run(m, 2); assert.ok(h.recall > 1.9); once(m, 0, { x: 1 }); assert.equal(h.recall, 0);
   once(m, 0, { recall: true }); run(m, 1); S.hurt(m, h, 5, m.heroes[1], 'attack'); assert.equal(h.recall, 0);
+  h.x = 612.4; h.y = 481.7;
   once(m, 0, { recall: true }); run(m, 4.1); assert.ok(h.x < 70, 'home again');
+  const marks = m.events.filter((e) => e.type === 'mark'); assert.equal(marks.length, 1, 'only a Balik that succeeds leaves a mark'); assert.deepEqual(plain([marks[0].who, marks[0].team, marks[0].x, marks[0].y, !!marks[0].hid]), [h.id, 0, 612, 482, false], 'where they stood, not where they are');
+});
+test('recall: nobody on the other side is shown the mark of a hero whom they could not see', () => {
+  const m = match([['badang', 0, 800, 480], ['lampai', 1]]), h = m.heroes[0], b = LC.MobaMap.bushes[0]; h.x = b[0] + b[2] / 2; h.y = b[1] + b[3] / 2;
+  once(m, 0, { recall: true }); run(m, 4.1); assert.equal(m.events.find((e) => e.type === 'mark').hid, true);
 });
 
 // ------------------------------------------------------------------ skills

@@ -408,7 +408,7 @@ window.LC = window.LC || {};
         return 'item' + Math.floor((u - 12) / 49);
       }
       u = x - d.boat;
-      if (u < 0 || u >= BOAT) return '';
+      if (this.shopOn || u < 0 || u >= BOAT) return '';
       var b = this.buttonAt(x, y);
       if (b && KEYS[b.id]) return b.id;
       var end = Math.min(u, BOAT - u);
@@ -445,7 +445,7 @@ window.LC = window.LC || {};
           var q = ui.world.toScreen(u.x, u.y - 12);
           return q.y > d.y && q.x >= image.x && q.x < image.x + image.displayWidth;
         });
-        image.setVisible(true).setAlpha(behind ? 0.45 : 1);
+        image.setVisible(image !== ui.dockImage || !ui.shopOn).setAlpha(behind ? 0.45 : 1);   // the open shop stands where the boat is
       });
       var back = this.dockTipBack.clear();
       if (!hover || hover === 'frame' || this.shopOn || this.boardOn || this.offer) { this.dockTip.setVisible(false); return; }

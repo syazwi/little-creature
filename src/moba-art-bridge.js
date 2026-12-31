@@ -7,7 +7,7 @@ window.LC = window.LC || {};
   'use strict';
   // red, orange, gold, green, water, blue, violet: a little towards the colours of the game
   var BOW = [0xe8456a, 0xf58a3c, 0xffd24a, 0x6fd672, 0x4fd0e0, 0x5a86f4, 0xb064ec], RGB = BOW.map(function (n) { return [n >> 16 & 255, n >> 8 & 255, n & 255]; });
-  var WIDE = 60, TALL = 128, HEART = 18, FOOT = 15, MARK = 128;   // the strands repeat every TALL pixels
+  var WIDE = 60, TALL = 128, HEART = 18, FOOT = 15, MARK = 128, SEAR = 44;   // the strands repeat every TALL pixels
   function part01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function mix(a, b, k) { return [0, 1, 2].map(function (i) { return a[i] + (b[i] - a[i]) * k; }); }
   function hash(a, b) { var s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }
@@ -52,13 +52,28 @@ window.LC = window.LC || {};
     c = round(p.turn * 2); return p.on ? mix(mix(c, DEEP, 0.55 * (1 - p.on)), WHITE, p.on > 0.9 ? 0.34 : 0.12).concat(1) : mix(DEEP, c, 0.2).concat(0.78);
   }
   function burnt(x, y) { var p = pattern(x, y), n = hash(x, y); return !p.on || n > 0.93 ? null : (n < 0.1 && p.on > 0.7 ? mix([70, 38, 34], round(p.turn), 0.6) : [44, 28, 36]).concat(0.3 + 0.42 * p.on); }
+  // What Balik leaves where somebody stood: burnt into the ground, as coarse as the heroes and only a little wider than one (the owner's wish). Outside in:
+  // tongues of soot, a rim, eight bamboo shoots and a flower. The light in its lines is white, to be given the colour of their aura
+  function brand(x, y) {
+    var X = x + 0.5 - SEAR / 2, Y = (y + 0.5 - SEAR / 4) * 2, r = Math.hypot(X, Y), turn = Math.atan2(Y, X) / (Math.PI * 2) + 0.5, on = 0;
+    if (r > 16.8 && r <= 19.2) on = 1;
+    else if (r > 10.5 && r <= 16.8) on = Math.abs((turn * 8 + 0.5) % 1 - 0.5) * 2 < (17.6 - r) / 7 * 0.8 ? 1 : 0;
+    else if (r <= 8) on = r < 8 * (0.35 + 0.65 * Math.abs(Math.cos(turn * Math.PI * 4))) ? 1 : 0;
+    return { on: on, turn: turn, r: r };
+  }
+  function seared(x, y) {
+    var p = brand(x, y), out = 19.4 + 2.6 * hash(Math.floor(p.turn * 24), 3); if (p.r > out) return null;
+    if (p.r > 19.2) return [40, 26, 30].concat(0.4);
+    return p.on ? [30, 19, 26].concat(0.86) : [52, 33, 34].concat(0.5);
+  }
+  function ember(x, y) { var p = brand(x, y), n = hash(x, y); return !p.on || n > 0.95 ? null : (n < 0.18 ? WHITE : [206, 206, 206]).concat(n < 0.18 ? 1 : n < 0.6 ? 0.85 : 0.7); }
   // the pool of light round it: a rainbow that fades outwards
   function pool(x, y) { var r = Math.hypot(x + 0.5 - 80, (y + 0.5 - 40) * 2) / 80; return r >= 1 || r < 0.5 ? null : mix(hue(part01((0.97 - r) / 0.36)), WHITE, 0.2).concat(step(Math.pow(part01((1 - r) / 0.34), 1.2) * 0.8, 8)); }
   function glow(x, y) { var r = Math.hypot(x + 0.5 - 48, y + 0.5 - 48) / 48; return r >= 1 ? null : mix(WHITE, mix(CREAM, hue(part01((1 - r) * 1.3)), 0.6), part01((r - 0.25) / 0.6)).concat(step(Math.pow(1 - r, 1.25), 14)); }   // a round light, for the end of the tunnel
 
   function titian(scene) {   // made when it is first needed, and kept
     if (scene.textures.exists('moba_titian')) return 'moba_titian';
-    var all = [['column', plate(WIDE, TALL, column)], ['heart', plate(HEART, TALL, heart)], ['mark', plate(MARK, MARK / 2, mark)], ['burnt', plate(MARK, MARK / 2, burnt)], ['pool', plate(160, 80, pool)], ['foot', plate(WIDE, FOOT, foot)], ['glow', plate(96, 96, glow)]];
+    var all = [['column', plate(WIDE, TALL, column)], ['heart', plate(HEART, TALL, heart)], ['mark', plate(MARK, MARK / 2, mark)], ['burnt', plate(MARK, MARK / 2, burnt)], ['seared', plate(SEAR, SEAR / 2, seared)], ['ember', plate(SEAR, SEAR / 2, ember)], ['pool', plate(160, 80, pool)], ['foot', plate(WIDE, FOOT, foot)], ['glow', plate(96, 96, glow)]];
     var c = document.createElement('canvas'), g, x = 0, t; c.width = all.reduce(function (n, q) { return n + q[1].width + 2; }, 0); c.height = TALL; g = c.getContext('2d');
     t = all.map(function (q) { g.drawImage(q[1], x, 0); var at = [q[0], x, q[1].width, q[1].height]; x += q[1].width + 2; return at; });
     var tex = scene.textures.addCanvas('moba_titian', c); t.forEach(function (q) { tex.add(q[0], 0, q[1], 0, q[2], q[3]); });
