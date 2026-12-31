@@ -64,6 +64,7 @@ window.LC = window.LC || {};
     },
     clearPC: function () {
       if (this.pcOrder) this.lock = 0;
+      this.pcEdge = null;
       this.pcOrder = this.pcMark = this.pcSelected = this.pcHold = null;
       this.attackMove = this.pcHalt = false;
     },
@@ -197,6 +198,18 @@ window.LC = window.LC || {};
       if (this.pcFree) this.world.roam = null;
       this.pcFree = false;
     },
+    leavePC: function (e) {
+      // A fast move into the browser toolbar or taskbar can skip the last pointermove.
+      // Give the camera a short nudge, then stop even if the window keeps focus.
+      var p = this.mouse;
+      if (p.seen && this.clickMode() && this.playing()) {
+        var r = this.game.canvas.getBoundingClientRect();
+        var dx = e.clientX <= r.left ? -1 : e.clientX >= r.right - 1 ? 1 : 0;
+        var dy = e.clientY <= r.top ? -1 : e.clientY >= r.bottom - 1 ? 1 : 0;
+        this.pcEdge = { x: dx, y: dy, until: this.time.now + 240 };
+      }
+      p.seen = false; this.pcHold = null;
+    },
     cameraPC: function (dt) {
       var w = this.world, h = this.hero(), p = this.mouse;
       if (!h || h.hp <= 0 || this.dead || !w.view) { this.pcFree = false; return; }
@@ -207,9 +220,14 @@ window.LC = window.LC || {};
       if (!this.pcFree || !w.roam) { w.roamTo(h.x, h.y - 8); this.pcFree = true; }
       if (!this.playing() || this.shopOn || this.trialOn() || this.offer || this.boardOn) return;
       var dx = this.held('right') - this.held('left'), dy = this.held('down') - this.held('up');
-      if (p.seen && !this.choiceAt(p.x, p.y) && !this.buttonAt(p.x, p.y)) {
+      // Read the edge strips independently of HUD hit testing, including above the
+      // scoreboard and below the skill bar. Neither strip consumes clicks.
+      if (p.seen) {
+        this.pcEdge = null;
         dx = dx || (p.x <= 12 ? -1 : p.x >= this.W - 12 ? 1 : 0);
-        dy = dy || (p.y <= 12 ? -1 : p.y >= this.H - 12 ? 1 : 0);
+        dy = dy || (p.y <= 18 ? -1 : p.y >= this.H - 18 ? 1 : 0);
+      } else if (this.pcEdge && this.pcEdge.until > this.time.now) {
+        dx = dx || this.pcEdge.x; dy = dy || this.pcEdge.y;
       }
       if (dx || dy) {
         var step = Math.min(dt, 0.08) * 780 / w.zoom / Math.hypot(dx, dy);

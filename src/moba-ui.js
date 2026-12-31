@@ -128,7 +128,7 @@ window.LC = window.LC || {};
       this.input.on('pointerdown', this.press, this).on('pointermove', this.drag, this).on('pointerup', this.release, this).on('pointerupoutside', this.release, this);
       this.onKeyDown = function (e) { self.keyDown(e); }; this.onKeyUp = function (e) { self.keyUp(e); };
       this.onMenu = function (e) { e.preventDefault(); }; this.onBlur = function () { self.mouse.seen = false; self.letGo(); };
-      this.onExit = function () { self.mouse.seen = false; self.pcHold = null; };
+      this.onExit = function (e) { self.leavePC(e); };
       canvas.addEventListener('pointerleave', this.onExit);
       window.addEventListener('keydown', this.onKeyDown); window.addEventListener('keyup', this.onKeyUp); window.addEventListener('blur', this.onBlur);
       canvas.addEventListener('contextmenu', this.onMenu);
@@ -219,10 +219,14 @@ window.LC = window.LC || {};
       this.box = { map: { x: 16 + s.l, y: 16 + s.t, w: 224, h: 134 }, score: { x: Math.round(w / 2 - 150), y: 8 + s.t, w: 300, h: 48 }, say: { x: Math.round(w / 2 - 210), y: 116 + s.t, w: 420, h: 48 } };   // under Sang Murai's bubble
       this.box.record = w < 1150 ? { x: w - 166 - s.r, y: 96 + s.t, w: 150, h: 56 } : { x: w - 350 - s.r, y: 16 + s.t, w: 150, h: 56 };
       this.box.quick = { x: 16 + s.l, y: 158 + s.t, w: 224, h: 76 };
+      this.placeDock();
+      if (this.box.dock) { this.box.record.h = 36; this.box.record.y = (w < 1150 ? 88 : 16) + s.t; }
       var L = left ? 418 + s.l : 268 + s.l, R = left ? w - 268 - s.r : w - 418 - s.r;   // between the stick and the fight buttons
       this.box.cheer = { x: Math.round(touch ? Math.max(L, Math.min(R - 124, w / 2 - 62)) : w / 2 - 376), y: h - 50 - s.b, w: 124, h: 32 };
+      if (this.box.dock) { this.box.cheer.x = 16 + s.l; this.box.cheer.y = this.box.dock.y - 40; }
       // the first match help never covers the health over your hero: it stands at the bottom, above the Cheer mark or the row of buttons, and at the right side where the bottom is too narrow
       var hw = Math.min(520, touch ? R - L : 520), low = h - (touch ? 58 : this.world.chief ? 114 : 84) - s.b;
+      if (this.box.dock) low = this.box.dock.y - 6;
       this.box.hint = hw < 440 ? { x: Math.round(w / 2) + 92 - s.r, y: this.box.say.y + 52, w: Math.round(w / 2) - 108, h: 62 } : { x: Math.round(touch ? Math.max(L, Math.min(R - hw, w / 2 - hw / 2)) : w / 2 - hw / 2), y: low - 62, w: hw, h: 62, low: low };
       this.hintW = -1;   // draw it again in its new place
       var bw = 780, bx = Math.round(w / 2 - bw / 2);
@@ -258,7 +262,9 @@ window.LC = window.LC || {};
     }
     showMatchParts() {
       var on = this.world.mode !== 'pick' && !!this.world.m && !this.world.finale && !this.world.replay, self = this;
+      this.hideDock();
       this.matchParts.forEach(function (o) { o.setVisible(on); }); this.tHealth.setVisible(false); this.dooms.forEach(function (im) { im.setVisible(false); });
+      if (this.box.dock) this.tManik.setVisible(false);
       this.tags.forEach(function (t) { t.lv.setVisible(false); t.name.setVisible(false); });
       this.btns.forEach(function (b) { b.icon.setVisible(false); b.label.setVisible(false); b.badge.setVisible(false); });
       if (!on) { this.hideChief(); this.hideMurai(); this.closeRun(); this.showBoard(false); this.closeShop(); this.closePing(); this.bars.clear(); this.dots.clear(); this.live.clear(); this.edge.clear(); this.round.begin(); this.round.end(); this.pies.begin(); this.pies.end(); this.hud.clear(); this.numbers.forEach(function (n) { n.t.setVisible(false); n.life = 0; }); self.hideSay(); self.hideHint(); }
@@ -290,7 +296,7 @@ window.LC = window.LC || {};
       var best = null, d = 1e9, self = this;
       this.btns.forEach(function (b) {
         if (!b.on || (b.d.aim || b.d.mate !== undefined) && !b.showing || self.world.chief && !b.d.top) return;
-        var q = Math.hypot(x - b.x, y - b.y);
+        var q = self.box.dock && !b.d.top ? Math.max(Math.abs(x - b.x), Math.abs(y - b.y - 2)) : Math.hypot(x - b.x, y - b.y);
         if (q <= b.hit + 3 && q - b.hit < d) { d = q - b.hit; best = b; }
       });
       return best;
@@ -700,7 +706,7 @@ window.LC = window.LC || {};
     }
     drawButtons(m, dt, time) {
       var L = this.round, P = this.pies, h = this.hero(), self = this, show = this.playing() && h.hp > 0 && !this.trialOn(), all = !!S.effect(h, 'stun'), fadeRow = 1;
-      if (this.device === 'keys') {   // an enemy behind the row? let them be seen
+      if (this.device === 'keys' && !this.box.dock) {   // an enemy behind the row? let them be seen
         m.heroes.forEach(function (u) { if (u.team !== self.world.side && u.hp > 0) { var q = self.world.toScreen(u.x, u.y - 12); if (q.y > self.H - 96 && q.x > self.W / 2 - 268 && q.x < self.W / 2 + (S.mates(h) ? 290 : 200)) fadeRow = 0.4; } });
       }
       L.begin(); P.begin();
@@ -708,6 +714,9 @@ window.LC = window.LC || {};
         var vis = b.on && (b.d.top ? !self.panel && m.phase === 'play' || b.id === 'menu' && !self.panel : show) && (!b.d.aim || !!self.aimBy && self.aimBy.drag) && (b.d.mate === undefined || !!S.mates(h));
         var stun = all || S.bound(h, b.slot !== undefined ? b.slot : b.id === 'spell' ? 3 : -1);   // tied: only the skills that need free feet
         b.showing = vis;
+        if (self.box.dock && !b.d.top) {
+          b.icon.setVisible(false); b.label.setVisible(false); b.badge.setVisible(false); return;
+        }
         b.icon.setVisible(vis); b.label.setVisible(false); b.badge.setVisible(vis && self.device === 'keys' && !!b.d.key);
         if (!vis) return;
         var shake = time - (self.shakeBtn[b.id] || -999), x = b.x + (shake < 220 ? Math.round(Math.sin(shake / 14) * 5) : 0), y = b.y, f = b.d.top ? 1 : fadeRow;
@@ -744,7 +753,8 @@ window.LC = window.LC || {};
         if (b.glow > 0) { b.glow = Math.max(0, b.glow - dt * 3); L.ring(x, y, b.r + 5 + (1 - b.glow) * 9, 0xffe9a8, b.glow * f, 4); }
         b.label.setPosition(x, b.id === 'attack' ? y + Math.round(b.r * 0.62) : y).setAlpha(f); b.badge.setAlpha(f);
       });
-      if (show) { this.btns.forEach(function (b) { if ((b.slot !== undefined || b.id === 'spell') && b.on && (all || S.bound(h, b.slot !== undefined ? b.slot : 3))) P.tex(self.chainTex(), b.x, b.y, 0xffffff, 1); }); }
+      this.drawDock(m, dt, time);
+      if (show && !this.box.dock) { this.btns.forEach(function (b) { if ((b.slot !== undefined || b.id === 'spell') && b.on && (all || S.bound(h, b.slot !== undefined ? b.slot : 3))) P.tex(self.chainTex(), b.x, b.y, 0xffffff, 1); }); }
       if (this.device === 'touch' && show) {
         var s = this.stick, q = s || this.stickHome, kx = s ? s.x : q.x, ky = s ? s.y : q.y;
         if (s) { q = { x: s.bx, y: s.by }; }
@@ -764,13 +774,17 @@ window.LC = window.LC || {};
       for (i = 0; i < 2; i++) { px = x + (i ? 1 : -1) * (big ? 9 : 7); P.disc(px, y + b.r - 1, pr + 1.8, 0x181425, f); P.disc(px, y + b.r - 1, pr, S.opened(h, i) && h.bench[n][i] <= 0 ? 0xffd166 : 0x6b4c5a, f); }
       if (big) { this.put(b.badge, F.role, 22, '#fbecc8').setPosition(x, y - b.r - 3).setVisible(true); } else this.put(b.badge, this.keyName(this.keys[b.d.key]), 22, GOLD).setPosition(x, y - b.r - 1);
     }
+    tickTempo(dt, h) {
+      this.heat = (this.heat || 0) * Math.exp(-dt / TAP.fade); this.pop = Math.max(0, (this.pop || 0) - dt * 8);
+      this.waves = this.waves.map(function (t) { return t + dt * 3.4; }).filter(function (t) { return t < 1; });
+      var full = Math.min(1, h.charge / TAP.need);
+      this.fill = (this.fill || 0) + (full - (this.fill || 0)) * (1 - Math.exp(-dt * 16));
+    }
     // the button that is tapped: it jumps at every tap, a wave runs off it, and round it fills the ring of the finishing blow. The faster the taps, the more gold
     drawAttack(b, h, x, y, f, fill, stun, dt, time) {
       var L = this.round, T = this.tempo(), full = Math.min(1, h.charge / TAP.need), big = b.r > 40, wide = big ? 10 : 6, self = this, r, hits, gold = T >= 0.95 ? 0xffe27a : T > 0.45 ? 0xffc94a : 0xe0a06a;
-      this.heat = (this.heat || 0) * Math.exp(-dt / TAP.fade); this.pop = Math.max(0, (this.pop || 0) - dt * 8);
-      this.waves = this.waves.map(function (t) { return t + dt * 3.4; }).filter(function (t) { return t < 1; });
+      this.tickTempo(dt, h);
       this.waves.forEach(function (t) { L.ring(x, y, b.r + 4 + t * (big ? 26 : 14), gold, (1 - t) * 0.75 * f, big ? 4 : 3); });
-      this.fill = (this.fill || 0) + (full - (this.fill || 0)) * (1 - Math.exp(-dt * 16));
       r = b.r + Math.round((big ? 5 : 3) * this.pop);
       if (this.fill > 0.02 || T > 0) {
         L.disc(x, y, r + wide, 0x181425, 0.62 * f); L.pie(x, y, r + wide - 1, this.fill, full >= 1 ? (Math.floor(time / 90) % 2 ? 0xfff6cf : 0xffd166) : gold, f);

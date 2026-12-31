@@ -53,6 +53,7 @@ window.LC = window.LC || {};
     // under your hero, clear of the stick and the fight buttons, on every screen
     placeOffer: function () {
       var touch = this.device === 'touch', b = this.offer.box = this.offer.box || { w: W, h: H }, y = touch ? Math.round(this.H / 2 + 54) : this.H - 90 - H - this.safe.b, x = Math.round(this.W / 2 - W / 2), low = y;
+      if (this.box.dock) y = this.box.dock.y - H - 8;
       if (touch) {
         this.btns.forEach(function (q) { if (q.on && !q.d.top && !q.d.aim && q.x + q.hit > x - 8 && q.x - q.hit < x + W + 8) low = Math.min(low, q.y - q.hit - 10 - H); });
         if (this.stickHome.x + 84 > x - 8 && this.stickHome.x - 84 < x + W + 8) low = Math.min(low, this.stickHome.y - 94 - H);

@@ -26,6 +26,16 @@ const { pathToFileURL } = require('node:url');
     await page.mouse.click(pos.x, pos.y, { button: 'right' });
     await page.waitForFunction(() => LC.game.scene.getScene('Moba').ui.pcOrder, null, { timeout: 5000 });
     await page.keyboard.press('s');
+    // Real CSS coordinates, including the scoreboard and the bottom center of the HUD.
+    for (const [y, direction] of [[16, -1], [752, 1]]) {
+      const from = await page.evaluate(() => LC.game.scene.getScene('Moba').view.y);
+      await page.mouse.move(683, y);
+      await page.waitForFunction(({ from, direction }) => {
+        const w = LC.game.scene.getScene('Moba');
+        return (w.view.y - from) * direction > 10;
+      }, { from, direction }, { timeout: 4000 });
+    }
+    await page.mouse.move(683, 384);
     const checks = await page.evaluate(() => {
       const game = LC.game, w = game.scene.getScene('Moba'), ui = w.ui, h = w.own(), e = w.m.heroes[5];
       game.loop.sleep();
@@ -38,6 +48,24 @@ const { pathToFileURL } = require('node:url');
       function click(p, button = 0) { const q = { ...p, button, id: 0 }; ui.press(q); ui.release(q); }
       function advance() { S.step(w.m, [ui.takeInput()], D.step); }
       check(!ui.pcOrder, 'Stop after a real right click');
+      const bar = ui.box.dock;
+      check(ui.dockImage.visible && !ui.quickIcon.visible && !ui.tManik.visible, 'Single PC combat bar');
+      check(ui.box.hint.low < bar.y && bar.y + bar.h <= ui.H, 'Bottom bar and first match hint fit');
+      const Q = ui.btns.find(b => b.id === 's0');
+      ui.drag({ x: Q.x, y: Q.y, id: 0 }); ui.drawDock(w.m, 0.033, ui.time.now);
+      check(ui.dockTip.visible && ui.dockTip.text.includes(S.skill(h, 0).name), 'Skill tooltip');
+      check(!ui.hint || ui.dockTip.y < ui.box.hint.y, 'Tooltip clears the hint');
+      click({ x: Q.x, y: Q.y }); check(ui.aimKey === 0, 'Clicking a skill aims'); key('Escape');
+      const point = (x, y) => ({ x: bar.x + x, y: bar.y + y });
+      click(point(300, 85), 2); check(!ui.pcOrder, 'Health bar blocks ground orders');
+      click(point(618, 98)); check(ui.shopOn, 'Manik opens shop'); key('KeyP');
+      const gold = h.manik, first = S.nextItem(h);
+      h.manik = 1000; click(point(660, 67));
+      check(ui.takeInput().buy === first, 'Quick buy suggests the first item');
+      h.manik = gold;
+      h.items.push(first); h.tiers.push(1); ui.drawDock(w.m, 0.033, ui.time.now);
+      click(point(576, 31)); check(ui.shopOn && ui.shopPick === first, 'Owned item opens its shop entry'); key('KeyP');
+      h.items.pop(); h.tiers.pop();
       ui.letGo(); ui.hideHint();
       h.x = 760; h.y = 480; e.x = 895; e.y = 480; e.seen = true;
       w.look.x = h.x; w.look.y = h.y; w.roam = null; w.sync(); w.moveCamera(0.1, 0);
@@ -84,6 +112,14 @@ const { pathToFileURL } = require('node:url');
       click(pin); check(w.roam.x > 1000, 'Minimap view'); ui.closePing();
       ui.mouse.x = 1; ui.mouse.y = ui.H / 2;
       let prev = w.roam.x; ui.cameraPC(0.05); check(w.roam.x < prev, 'Edge pan');
+      ui.mouse.x = ui.W - 2; prev = w.roam.x; ui.cameraPC(0.05); check(w.roam.x > prev, 'Right edge');
+      ui.mouse.x = ui.W / 2; ui.mouse.y = 12; prev = w.roam.y; ui.cameraPC(0.05);
+      check(w.roam.y < prev, 'Top edge');
+      ui.mouse.y = ui.H - 12; prev = w.roam.y; ui.cameraPC(0.05);
+      check(ui.choiceAt(ui.mouse.x, ui.mouse.y) && w.roam.y > prev, 'Bottom edge over HUD');
+      ui.leavePC({ clientX: window.innerWidth / 2, clientY: -1 }); prev = w.roam.y; ui.cameraPC(0.05);
+      check(w.roam.y < prev, 'Rapid exit at top edge');
+      ui.pcEdge.until = ui.time.now; prev = w.roam.y; ui.cameraPC(0.05); check(w.roam.y === prev, 'Exit cannot drift');
       ui.mouse.seen = false; prev = w.roam.x; down('ArrowRight'); ui.cameraPC(0.05); up('ArrowRight');
       check(w.roam.x > prev && !ui.takeInput().x, 'Arrow pan');
       down('Space'); ui.cameraPC(0.05); check(!w.roam && !ui.takeInput().attack, 'Center'); up('Space');
@@ -106,14 +142,28 @@ const { pathToFileURL } = require('node:url');
       ui.button = function (...args) { if (/^Movement/.test(args[5])) swap = args[6]; return button.apply(this, args); };
       ui.openMenu(); swap(); ui.resume(); ui.button = button;
       down('KeyW'); check(ui.takeInput().y === -1 && ui.keys.attack === 'Space' && LC.MobaStore.load().wasd, 'Legacy WASD'); up('KeyW');
+      ui.drawButtons(w.m, 0.03, ui.time.now);
+      check(ui.dockImage.visible && ui.dockSig.includes('Space'), 'Alternate desktop bindings in the HUD');
       ui.store.wasd = false; ui.layout(); ui.setDevice('touch'); ui.cameraPC(0.05);
+      ui.drawButtons(w.m, 0.03, ui.time.now);
+      check(!ui.box.dock && !ui.dockImage.visible && Q.icon.visible, 'Touch shows original buttons');
       const finger = { x: 140, y: ui.H - 150, id: 1, wasTouch: true };
       ui.press(finger); ui.drag({ ...finger, x: 195 });
       check(!ui.clickMode() && !w.roam && ui.takeInput().x === 1, 'Touch stick'); ui.release(finger);
-      ui.setDevice('keys'); LC.MOBILE = true; ui.setKeys();
-      check(!ui.clickMode() && ui.keys.spell === 'KeyC', 'Mobile browser with keyboard');
-      LC.MOBILE = false; w.chief = true; ui.setKeys();
-      check(!ui.clickMode() && ui.keys.up === 'KeyW' && ui.keys.attack === 'Space', 'Commander bindings');
+      ui.setDevice('keys'); LC.MOBILE = true; ui.layout();
+      check(!ui.box.dock && !ui.clickMode() && ui.keys.spell === 'KeyC', 'Mobile browser with keyboard');
+      LC.MOBILE = false;
+      for (const kind of D.order) {
+        w.m.heroes[0] = S.create({ seed: 1, heroes: [{ kind, team: 0 }, { kind: 'tuah', team: 1 }] }).heroes[0];
+        ui.layout(); ui.drawButtons(w.m, 0.03, ui.time.now);
+        check(ui.dockKeys.every(b => ui.textures.get('moba').has(b.art) && ui.dockAt(b.x, b.y) === b.id), kind + ' frames and hit areas');
+        if (kind === 'sekawan') {
+          const mate = ui.dockKeys.find(b => b.id === 'mate0');
+          click({ x: mate.x, y: mate.y }); check(ui.wantSwap, 'Sekawan friend switch');
+        }
+      }
+      w.m.heroes[0] = h; w.chief = true; ui.setKeys(); ui.placeDock();
+      check(!ui.dockImage.visible && !ui.clickMode() && ui.keys.up === 'KeyW' && ui.keys.attack === 'Space', 'Commander bindings');
       return checks;
     });
     assert.deepEqual(errors, []);

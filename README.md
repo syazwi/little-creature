@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.107.0 · [PC hero HUD for 5v5](docs/previews/5v5-pc-hud-3.107.png).** Lima Pendekar puts combat stats, your portrait and level, abilities, health, XP and items along the bottom. Hover for details. Click the item marked **+** to buy the recommendation or your manik to open the shop. Move the pointer to the top or bottom edge to pan vertically, even over the HUD. Touch and Commander controls stay the same.
+
 **v3.106.0 · PC controls for Lima Pendekar.** Right-click the ground or minimap to walk, or an enemy to chase and attack. Left-click to inspect a unit. Press **A** then left-click to attack along the way, or **S** to stop. Aim **Q**, **W** or **R** and left-click to cast. **Shift** plus a skill casts at the cursor immediately. Use **D** for the battle spell, **B** to recall, **P** to shop and **Tab** for scores. Pan with the screen edges or arrow keys, hold **Space** to follow your hero or press **Y** to lock the camera. Choose **Esc → Movement** to switch back to WASD. Touch and Commander controls stay the same.
 
 **v3.105.0:** **A bonus for more than one knockout.** In Lima Pendekar, knockouts within ten seconds of each other now pay extra manik: 50 for Rebah Dua, 100 for Rebah Tiga, 150 for Rebah Empat and 200 for Sapu Gelanggang. The ribbon shows what you got. Friends with v3.102 or later can still play in the same room.

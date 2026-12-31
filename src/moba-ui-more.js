@@ -78,7 +78,7 @@ window.LC = window.LC || {};
     // ------------------------------------------------------------------ fingers and the mouse. Each returns whether it was theirs
     choiceAt: function (x, y) {
       if (!this.playing()) return false;
-      return this.shopOn && within(this.box.shop, x, y) || !!this.pinging && this.pingRow.some(function (b) { return within(b, x, y); }) || within(this.box.map, x, y) || within(this.box.quick, x, y);
+      return this.shopOn && within(this.box.shop, x, y) || !!this.pinging && this.pingRow.some(function (b) { return within(b, x, y); }) || within(this.box.map, x, y) || (this.dockOn() ? !!this.dockAt(x, y) : within(this.box.quick, x, y));
     },
     pressChoice: function (p) {
       var x = p.x, y = p.y, i, z;
@@ -87,7 +87,9 @@ window.LC = window.LC || {};
         this.movePC((x - this.box.map.x) / this.box.map.w * M.w, (y - this.box.map.y) / this.box.map.h * M.h, false);
         return true;
       }
-      if (p.button > 0 && !(this.shopOn && within(this.box.shop, x, y))) { if (this.pinging) this.closePing(); return within(this.box.map, x, y) || within(this.box.quick, x, y); }
+      var dock = this.dockOn(), cell = dock && this.dockAt(x, y);
+      if (cell && !(this.shopOn && within(this.box.shop, x, y))) return this.pressDock(p, cell);
+      if (p.button > 0 && !(this.shopOn && within(this.box.shop, x, y))) { if (this.pinging) this.closePing(); return within(this.box.map, x, y) || !dock && within(this.box.quick, x, y); }
       if (this.shopOn && within(this.box.shop, x, y)) {
         for (i = this.shopZones.length - 1; i >= 0; i--) { z = this.shopZones[i]; if (within(z, x, y)) { z.fn(); break; } }
         return true;
@@ -102,7 +104,7 @@ window.LC = window.LC || {};
         LC.Audio.sfx('click'); this.lookAtMap(this.pinging);
         return true;
       }
-      if (within(this.box.quick, x, y)) {
+      if (!dock && within(this.box.quick, x, y)) {
         if (this.world.chief) return true;
         var h = this.hero(), next = S.nextItem(h);
         if (x > this.box.quick.x + 148 || !next) this.openShop(); else this.buy(next);
@@ -233,8 +235,9 @@ window.LC = window.LC || {};
     updateChoices: function (m, time) {
       if (this.world.chief) { this.quickParts.forEach(function (o) { o.setVisible(false); }); this.pingRings(m, time); return; }
       var h = this.hero(), q = this.box.quick, g = this.live, next = S.nextItem(h), can = !!next && S.canBuy(h, next), self = this, show = this.world.mode === 'play';
-      this.quickParts.forEach(function (o) { o.setVisible(show); });
-      if (show) {
+      var quick = show && (!this.box.dock || !this.panel && !this.dockOn());
+      this.quickParts.forEach(function (o) { o.setVisible(quick); });
+      if (quick) {
         var sig = next + can + h.items.join() + h.tiers.join() + this.device + q.x;
         if (sig !== this.quickWas) {
           this.quickWas = sig;

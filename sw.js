@@ -6,7 +6,7 @@
  * dist/ (the version news and the downloads) always comes from the internet. */
 
 // ---- stamped by tools/build-web.mjs on every build (do not edit by hand): the version, and every file the game needs
-var CACHE = 'little-creature-207-20261231052236';
+var CACHE = 'little-creature-208-20261231055713';
 var FILES = [
   './', 'index.html', 'manifest.webmanifest', 'lib/phaser.min.js', 'lib/peerjs.min.js', 'src/version.js',
   'src/update.js', 'src/data.js', 'src/areas.js', 'src/folk.js', 'src/data2.js', 'src/areas2.js', 'src/undersea.js',
@@ -58,10 +58,10 @@ var FILES = [
   'src/moba-art-laskar.js', 'src/moba-art-items.js', 'src/moba-art-command.js', 'src/moba-art-perisai.js',
   'src/moba-art-tukang.js', 'src/moba-art-bridge.js', 'src/moba-badge-art.js', 'src/moba-art-pusaran.js',
   'src/moba-art-slash.js', 'src/moba-art-land.js', 'src/moba-sound.js', 'src/moba-music.js', 'src/moba-font.js',
-  'src/moba-ui.js', 'src/moba-ui-more.js', 'src/moba-ui-pc.js', 'src/moba-ui-room.js', 'src/moba-ui-mvp.js',
-  'src/moba-ui-badges.js', 'src/moba-ui-replay.js', 'src/moba-ui-murai.js', 'src/moba-ui-command.js', 'src/moba-ui-rise.js',
-  'src/moba-ui-aura.js', 'src/moba-ui-own.js', 'src/moba-ui-run.js', 'src/moba-ui-bridge.js', 'src/scenes/Moba.js',
-  'src/scenes/MobaWild.js', 'src/scenes/MobaBoss.js', 'src/scenes/MobaFight.js', 'src/scenes/MobaMoves.js',
+  'src/moba-ui.js', 'src/moba-ui-more.js', 'src/moba-ui-pc.js', 'src/moba-ui-dock.js', 'src/moba-ui-room.js',
+  'src/moba-ui-mvp.js', 'src/moba-ui-badges.js', 'src/moba-ui-replay.js', 'src/moba-ui-murai.js', 'src/moba-ui-command.js',
+  'src/moba-ui-rise.js', 'src/moba-ui-aura.js', 'src/moba-ui-own.js', 'src/moba-ui-run.js', 'src/moba-ui-bridge.js',
+  'src/scenes/Moba.js', 'src/scenes/MobaWild.js', 'src/scenes/MobaBoss.js', 'src/scenes/MobaFight.js', 'src/scenes/MobaMoves.js',
   'src/scenes/MobaCast.js', 'src/scenes/MobaCast2.js', 'src/scenes/MobaCast3.js', 'src/scenes/MobaSekawan.js',
   'src/scenes/MobaTap.js', 'src/scenes/MobaRise.js', 'src/scenes/MobaFall.js', 'src/scenes/MobaSmash.js',
   'src/scenes/MobaSlash.js', 'src/scenes/MobaClub.js', 'src/scenes/MobaCommand.js', 'src/scenes/MobaPerisai.js',

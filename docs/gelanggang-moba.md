@@ -737,7 +737,7 @@ One game with two layouts, **Touch** and **Keyboard and mouse**. The rules, hero
 - Stop the browser's right-click menu on the game canvas while this mode is open, and remove that listener on the way out.
 - Capture Tab, Space and the arrow keys so the page does not scroll or lose focus.
 - A click on a button must never also attack.
-- The pointer is a small gold cross over the battlefield and normal over buttons.
+- In click-to-move mode the keris pointer changes with the target. The top and bottom edges pan the free camera even over the HUD.
 - Read keys by position (`event.code`), so other keyboard layouts work.
 
 **Fair together.** Both layouts send the same inputs (section 8), so neither gets faster attacks or longer range. Phones and computers can share a room in Phase 3.
@@ -828,22 +828,19 @@ Positions are in game pixels. The game is always 640 high or more, and `w` is th
 | Cancel aim | `w-104`, `h-418` | r 40 | Only while aiming |
 | What the last boss left (Cheer and others) | box centred, top `h-50` | 124 x 32 | Only while it lasts. Between x 268 and `w-418` on narrow screens |
 
-**Keyboard and mouse layout.** The minimap, quick buy, score, announcement, record, scoreboard and menu stay where they are. The stick, Attack and Cancel buttons are gone. The rest becomes one row at the bottom centre:
+**PC hero HUD (v3.107).** The [bottom bar](previews/5v5-pc-hud-3.107.png) is 696 × 120 game pixels, centred below the action. Both PC movement options use it. Point at a stat, portrait, ability or item to see its details. When a visible enemy stands behind it, the bar fades to 45% until the pointer returns.
 
-| Element | Centre or box | Size | Key |
-|---|---|---|---|
-| What the last boss left | box at `w/2-310`, top `h-50` | 124 x 32 | |
-| Skill 1 | `w/2-130`, `h-34` | r 26 | Q |
-| Skill 2 | `w/2-66`, `h-34` | r 26 | W |
-| Ultimate | `w/2`, `h-34` | r 28 | R |
-| Battle spell (Phase 2B) | `w/2+68`, `h-34` | r 26 | D |
-| Balik (recall) | `w/2+130`, `h-34` | r 24 | B |
-| Attack move | `w/2-204`, `h-34` | r 28 | A |
-| The other two of Sekawan (v3.94) | right of Balik | r 24 | Z, X |
+| Section | What it shows | Default keys |
+|---|---|---|
+| Stats | Power, defence, attacks per second, health drain, range, speed, shorter cooldowns and defence ignored | |
+| Portrait | Current hero, team crest and level | |
+| Abilities | Attack move, the two skills, ultimate, battle spell and Balik. Each shows its key and any cooldown or level requirement | A, Q, W, R, D, B |
+| Bars | Green for health, pale blue for shields and blue for XP towards the next level | |
+| Items | Five equipment places with tier markers. The slots marked 6 and 9 open at those levels. Click the sixth cell marked + to buy the recommendation | |
+| Manik | Click to open or close the shop | P |
+| Sekawan | Two more portraits on the right add 58 pixels to the width | Z, X |
 
-The ring round the attack button, on both layouts, fills and turns gold as the finishing blow comes near, and the button says ×2 and ×3 (v3.75).
-
-The key name sits in a small badge on the top edge of each button. When an enemy hero stands behind the row, fade the row to 40%.
+The finishing blow fills a strip under Attack on PC and a ring on touch. Both show ×2 and ×3 as taps speed up.
 
 **Both layouts**
 
@@ -960,6 +957,8 @@ src/moba-font.js     a tiny font with a clear 2, 5 and 7, used before Pixelify S
 src/moba-ui.js       LC.MobaUIScene (key 'MobaUI'), on top of the match: all input, HUD, hero pick, shop, scoreboard, result.
                      LC.MobaStore: what is saved on the device
 src/moba-ui-more.js  more of the same scene: quick buy, shop, pings, battle spell, menu, changing the keys
+src/moba-ui-pc.js    PC hero movement, targeting and free camera
+src/moba-ui-dock.js  PC hero HUD with combat stats, ability keys, bars and equipment
 src/moba-ui-rise.js  more of the MobaUI scene: the small game on the screen, and the fighting bar
 src/moba-ui-aura.js  more of the MobaUI scene (v3.79): how to get your aura (the page before a small game, the strip after a knockout) and what you got (the page after a win)
 src/moba-own.js      your own hero (v3.84): what a mix is, its numbers, and the six looks of the aura. No Phaser. Loaded right after moba-data.js
