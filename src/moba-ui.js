@@ -296,7 +296,7 @@ window.LC = window.LC || {};
       var best = null, d = 1e9, self = this;
       this.btns.forEach(function (b) {
         if (!b.on || (b.d.aim || b.d.mate !== undefined) && !b.showing || self.world.chief && !b.d.top) return;
-        var q = self.box.dock && !b.d.top ? Math.max(Math.abs(x - b.x), Math.abs(y - b.y - 2)) : Math.hypot(x - b.x, y - b.y);
+        var q = self.box.dock && !b.d.top ? self.dockKeyHit(b, x, y) : Math.hypot(x - b.x, y - b.y);
         if (q <= b.hit + 3 && q - b.hit < d) { d = q - b.hit; best = b; }
       });
       return best;

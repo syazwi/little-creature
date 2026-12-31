@@ -720,7 +720,7 @@ One game with two layouts, **Touch** and **Keyboard and mouse**. The rules, hero
 |---|---|---|
 | Moving | Stick under the left thumb | Right-click the ground or minimap. WASD is available in the menu |
 | Aiming | Drag from the skill button, or tap for automatic | Toward the mouse pointer |
-| Fight buttons | Large, bottom right | One slim row at the bottom, with key names |
+| Fight buttons | Large, bottom right | Drums on the riverboat at the bottom centre, each with a key label |
 | More information | Press and hold | Point at it |
 | Menus | Tap. Targets at least 48 px on the screen | Click, or arrows, Enter and Esc. A clear outline on the chosen item |
 | Screen | Landscape, clear of the notch and home bar. The game's own "turn your phone" message already covers portrait | Any window size, changed at any time during a match. F for full screen |
@@ -828,19 +828,18 @@ Positions are in game pixels. The game is always 640 high or more, and `w` is th
 | Cancel aim | `w-104`, `h-418` | r 40 | Only while aiming |
 | What the last boss left (Cheer and others) | box centred, top `h-50` | 124 x 32 | Only while it lasts. Between x 268 and `w-418` on narrow screens |
 
-**PC hero HUD (v3.107).** The [bottom bar](previews/5v5-pc-hud-3.107.png) is 696 × 120 game pixels, centred below the action. Both PC movement options use it. Point at a stat, portrait, ability or item to see its details. When a visible enemy stands behind it, the bar fades to 45% until the pointer returns.
+**PC hero HUD (v3.108).** Both movement options use the [kampung layout](previews/5v5-kampung-3.108.png). The house and stall sit by the bottom corners. The riverboat stays centred. The space between them remains open for movement clicks. Point at a stat, portrait, ability or item to see its details. A panel fades to 45% when it covers a visible enemy and becomes fully visible again when the pointer returns.
 
 | Section | What it shows | Default keys |
 |---|---|---|
-| Stats | Power, defence, attacks per second, health drain, range, speed, shorter cooldowns and defence ignored | |
-| Portrait | Current hero, team crest and level | |
-| Abilities | Attack move, the two skills, ultimate, battle spell and Balik. Each shows its key and any cooldown or level requirement | A, Q, W, R, D, B |
-| Bars | Green for health, pale blue for shields and blue for XP towards the next level | |
-| Items | Five equipment places with tier markers. The slots marked 6 and 9 open at those levels. Click the sixth cell marked + to buy the recommendation | |
-| Manik | Click to open or close the shop | P |
-| Sekawan | Two more portraits on the right add 58 pixels to the width | Z, X |
+| House | Portrait, name, team crest and level. Green tracks health, pale blue shows shields and purple tracks XP | |
+| Stats under the portrait | Power, defence, attacks per second, health drain, range, speed, shorter cooldowns and defence ignored | |
+| Riverboat | Attack move, two skills, ultimate, battle spell and Balik. Each drum shows its key and any cooldown or level requirement | A, Q, W, R, D, B |
+| Sekawan | A friend at either end of the boat can take over | Z, X |
+| Market stall | Five equipment pockets with tier markers. The pockets marked 6 and 9 open at those levels. Click the suggestion beside the basket to buy it | |
+| Basket and manik | Click to open or close the shop | P |
 
-The finishing blow fills a strip under Attack on PC and a ring on touch. Both show ×2 and ×3 as taps speed up.
+The ring around Attack fills as the finishing blow approaches. Both layouts show ×2 and ×3 as taps speed up.
 
 **Both layouts**
 
