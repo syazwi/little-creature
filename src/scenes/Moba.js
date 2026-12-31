@@ -139,7 +139,7 @@ window.LC = window.LC || {};
       var cheering = time < this.cheerUntil;
       this.fans.forEach(function (f) {
         var p = (Math.floor(time / (cheering ? 150 : 235)) + f.phase) % (cheering ? 9 : 19);
-        var pose = cheering ? (p < 3 ? 2 : p < 5 ? 3 : p < 8 ? 1 : 0) : (p === 0 || p === 2 ? 1 : p === 8 && f.phase % 3 === 0 ? 3 : 0);
+        var pose = time < f.calls ? Math.floor(time / 130) % 2 ? 2 : 3 : cheering ? (p < 3 ? 2 : p < 5 ? 3 : p < 8 ? 1 : 0) : (p === 0 || p === 2 ? 1 : p === 8 && f.phase % 3 === 0 ? 3 : 0);
         if (pose === f.pose) return;
         f.pose = pose;
         f.im.setY(f.y - (pose === 2 ? 2 : pose === 3 ? 1 : 0));
@@ -168,7 +168,7 @@ window.LC = window.LC || {};
       if (lead >= 0) this.takeCommand(lead); else this.side = this.own().team;
       this.ui.setKeys();
       this.level = level || 'normal';
-      this.inputs = []; this.acc = 0; this.eventId = 0; this.ui.newMurai(); this.mode = 'play'; this.paused = false; this.aiming = null; this.bornAt = this.time.now;
+      this.inputs = []; this.acc = 0; this.eventId = 0; this.ui.newMurai(); this.ui.hideShouts(); this.mode = 'play'; this.paused = false; this.aiming = null; this.bornAt = this.time.now;
       this.buildViews();
       var h = this.own();
       if (!this.chief) { this.look.x = h.x; this.look.y = h.y; }
@@ -196,7 +196,7 @@ window.LC = window.LC || {};
       this.buildBeasts();
     }
     clearViews() {
-      this.clearLights(); this.clearFalls(); this.clearPosts(); this.clearFood(); this.clearArmour(); this.clearMenders(); this.clearDarts(); this.clearCast(); this.clearSlash();
+      this.clearLights(); this.clearFalls(); this.clearPosts(); this.clearFood(); this.clearCrowd(); this.clearArmour(); this.clearMenders(); this.clearDarts(); this.clearCast(); this.clearSlash();
       this.heroViews.forEach(function (v) { v.spr.destroy(); v.mark.destroy(); });
       this.towerViews.forEach(function (v) { v.spr.destroy(); v.glow.destroy(); if (v.arm) { v.arm.destroy(); v.stone.destroy(); } });
       this.beastViews.forEach(function (v) { v.spr.destroy(); if (v.halo) v.halo.destroy(); this.dropClub(v); }, this); this.pingIms.forEach(function (im) { im.setVisible(false); });

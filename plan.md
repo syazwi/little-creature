@@ -377,6 +377,15 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### Lima Pendekar: the crowd calls a hero by name (v3.114)
+The owner asked that the crowd talks and asks a hero to come closer by saying their name, "every 2.30 minutes". The rules are in [docs/gelanggang-moba.md](docs/gelanggang-moba.md), the words in [docs/sang-murai-script.md](docs/sang-murai-script.md).
+- **Rule:** at 2:30, 5:00, 7:30 and so on, both sides at once. Each crowd calls its most hurt hero (below 85%) from the nearest stand on its own half. Whoever comes within 15 seconds is thrown one Ketupat (15%, a thief 3%). Nobody hurt: they only cheer. `D.crowd`, `src/moba-crowd.js`. It has no chance in it, so the same seed still gives the same match.
+- **In the middle of every night:** the nights also come every 150 seconds (from 2:00, for a minute), so each call falls half way through one. That is chance, not a plan. If either number changes, the other does not have to.
+- **On screen:** `src/moba-ui-crowd.js` (bubbles and words) and `src/scenes/MobaCrowd.js` (sign, arrows, border). A bubble has four places round whoever speaks, and takes the one that covers least: never your own health.
+- **The first call of a match** is always the owner's own line, "{n}, come closer! I'll help you!".
+- **Balance:** the same 330 bot matches as before: 11:55 on average (11:49 without it), the River 48%, all heroes 44 to 55%. Each side is called 4.2 times a match, 83% of them for somebody who is hurt, and 82% of those come. Semaun won 44%, the third low run in a row (47, 42, 44): he may need a little help.
+- **Rooms:** `VERSION` 35. Fixed with it: `safeResume` dropped the food on the ground, so a friend who came back into a room could not see it.
+
 ### Lima Pendekar: Ketupat and Serbu, two new orders for the Commander (v3.113)
 The owner asked that the crowd can be told to throw food that heals, that an enemy who steals it heals very little, and that at night the Commander can send the ghosts or the zombies at an enemy hero who is near, in a rush. The full rules are in [docs/nakhoda-panglima.md](docs/nakhoda-panglima.md).
 - **Ketupat** (`feed`, the button Food, key Z): three from the nearest stand, 50 bekal, once in 45 s. 15% of full health for an own hero, 3% for a thief. They lie for 12 s. Numbers in `D.command.feed`, the food on the ground in `m.food`.

@@ -4,7 +4,7 @@
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
-  var D = LC.MobaData, M = LC.MobaMap, C = LC.MobaCommand, Night = LC.MobaNight, Rise = LC.MobaRise, HR = 8, TAP = D.tap;
+  var D = LC.MobaData, M = LC.MobaMap, C = LC.MobaCommand, Night = LC.MobaNight, Crowd = LC.MobaCrowd, Rise = LC.MobaRise, HR = 8, TAP = D.tap;
   var GC = 64, GW = Math.ceil(D.w / GC), GH = Math.ceil(D.h / GC);
 
   // ------------------------------------------------------------------ small helpers
@@ -151,7 +151,7 @@ window.LC = window.LC || {};
     var o = options || {}, seed = (o.seed || 1) | 0;
     var m = { v: 1, seed: seed, rng: seed, t: 0, n: 0, phase: 'play', winner: -1, reason: '', dusk: false,
       nextWave: D.times.wave, waves: 0, lastId: 99, lastEvent: 0, firstKo: false, cheer: [0, 0], boon: ['', ''], boss: '', met: [], behind: [0, 0], short: [0, 0],
-      heroes: [], laskar: [], towers: [], posts: [], leaders: [], guards: [], crews: [], camps: [], shots: [], zones: [], food: [], foodN: 0, pings: [], events: [] };
+      heroes: [], laskar: [], towers: [], posts: [], leaders: [], guards: [], crews: [], camps: [], shots: [], zones: [], food: [], foodN: 0, crowd: [null, null], calls: 0, pings: [], events: [] };
     var count = [0, 0];
     (o.heroes || []).slice(0, 10).forEach(function (p, i) {
       var mix = LC.MobaOwn.clean(p.mix), kind = mix ? LC.MobaOwn.kind(mix) : D.heroes[p.kind] && D.heroes[p.kind].hp ? p.kind : 'badang', team = p.team ? 1 : 0, H = mix ? LC.MobaOwn.spec(mix) : D.heroes[kind];
@@ -1426,6 +1426,7 @@ window.LC = window.LC || {};
     if (m.n % 15 === 0) { var up = [0, 0]; m.towers.forEach(function (o) { if (o.hp > 0) up[o.team]++; }); m.behind = [Math.max(0, up[1] - up[0]), Math.max(0, up[0] - up[1])];
       var xp = [300, 300]; m.heroes.forEach(function (h) { xp[h.team] += h.xp; }); m.short = [0, 1].map(function (t) { return clamp((xp[1 - t] / xp[t] - 1) * D.catch.part, 0, D.catch.max); }); }
     for (i = 0; i < n; i++) { var t = m.towers[back ? n - 1 - i : i]; if (t.hp > 0) stepTower(m, t, dt); }
+    Crowd.step(m);
     C.step(m, orders, dt);
     keep(m.shots, function (s) { return stepShot(m, s, dt); });
     keep(m.zones, function (z) { return stepZone(m, z, dt); });
@@ -1511,6 +1512,7 @@ window.LC = window.LC || {};
 
   Rise.wire({ emit: emit, random: random, refit: refit });
   C.wire({ emit: emit, near: near, mend: mend, effect: effect, afflict: afflict, zone: zone, shoot: shoot, ping: ping });
+  Crowd.wire({ emit: emit, effect: effect });
   Night.wire({ emit: emit, near: near, find: find, effect: effect, dist: dist, hurt: hurt, gain: gain, walk: walk });
   LC.Moba = { create: create, spec: spec, mates: mates, canSwap: canSwap, songOf: songOf, life: life, kos: kos, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill, drift: drift,
     globalTarget: globalTarget,

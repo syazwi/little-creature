@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const LC = {};
-for (const file of ['moba-data.js', 'moba-own.js', 'moba-map.js', 'moba-command.js', 'moba-night.js', 'moba-rise.js', 'moba-sim.js', 'moba-bots.js', 'moba-command-bot.js']) runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC } });
+for (const file of ['moba-data.js', 'moba-own.js', 'moba-map.js', 'moba-command.js', 'moba-crowd.js', 'moba-night.js', 'moba-rise.js', 'moba-sim.js', 'moba-bots.js', 'moba-command-bot.js']) runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC } });
 const { Moba: S, MobaBots, MobaCommand: C, MobaData: D, MobaMap: M } = LC, Q = D.command, dt = D.step;
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what || 'value'}: ${a} is not within ${by} of ${b}`);
 const plain = (v) => JSON.parse(JSON.stringify(v));
@@ -301,6 +301,39 @@ test('bots: a Commander feeds friends who are hurt, sends the spirits, and hurt 
   for (let i = 0; i < 12 / dt; i++) { MobaBots.fill(m, inputs, 'normal'); C.fill(m, orders, 'normal'); if (orders[0] && orders[0].do === 'feed') fed++; S.step(m, inputs, dt, orders); ate += said(m, 'eat').filter((e) => e.t === m.t).length; } assert.ok(fed >= 1, 'no food'); assert.ok(ate >= 1, 'nobody ate');
   const alone = (bot) => { const q = meal([['badang', 0, 420, 480]]), o = [null, null]; q.leaders[0].bot = true; q.heroes[0].bot = bot; q.heroes[0].hp = q.heroes[0].max * 0.25; C.fill(q, o, 'normal'); return !!o[0] && o[0].do === 'feed'; }; assert.deepEqual([alone(true), alone(false)], [false, true], 'a person who is alone gets some, too');
   const n = dark([['badang', 1, 1540, 480], ['badang', 0, 60, 480]]), b = ghosts(n, 0)[3], h = n.heroes[0]; n.leaders[0].bot = true; n.leaders[0].ai = undefined; h.hp = h.max = 1000; let sent = 0; for (let i = 0; i < 3 / dt; i++) { Object.assign(h, { x: b.hx + 60, y: b.hy, hp: 450 }); Object.assign(n.heroes[1], { x: b.hx + 20, y: b.hy + 30, hp: 1e5 }); const o = [null, null]; C.fill(n, o, 'normal'); if (o[0] && o[0].do === 'rush') sent++; S.step(n, [], dt, o); } assert.equal(sent, 1);
+});
+// ------------------------------------------------------------------ the crowd calls a hero by name, every two and a half minutes
+const V = D.crowd, Crowd = LC.MobaCrowd, soon = (kinds, n = 1, more) => { const m = match(kinds, more); m.t = V.every * n - 0.01; m.calls = n - 1; return m; };
+test('crowd: every 2:30, both sides at once, they call the one who is hurt most, from the nearest stand of their own', () => {
+  assert.equal(V.every, 150); const m = soon([['badang', 0, 560, 480], ['semaun', 0, 520, 200], ['badang', 1, 1040, 480], ['semaun', 1, 1080, 200]]), [a, b, c, d] = m.heroes; a.hp = a.max * 0.6; b.hp = b.max * 0.3; c.hp = c.max * 0.3; d.hp = d.max * 0.6;
+  S.step(m, [], dt); const e = said(m, 'shout'); assert.deepEqual(plain(e.map((q) => [q.team, q.who, q.help, q.n]).sort()), [[0, b.id, true, 1], [1, c.id, true, 1]]);
+  e.forEach((q) => { const r = M.stands[q.on], h = m.heroes[q.who - 1]; assert.equal(r[0] < 800, q.team === 0, 'their own stand'); assert.ok(M.stands.every((s, i) => s[0] < 800 !== r[0] < 800 || Crowd.gap(h, i) >= Crowd.gap(h, q.on)), 'the nearest'); assert.deepEqual([m.crowd[q.team].who, m.crowd[q.team].on], [q.who, q.on]); });
+  let n = 0; const at = [], q = match([['badang', 0, 560, 480]]); run(q, 460, () => { q.heroes[0].hp = q.heroes[0].max * 0.5; q.heroes[0].x = 560; const s = said(q, 'shout').filter((v) => v.t === q.t); if (s.length) { n++; at.push(Math.round(q.t)); } }); assert.deepEqual(at, [150, 300, 450]); assert.equal(n, 3);
+});
+test('crowd: whoever comes to the stand is thrown one Ketupat, after their words, and it heals like any other. Nobody pays, and no Commander gets the credit', () => {
+  for (const team of [0, 1]) {
+    const m = soon([['badang', team, team ? 1040 : 560, 480]]), h = m.heroes[0], paid = m.leaders[team].spent; h.hp = h.max * 0.4; S.step(m, [], dt); const { on } = m.crowd[team]; run(m, 3); assert.equal(m.food.length, 0, 'not before he comes'); assert.ok(m.crowd[team]);
+    Object.assign(h, Crowd.before(h, on)); assert.ok(Crowd.gap(h, on) <= V.reach && !M.blocked(h.x, h.y, 8)); S.step(m, [], dt); assert.equal(m.food.length, 1); assert.equal(m.crowd[team], null); const e = said(m, 'treat')[0]; assert.deepEqual([e.who, e.team, e.on, e.items.length], [h.id, team, on, 1]);
+    run(m, V.air + 0.2); near(said(m, 'eat')[0].amount, h.max * FEED.part, 1); assert.equal(m.food.length, 0); assert.equal(m.leaders[team].spent, paid); assert.equal(m.leaders[team].healed, 0); run(m, 20); assert.equal(said(m, 'treat').length, 0); assert.equal(m.food.length, 0, 'only one');
+  }
+  const m = soon([['badang', 0, 600, 390]]), h = m.heroes[0]; h.hp = h.max * 0.4; S.step(m, [], dt); assert.ok(Crowd.gap(h, m.crowd[0].on) <= V.reach); run(m, V.speak - 0.2); assert.equal(m.food.length, 0, 'they finish their words'); run(m, 0.3); assert.equal(m.food.length + said(m, 'eat').length, 1);
+});
+test('crowd: they wait fifteen seconds, not longer, and not for somebody who is knocked out', () => {
+  const m = soon([['badang', 0, 400, 480]]), h = m.heroes[0]; h.hp = h.max * 0.4; S.step(m, [], dt); run(m, V.wait - 0.2); assert.ok(m.crowd[0]); run(m, 0.4); assert.equal(m.crowd[0], null); assert.equal(said(m, 'shrug').length, 1); Object.assign(h, { x: 600, y: 390 }); run(m, 3); assert.equal(m.food.length, 0);
+  const n = soon([['badang', 0, 400, 480]]), g = n.heroes[0]; g.hp = g.max * 0.4; S.step(n, [], dt); g.hp = 0; g.act = 'ko'; g.back = 1e9; S.step(n, [], dt); assert.equal(n.crowd[0], null); assert.equal(said(n, 'shrug').length, 0);
+});
+test('crowd: nobody hurt, they only cheer. Whoever is home, on the way home or knocked out is not called', () => {
+  const m = soon([['badang', 0, 560, 480], ['semaun', 0, 300, 480]]); S.step(m, [], dt); const e = said(m, 'shout')[0]; assert.deepEqual([e.who, e.help], [1, false]); assert.equal(m.crowd[0], null); run(m, 5); assert.equal(m.food.length, 0);
+  const n = soon([['badang', 0, 60, 480], ['semaun', 0, 500, 480], ['kancil', 0, 500, 500], ['pelita', 0, 420, 480]]), [home, going, out, ok] = n.heroes; [home, going, ok].forEach((h, i) => { h.hp = h.max * (0.1 + i * 0.2); }); going.recall = 1; out.hp = 0; out.act = 'ko'; out.back = 1e9; S.step(n, [], dt); assert.equal(said(n, 'shout')[0].who, ok.id);
+  const none = soon([['badang', 0, 60, 480]]); S.step(none, [], dt); assert.equal(said(none, 'shout').length, 0);
+});
+test('crowd: an enemy can steal that one as well, and it works in a match without Commanders', () => {
+  const m = S.create({ seed: 3, heroes: [{ kind: 'badang', team: 0 }, { kind: 'badang', team: 1 }] }), [h, foe] = m.heroes; m.nextWave = 1e9; m.towers.forEach((t) => { t.cd = 1e9; }); m.camps.forEach((b) => { b.back = 1e9; }); m.t = V.every - 0.01; Object.assign(h, { x: 600, y: 390, hp: h.max * 0.4 }); Object.assign(foe, { x: 1500, y: 480, hp: foe.max * 0.5 });
+  run(m, V.speak + 0.2); assert.equal(m.food.length, 1); const f = m.food[0]; Object.assign(h, { x: 300, y: 480 }); run(m, 1); assert.equal(m.food.length, 1); const was = foe.hp; Object.assign(foe, { x: f.x, y: f.y }); S.step(m, [], dt); assert.equal(m.food.length, 0); near(foe.hp - was, foe.max * FEED.stolen, foe.max * 0.01); assert.ok(said(m, 'eat')[0].stolen);
+});
+test('bots: a hurt one walks to the crowd that calls him and eats, one who is in a losing fight does not', () => {
+  const go = (part, foe) => { const m = soon([['badang', 0, 520, 480], ...(foe ? [['semaun', 1, 560, 480], ['kesuma', 1, 560, 500]] : [])]), h = m.heroes[0], inputs = []; h.bot = true; h.hp = h.max * part; let best = 1e9; for (let i = 0; i < 9 / dt; i++) { inputs.length = 0; MobaBots.fill(m, inputs, 'normal'); if (foe) m.heroes.slice(1).forEach((q, k) => { q.hp = q.max; q.x = h.x + 34; q.y = h.y + k * 20; q.cd = 1e9; }); S.step(m, [inputs[0]], dt); if (m.crowd[0]) best = Math.min(best, Crowd.gap(h, m.crowd[0].on)); if (said(m, 'treat').length) return true; } return false; };
+  assert.equal(go(0.45), true, 'hurt'); assert.equal(go(0.45, true), false, 'in a fight');
 });
 
 console.log(`Lima Pendekar, the Commanders: ${checks} checks passed`);

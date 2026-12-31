@@ -21,7 +21,7 @@ window.LC = window.LC || {};
   var SHOTS_OF = ['attack', 'laskar', 'tower', 'wail', '', '', '', '', 'damak', 'lela', 'jaring', Q.guard.id];   // 4 to 7: a hero's skill that flies in a line
   var BUILT = Q.kindOrder.length * 3, RUBBLE = BUILT + 1;   // how a building place is written: 0 free, 1 to BUILT its kind and level, RUBBLE
   // news everyone must hear, and in order: sent apart, on the other connection
-  var NEWS = { rose: 1, ko: 1, tower: 1, wave: 1, dusk: 1, cleared: 1, giant: 1, soon: 1, wake: 1, post: 1, sky: 1, armour: 1, food: 1, eat: 1, rush: 1 };
+  var NEWS = { rose: 1, ko: 1, tower: 1, wave: 1, dusk: 1, cleared: 1, giant: 1, soon: 1, wake: 1, post: 1, sky: 1, armour: 1, food: 1, eat: 1, rush: 1, shout: 1, treat: 1, shrug: 1 };
   var FOOD = ['id', 'team', 'x', 'y', 'sx', 'sy', 't', 'land', 'gone'];   // one thrown Ketupat, for whoever comes late
   var CREW = ['', 'go', 'work', 'home'];   // what the orang kampung are doing
   var UNSEEN = { ping: 1, offer: 1, reply: 1, buy: 1, sell: 1, trial: 1, last: 1, none: 1, recall: 1, earn: 1 };   // what one player alone was told, and so not for a replay
@@ -233,7 +233,8 @@ window.LC = window.LC || {};
     resume: function () {
       var m = this.m;
       return { n: m.n, cheer: m.cheer.map(short), boon: m.boon.slice(), boss: m.boss, dusk: m.dusk, zones: m.zones.map(plain), back: m.heroes.map(function (h) { return short(h.back); }), camps: m.camps.map(function (c) { return [short(c.back), c.warned]; }),
-        asked: m.heroes.map(function (h) { return h.bridge && !h.bridge.yes ? short(Math.max(0, Q.call.answer - (m.t - h.bridge.t))) : 0; }), called: m.leaders.map(function (L) { return L.called; }), food: m.food.map(function (f) { return FOOD.map(function (k) { return short(f[k]); }); }) };
+        asked: m.heroes.map(function (h) { return h.bridge && !h.bridge.yes ? short(Math.max(0, Q.call.answer - (m.t - h.bridge.t))) : 0; }), called: m.leaders.map(function (L) { return L.called; }), food: m.food.map(function (f) { return FOOD.map(function (k) { return short(f[k]); }); }),
+        crowd: m.crowd.map(function (c) { return c ? [c.who, c.on, short(c.t), short(c.until)] : 0; }) };
     },
     result: function () {   // the end, the same numbers on every screen
       var m = this.m;
@@ -316,6 +317,7 @@ window.LC = window.LC || {};
       m.camps.forEach(function (c, i) { if (back.camps[i]) { c.back = back.camps[i][0] === null ? 1e9 : back.camps[i][0]; c.warned = back.camps[i][1]; } });
       back.zones.forEach(function (z) { m.zones.push(z); });
       if (Array.isArray(back.food)) back.food.slice(0, 20).forEach(function (v) { if (Array.isArray(v) && FOOD.every(function (k, i) { return Number.isFinite(v[i]); })) { var f = {}; FOOD.forEach(function (k, i) { f[k] = v[i]; }); m.food.push(f); } });
+      if (Array.isArray(back.crowd)) m.crowd = [0, 1].map(function (team) { var v = back.crowd[team]; return Array.isArray(v) && v.length === 4 && v.every(Number.isFinite) && caught(m, team, v[0], v[1]) ? { who: v[0], on: v[1], t: v[2], until: v[3] } : null; });
       if (Array.isArray(back.called)) m.leaders.forEach(function (L, i) { L.called = !!back.called[i]; });
       if (this.me && Array.isArray(back.asked) && back.asked[this.you] > 0.5) { this.me.bridge = { t: m.t, yes: false, lift: 0 }; this.emit({ type: 'offer', who: this.id, team: this.me.team, last: Math.min(Q.call.answer, back.asked[this.you]) }); }
     }
@@ -436,6 +438,7 @@ window.LC = window.LC || {};
       m.events = m.events.filter(function (e) { return m.t - e.t < 2 && m.t >= e.t - 1; });
       m.pings = m.pings.filter(function (p) { return m.t - p.t < D.ping.last; });
       if (m.food.length) m.food = m.food.filter(function (f) { return m.t < f.gone; });
+      for (var i = 0; i < 2; i++) { var c = m.crowd[i]; if (c && (m.t > c.until + 1 || m.heroes[c.who - 1].hp <= 0)) m.crowd[i] = null; }
     },
     command: function (order) {   // orders go with the words: every one arrives, once and in turn. The small packet only says that you are still here
       var out = null;
@@ -650,6 +653,13 @@ window.LC = window.LC || {};
           if (!who || who.type !== 'leader' || e.team !== who.team || !Number.isFinite(e.x + e.y + e.sx + e.sy) || !Array.isArray(e.items)) return;
           e.items = e.items.filter(function (q) { return Array.isArray(q) && q.length === 4 && q.every(Number.isFinite) && q[3] > 0 && q[3] < 5; }).slice(0, Q.feed.n);
           C.dish(m, e, m.t - Math.max(0, late) * STEP); break;
+        case 'shout': case 'treat': case 'shrug':   // the crowd and the hero whom they call
+          if (!who || !caught(m, e.team, e.who, e.on) || !Number.isInteger(e.n)) return;
+          var since = m.t - Math.max(0, late) * STEP; m.crowd[e.team] = e.type === 'shout' && e.help ? { who: e.who, on: e.on, t: since, until: since + D.crowd.wait } : null;
+          if (e.type !== 'treat') break;
+          if (!Number.isFinite(e.x + e.y + e.sx + e.sy) || !Array.isArray(e.items)) return;
+          e.items = e.items.filter(function (q) { return Array.isArray(q) && q.length === 4 && q.every(Number.isFinite) && q[3] > 0 && q[3] < 5; }).slice(0, 1);
+          C.dish(m, e, since); break;
         case 'eat': m.food = m.food.filter(function (q) { return q.id !== e.food; }); if (!who || who.type !== 'hero' || !Number.isFinite(e.x + e.y + e.amount)) return; break;
         case 'rush': if (!who || who.type !== 'leader' || e.team !== who.team || !Array.isArray(e.on) || !D.camps[e.kind]) return; e.on = e.on.filter(function (id) { return !!m.heroes[id - 1]; }); break;
         case 'earn': if (!who || who.type !== 'leader' || !Number.isFinite(e.amount + e.x + e.y)) return; break;
@@ -702,11 +712,13 @@ window.LC = window.LC || {};
     rest: function () { this.x = this.y = this.taps = 0; this.attack = this.stop = false; this.cast = this.spell = this.recall = null; this.asks.length = 0; }
   };
 
+  function caught(m, team, who, on) { var h = m.heroes[who - 1]; return (team === 0 || team === 1) && !!h && h.team === team && LC.MobaCrowd.SEATS[team].indexOf(on) >= 0; }   // one of their own, from one of their own stands
+
   // the beginning in the middle of a match, as it came over the line, made safe. undefined: it is not one
   function safeResume(q) {
     function text(v) { return typeof v === 'string' ? v.slice(0, 12) : ''; }
     if (!q || typeof q !== 'object' || !Number.isFinite(q.n) || !Array.isArray(q.back) || q.back.length !== 10 || !Array.isArray(q.camps) || !Array.isArray(q.zones) || !Array.isArray(q.cheer)) return undefined;
-    return { n: q.n, dusk: !!q.dusk, cheer: [+q.cheer[0] || 0, +q.cheer[1] || 0], boon: Array.isArray(q.boon) ? [text(q.boon[0]), text(q.boon[1])] : ['', ''], boss: text(q.boss), back: q.back.map(function (v) { return +v || 0; }), camps: q.camps.map(function (c) { return Array.isArray(c) ? c : [null, false]; }), zones: q.zones.filter(function (z) { return z && Number.isFinite(z.x + z.y) && z.by; }), asked: Array.isArray(q.asked) ? q.asked.slice(0, 10).map(function (v) { return Math.max(0, Math.min(D.command.call.answer, +v || 0)); }) : undefined, called: Array.isArray(q.called) ? q.called.slice(0, 2) : undefined };
+    return { n: q.n, dusk: !!q.dusk, cheer: [+q.cheer[0] || 0, +q.cheer[1] || 0], boon: Array.isArray(q.boon) ? [text(q.boon[0]), text(q.boon[1])] : ['', ''], boss: text(q.boss), back: q.back.map(function (v) { return +v || 0; }), camps: q.camps.map(function (c) { return Array.isArray(c) ? c : [null, false]; }), zones: q.zones.filter(function (z) { return z && Number.isFinite(z.x + z.y) && z.by; }), asked: Array.isArray(q.asked) ? q.asked.slice(0, 10).map(function (v) { return Math.max(0, Math.min(D.command.call.answer, +v || 0)); }) : undefined, called: Array.isArray(q.called) ? q.called.slice(0, 2) : undefined, food: Array.isArray(q.food) ? q.food.slice(0, 20) : undefined, crowd: Array.isArray(q.crowd) ? q.crowd.slice(0, 2) : undefined };
   }
 
   LC.MobaWire = { safeResume: safeResume, Feed: Feed, Mirror: Mirror, Hand: Hand, packInput: packInput, readInput: readInput, readSnapshot: readSnapshot, NEAR: NEAR, ROAM: ROAM };

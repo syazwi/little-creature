@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const LC = {};
-for (const file of ['moba-data', 'moba-own', 'moba-map', 'moba-command', 'moba-night', 'moba-rise', 'moba-sim', 'moba-bots', 'moba-command-bot', 'moba-wire']) {
+for (const file of ['moba-data', 'moba-own', 'moba-map', 'moba-command', 'moba-crowd', 'moba-night', 'moba-rise', 'moba-sim', 'moba-bots', 'moba-command-bot', 'moba-wire']) {
   runInNewContext(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8'), { window: { LC }, TextEncoder, TextDecoder });
 }
 const { Moba: S, MobaWire: W, MobaData: D } = LC;

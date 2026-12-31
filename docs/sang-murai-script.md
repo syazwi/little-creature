@@ -302,6 +302,28 @@ Everything comes from the match as it is shown, so guests in a room hear the sam
 - The news box keeps its facts, such as who knocked out whom and which lane the Gergasi takes. It is only left out when Sang Murai has just said the very same thing.
 - The menu has its own switch, **Commentator: On / Words only / Off**.
 
+### The people in the stands (v3.114)
+
+They are not Sang Murai, and have bubbles of their own over the stands, with a border in the colour of their side. The lines are in `WORDS` in `src/moba-ui-crowd.js`. `{n}` is the name of the hero.
+
+| When | Malay | English |
+|---|---|---|
+| They call | {n}, mari dekat! Saya tolong awak! | {n}, come closer! I'll help you! |
+| | {n}! Ke sini! Ada ketupat untuk awak! | {n}! Over here! I have ketupat for you! |
+| | Awak luka, {n}! Mari dekat, makan dulu! | You're hurt, {n}! Come closer and eat! |
+| | {n}, singgah sekejap! Nenek sudah masak! | {n}, stop here a moment! Grandma has cooked! |
+| Once more | {n}! Sini, sini! | {n}! Here, here! |
+| | Cepat, {n}! | Quick, {n}! |
+| They throw | Nah, {n}! Tangkap! | Here, {n}! Catch! |
+| | Makan kenyang-kenyang, {n}! | Eat up, {n}! |
+| Too late | Tak apa, {n}. Lain kali! | Never mind, {n}. Next time! |
+| Nobody hurt | Hebat, {n}! Teruskan! | Great, {n}! Keep going! |
+| | Kami sokong awak, {n}! | We're with you, {n}! |
+| | Tunjukkan silat awak, {n}! | Show us your silat, {n}! |
+
+- The first call of a match is always the first line, the owner's own words. After that they take turns.
+- They have a voice of their own, the same syllables as Sang Murai's chatter but as low as a person's. The switch for Sang Murai turns it off as well.
+
 ### Sound files
 
 Not built yet. When there are recordings:

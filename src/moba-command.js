@@ -154,7 +154,7 @@ window.LC = window.LC || {};
     dish(m, e, m.t); S.emit(m, 'food', e);
   }
   function dish(m, e, t) {   // also for a guest, who hears of it a little later
-    e.items.forEach(function (q) { m.food.push({ id: q[0], team: e.team, x: q[1], y: q[2], sx: e.sx, sy: e.sy, t: t, land: t + q[3], gone: t + q[3] + C.feed.stay }); });
+    e.items.forEach(function (q) { m.food.push({ id: q[0], team: e.team, x: q[1], y: q[2], sx: e.sx, sy: e.sy, t: t, land: t + q[3], gone: t + q[3] + C.feed.stay, free: LC.MobaCommand.isLeader(e.who) ? undefined : true }); });
   }
   function eats(h, f) { return h.hp > 0 && (h.team !== f.team || h.hp <= h.max * C.feed.hurt); }   // a thief takes it even when he needs nothing
   function meals(m) {
@@ -165,7 +165,7 @@ window.LC = window.LC || {};
       for (var i = 0, best = null, d = F.r; i < n; i++) { var h = m.heroes[back ? n - 1 - i : i], q = dist(h, f); if (q < d && eats(h, f) && !S.effect(h, 'aloft')) { d = q; best = h; } }
       if (!best) return m.t < f.gone;
       var stolen = best.team !== f.team, got = S.mend(m, best, best.max * (stolen ? F.stolen : F.part), null);
-      if (!stolen) m.leaders[f.team].healed += got;
+      if (!stolen && !f.free && m.leaders.length) m.leaders[f.team].healed += got;   // free: nobody ordered it (moba-crowd.js)
       S.emit(m, 'eat', { who: best.id, food: f.id, team: f.team, stolen: stolen || undefined, amount: Math.round(got), x: f.x, y: f.y });
       return false;
     });
@@ -309,7 +309,7 @@ window.LC = window.LC || {};
     e.fix -= dt; e.hp += got; m.leaders[e.team].fixed += got;
   }
   function step(m, orders, dt) {
-    if (!m.leaders.length) return;
+    if (!m.leaders.length) { meals(m); return; }   // the crowd throws food there too
     var i;
     for (i = 0; i < 2; i++) {
       var L = m.leaders[m.n & 1 ? 1 - i : i];

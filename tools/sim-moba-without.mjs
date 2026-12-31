@@ -22,7 +22,7 @@ if (isMainThread) {
   }
 } else {
   const LC = {};
-  for (const file of ['moba-data', 'moba-own', 'moba-map', 'moba-command', 'moba-night', 'moba-rise', 'moba-sim', 'moba-bots', 'moba-command-bot']) {
+  for (const file of ['moba-data', 'moba-own', 'moba-map', 'moba-command', 'moba-crowd', 'moba-night', 'moba-rise', 'moba-sim', 'moba-bots', 'moba-command-bot']) {
     compileFunction(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8'), ['window'], { filename: file + '.js' })({ LC });
   }
   const { Moba: S, MobaBots: B, MobaCommand: C, MobaData: D } = LC;

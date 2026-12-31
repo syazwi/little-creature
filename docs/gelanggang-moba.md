@@ -213,7 +213,14 @@ A long clay court like the one in the duel, with the village watching from the s
 
 - **Neutral ground.** No tower reaches the court and no bush grows in it, so a fight here is open and fair for both teams.
 - **Warning before a monster.** 10 seconds before one appears, play `arenaGong` and light its ring on the floor and on the minimap.
-- **The crowd reacts.** They cheer when the match starts, when any hero is knocked out in the court, and when a monster there is beaten. Everyone hears the opening cheer. After that, play one cheer at most every 4 s, and only when your hero is within 300 px of the court. The crowd is only for show: it cannot be hurt and changes no rule.
+- **The crowd calls a hero by name (v3.114, asked by the owner).** At 2:30, 5:00, 7:30 and so on, both sides at once. All numbers are in `D.crowd`.
+  - **Whom:** the one of their five with the least health, below 85%. Not somebody who is knocked out, at home (150 px from the pool), or on the way home.
+  - **From where:** the stand on their own half that is nearest to that hero. The hero has 15 seconds to come within 44 px of it, from any side.
+  - **What they give:** one Ketupat, thrown to the hero's feet, at the earliest 1.6 seconds after they began to speak. It is the same food as the Commander's: 15% for a hero of their own, 3% for a thief. It is free and nobody gets credit for it.
+  - **What the hero sees:** the bubble, green arrows at the feet that lead round walls, a green border round the stand, a green ring on the minimap, and a sign over the stand that shows how long they still wait. When the stand is out of sight the news box says it too. After 8 seconds they call once more.
+  - **Nobody hurt:** they cheer for the hero who is nearest to a stand, and throw nothing.
+  - **Bots** go when no enemy is close or their side is stronger, and when the walk is worth it: up to 14 seconds for the last of their health, 7 seconds at half.
+- **The crowd reacts.** They cheer when the match starts, when any hero is knocked out in the court, and when a monster there is beaten. Everyone hears the opening cheer. After that, play one cheer at most every 4 s, and only when your hero is within 300 px of the court. The crowd cannot be hurt. Apart from the call above and the Commander's Ketupat it changes no rule.
 
 **How it looks.** Use the duel's colours: clay `#d0a468` with an edge of `#bf8d57`, woven bamboo along the sides, and torches at every gate. Hang teal banners with a diamond on the west stands and coral banners with a circle on the east. Villagers in the upper stands use the existing pictures. Those in the side stands use them too, flipped to face the court. The lower stands are seen from behind, so draw one back view for each villager: hat or hair, and shoulders, in two poses. Animate only the villagers on screen. On Low, paint them still into the ground.
 
@@ -1001,6 +1008,9 @@ src/scenes/MobaWild.js  more of the same scene: bushes, camp monsters, lit rings
 src/scenes/MobaFight.js  more of the same scene: ribbons behind blows, shot trails, the patterns of the skills, Laskar Perkasa, the towers' powers
 src/scenes/MobaFall.js  more of the same scene: towers that break down, the end at the Tiang Seri, stars over a knocked-out hero
 src/scenes/MobaPerisai.js  more of the same scene (v3.78): the armour of the Tiang Seri, how it comes down, smoke and debris, and the orang kampung who put it up again
+src/moba-crowd.js         the crowd calls a hero by name (v3.114): when, whom, from which stand, and the Ketupat for whoever comes
+src/moba-ui-crowd.js      what they say, in bubbles over the stands
+src/scenes/MobaCrowd.js   more of the same scene (v3.114): who calls, the sign over the stand, and the arrows at your feet
 src/scenes/MobaSerbu.js   more of the same scene (v3.113): the Ketupat that the crowd throws, and the spirits that rush
 src/scenes/MobaTukang.js  more of the same scene (v3.88): Pak Mat and Jah run to a hurt tower, hammer and run home, and the knockout by a Commander's strike
 src/moba-art-tukang.js  their pictures: running, hammering, glad and ducking, for each side. Loaded right after moba-art-perisai.js

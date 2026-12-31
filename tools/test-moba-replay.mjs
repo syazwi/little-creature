@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const LC = {}, outside = { window: { LC }, TextEncoder, TextDecoder, ArrayBuffer, DataView, Uint8Array, Response, Blob, CompressionStream, DecompressionStream, Promise, btoa, atob };
-for (const file of ['moba-data', 'moba-own', 'moba-map', 'moba-command', 'moba-night', 'moba-rise', 'moba-sim', 'moba-bots', 'moba-command-bot', 'moba-wire', 'moba-replay']) runInNewContext(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8'), outside);
+for (const file of ['moba-data', 'moba-own', 'moba-map', 'moba-command', 'moba-crowd', 'moba-night', 'moba-rise', 'moba-sim', 'moba-bots', 'moba-command-bot', 'moba-wire', 'moba-replay']) runInNewContext(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8'), outside);
 const { Moba: S, MobaBots: B, MobaCommand: C, MobaData: D, MobaWire: W, MobaReplay: R } = LC, dt = D.step, SEC = R.SEC, plain = (v) => JSON.parse(JSON.stringify(v));
 let checks = 0;
 async function test(name, run) { try { await run(); checks++; } catch (e) { console.error(`FAILED: ${name}`); throw e; } }

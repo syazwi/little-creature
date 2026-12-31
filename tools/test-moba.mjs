@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const LC = {};
-for (const file of ['moba-data.js', 'moba-own.js', 'moba-map.js', 'moba-command.js', 'moba-night.js', 'moba-rise.js', 'moba-sim.js', 'moba-bots.js', 'moba-murai.js', 'moba-moves.js']) {
+for (const file of ['moba-data.js', 'moba-own.js', 'moba-map.js', 'moba-command.js', 'moba-crowd.js', 'moba-night.js', 'moba-rise.js', 'moba-sim.js', 'moba-bots.js', 'moba-murai.js', 'moba-moves.js']) {
   runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC } });
 }
 const { Moba: S, MobaBots, MobaData: D, MobaMap: M, MobaNight: Night, Murai, MobaOwn: Own } = LC, dt = D.step;
@@ -1028,7 +1028,7 @@ test('two laskar with as much health: the nearer one, from both sides', () => {
 });
 test('neither side has an advantage: a fight at an open Tiang Seri and its mirror image go the same way', () => {
   // each has rules of its own, because they keep the table of who is near in between
-  const world = () => { const w = {}; for (const file of ['moba-data.js', 'moba-own.js', 'moba-map.js', 'moba-command.js', 'moba-night.js', 'moba-rise.js', 'moba-sim.js', 'moba-bots.js']) runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC: w } }); return w; };
+  const world = () => { const w = {}; for (const file of ['moba-data.js', 'moba-own.js', 'moba-map.js', 'moba-command.js', 'moba-crowd.js', 'moba-night.js', 'moba-rise.js', 'moba-sim.js', 'moba-bots.js']) runInNewContext(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), { window: { LC: w } }); return w; };
   const worlds = [world(), world()]; let blows = 0;
   for (const seed of [1, 2, 3, 4]) {
     const both = worlds.map(({ Moba: R, MobaBots: B, MobaData: N }, side) => {

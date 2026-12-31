@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const LC = {};
-for (const file of ['moba-data', 'moba-own', 'moba-map', 'moba-command', 'moba-night', 'moba-rise', 'moba-sim', 'moba-bots', 'moba-command-bot', 'moba-wire', 'moba-murai']) runInNewContext(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8'), { window: { LC }, TextEncoder, TextDecoder, console });
+for (const file of ['moba-data', 'moba-own', 'moba-map', 'moba-command', 'moba-crowd', 'moba-night', 'moba-rise', 'moba-sim', 'moba-bots', 'moba-command-bot', 'moba-wire', 'moba-murai']) runInNewContext(readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8'), { window: { LC }, TextEncoder, TextDecoder, console });
 const { Moba: S, MobaBots: B, MobaWire: W, MobaData: D, MobaCommand: C } = LC, STEP = 1 / 30;
 let checks = 0;
 function test(name, run) { try { run(); checks++; } catch (e) { console.error(`FAILED: ${name}`); throw e; } }
@@ -320,6 +320,17 @@ test('Ketupat and Serbu over a slow line: a guest gives both orders, and every c
   const f = new W.Feed(m); m.food.length = 0; C.dish(m, { team: 1, sx: 640, sy: 300, items: [[9, 500, 480, 1], [10, 520, 480, 1.2]] }, m.t); const back = plain(f.resume()), q = new W.Mirror(plain({ seed: 1, heroes: m.heroes.map((h) => ({ kind: h.kind, team: h.team })), leaders: [{}, {}], you: 1, resume: back })); assert.deepEqual(plain(q.m.food.map((v) => [v.id, v.team, v.x])), [[9, 1, 500], [10, 1, 520]]);
   const had = q.m.events.length; [{ type: 'food', who: C.LEADER, team: 1, items: [] }, { type: 'food', who: 1, team: 0, x: 1, y: 1, sx: 1, sy: 1, items: [] }, { type: 'eat', who: 99, food: 1 }, { type: 'rush', who: C.LEADER, team: 0, kind: 'nobody', on: [1] }, { type: 'rush', who: C.LEADER, team: 0, kind: 'mayang' }].forEach((n) => q.note(n, 0)); assert.equal(q.m.events.length, had, 'rubbish is dropped');
   q.note(plain({ type: 'eat', who: 1, food: 9, team: 1, stolen: true, amount: 20, x: 500, y: 480 }), 0); assert.deepEqual(plain(q.m.food.map((v) => v.id)), [10]);
+});
+test('the crowd calls over a slow line: every copy hears whom, from which stand, sees the Ketupat, and whoever comes back late finds both', () => {
+  const heard = {}; let open = 0, same = 0; const { m, guests } = play({ who: [1, 10], delay: 0.1, loss: 0.03, seconds: 172, seed: 31, until: (q) => q.t > 168, watch: (g, q) => {
+    if (q.t > 149 && q.t < 150) { const h = q.heroes[1]; h.x = 600; h.y = 300; h.hp = h.max * 0.2; } const c = g.mirror.m, k = heard[g.i] = heard[g.i] || {}; if (q.t > 150.5 && q.t < 166) { open++; if (!c.crowd[0] === !q.crowd[0] && (!q.crowd[0] || c.crowd[0].who === q.crowd[0].who && c.crowd[0].on === q.crowd[0].on)) same++; }
+    c.events.forEach((e) => { if (e.type === 'shout' || e.type === 'treat') k[e.type + e.team] = [e.who, e.on, e.n]; }); q.events.forEach((e) => { if (e.type === 'shout' || e.type === 'treat') (heard.host = heard.host || {})[e.type + e.team] = [e.who, e.on, e.n]; });
+  } });
+  assert.ok(heard.host.shout0 && heard.host.shout1); for (const g of guests) assert.deepEqual(plain(heard[g.i]), plain(heard.host)); assert.ok(same > open * 0.9, same + ' of ' + open);
+  const seats = LC.MobaCrowd.SEATS, h = m.heroes[1]; m.food.length = 0; m.crowd = [{ who: 2, on: seats[0][1], t: m.t - 3, until: m.t + 12 }, null]; C.dish(m, { who: 2, team: 0, sx: 640, sy: 300, items: [[9, 500, 480, 1]] }, m.t); const start = { seed: 1, heroes: m.heroes.map((q) => ({ kind: q.kind, team: q.team })), leaders: [{}, {}], you: 1 };
+  const back = W.safeResume(plain(new W.Feed(m).resume())), q = new W.Mirror(plain({ ...start, resume: back })); assert.deepEqual(plain(q.m.food.map((v) => [v.id, v.x])), [[9, 500]], 'the food on the ground, also after it was made safe'); assert.equal(q.m.crowd[0].who, 2); assert.equal(q.m.crowd[0].on, seats[0][1]); assert.equal(q.m.crowd[1], null);
+  for (const junk of [[[2, 99, 1, 2], 5], [[7, seats[0][0], 1, 2]], 'x', [[2, seats[0][0], 'a', 2]]]) assert.deepEqual(plain(new W.Mirror(plain({ ...start, resume: { ...back, crowd: junk } })).m.crowd), [null, null]);
+  const had = q.m.events.length, on = seats[0][0]; [{ type: 'shout', who: 7, team: 0, on, n: 1, help: true }, { type: 'shout', who: 2, team: 0, on: seats[1][0], n: 1 }, { type: 'shout', who: 2, team: 0, on, n: 'x' }, { type: 'treat', who: 2, team: 0, on, n: 1, x: 1 }, { type: 'shrug', who: 99, team: 0, on, n: 1 }].forEach((e) => q.note(e, 0)); assert.equal(q.m.events.length, had, 'rubbish is dropped'); assert.ok(h);
 });
 test('Balik leaves a mark for everybody in the room, and a hidden hero leaves one only for their own side', () => {
   const m = small({}), bush = LC.MobaMap.bushes[0], [a, b] = m.heroes, f = new W.Feed(m), own = f.join(0), foe = f.join(1), chief = f.join(-1, 1), marks = (g) => f.news(g).map((q) => q[1]).filter((q) => q.type === 'mark');

@@ -538,6 +538,13 @@ window.LC = window.LC || {};
     });
     return best;
   }
+  // the crowd calls him by name (moba-crowd.js): where to go, when it is worth the walk and nobody is about to fight him there. The more he is hurt, the further he goes
+  function invited(m, h, hp, foes, ratio) {
+    var c = m.crowd[h.team], Crowd = LC.MobaCrowd, far;
+    if (!c || c.who !== h.id || foes.length && (ratio < 1 || foes.some(function (u) { return S.dist(u, h) < 100; }))) return null;
+    far = Crowd.gap(h, c.on) / S.speed(m, h) * 1.25;
+    return far > c.until - m.t || far > (1 - hp) * 14 ? null : Crowd.before(h, c.on);
+  }
   function parry(m, h, out) { out.cast = support(m, h); if (S.pickTarget(m, h, 0)) out.attack = true; return out; }
   function globalCast(m, h, ai, L) {
     if (!S.opened(h, 2) || h.cds[2] > 0 || h.dash || h.root || h.bridge || h.recall) return null;
@@ -617,6 +624,8 @@ window.LC = window.LC || {};
     if (ai.home && atBase) return parry(m, h, out);
     var meal = m.food.length && !atBase && !(zone && ai.dodge) && !(tower && tower.target === h.id) ? morsel(m, h, hp, foes, ratio) : null;
     if (meal) { go = careful(m, h, toward(h, meal.x, meal.y, 3), false); out.x = go.x; out.y = go.y; return parry(m, h, out); }
+    var stand = !meal && !urgent && !atBase && !(zone && ai.dodge) && !(tower && tower.target === h.id) ? invited(m, h, hp, foes, ratio) : null;
+    if (stand) { go = careful(m, h, toward(h, stand.x, stand.y, 8), false); out.x = go.x; out.y = go.y; return parry(m, h, out); }
     if (ai.home) {
       var well = !urgent && !foes.length && !ghost && h.recall <= 0 ? haven(m, h, base) : null;
       if (!well) return homeward(base, 260);

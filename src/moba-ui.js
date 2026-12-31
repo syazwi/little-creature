@@ -192,7 +192,7 @@ window.LC = window.LC || {};
       this.buildChief();
       this.sayT = this.text(0, 0, '', 26, TXT, { ox: 0.5, depth: 52 }); this.sayFaces = [0, 1].map(function () { return self.add.image(0, 0, 'moba', 'badang_face').setDepth(52); });
       this.sayG = LC.MobaArt.quick(this.add.graphics()).setDepth(51);
-      this.buildMurai();
+      this.buildMurai(); this.buildShouts();
       this.buildRun();   // moba-ui-run.js
       this.buildBridge();   // moba-ui-bridge.js
       this.hintT = this.text(0, 0, '', 22, TXT, { ox: 0, depth: 46 }); this.hintSkip = this.text(0, 0, 'Skip hints', 22, QUIET, { ox: 0.5, depth: 46 }); this.hintG = LC.MobaArt.quick(this.add.graphics()).setDepth(45);
@@ -270,7 +270,7 @@ window.LC = window.LC || {};
       if (this.box.dock) this.tManik.setVisible(false);
       this.tags.forEach(function (t) { t.lv.setVisible(false); t.name.setVisible(false); });
       this.btns.forEach(function (b) { b.icon.setVisible(false); b.label.setVisible(false); b.badge.setVisible(false); });
-      if (!on) { this.hideChief(); this.hideMurai(); this.closeRun(); this.showBoard(false); this.closeShop(); this.closePing(); this.bars.clear(); this.dots.clear(); this.live.clear(); this.edge.clear(); this.round.begin(); this.round.end(); this.pies.begin(); this.pies.end(); this.hud.clear(); this.numbers.forEach(function (n) { n.t.setVisible(false); n.life = 0; }); self.hideSay(); self.hideHint(); }
+      if (!on) { this.hideChief(); this.hideMurai(); this.hideShouts(); this.closeRun(); this.showBoard(false); this.closeShop(); this.closePing(); this.bars.clear(); this.dots.clear(); this.live.clear(); this.edge.clear(); this.round.begin(); this.round.end(); this.pies.begin(); this.pies.end(); this.hud.clear(); this.numbers.forEach(function (n) { n.t.setVisible(false); n.life = 0; }); self.hideSay(); self.hideHint(); }
     }
     setDevice(d) {   // follow what the player uses, never while a finger is down
       if (this.store.controls !== 'auto') d = this.store.controls;
@@ -568,7 +568,7 @@ window.LC = window.LC || {};
       if (this.screenTick) this.screenTick(time);
       if (!m || W.mode === 'pick') return;
       if (W.replay) { this.tickReel(dt, time); return; }   // moba-ui-replay.js
-      if (W.finale) { this.tickFinale(dt); this.updateMurai(dt, time); return; }
+      if (W.finale) { if (this.shouts[0] || this.shouts[1]) this.hideShouts(); this.tickFinale(dt); this.updateMurai(dt, time); return; }
       if (!W.chief) this.updateAim();
       this.drawBars(m);
       this.drawTop(m, time);
@@ -577,7 +577,7 @@ window.LC = window.LC || {};
       this.drawButtons(m, dt, time);
       this.drawNumbers(dt);
       this.updateSay(dt);
-      this.updateMurai(dt, time);
+      this.updateMurai(dt, time); this.updateShouts(dt);
       this.updateHint(dt, m);
       this.updateDead(m, dt);
       this.tickTrial(dt, time);
@@ -714,7 +714,7 @@ window.LC = window.LC || {};
         if (q.hp <= 0) { d.fillStyle(0x181425, 0.8).fillRect(x - 3, y - 2, 6, 4); return; }
         d.fillStyle(0x181425, 1).fillCircle(x, y, r + 2); self.mark(d, q.team, x, y, r);
       });
-      this.chiefMap(d, m, mx, my, k, ky, time);
+      this.chiefMap(d, m, mx, my, k, ky, time); this.shoutMap(d, m, mx, my, k, ky, time);
       if (m.t < 30 && !W.chief && Math.floor(time / 350) % 3) {   // your lane, for the first half minute
         var lane = D.jobs[me.job].lane < 0 ? 1 : D.jobs[me.job].lane, L = M.laneLen[lane]; d.lineStyle(4, 0xffd166, 0.95).beginPath();
         for (i = 0; i <= 12; i++) { var q = M.lanePoint(lane, 60 + (L * 0.44 - 60) * i / 12); if (i) d.lineTo(mx + q.x * k, my + q.y * ky); else d.moveTo(mx + q.x * k, my + q.y * ky); }

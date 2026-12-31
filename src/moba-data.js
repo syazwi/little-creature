@@ -137,6 +137,9 @@ window.LC = window.LC || {};
     pingOrder: ['attack', 'defend', 'help', 'giant'], ping: { last: 8, every: 1.5, answer: 16, crew: 3 },
     swap: { cd: 6, run: 0.2, last: 0.8, rest: 0.5 },   // Sekawan: seconds until the friends can change places again. run, last: how much quicker the one who comes in is, and how long. rest: how fast the skills of those who wait come back, 1 is as fast as on the field
     leash: 120, warn: 10, cheer: { last: 45 },
+    // The crowd in the stands calls a hero by name (moba-crowd.js). every: seconds between two calls, for both sides at once. hurt: below this part of their health
+    // somebody needs help. speak: seconds before they throw. wait: how long they wait for him. reach: how near he must come to the stand. home: nobody is called who is this near his own pool
+    crowd: { every: 150, hurt: 0.85, speak: 1.6, wait: 15, reach: 44, air: 0.6, home: 150 },
     // Jumping over trees, stands and pillars, for every leap, and for a hop or a kick marked `over`. reach: the furthest anyone flies to the open
     // ground behind. edge: aimed no deeper than this into the trees, he comes down in front of them. time: seconds in the air for a hop or a kick
     jump: { reach: 150, edge: 14, time: 0.26 },

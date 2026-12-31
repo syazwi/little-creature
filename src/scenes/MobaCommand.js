@@ -169,7 +169,7 @@ window.LC = window.LC || {};
       });
       this.drawGuards(g, o, dt, time, me);
       this.drawHealing(g, dt, time, me);
-      this.drawStrikes(g, o, time); this.drawFood(g, o, dt, time); this.drawHunted(this.nightG, time);
+      this.drawStrikes(g, o, time); this.drawFood(g, o, dt, time); this.drawCrowd(g, o, dt, time); this.drawHunted(this.nightG, time);
       if (mine) this.drawChoice(g, o, time);
     },
     drummed: function (o, x, y, time) { if (this.calm) return; var k = time / 1100 % 1; o.lineStyle(1.4 * (1 - k) + 0.3, GOLDEN, (1 - k) * 0.7).strokeEllipse(x, y, 26 + k * 16, 10 + k * 7); },
@@ -252,7 +252,7 @@ window.LC = window.LC || {};
 
     // ------------------------------------------------------------------ what happened. true when that was all
     playCommand: function (e) {
-      if (this.playSerbu(e)) return true;
+      if (this.playSerbu(e) || this.playCrowd(e)) return true;
       if (e.type === 'earn') { if (this.chief && e.who === this.myId && !this.replay) this.ui.earned(e); return true; }
       var m = this.m, ui = this.ui, ours = e.team === this.side;
       if (e.type === 'order') {

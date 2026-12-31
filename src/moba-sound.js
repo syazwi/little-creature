@@ -347,6 +347,7 @@ window.LC = window.LC || {};
     desk.connect(A.sfxBus);
     return desk;
   }
+  var HAIL = 0.9;   // how loud the people in the stands are
   // ------------------------------------------------------------------ Sang Murai: one chirp for each syllable of what he says
   var VOWEL = { a: 2250, e: 2020, i: 2850, o: 1780, u: 1600 }, MOOD = { shout: [1.1, 0.92, 1], glad: [1, 1, 0.8], low: [0.84, 1.1, 0.8], soft: [0.9, 1.16, 0.6] };   // pitch, pace, loudness
   function chirp(t, f0, f1, dur, v) { A.tone(t, 'sine', f0, f1, dur, v); A.tone(t, 'triangle', f0 * 2, f1 * 2, dur * 0.7, v * 0.16); }
@@ -385,6 +386,16 @@ window.LC = window.LC || {};
     g.gain.value = (TRIM[name] || 1) * (vol === undefined ? 1 : vol); g.connect(out()); A.sfxBus = g;
     try { LONG[name](c.currentTime + 0.01, from || 0); } finally { A.sfxBus = bus; }
     return { stop: function () { g.gain.setTargetAtTime(0, c.currentTime, 0.04); setTimeout(function () { g.disconnect(); }, 400); } };
+  },
+  // somebody in the stands calls out: the same syllables, in the voice of a person. pitch: whose
+  hail: function (text, pitch, vol, pan) {
+    var q = chatter(text, 'glad'), c, g, bus, end;
+    if (!A || !A.ctx || A.ctx.state !== 'running' || !A.vol.sfx) return false;
+    c = A.ctx; g = c.createGain(); g.gain.value = HAIL * vol; end = out();
+    if (pan && c.createStereoPanner) { var p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(end); } else g.connect(end);
+    bus = A.sfxBus; A.sfxBus = g;
+    try { q.notes.forEach(function (n) { var t = c.currentTime + 0.02 + n[0] * 1.3, a = n[1] * 0.12 * pitch, b = n[2] * 0.12 * pitch, d = n[3] * 1.5 + 0.02; A.tone(t, 'triangle', a, b, d, n[4] * 0.5); A.tone(t, 'sine', a * 3, b * 3, d * 0.8, n[4] * 0.2); A.tone(t, 'sine', a * 5.2, b * 5, d * 0.5, n[4] * 0.07); }); } finally { A.sfxBus = bus; }
+    return true;
   },
   // says it in bird. Returns how many seconds that takes, also when there is no sound
   talk: function (text, mood, first) {
