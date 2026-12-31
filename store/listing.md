@@ -11,7 +11,7 @@ Little Creature
 ## Short description (80 characters max)
 
 ```
-Care for a little spirit, grow a farm, and live the legends of the Malay world.
+Raise a little spirit, grow a farm, and battle 5v5 with Malay legends.
 ```
 
 ## Full description (4000 characters max)
@@ -37,10 +37,17 @@ ADVENTURE AND BATTLES
 • Call on friends like Badang, Nek Lampai and Sang Bualang, and unlock Harimau Cahaya, a tiger made of light
 • Touch controls made for phones, with your abilities arranged around the USE button
 
+LIMA PENDEKAR: 5V5 BATTLES
+• Two teams of five, three lanes, towers to bring down and a boss in the middle
+• Twenty heroes from the story, each with their own skills: Badang, Hang Tuah, Pelita, Puteri Gunung Ledang, Si Tanggang, Sang Kancil and more
+• Make your own hero, or lead your team as its Commander
+• Play with bots at any time, even offline, or with friends in a private room
+• Win glowing auras and MVP badges, and watch the replay of the best moments
+
 PLAY WITH FRIENDS
 • Add friends with a friend code, see who is online, and invite them with one tap
 • Share your farm with up to 3 friends. Phones and PCs can play together.
-• Duel a friend in Gelanggang Rimba
+• Duel a friend in Gelanggang Rimba, or fill a 5v5 room with up to 10 heroes
 
 GOOD TO KNOW
 • No ads, no in-app purchases, no account
@@ -49,6 +56,7 @@ GOOD TO KNOW
 • Some chapters are spooky and have jump scares. Turn on Pause → Jump scares: Gentle to soften them.
 
 Pixel art: Sunnyside World by Daniel Diggle, plus the game's own additions.
+5v5 music: Kevin MacLeod (incompetech.com), licensed under CC BY 4.0.
 ```
 
 ## Graphics
@@ -65,14 +73,14 @@ Pixel art: Sunnyside World by Daniel Diggle, plus the game's own additions.
 |---|---|
 | Icon | Pelita, a small white spirit holding a lantern, against an evening sky. |
 | Feature graphic | The Little Creature logo beside Nenek's farm on a floating island under the moon. |
-| 01-farm | Watering a field of chilli, pandan and flowers on Nenek's farm, with Pelita, a small lantern spirit, floating nearby. |
-| 02-kampong-ayer | Walking the boardwalks between the stilt houses of Kampong Ayer, the water village. |
-| 03-harimau-cahaya | Harimau Cahaya, a tiger made of light, charges at wild boars in the rainforest. |
-| 04-kampung-karang | Kampung Karang, a village under the sea with a shell house and a coral tower. |
-| 05-nenek | Nenek chats about her friend Nek Lampai on the farm at sunset. |
-| 06-night | Nenek's farm at night, lit by lanterns and Pelita's glow. |
-| 07-kampung-tepian | Kampung Tepian on a sunny day, with villagers, hens and kites in the sky. |
-| 08-home-screen | The home screen: Nenek's farm on a floating island at dusk, with three save slots. |
+| 01-lima-pendekar | A 5v5 battle in Lima Pendekar: Pelita, Badang and their team fight the other side in the arena. |
+| 02-farm | Picking pandan in a field of chilli, marigolds and jasmine on Nenek's farm, with Pelita, a small lantern spirit, floating nearby. |
+| 03-heroes | Choosing one of twenty heroes for a 5v5 battle, with Hang Tuah and his skills shown. |
+| 04-kampong-ayer | Walking the boardwalks between the stilt houses of Kampong Ayer, the water village. |
+| 05-kampung-tepian | Kampung Tepian on a sunny day, with the Pesta pavilion, Badang and kites in the sky. |
+| 06-nenek | Nenek chats about her friend Nek Lampai on the farm. |
+| 07-kampung-karang | Kampung Karang, a village under the sea with a shell house, a coral tower and a dugong. |
+| 08-night | Nenek's farm at night, lit by torches and Pelita's glow. |
 
 ## Store settings
 
@@ -91,4 +99,18 @@ Welcome to Little Creature on Google Play!
 • Farm, cook, fish and raise Pelita, your little spirit
 • Add friends, see who is online, and invite them to your farm or to a duel in Gelanggang Rimba
 • No ads, no in-app purchases, and it plays offline
+```
+
+## Release notes for v3.109.1 (500 characters max)
+
+```
+Lima Pendekar, our 5v5 battle mode, just got better:
+• Everyone in the story is redrawn in the style of the 20 heroes
+• New lane soldiers with archers, and a new Si Tanggang
+• No time limit: bring down the Tiang Seri to win
+• A clearer shop: what suits you, and what counters the enemy
+• Balik (go home) lifts you up in a column of light
+• Bonus manik for several knockouts in a row
+• Feel the heavy hits: vibration, which you can switch off
+• A loading bar, louder buttons and small fixes
 ```
