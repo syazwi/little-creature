@@ -3,14 +3,18 @@
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
-  var D = LC.MobaData, S = LC.Moba, TXT = '#fbecc8', QUIET = '#c9b48e', GOLD = '#ffd694', CARD = 402;
+  var D = LC.MobaData, S = LC.Moba, TXT = '#fbecc8', QUIET = '#c9b48e', GOLD = '#ffd694', CARD = 420;
   var STAGE = [0x1c3f45, 0x4a2430], LIGHT = [0x2f6a6c, 0x7a3a40];   // behind the hero, in the team's own colour
   function many(n, one, more) { return n + ' ' + (n === 1 ? one : more); }
   function part(p) { return Math.round(p.share * 100) + '%'; }
-  // why it is this one, in words. h: the hero, p: the share of the team's work
+  function thousands(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ','); }
+  // what counts most, for everybody to see: [word, colour, how wide its place is, the number]
+  var COUNTS = [['Knockouts', '#ffd166', 1.35, function (h) { return h.kos; }], ['Falls', '#ff9276', 0.75, function (h) { return h.falls; }], ['Helps', '#8fe3d4', 0.75, function (h) { return h.helps; }], ['Manik', '#ffd694', 1.05, function (h) { return thousands(h.earned || h.manik); }]];
+  // the strongest reason, in words. h: the hero, p: the share of the team's work
   var WHY = {
     kos: function (h, p) { return part(p) + ' of the team\'s knockouts'; },
-    helps: function (h) { return 'Helped in ' + many(h.helps, 'knockout', 'knockouts'); },
+    helps: function (h, p) { return part(p) + ' of the team\'s helps'; },
+    earned: function (h, p) { return 'Earned ' + part(p) + ' of the team\'s manik'; },
     dealt: function (h, p) { return part(p) + ' of the team\'s damage'; },
     taken: function (h, p) { return 'Took ' + part(p) + ' of the blows'; },
     mended: function (h) { return 'Healed ' + Math.round(h.mended) + ' health for the team'; },
@@ -58,8 +62,10 @@ window.LC = window.LC || {};
         var medal = h.id === me.id ? self.mvpNews : self.friendMedal(h); if (medal) self.mvpBadges(mid, y + 46, cw / 2 - 12, medal);   // moba-ui-badges.js
         // who, and why
         self.label(mid, y + 288, h.name, 30, h.id === me.id ? '#ffd166' : '#fff2d2', { ox: 0.5 });
-        self.label(mid, y + 315, H.short + ', level ' + h.level + '.  ' + h.kos + ' / ' + h.falls + ' / ' + h.helps, 22, QUIET, { ox: 0.5 });
-        best[t].why.slice(0, 2).forEach(function (p, i) { self.label(mid, y + 348 + i * 28, WHY[p.what](h, p), 24, TXT, { ox: 0.5 }); });
+        self.label(mid, y + 314, H.short + ', level ' + h.level, 22, QUIET, { ox: 0.5 });
+        g.fillStyle(0x2c2338, 1).fillRoundedRect(x + 12, y + 330, cw - 24, 52, 8);
+        COUNTS.reduce(function (at, q) { var w = (cw - 24) * q[2] / 3.9; self.label(at + w / 2, y + 344, String(q[3](h)), 26, q[1], { ox: 0.5 }); self.label(at + w / 2, y + 368, q[0], 22, QUIET, { ox: 0.5 }); return at + w; }, x + 12);
+        if (best[t].why.length) self.label(mid, y + 400, WHY[best[t].why[0].what](h, best[t].why[0]), 24, TXT, { ox: 0.5 });
         views.push({ spr: spr, rays: rays, kind: h.kind, x: mid, y: y + 148, w: cw / 2 - 12, t: t });
       });
       this.button(g, W / 2 - 60, y + CARD + 16, 280, 58, 'Next', function () { self.toTable(); }, { main: 1, size: 28, next: 1 });

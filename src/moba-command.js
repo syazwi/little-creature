@@ -163,7 +163,7 @@ window.LC = window.LC || {};
   }
   function fell(m, p, from) {   // a built tower is broken
     var by = from && from.type === 'hero' ? from : null;
-    if (by) by.manik += C.wreck;
+    if (by) { by.manik += C.wreck; by.earned += C.wreck; }
     S.emit(m, 'post', { post: p.id, team: p.team, kind: p.kind, lane: p.lane, x: p.x, y: p.y, by: from ? from.id : 0 });
     p.kind = ''; p.level = 0; p.target = 0; p.fix = p.come = 0; p.free = m.t + C.empty;
   }

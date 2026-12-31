@@ -224,7 +224,7 @@ window.LC = window.LC || {};
     },
     result: function () {   // the end, the same numbers on every screen
       var m = this.m;
-      return { n: m.n, winner: m.winner, reason: m.reason, towers: m.towers.map(function (t) { return Math.ceil(t.hp); }), armour: m.towers.map(function (t) { return Math.ceil(t.armour); }), heroes: m.heroes.map(function (h) { return STATE.map(function (k) { return short(h[k]); }).concat([h.items.slice(), h.tiers.slice()]); }), leaders: m.leaders.map(function (L) { return LEAD.map(function (k) { return Math.round(L[k]); }); }) };
+      return { n: m.n, winner: m.winner, reason: m.reason, towers: m.towers.map(function (t) { return Math.ceil(t.hp); }), armour: m.towers.map(function (t) { return Math.ceil(t.armour); }), heroes: m.heroes.map(function (h) { return STATE.map(function (k) { return short(h[k]); }).concat([h.items.slice(), h.tiers.slice(), Math.round(h.earned * 100) / 100]); }), leaders: m.leaders.map(function (L) { return LEAD.map(function (k) { return Math.round(L[k]); }); }) };
     }
   };
   function howOf(e) { return e.big ? 3 : e.hits > 1 ? e.hits - 1 : 0; }   // a blow of someone who taps: two or three quick hits, or the finishing blow
@@ -627,7 +627,7 @@ window.LC = window.LC || {};
     end: function () {
       var m = this.m, r = this.over;
       this.over = null;
-      r.heroes.forEach(function (v, i) { var h = m.heroes[i]; STATE.forEach(function (k, n) { if (Number.isFinite(v[n])) h[k] = v[n]; }); var got = v[STATE.length], level = v[STATE.length + 1]; if (Array.isArray(got) && Array.isArray(level)) { h.items = got.filter(function (id) { return D.items[id]; }); h.tiers = h.items.map(function (id, n) { return clamp(level[n] | 0, 1, D.tiers.length); }); } });
+      r.heroes.forEach(function (v, i) { var h = m.heroes[i]; STATE.forEach(function (k, n) { if (Number.isFinite(v[n])) h[k] = v[n]; }); var got = v[STATE.length], level = v[STATE.length + 1], earned = v[STATE.length + 2]; h.earned = Number.isFinite(earned) ? earned : 0; if (Array.isArray(got) && Array.isArray(level)) { h.items = got.filter(function (id) { return D.items[id]; }); h.tiers = h.items.map(function (id, n) { return clamp(level[n] | 0, 1, D.tiers.length); }); } });
       if (Array.isArray(r.towers)) r.towers.forEach(function (hp, i) { if (m.towers[i]) m.towers[i].hp = hp; }); if (Array.isArray(r.armour)) r.armour.forEach(function (v, i) { if (m.towers[i] && Number.isFinite(v)) m.towers[i].armour = v; });
       if (Array.isArray(r.leaders)) r.leaders.forEach(function (v, i) { var L = m.leaders[i]; if (L && Array.isArray(v)) LEAD.forEach(function (k, n) { if (Number.isFinite(v[n])) L[k] = v[n]; }); });
       m.t = r.n * STEP; m.winner = r.winner === 0 || r.winner === 1 ? r.winner : -1; m.reason = String(r.reason); m.phase = 'done';

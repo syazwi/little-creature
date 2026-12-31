@@ -1274,13 +1274,13 @@ window.LC = window.LC || {};
       var half = (w - 60) / 2;
       [0, 1].forEach(function (t) {
         var tx = x + 20 + t * (half + 20), ty = y + 104;
-        self.mark(g, t, tx + 14, ty + 16, 9); self.label(tx + 32, ty + 16, D.teams[t].name, 22, D.teams[t].css); self.label(tx + half - 8, ty + 16, 'Manik', 22, QUIET, { ox: 1 });
+        self.mark(g, t, tx + 14, ty + 16, 9); self.label(tx + 32, ty + 16, D.teams[t].name, 22, D.teams[t].css); self.label(tx + half - 8, ty + 16, 'Manik earned', 22, QUIET, { ox: 1 });
         m.heroes.filter(function (q) { return q.team === t; }).forEach(function (q, i) {
           var ry = ty + 36 + i * 54, mine = q.id === self.hero().id;
           g.fillStyle(mine ? C.pick : C.row, 1).fillRoundedRect(tx, ry, half, 48, 10); if (mine) g.lineStyle(2, C.gold, 1).strokeRoundedRect(tx + 1, ry + 1, half - 2, 46, 10);
           var top = best[t] === q.id; self.pic(tx + 28, ry + (top ? 17 : 23), q.kind + '_face', 1.5); if (top) self.mvpMark(tx + 28, ry + 41); var nm = self.label(tx + 54, ry + 24, q.name, 22, mine ? '#fff2d2' : TXT); self.label(tx + half * 0.44, ry + 24, 'Lv ' + q.level, 22, QUIET);
           if (prizes[q.id].length) self.pic(tx + 66 + nm.width, ry + 22, 'ic_star', 1);   // best at something
-          self.label(tx + half * 0.73, ry + 24, q.kos + ' / ' + q.falls + ' / ' + q.helps, 22, TXT, { ox: 0.5 }); self.label(tx + half - 10, ry + 24, Math.floor(q.manik), 22, '#ffd166', { ox: 1 });
+          self.label(tx + half * 0.695, ry + 24, q.kos + ' / ' + q.falls + ' / ' + q.helps, 22, TXT, { ox: 0.5 }); self.label(tx + half - 10, ry + 24, Math.round(q.earned || q.manik), 22, '#ffd166', { ox: 1 });   // earned in the whole match (an older host does not say, then what is left)
         });
       });
       if (lead) m.leaders.forEach(function (L) { self.leadLine(g, L, x + 20 + L.team * (half + 20), y + 410, half); });

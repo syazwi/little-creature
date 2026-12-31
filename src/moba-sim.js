@@ -158,7 +158,7 @@ window.LC = window.LC || {};
         job: D.jobs[p.job] ? p.job : 'mid', bot: !!p.bot, seat: count[team]++, x: 0, y: 0, vx: 0, vy: 0, fx: team ? -1 : 1, fy: 0,
         hp: Math.round(H.hp[0]), max: Math.round(H.hp[0]), shield: 0, shieldLeft: 0, level: 1, xp: 0, manik: D.start,
         spirit: 0, spiritBy: {}, rises: 0, rise: null, riseOff: false, act: 'stand', actT: 0, aimX: 0, aimY: 0, cds: [0, 0, 0], step: 0, stepOn: 0, stepT: 0, stepCd: 0, atkCd: 0, wind: 0, windOn: 0, count: 0, tapT: 0, tapped: false, heat: 0, charge: 0, big: false, woven: false, root: 0, dash: null, lock: 0,
-        effects: [], recall: 0, bridge: null, stay: 0, back: 0, kos: 0, falls: 0, helps: 0, items: [], tiers: [], streak: 0, best: 0, run: null, most: 0, slump: 0, razed: 0, dealt: 0,
+        effects: [], recall: 0, bridge: null, stay: 0, back: 0, kos: 0, falls: 0, helps: 0, earned: 0, items: [], tiers: [], streak: 0, best: 0, run: null, most: 0, slump: 0, razed: 0, dealt: 0,
         fightT: -99, hurtT: -99, hitHeroT: -99, hitHero: 0, hurtBy: {}, recap: {}, loud: -99, bush: 0, seen: true, aid: {}, mended: 0,
         spell: D.spellOrder.indexOf(p.spell) >= 0 ? p.spell : H.spell, spellCd: 0, gear: gearOf([], []), guardT: 0, pingT: 0, taken: 0, held: 0, lasts: 0, camps: 0,
         who: 0, swapCd: 0, bench: [[0, 0], [0, 0], [0, 0]], trio: 0, join: 0 });   // Sekawan: who is on the field, and how long the skills of the others still need. trio: until when all three fight, and how much the other two add
@@ -351,9 +351,10 @@ window.LC = window.LC || {};
     h.shield = Math.max(h.shield, amount); h.shieldLeft = Math.max(h.shieldLeft, last);
     if (by !== h) h.aid[by.id] = m.t;
   }
+  function pay(h, manik) { h.manik += manik; h.earned += manik; }   // earned: all of it in this match, spent or not (mvp below). What a sold item gives back is not earned
   function gain(m, h, xp, manik) {
     var more = 1 + m.short[h.team];
-    xp *= more; h.manik += manik * more;
+    xp *= more; pay(h, manik * more);
     if (h.level >= 10) return;
     h.xp += xp;
     while (h.level < 10 && h.xp >= D.xp[h.level]) {
@@ -373,7 +374,7 @@ window.LC = window.LC || {};
       var part = (sharers.length > 1 ? D.sharePart : 1) * (D.laskar[e.kind].worth || 1);
       sharers.forEach(function (h) { gain(m, h, D.laskarPay.xp * part, D.laskarPay.manik * part); });
       if (from && from.type === 'hero') {
-        from.manik += D.laskarPay.last; from.lasts++;
+        pay(from, D.laskarPay.last); from.lasts++;
         emit(m, 'last', { who: from.id, x: Math.round(e.x), y: Math.round(e.y), manik: D.laskarPay.last + (sharers.includes(from) ? D.laskarPay.manik * part * (1 + m.short[enemy]) : 0) });
       }
       return;
@@ -965,7 +966,7 @@ window.LC = window.LC || {};
       if (athome) h.hp = Math.min(h.max, h.hp + h.max * D.fountain.heal * dt);
       else if (m.t - h.fightT > D.times.fight) h.hp = Math.min(h.max, h.hp + h.max * 0.015 * dt);
     }
-    if (m.t >= D.times.income) h.manik += (D.income + D.behind * m.behind[h.team]) * dt;   // a little more for each tower your team is behind
+    if (m.t >= D.times.income) pay(h, (D.income + D.behind * m.behind[h.team]) * dt);   // a little more for each tower your team is behind
     aura(m, h);
 
     var tied = effect(h, 'tied'), moving = (input.x || input.y) && !stun && !tied && !h.root && !h.dash;
@@ -1180,7 +1181,7 @@ window.LC = window.LC || {};
     }
     if (m.camps.some(function (o) { return o.camp === b.camp && o.hp > 0; })) return;
     m.camps.forEach(function (o) { if (o.camp === b.camp) { o.back = m.t + C.every; o.warned = false; } });
-    if (C.gift) m.heroes.forEach(function (h) { if (h.team === team) h.manik += C.gift; });
+    if (C.gift) m.heroes.forEach(function (h) { if (h.team === team) pay(h, C.gift); });
     emit(m, 'cleared', { kind: b.kind, team: team, by: by ? by.id : 0, x: Math.round(b.x), y: Math.round(b.y), court: C.court !== undefined });
     if (C.boon && by) { m.cheer[team] = m.t + D.cheer.last; m.boon[team] = b.kind; }
     if (b.kind === 'gergasi') march(m, team);
@@ -1433,11 +1434,13 @@ window.LC = window.LC || {};
   }
 
   // ------------------------------------------------------------------ the best player of each team: [{ id, why }, { id, why }]
-  // Every kind of work counts as a share of what the whole team did, so a healer or a shield can earn it too, and so can the
-  // best of the team that lost. [what, points for all of it, how much there must be at least before the share is full]
-  var WORK = [['kos', 26, 4], ['helps', 26, 4], ['dealt', 22, 3000], ['taken', 24, 3000], ['mended', 9, 2500], ['razed', 8, 3], ['held', 8, 12], ['camps', 6, 6], ['lasts', 4, 40]];
-  // some heroes collect more of this than others in every match, so that much is expected of them (tools/sim-moba.mjs: mvp)
-  var USUAL = { bongsu: 16, maya: 20, sekawan: 18, kelam: 15, sejinjang: 15, ledang: 16, naga: 20, tanggang: 20, tuah: 12, taruna: 15, damit: 20, santubong: 15, badang: 15, pelita: 17, bualang: 16, belalang: 20, kancil: 16, lampai: 21, kesuma: 11, semaun: 11 };
+  // Knockouts, helps, manik earned and falls count for more than everything else together. Every kind of work counts as a share
+  // of what the whole team did, so a healer or a shield can earn it too, and so can the best of the team that lost.
+  // [what, points for all of it, how much there must be at least before the share is full]
+  var WORK = [['kos', 34, 4], ['helps', 28, 4], ['earned', 22, 4000], ['dealt', 18, 3000], ['taken', 16, 3000], ['mended', 9, 2500], ['razed', 8, 3], ['held', 7, 12], ['camps', 4, 6], ['lasts', 3, 40]], FALLS = 24;
+  // some heroes collect more of this than others in every match, so most of that (seven tenths) is expected of them; all of it
+  // would name a hero with a poor score too often (420 matches of bots; tools/sim-moba.mjs: mvp)
+  var USUAL = { bongsu: 13, maya: 11.3, sekawan: 13, kelam: 7.5, sejinjang: 7.8, ledang: 11.2, naga: 12.2, tanggang: 16.7, tuah: 7, taruna: 4.6, damit: 11.5, santubong: 10.7, badang: 6.3, pelita: 8.8, bualang: 9.2, belalang: 10.4, kancil: 10.1, lampai: 10.6, kesuma: 8.2, semaun: 10.4 };
   function mvp(m) {
     return [0, 1].map(function (team) {
       var list = m.heroes.filter(function (h) { return h.team === team; }), best = null;
@@ -1446,7 +1449,7 @@ window.LC = window.LC || {};
       var falls = Math.max(5, list.reduce(function (n, h) { return n + h.falls; }, 0));
       list.forEach(function (h) {
         var parts = WORK.map(function (w, i) { return { what: w[0], share: all[i] ? got(h, w[0]) / all[i] : 0, points: w[1] * got(h, w[0]) / Math.max(w[2], all[i]) }; });
-        var sum = parts.reduce(function (n, p) { return n + p.points; }, 0) - 16 * h.falls / falls - (h.mix ? D.own.weapons[h.mix.weapon].usual : USUAL[h.kind] || 15);
+        var sum = parts.reduce(function (n, p) { return n + p.points; }, 0) - FALLS * h.falls / falls - (h.mix ? D.own.weapons[h.mix.weapon].usual : USUAL[h.kind] || 10);
         if (!best || sum > best.sum + 1e-9) best = { id: h.id, sum: sum, why: parts };
       });
       best.why = best.why.filter(function (p) { return p.points > 0; }).sort(function (a, b) { return b.points - a.points; });
