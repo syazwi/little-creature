@@ -90,7 +90,8 @@ window.LC = window.LC || {};
       if (was === 'gergasi') go = able[team] >= 2 && able[team] + 2 > alive[foe] && (m.t - s.preyT[team] < 30 || dying || free);
       else go = able[team] >= 3 && able[team] + 1 >= alive[foe] && (m.t >= s.rest[team] || dying || free);
       // two or more of them are knocked out. When their Tiang Seri can be hit, that is the moment to end the match, also for those who are hurt
-      s.end[team] = m.t >= D.times.group && !S.guarded(m, heart(m, foe)) && fit[team] >= 2 && alive[foe] <= fit[team] - 2;
+      // On the last night they go for it together as soon as they are as many as the others
+      s.end[team] = m.t >= D.times.group && !S.guarded(m, heart(m, foe)) && fit[team] >= 2 && alive[foe] <= fit[team] - (m.t >= D.times.last && fit[team] > 2 ? 0 : 2);
       s.free[team] = s.end[team] || able[team] >= 3 && alive[foe] <= alive[team] - 2;
       s.push[team] = s.free[team] && s.group[team] && !(was === 'gergasi' && dying) ? opening(m, s, team) : -1;
       go = go && giant && s.push[team] < 0 && threat < 0.85 && (!m.dusk || free);   // after last dusk the towers matter more

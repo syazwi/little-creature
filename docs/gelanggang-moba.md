@@ -237,7 +237,9 @@ The court with its stands is 320 wide, so all of it fits across the screen on bo
 | 1:30 | A boss comes to the upper ring of the gelanggang: sea ghosts, tiger, crab, dragon or scorpion. 120 s after it is beaten another one comes |
 | 4:00 | The Gergasi appears in the lower ring, asleep. It returns after 150 s |
 | 7:00 | **Senja akhir (last dusk):** laskar hit six times as hard, those who set out from then on have 60% more health, and towers and cores lose their defence (7:30 from v3.73 to v3.77, and until v3.72: 8:30, five times, the same health, a fifth kept) |
-| 13:00 | Time is up. The winner has more towers standing, then more knockouts, then more core health. The Tiang Seri of the side that lost comes down, and everyone watches it (v3.89). Otherwise a draw |
+| 12:00 | **Malam terakhir (the last night, v3.102):** it falls with the fifth night. The orang kampung no longer put the armour up again, all blows on outer and inner towers do 100% more for each minute since, and bots go for a bare Tiang Seri as soon as they are as many as the others |
+
+**There is no time limit (v3.102, the owner's decision).** A match ends when somebody destroys a Tiang Seri, and in no other way. Until v3.100 it ended at 13:00: whoever had fewer towers, then fewer knockouts, then less health lost, and their Tiang Seri came down by itself. A third of the matches ended like that, and it looked like a mistake.
 
 You win at once when the enemy Tiang Seri falls.
 
@@ -463,7 +465,7 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 | Sang Kancil | Trickster | 800 +93 | 60.5 +8.1 | 16 +2 | 1.05 | 20 | 90 | Hard | 2A |
 | Kesuma | Fighter | 955 +117 | 62 +7.55 | 29 +3.6 | 1.00 | 20 | 87 | Medium | 2A |
 | Sang Bualang | Mage | 600 +65.5 | 49 +6.2 | 15 +2 | 0.80 | 88 | 80 | Medium | 2A |
-| Hang Tuah | Fighter | 905 +109 | 62.5 +7.5 | 26 +3.3 | 0.98 | 22 | 84 | Medium | v3.89 |
+| Hang Tuah | Fighter | 945 +114 | 62.5 +7.5 | 26 +3.3 | 0.98 | 22 | 84 | Medium | v3.89 |
 | Laksamana Kebo Taruna | Tank | 880 +107 | 47 +5 | 29 +4 | 0.78 | 24 | 76 | Medium | v3.89 |
 | Pak Damit | Marksman | 575 +68 | 59 +6.15 | 15 +2 | 0.86 | 103 | 76 | Medium | v3.89 |
 | Puteri Santubong | Support | 610 +67 | 46 +5.4 | 17 +2 | 0.80 | 88 | 79 | Medium | v3.89 |
@@ -1118,11 +1120,11 @@ LC.Moba.step(m, inputs, 1 / 30)                                // inputs by hero
 - Rewards: sharing, last hit, helpers, streaks and the lower limit.
 - Skills: range, cooldown, cancel, nothing while stunned or knocked out.
 - Bad input (`NaN`, huge numbers, unknown items, wrong types) changes nothing and throws nothing.
-- Every ending: core destroyed, 13:00 by towers, by knockouts, by core health, and a draw.
+- The only ending: a core destroyed. Nothing falls by itself after 13, 20 and 45 minutes.
 
 **`node tools/sim-moba.mjs 200`** plays ten Normal bots, five against five, and prints a table. Targets:
 
-- Average length 8 to 11 minutes, and under 10% reaching 13:00.
+- Average length 8 to 12 minutes, and nearly every match over before 17:00.
 - Each side wins 45 to 55%.
 - Each hero wins 43 to 57% (from Phase 2A), and every hero is picked by the bots at least 5% of the time.
 - Experience at 6:00: the lowest hero on a team has at least 65% of the highest.

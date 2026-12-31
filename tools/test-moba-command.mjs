@@ -193,6 +193,7 @@ test('the orang kampung: called when the armour is down, they walk, hammer, take
   Object.assign(foe, { x: c.x + W.near - 20, y: c.y }); run(m, 0.5, () => { Object.assign(foe, { x: c.x + W.near - 20, y: c.y, hp: foe.max }); }); const done = q.done; assert.equal(q.shy, true); run(m, 2, () => { Object.assign(foe, { x: c.x + W.near - 20, y: c.y, hp: foe.max }); }); assert.equal(q.done, done, 'an enemy is near: they wait');
   Object.assign(foe, { x: 800, y: 300 }); run(m, W.work / 2 + 0.6); assert.equal(c.armour, Math.round(c.armourMax * W.part)); assert.equal(q.act, 'home'); const up = said(m, 'armour'); assert.ok(up.length === 1 && up[0].on === true && up[0].team === 0 && up[0].tower === c.id); assert.ok(L.fixed >= c.armour);
   c.armour = 0; assert.equal(C.refuse(m, L, { do: 'crew' }), '', 'on their way home they can be asked again'); assert.equal(C.cost(m, L, { do: 'crew' }), W.cost[1], 'the next time costs more'); q.calls = 9; assert.equal(C.cost(m, L, { do: 'crew' }), W.cost.at(-1));
+  L.bekal = 1000; m.t = D.times.last - 0.1; assert.equal(C.refuse(m, L, { do: 'crew' }), ''); m.t = D.times.last; assert.equal(C.refuse(m, L, { do: 'crew' }), 'late', 'nobody comes on the last night');
   c.hp = 0; m.t = 100; assert.equal(C.refuse(m, L, { do: 'crew' }), 'no'); assert.equal(m.crews[1].calls, 0);
 });
 test('a Commander who is a bot calls the orang kampung before anything else, and keeps bekal for them after last dusk', () => {

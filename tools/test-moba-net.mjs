@@ -249,6 +249,13 @@ test('back after losing the connection: a new copy in the middle of the match', 
   q.m.towers.forEach((t, i) => { const o = m.towers[i], fresh = m.t - o.hurtT < 1.5 || o.fix > 0; assert.ok(Math.abs(Math.ceil(t.hp) - Math.ceil(o.hp)) <= (fresh ? 120 : 0), `tower ${i}: ${t.hp} and ${o.hp}`); });   // one that is being hit or repaired right now may be a moment behind assert.ok(q.m.laskar.length + q.m.far.length > m.laskar.length * 0.7);
   assert.equal(q.m.events.filter((e) => e.type === 'start').length, 0, 'no second beginning');
 });
+test('a match longer than 36 minutes: the steps no longer fit into a packet, and the guest goes on all the same', () => {
+  const { m, feed } = play({ who: [1], delay: 0.05, seconds: 20, seed: 12 }); m.n = 65500; m.t = m.n * STEP; m.nextWave = m.t + 1;
+  const start = plain({ seed: 12, heroes: m.heroes.map((h) => ({ kind: h.kind, team: h.team, job: h.job, name: h.name, spell: h.spell })), leaders: m.leaders.map((L) => ({ name: L.name, bot: L.bot })), you: 1, resume: feed.resume() });
+  const g = feed.join(1), q = new W.Mirror(start); let now = 900; const inputs = [], orders = [];
+  for (let i = 0; i < 150; i++) { now += STEP; m.heroes[1].bot = true; B.fill(m, inputs, 'normal'); C.fill(m, orders, 'normal'); S.step(m, inputs, STEP, orders); feed.look(); if (i % 2 === 0) q.take(feed.pack(g), now); q.news(feed.news(g)); q.step({}, now); }
+  assert.ok(m.n > 65536 + 100); assert.ok(Math.abs(q.m.t - m.t) < 0.4, `the guest is at ${q.m.t}, the host at ${m.t}`); assert.ok(q.m.laskar.length > 0, 'a new wave is seen');
+});
 
 // ------------------------------------------------------------------ the Commanders
 const post = (p) => [p.kind, p.level, Math.ceil(p.hp), p.max, p.paid], small = (o) => { const m = S.create({ seed: 1, heroes: [{ kind: 'badang', team: 0 }, { kind: 'kancil', team: 1 }], leaders: [{ name: 'Idris', bot: false }, { bot: false }] }); m.heroes.forEach((h) => { h.bot = false; }); Object.assign(m.leaders[0], { bekal: 5000 }, o); return m; };
@@ -345,7 +352,7 @@ test('Bangkit over a slow line: a guest plays the small game, everybody sees the
 
 const count = +(process.argv[2] || 11), delay = +(process.argv[3] || 150) / 2000, loss = +(process.argv[4] || 2) / 100, who = [1, 5, 10, 2, 6, 11, 3, 7, 4, 8, 9].slice(0, count);
 test(`a whole match with ${count} guests, ${delay * 2000} ms there and back, ${loss * 100}% lost`, () => {
-  const rich = (o) => o.heroes.some((h) => h.items.length > 3 && h.tiers.includes(2)); let r; for (const seed of [12, 14, 21, 33, 47]) { r = play({ who, delay, loss, seed }); if (rich(r.m)) break; }   // a match that is long enough to buy a lot
+  const rich = (o) => o.heroes.some((h) => h.items.length > 3 && h.tiers.includes(2)); let r; for (const seed of [12, 14, 21, 33, 47]) { r = play({ who, delay, loss, seed, seconds: 1800 }); if (rich(r.m)) break; }   // a match that is long enough to buy a lot
   const { m, guests } = r; assert.equal(m.phase, 'done'); assert.ok(rich(m), 'more than three items, and better ones');
   let up = 0; const rows = [];
   for (const g of guests) {

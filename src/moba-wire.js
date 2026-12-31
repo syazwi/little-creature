@@ -229,11 +229,12 @@ window.LC = window.LC || {};
   function plain(z) { var o = {}; ['id', 'kind', 'team', 'by', 'slot', 'shape', 'x', 'y', 'ax', 'ay', 'r', 'len', 'wait', 'full', 'left', 'bound', 'trap', 'copy', 'vx', 'vy', 'rest', 'hp', 'level', 'part'].forEach(function (k) { if (z[k] !== undefined && z[k] !== false) o[k] = short(z[k]); }); return o; }
 
   function upOf(r, camps) { for (var out = [], n = 0, bits; n < camps; n++) { if (n % 8 === 0) bits = r.u8(); out.push(!!(bits & 1 << n % 8)); } return out; }
-  function readSnapshot(buffer, heroes, camps, towers) {
+  function readSnapshot(buffer, heroes, camps, towers, about) {   // about: the step we were at. The packet has only 16 bits of it, which is 36 minutes
     try {
       var r = new Reader(buffer), i, k, n, q, type = r.u8();
       if (type !== 1 && type !== 3) return null;
       var s = { chief: type === 3, seq: r.u16(), n: r.u16(), ack: r.u16(), age: r.u8(), parts: r.u8(), heroes: [] };
+      if (about > 0) s.n += Math.round((about - s.n) / 65536) * 65536;
       for (i = 0; i < heroes; i++) {
         var f = r.u8(), h = { hidden: !!(f & 1), seen: !!(f & 2), recall: !!(f & 4), dash: f & 16 ? { slot: !!(f & 32), over: !!(f & 64) } : null, shield: 0, hold: 0 };
         s.heroes.push(h);
@@ -300,7 +301,7 @@ window.LC = window.LC || {};
   Mirror.prototype = {
     // a packet from the host
     take: function (buffer, now) {
-      var m = this.m, s = readSnapshot(buffer, m.heroes.length, m.camps.length, m.towers.length), self = this;
+      var m = this.m, s = readSnapshot(buffer, m.heroes.length, m.camps.length, m.towers.length, this.snaps.length ? this.snaps[this.snaps.length - 1].n : m.n), self = this;
       if (!s) return false;
       this.heard = now; this.got++;
       var gap = now / STEP - s.n;

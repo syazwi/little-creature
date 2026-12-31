@@ -1151,14 +1151,22 @@ test('last dusk at 7:00: towers lose their defence, and laskar who set out from 
   m.laskar.length = 0; near(spear(m), day * D.dusk.tough, 1);
   assert.ok(m.dusk); near(S.defence(m, t), was * D.dusk.def, 1e-9); assert.ok(m.events.some((e) => e.type === 'dusk'));
 });
-test('time up: towers, then knockouts, then core health, then a draw. Whoever lost sees their Tiang Seri fall', () => {
+test('no time limit: a Tiang Seri falls only when somebody hits it, however long the match lasts', () => {
   const core = (m, team) => m.towers.find((t) => t.team === team && t.tier === 'core');
-  const end = (change) => { const m = match([['badang', 0], ['badang', 1]]); change(m); m.t = 779.98; run(m, 0.1); assert.equal(m.phase, 'done');
-    for (const t of [0, 1]) assert.equal(S.life(core(m, t)) > 0, m.winner < 0 || m.winner === t, 'the Tiang Seri of whoever lost comes down, and only that one'); return [m.winner, m.reason]; };
-  assert.deepEqual(end((m) => { m.towers[0].hp = 0; m.heroes[0].kos = 9; }), [1, 'towers']);
-  assert.deepEqual(end((m) => { m.heroes[0].kos = 2; m.heroes[1].kos = 1; core(m, 0).hp = 5; }), [0, 'knockouts']);
-  assert.deepEqual(end((m) => { core(m, 0).hp = 900; }), [1, 'health']);
-  assert.deepEqual(end(() => {}), [-1, 'draw']);
+  for (const minutes of [13, 20, 45]) {
+    const m = match([['badang', 0], ['badang', 1]]); m.towers[0].hp = 0; m.heroes[0].kos = 9; m.t = minutes * 60 - 0.1; run(m, 3); assert.equal(m.phase, 'play', `still playing after ${minutes} minutes`);
+    for (const t of [0, 1]) assert.equal(S.life(core(m, t)), core(m, t).max + core(m, t).armourMax, 'nobody touched it');
+    m.towers.forEach((t) => { if (t.team && t.tier !== 'core') t.hp = 0; }); const c = core(m, 1); c.armour = 0; c.hp = 1; c.safe = 0; run(m, 1); assert.equal(m.phase, 'play', 'nearly down is not down'); S.hurt(m, c, 500, m.heroes[0], 'attack');
+    assert.equal(m.phase, 'done'); assert.deepEqual([m.winner, m.reason, c.hp], [0, 'core', 0]);
+  }
+});
+test('the last night at 12:00: it is said once, and falls with the fifth night', () => {
+  const m = match([['badang', 0]]); m.t = D.times.last - 0.2; assert.ok(Night.at(D.times.last).on && !Night.at(D.times.last - 0.1).on);
+  const said = seen(m, 3, []).filter((e) => e.type === 'dusk' && e.last); assert.equal(said.length, 1);
+});
+test('the last night: outer and inner towers crumble, the Tiang Seri has its own rule', () => {
+  const blow = (tier, t) => { const m = match([['badang', 0]]), o = m.towers.find((q) => q.team === 1 && q.tier === tier && q.lane === 1); m.towers.forEach((q) => { if (q.team && q.tier === 'outer' && tier === 'inner') q.hp = 0; }); m.t = t; m.dusk = true; return S.hurt(m, o, 20, m.heroes[0], 'attack'); };
+  for (const tier of ['outer', 'inner']) { near(blow(tier, D.times.last + 60), blow(tier, D.times.last) * (1 + D.times.crumble), 0.01, tier); near(blow(tier, D.times.last - 60), blow(tier, D.times.last), 0.01, 'not before'); }
 });
 test('teams: five different heroes on each side, whatever the player picks', () => {
   for (let seed = 1; seed < 300; seed++) for (const kind of D.order) {
@@ -1395,7 +1403,7 @@ test('no more than 5 s of events are kept, and ids only rise', () => {
   const m = bots(3, 120); assert.ok(m.events.length < 200); m.events.forEach((e, i) => { if (i) assert.ok(e.id > m.events[i - 1].id); });
 });
 test('three whole matches end properly', () => {
-  for (const seed of [21, 22, 23]) { const m = bots(seed, 800); assert.equal(m.phase, 'done'); assert.ok(m.reason); assert.ok(m.t >= 300, `over at ${m.t}`); assert.ok(m.heroes.every((h) => Number.isFinite(h.x + h.y + h.hp + h.xp + h.manik) && !M.blocked(h.x, h.y, 7.9))); }
+  for (const seed of [21, 22, 23]) { const m = bots(seed, 2400); assert.equal(m.phase, 'done'); assert.equal(m.reason, 'core'); assert.deepEqual(plain(m.towers.filter((t) => t.tier === 'core').map((t) => t.hp > 0)), [m.winner === 0, m.winner === 1], 'only a fallen Tiang Seri ends a match'); assert.ok(m.t >= 300, `over at ${m.t}`); assert.ok(m.heroes.every((h) => Number.isFinite(h.x + h.y + h.hp + h.xp + h.manik) && !M.blocked(h.x, h.y, 7.9))); }
 });
 
 // ------------------------------------------------------------------ MVP badges (moba-badges.js), with a storage of their own

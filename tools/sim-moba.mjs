@@ -155,7 +155,7 @@ function report(log) {
   const decided = log.wins[0] + log.wins[1];
   console.log(`${matches} matches, ${duel ? `${levels[0]} bots against ${levels[1]} bots` : `ten ${levels[0]} bots`}`);
   if (duel) console.log(`levels      ${levels[0]} beats ${levels[1]} ${pc(log.first, decided)}   (hard against easy: want 85%)`);
-  console.log(`length      average ${clock(mean(log.length))}, shortest ${clock(log.length[0])}, longest ${clock(log.length.at(-1))}, at 13:00 ${pc(log.length.filter((t) => t >= D.times.end - 1).length, matches)}   (want 8:00 to 11:00, under 10%)`);
+  console.log(`length      average ${clock(mean(log.length))}, shortest ${clock(log.length[0])}, longest ${clock(log.length.at(-1))}, over 13:00 ${pc(log.length.filter((t) => t > 780).length, matches)}, over 16:00 ${pc(log.length.filter((t) => t > 960).length, matches)}   (nothing ends a match but a fallen Tiang Seri)`);
   console.log(`endings     ${Object.entries(log.reasons).map(([k, v]) => `${k} ${v}`).join(', ')}`);
   console.log(`sides       River ${pc(log.wins[0], decided)}, Forest ${pc(log.wins[1], decided)}, draws ${log.wins[2]}   (want 45% to 55%)`);
   console.log(`first tower its team wins ${pc(log.firstTower[0], log.firstTower[0] + log.firstTower[1])}   (want 55% to 70%)`);

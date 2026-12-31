@@ -252,9 +252,9 @@ window.LC = window.LC || {};
       LC.Audio.setBattle(false);
       this.grey(false);
       if (this.tape) { this.clips = this.tape.clips(); this.tape = null; if (this.room) this.room.showClips(this.clips); }
-      var won = this.m.winner === this.side, show = this.startFinale(won);   // first everyone watches the Tiang Seri come down, also when the time was up. Only a draw has none
+      var won = this.m.winner === this.side, show = this.startFinale(won);   // first everyone watches the Tiang Seri come down
       if (!show) { this.say(won ? 'win' : 'lose', 0, 0, 0, true); if (won) this.cheer(true); }
-      this.ui.cueMurai(show ? 'core_crack' : this.m.winner < 0 ? 'draw' : won ? 'win' : 'lose');
+      this.ui.cueMurai(show ? 'core_crack' : won ? 'win' : 'lose');
       this.ui.showResult(show);
     }
     sync() {   // after each step: remember where everything was and is
@@ -716,7 +716,7 @@ window.LC = window.LC || {};
           if (mine) { this.grey(false); this.watch = this.me; this.roam = null; this.look.x = who.x; this.look.y = who.y; if (!this.calm) this.cameras.main.flash(180, 255, 240, 200); }
           this.ring(who.x, who.y, 6, 34, 0.5, D.teams[who.team].color, 3);
           break;
-        case 'dusk': ui.announce('Last dusk! Laskar are tougher and hit harder', null, 2); this.say('arenaGong', 0, 0, 0, true); break;
+        case 'dusk': ui.announce(e.last ? 'The last night! Broken armour stays broken' : 'Last dusk! Laskar are tougher and hit harder', null, 2); this.say('arenaGong', 0, 0, 0, true); break;
       }
     }
     playHit(e, me) {

@@ -88,7 +88,6 @@ Each has three levels. Level 2 costs 80% of the price, level 3 costs 120%.
 - Heroes take only 40% of a built tower's harm. Heroes should lose to heroes.
 - Built towers can be attacked at any time. Soldiers do twice their usual harm to them, not four times.
 - A built tower that falls leaves its place empty for 30 s. The hero who broke it earns 25 manik.
-- Built towers don't count when time runs out. Only the old towers do.
 - With Commanders in the match, old towers have 80% of their usual health (`old`). Section 7 says why.
 
 ### Your old towers
@@ -108,7 +107,7 @@ When the armour of your Tiang Seri has come down, a fourth button appears beside
 - Pak Long, Mak Teh and Bujang walk from their house to the Tiang Seri (4 s), put up bamboo and hammer (7 s). Then half of the armour, 1200, stands again, all at once.
 - With an enemy who can be seen within 130 px they take cover and wait. Nobody can hurt them.
 - The first call costs 100 bekal, the second 160, every one after that 240.
-- It also works after last dusk, when repairs no longer do.
+- It also works after last dusk, when repairs no longer do, until the last night at 12:00 (v3.102). Then nobody comes any more. Those who are on their way finish.
 - Bot Commanders call them before they spend on anything else. After last dusk Normal and Hard ones keep enough bekal for it once their Tiang Seri can be hit.
 
 ### Repair, strike, send

@@ -123,7 +123,7 @@ window.LC = window.LC || {};
       ai.goal = chance(ai) < T.wild ? pick(ai, list) : list.reduce(function (a, b) { return b.good > a.good ? b : a; });
       ai.goalT = m.t;
     }
-    if (!ok(ai.goal) || level !== 'easy' && bare && m.dusk && L.bekal - C.cost(m, L, ai.goal) < C.cost(m, L, crew)) return null;   // it can be hit now: keep enough for the orang kampung
+    if (!ok(ai.goal) || level !== 'easy' && bare && m.dusk && m.t < D.times.last && L.bekal - C.cost(m, L, ai.goal) < C.cost(m, L, crew)) return null;   // it can be hit now: keep enough for the orang kampung
     var out = ai.goal; ai.goal = null;
     return out;
   }

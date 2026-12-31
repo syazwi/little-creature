@@ -51,7 +51,7 @@ window.LC = window.LC || {};
       e = m.towers.find(function (t) { return t.id === o.id; });
       if (!e || e.team !== L.team || e.hp <= 0 || !C.better[o.kind] || e.better && e.better !== o.kind || o.level !== e.betterN + 1 || o.level > C.betterCost.length || e.tier === 'core' && C.better[o.kind].lane) return 'no';
     } else if (o.do === 'repair') { e = mine(m, L.team, o.id); if (!e || e.hp >= e.max) return 'no'; if (m.dusk) return 'dusk'; if (m.t < e.fixT) return 'wait'; }
-    else if (o.do === 'crew') { e = heart(m, L.team); if (!e || e.hp <= 0 || e.armour > 0) return 'no'; if (m.crews[L.team].act && m.crews[L.team].act !== 'home') return 'wait'; }
+    else if (o.do === 'crew') { e = heart(m, L.team); if (!e || e.hp <= 0 || e.armour > 0) return 'no'; if (m.t >= D.times.last) return 'late'; if (m.crews[L.team].act && m.crews[L.team].act !== 'home') return 'wait'; }
     else if (o.do === 'strike') return L.strikeCd > 0 ? 'wait' : '';
     else if (o.do === 'call') return L.called ? 'used' : m.heroes.some(function (h) { return h.team === L.team && away(m, h); }) ? '' : 'no';
     else if (o.do === 'send') { if (!C.send[o.kind]) return 'no'; if (L.send[o.lane]) return 'wait'; }

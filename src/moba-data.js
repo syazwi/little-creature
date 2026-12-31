@@ -6,7 +6,9 @@ window.LC = window.LC || {};
   LC.MobaData = {
     step: 1 / 30,
     w: 1600, h: 960,
-    times: { wave: 15, waveEvery: 30, income: 20, dusk: 420, end: 780, group: 360, fight: 5, assist: 8, recall: 4 },
+    times: { wave: 15, waveEvery: 30, income: 20, dusk: 420, last: 720, crumble: 1, group: 360, fight: 5, assist: 8, recall: 4 },
+    // There is no time limit: a match ends when somebody destroys a Tiang Seri. last: the last night, which falls with the fifth one. From then on the orang kampung
+    // no longer put the armour up again, and outer and inner towers crumble: every minute all blows on them get heavier by `crumble`, so that a long match comes to its end
     // Day and night: the first night falls after `first` seconds, lasts `last`, and one comes every `every`, so the third begins with the last dusk.
     // At night the spirits of each half walk their rounds (ways: for the River, turned over for the Rimba), one more every `gap` seconds.
     // see: how near an enemy hero must be. leave: how far they go from their round. edge: they keep to their own half, this far from its end.
@@ -349,7 +351,7 @@ window.LC = window.LC || {};
       tuah: {
         name: 'Hang Tuah', short: 'Hang Tuah', role: 'Fighter', title: 'the guardian of Gunung Ledang', level: 'Medium', job: 'top', phase: 9,
         build: ['keris', 'gelang', 'rantai', 'perisai', 'lembing'], spell: 'penawar',
-        hp: [905, 109], power: [62.5, 7.5], def: [26, 3.3], rate: 0.98, range: 22, speed: 84,
+        hp: [945, 114], power: [62.5, 7.5], def: [26, 3.3], rate: 0.98, range: 22, speed: 84,
         passive: { name: 'Semangat Waja', text: 'The less health he has, the harder he hits.', brave: 0.3 },
         skills: [
           { id: 'tikam', name: 'Tikam Taming Sari', text: 'Dash and stab. Hit a hero, and it is ready again sooner.', cd: 7.7, shape: 'dash', range: 62, width: 15, time: 0.19, refund: 0.55,

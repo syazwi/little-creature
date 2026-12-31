@@ -188,7 +188,7 @@ A Commander hears their own greeting instead of a hero's. *Everyone in the team*
 | Clip | When | Sang Murai says | English on screen | How to say it |
 |---|---|---|---|---|
 | `dusk_1` ★ | 7:00, last dusk | Senja akhir! Sekarang atau tidak sama sekali! | Last dusk! It's now or never! | Dramatic |
-| `minute_1` | 12:00, one minute left | Tinggal seminit! | One minute left! | Quick and tense |
+| `malam_1` | 12:00, the last night (v3.102) | Malam terakhir! Perisai yang pecah tak berganti lagi! | The last night! Broken armour stays broken! | Quick and tense |
 
 ### When it goes quiet
 
@@ -213,7 +213,6 @@ When the match is decided, the camera goes to the main tower, and it bursts two 
 | `win_2` | Another version | Syabas, pendekar! Gelanggang ini milik kita! | Well done, pendekar! The gelanggang is ours! | Proud |
 | `lose_1` ★ | You lose | Tak apa. Pendekar sejati bangun semula. | Never mind. A true pendekar gets back up. | Kind and sure |
 | `lose_2` | Another version | Hampir saja! Lain kali giliran kita! | So close! Next time it's our turn! | Hopeful |
-| `draw_1` ★ | A draw | Seri! Dua-dua pihak memang handal! | A draw! Both sides are mighty! | Impressed laugh |
 
 ---
 
@@ -285,9 +284,9 @@ Each line plays as short bird chatter made in code: one chirp for each syllable.
 | `gergasi_own_1`, `gergasi_foe_1` | `giant`, by `team` |
 | `night_soon_*`, `night_*`, `day_*` | `sky`, with `is` `soon`, `night` or `day`. The third night falls together with the last dusk, and then only `dusk_1` is said |
 | `dusk_1` | `dusk` |
-| `minute_1` | No event. When the match clock reaches 12:00 |
+| `malam_1` | `dusk` with `last`, at 12:00 |
 | `core_crack`, `core_fall` | The finale in `src/scenes/MobaFall.js`: when it starts, and when the tower bursts |
-| `win_*`, `lose_*`, `draw_1` | `end`, by `winner` (-1 is a draw). After the crash, with the result |
+| `win_*`, `lose_*` | `end`, by `winner`. After the crash, with the result |
 
 Everything comes from the match as it is shown, so guests in a room hear the same moments as the host, each from their own side. No new packets are needed, and the rooms' `VERSION` stays as it is.
 

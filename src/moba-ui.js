@@ -808,12 +808,13 @@ window.LC = window.LC || {};
       if (!n) return;
       n.left = this.says.length > 1 ? 1.1 : 1.6; this.saying = n;
       var b = this.box.say, g = this.sayG.clear().setVisible(true), color = n.tone === 2 ? C.gold : D.teams[n.tone].color;
-      this.frame(g, b, C.panel, color);
       this.put(this.sayT, n.text).setPosition(b.x + b.w / 2, b.y + b.h / 2).setVisible(true).setFontSize(26);
       if (this.sayT.width > b.w - (n.faces ? 100 : 24)) this.sayT.setFontSize(22);
+      var wide = Math.min(this.W - 12, Math.ceil(this.sayT.width) + (n.faces ? 104 : 36)); if (wide > b.w) b = { x: Math.round(b.x + b.w / 2 - wide / 2), y: b.y, w: wide, h: b.h };   // long words get a wider box
+      n.box = b; this.frame(g, b, C.panel, color);
       this.sayFaces.forEach(function (f, i) { f.setVisible(!!n.faces); if (n.faces) { f.setFrame(n.faces[i].kind + '_face').setScale(1.5).setFlipX(i === 1).setPosition(i ? b.x + b.w - 26 : b.x + 26, b.y + b.h / 2 - 2); g.lineStyle(2, D.teams[n.faces[i].team].color, 1).strokeCircle(i ? b.x + b.w - 26 : b.x + 26, b.y + b.h / 2, 20); } });
     }
-    newsBox() { return this.run ? this.runAt : this.saying ? this.box.say : null; }   // what stands over the field right now
+    newsBox() { return this.run ? this.runAt : this.saying ? this.saying.box : null; }   // what stands over the field right now
     hideSay() { this.saying = null; this.sayG.setVisible(false); this.sayT.setVisible(false); this.sayFaces.forEach(function (f) { f.setVisible(false); }); }
     levelUp(level) {
       var h = this.hero(), slot = D.unlock.indexOf(level);
@@ -1187,7 +1188,7 @@ window.LC = window.LC || {};
       LC.MobaStore.save(s); this.countMvp();   // moba-ui-badges.js
       if (!show) { this.time.delayedCall(s.talk === 'off' ? 500 : 3400, function () { self.openResult(); }); return; }   // Sang Murai has the last word
       this.bands = 0; this.showMatchParts();
-      this.says = [{ text: (this.world.m.reason === 'core' ? '' : 'Time is up. ') + (this.world.m.winner === this.world.side ? 'The enemy Tiang Seri falls!' : 'Your Tiang Seri falls!'), tone: this.world.m.winner < 0 ? 2 : this.world.m.winner }];
+      this.says = [{ text: this.world.m.winner === this.world.side ? 'The enemy Tiang Seri falls!' : 'Your Tiang Seri falls!', tone: this.world.m.winner }];
     }
     openResult() {
       if (this.world.mode !== 'done' || this.world.replay || this.panel === this.drawResult || this.panel === this.drawMvp || this.openReel(true)) return;   // the replay first: moba-ui-replay.js
@@ -1216,9 +1217,8 @@ window.LC = window.LC || {};
       this.clearScreen(); this.focus = focus;
       var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);
       g.fillStyle(0x0f0b16, 0.55).fillRect(0, 0, this.W, this.H); this.frame(g, { x: x, y: y, w: w, h: h }, C.panel, won ? C.gold : C.edge);
-      this.label(this.W / 2, y + 40, m.winner < 0 ? 'A draw' : won ? 'Victory' : 'Defeat', 46, m.winner < 0 ? TXT : won ? '#ffd166' : '#ff9276', { ox: 0.5 });
-      var why = { core: won ? 'The enemy Tiang Seri has fallen' : 'Your Tiang Seri has fallen', towers: 'Time is up: more towers standing', knockouts: 'Time is up: more knockouts', health: 'Time is up: the stronger Tiang Seri', draw: 'Time is up' }[m.reason];
-      this.label(this.W / 2, y + 78, why, 22, QUIET, { ox: 0.5 });
+      this.label(this.W / 2, y + 40, won ? 'Victory' : 'Defeat', 46, won ? '#ffd166' : '#ff9276', { ox: 0.5 });
+      this.label(this.W / 2, y + 78, won ? 'The enemy Tiang Seri has fallen' : 'Your Tiang Seri has fallen', 22, QUIET, { ox: 0.5 });
       this.label(x + 30, y + 40, kos[0] + ' : ' + kos[1], 34, TXT); this.label(x + 30, y + 78, Math.floor(m.t / 60) + ':' + ('0' + Math.floor(m.t % 60)).slice(-2), 22, QUIET);
       var word = this.label(x + w - 24, y + 58, this.highlight(), 22, GOLD, { ox: 1 }); this.pic(word.x - word.width - 28, y + 57, 'ic_star', 2);
       var half = (w - 60) / 2;

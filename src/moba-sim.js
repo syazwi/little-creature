@@ -280,6 +280,7 @@ window.LC = window.LC || {};
     if (e.type === 'tower') {
       if (guarded(m, e) || m.t < e.safe) return 0;
       if (byHero && !e.escort) amount *= e.held ? D.alone : D.open;
+      if (e.tier !== 'core') amount *= 1 + D.times.crumble * Math.max(0, m.t - D.times.last) / 60;   // the last night
     }
     if (byHero && from.rises && (e.type === 'tower' || e.type === 'post')) amount /= edge(from);
     if (e.type === 'laskar' && from && from.type === 'tower') amount *= D.laskar[e.kind].brace || 1;
@@ -418,17 +419,6 @@ window.LC = window.LC || {};
     emit(m, 'end', { winner: winner, reason: reason });
   }
   function kos(m, team) { return m.heroes.reduce(function (n, h) { return n + (h.team === team ? h.kos : 0); }, m.leaders[team] ? m.leaders[team].solo : 0); }   // of a whole team
-  function timeUp(m) {
-    function count(team, f) { return m.towers.reduce(function (n, t) { return n + (t.team === team ? f(t) : 0); }, 0); }
-    var stand = function (t) { return t.tier !== 'core' && t.hp > 0 ? 1 : 0; }, core = function (t) { return t.tier === 'core' ? life(t) : 0; };
-    var by = [['towers', count(0, stand) - count(1, stand)], ['knockouts', kos(m, 0) - kos(m, 1)], ['health', Math.round(count(0, core)) - Math.round(count(1, core))]];
-    for (var i = 0; i < 3; i++) if (by[i][1]) {
-      finish(m, by[i][1] > 0 ? 0 : 1, by[i][0]);
-      m.towers.forEach(function (t) { if (t.tier === 'core' && t.team !== m.winner) t.hp = t.armour = 0; });   // every match with a winner ends with a Tiang Seri that falls
-      return;
-    }
-    finish(m, -1, 'draw');
-  }
 
   // ------------------------------------------------------------------ what a player may ask for
   function num(v) { return Number.isFinite(v) ? clamp(v, -1, 1) : 0; }
@@ -1361,6 +1351,7 @@ window.LC = window.LC || {};
     keep(m.events, function (e) { return m.t - e.t < 2; });
     if (m.pings.length) keep(m.pings, function (p) { return m.t - p.t < D.ping.answer; });
     if (!m.dusk && m.t >= D.times.dusk) { m.dusk = true; emit(m, 'dusk', {}); }
+    if (m.t >= D.times.last && m.t - dt < D.times.last) emit(m, 'dusk', { last: true });   // the last night
     Night.sky(m);
     wave(m);
     fill(m);
@@ -1378,7 +1369,6 @@ window.LC = window.LC || {};
     keep(m.shots, function (s) { return stepShot(m, s, dt); });
     keep(m.zones, function (z) { return stepZone(m, z, dt); });
     keep(m.laskar, alive);
-    if (m.phase === 'play' && m.t >= D.times.end) timeUp(m);
     return m;
   }
 

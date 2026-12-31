@@ -112,7 +112,7 @@ window.LC = window.LC || {};
     day_1: ['Matahari naik!|Selamat pagi, pendekar!', 'Sunrise!|Good morning, pendekar!', 'glad'],
     day_2: ['Kukuruyuk!|Eh, itu suara ayam, bukan saya.', 'Cock-a-doodle-doo!|Oh, that was the rooster, not me.', 'glad'],
     dusk_1: ['Senja akhir!|Sekarang atau tidak sama sekali!', 'Last dusk!|It\'s now or never!', 'shout'],
-    minute_1: ['Tinggal seminit!', 'One minute left!', 'shout'],
+    malam_1: ['Malam terakhir!|Perisai yang pecah tak berganti lagi!', 'The last night!|Broken armour stays broken!', 'shout'],
     quiet_1: ['Senyap saja.|Semua orang tidur?', 'So quiet.|Is everyone asleep?', 'soft'],
     quiet_2: ['Manik sudah banyak?|Jangan lupa ke kedai!', 'Plenty of manik?|Don\'t forget the shop!', 'soft'],
     quiet_3: ['Cantik juga hutan ini waktu senja.', 'The forest is lovely at dusk.', 'soft'],
@@ -122,17 +122,16 @@ window.LC = window.LC || {};
     win_1: ['Menang!|Lima pendekar, satu hati!', 'Victory!|Five pendekar, one heart!', 'shout'],
     win_2: ['Syabas, pendekar!|Gelanggang ini milik kita!', 'Well done, pendekar!|The gelanggang is ours!', 'glad'],
     lose_1: ['Tak apa.|Pendekar sejati bangun semula.', 'Never mind.|A true pendekar gets back up.', 'soft'],
-    lose_2: ['Hampir saja!|Lain kali giliran kita!', 'So close!|Next time it\'s our turn!', 'soft'],
-    draw_1: ['Seri!|Dua-dua pihak memang handal!', 'A draw!|Both sides are mighty!', 'glad']
+    lose_2: ['Hampir saja!|Lain kali giliran kita!', 'So close!|Next time it\'s our turn!', 'soft']
   };
   var GROUPS = {};   // the versions of each line
   Object.keys(LINES).forEach(function (id) { var g = id.replace(/_\d+$/, ''); (GROUPS[g] || (GROUPS[g] = [])).push(id); });
 
   // [how important: 0 comes first, seconds before the same again, times a match]
   var RULES = {
-    core_crack: [0], core_fall: [0], win: [0], lose: [0], draw: [0],
+    core_crack: [0], core_fall: [0], win: [0], lose: [0],
     core_own_low: [1, 40], call: [1, 0, 1], call_foe: [4, 0, 1], armour_own: [2], armour_foe: [3], armour_up: [5], rainbow_you: [3], rainbow_own: [5], rainbow_foe: [5, 30], you_down: [2], first: [3, 0, 1], you_ko: [3], streak3: [3], streak5: [3], ended: [3], run2: [3], run3: [3], run4: [3], run5: [3], run_foe: [5],
-    gergasi_soon: [4], gergasi_wake: [4, 60], gergasi_own: [4], gergasi_foe: [4], dusk: [4], minute: [4, 0, 1],
+    gergasi_soon: [4], gergasi_wake: [4, 60], gergasi_own: [4], gergasi_foe: [4], dusk: [4], malam: [4, 0, 1],
     tower_foe: [5], tower_own: [5], core_foe_low: [5, 0, 1], saved: [5, 60], post_own: [5, 45],
     built: [6, 0, 1], meriam: [4, 15], durian: [4, 15], strike: [6, 90], held: [6, 90],
     start: [6], wave: [6, 0, 1], tank: [6, 0, 1], siren_soon: [6], harimau_soon: [6], ketam_soon: [6], naga_soon: [6], kala_soon: [6], kraken_soon: [6], cheer_own: [6], cheer_foe: [6], boon_own: [6], boon_foe: [6], night_soon: [6], night: [6], day: [6], back: [6, 60],
@@ -191,7 +190,7 @@ window.LC = window.LC || {};
         case 'cleared': if (e.court && e.kind !== 'gergasi' && e.team >= 0) this.say((e.kind === 'siren' ? 'cheer' : 'boon') + (e.team === ours ? '_own' : '_foe')); break;
         case 'giant': this.say(e.team === ours ? 'gergasi_own' : 'gergasi_foe'); break;
         case 'sky': this.say(e.is === 'soon' ? 'night_soon' : e.is); break;
-        case 'dusk': this.say('dusk'); break;
+        case 'dusk': this.say(e.last ? 'malam' : 'dusk'); break;
         case 'order':   // the first one is often built while he is still greeting: it can wait a little
           if (e.do === 'call') this.say(e.team === ours ? 'call' : 'call_foe');
           if (e.do !== 'build' || e.team !== ours || this.built) break;
@@ -210,7 +209,6 @@ window.LC = window.LC || {};
       });
       if (own && this.own !== null && own < this.own - 1) this.say('core_own_low');
       this.own = own;
-      if (m.t >= 720 && m.phase === 'play') this.say('minute');
       if (this.t - this.lookT >= LOOK) { this.lookT = this.t; this.guard(m, me); }
       if (!this.line && !this.waiting.length && this.t - Math.max(this.free, 0) > QUIET && this.t - this.fightT > 6 && (me.hp > 0 || me.type === 'leader')) this.say('quiet', { shop: !!shop, chief: me.type === 'leader' });
     },

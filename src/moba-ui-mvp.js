@@ -36,7 +36,7 @@ window.LC = window.LC || {};
       this.clearScreen(); this.focus = focus;
       var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);
       g.fillStyle(0x0f0b16, 0.74).fillRect(0, 0, W, this.H);
-      this.label(W / 2, top + 30, m.winner < 0 ? 'A draw' : won ? 'Victory' : 'Defeat', 46, m.winner < 0 ? TXT : won ? '#ffd166' : '#ff9276', { ox: 0.5, stroke: 5 });
+      this.label(W / 2, top + 30, won ? 'Victory' : 'Defeat', 46, won ? '#ffd166' : '#ff9276', { ox: 0.5, stroke: 5 });
       this.label(W / 2, top + 72, mine ? this.mvpNews ? this.mvpSay() : 'You are the best of your team!' : 'The best player of each team', 26, mine ? '#ffd166' : TXT, { ox: 0.5, stroke: 4 });
       [0, 1].forEach(function (t) {
         var x = Math.round(W / 2 + (t ? gap / 2 : -gap / 2 - cw)), mid = x + cw / 2, h = S.find(m, best[t].id), H = S.spec(h), first = m.winner === t, floor = y + 216;

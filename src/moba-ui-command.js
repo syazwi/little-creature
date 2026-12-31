@@ -83,7 +83,7 @@ window.LC = window.LC || {};
       if (!why && this.cQueue.length < 3) { this.cQueue.push(o); return true; }
       LC.MobaSound.play('no');
       var p = o.place !== undefined ? C.post(m, L.team, o.place) : null, e = o.id ? C.mine(m, L.team, o.id) : null;
-      this.note(why === 'bekal' ? 'Need ' + Math.ceil(C.cost(m, L, o) - L.bekal) + ' more bekal' : why === 'dusk' ? 'No repairs after last dusk' : o.do === 'crew' ? why === 'wait' ? 'They are already on it' : 'The armour still stands' : why !== 'wait' ? 'Not here' : o.do === 'strike' ? 'Ready in ' + secs(L.strikeCd) : o.do === 'build' ? 'Clear in ' + secs(p.free - m.t) : o.do === 'repair' ? 'Again in ' + secs(e.fixT - m.t) : 'Already sent', x, y);
+      this.note(why === 'bekal' ? 'Need ' + Math.ceil(C.cost(m, L, o) - L.bekal) + ' more bekal' : why === 'dusk' ? 'No repairs after last dusk' : why === 'late' ? 'Nobody comes on the last night' : o.do === 'crew' ? why === 'wait' ? 'They are already on it' : 'The armour still stands' : why !== 'wait' ? 'Not here' : o.do === 'strike' ? 'Ready in ' + secs(L.strikeCd) : o.do === 'build' ? 'Clear in ' + secs(p.free - m.t) : o.do === 'repair' ? 'Again in ' + secs(e.fixT - m.t) : 'Already sent', x, y);
       return false;
     },
     note: function (s, x, y) { this.cNote = { s: s, x: x === undefined ? this.W / 2 : x, y: y === undefined ? this.H - 150 : y, t: 1.5 }; },
@@ -108,6 +108,7 @@ window.LC = window.LC || {};
       if (e.do === 'build') this.announce(who + ' built a ' + Q.kinds[e.kind].name + ', ' + lane, null, e.team); else if (e.do === 'send') this.announce('Help joins your next wave, ' + lane, null, e.team);
     },
     // the armour of your Tiang Seri is down: may the orang kampung be asked? And what a tap on a tower means while you repair
+    callable: function () { var c = this.world.m.crews[this.chief().team]; return this.bare() && (this.world.m.t < D.times.last || c.act === 'go' || c.act === 'work'); },   // the orang kampung: not after the last night, but those who are on their way finish
     bare: function () { var L = this.chief(), c = L && C.heart(this.world.m, L.team); return !!c && c.hp > 0 && c.armour <= 0; },
     fixOf: function (e) { return e.tier === 'core' && this.bare() && C.refuse(this.world.m, this.chief(), { do: 'crew' }) !== 'wait' ? { do: 'crew' } : { do: 'repair', id: e.id }; },
     alarm: function (x, y) { if (this.chief()) this.cAlarm = { x: x, y: y, t: 9 }; },
@@ -166,7 +167,7 @@ window.LC = window.LC || {};
       } else {
         var n = e.betterN;
         if (n < Q.betterCost.length) Q.betterOrder.forEach(function (k) { if (e.better && e.better !== k || e.tier === 'core' && Q.better[k].lane) return; add(k, 'ic_better_' + k, Q.better[k].name + (n ? ' 2' : ''), { do: 'better', id: e.id, kind: k, level: n + 1 }); });
-        if (e.tier === 'core' && e.armour <= 0) { var c = m.crews[L.team]; add('crew', 'ic_kampung', 'Armour', { do: 'crew' }, c.act === 'go' ? 'On their way' : c.act === 'work' ? c.shy ? 'Taking cover' : Math.floor(c.done * 100) + '%' : undefined); }
+        if (e.tier === 'core' && this.callable()) { var c = m.crews[L.team]; add('crew', 'ic_kampung', 'Armour', { do: 'crew' }, c.act === 'go' ? 'On their way' : c.act === 'work' ? c.shy ? 'Taking cover' : Math.floor(c.done * 100) + '%' : undefined); }
         if (e.hp < e.max) add('fix', 'ic_fix', 'Repair', { do: 'repair', id: e.id }, e.fix > 0 ? e.come > 0 ? 'On their way' : 'Hammering' : m.dusk ? 'Too late' : m.t < e.fixT ? secs(e.fixT - m.t) : undefined);
         var q = Q.better[this.cHover] || Q.better[e.better];
         this.cHead = [TIER[e.tier] + (e.tier === 'core' ? '' : ', ' + LANES[e.lane].toLowerCase()), q ? q.name + ': ' + q.text + (this.cHover ? '' : n > 1 ? ', twice' : '') : (e.armour > 0 ? 'Armour ' + Math.ceil(e.armour) + ', health ' : 'Health ') + Math.ceil(e.hp) + ' of ' + Math.round(e.max)];
@@ -277,7 +278,7 @@ window.LC = window.LC || {};
     // inside drawButtons: R and V are the layers of round shapes
     chiefButtons: function (R, V, dt, time) {
       var self = this, L = this.chief(), m = this.world.m, on = this.playing() && m.phase === 'play', keys = this.device === 'keys';
-      var crew = m.crews[L.team], bare = this.bare();
+      var crew = m.crews[L.team], bare = this.callable();
       this.cBtns.forEach(function (b) {
         var here = b.on = on && (b.id !== 'crew' || bare);
         b.icon.setVisible(here); b.name.setVisible(here); b.badge.setVisible(here && keys); b.label.setVisible(false); if (!here) return;

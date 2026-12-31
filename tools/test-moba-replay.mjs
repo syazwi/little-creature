@@ -53,7 +53,7 @@ await test('the tape changes nothing in the match', () => {
 });
 
 // staged: nobody acts by themselves. list: [second, who falls, by whom]
-function staged(list, seconds, people = [1], end = 'core') {
+function staged(list, seconds, people = [1]) {
   const heroes = ['badang', 'belalang', 'bualang', 'pelita', 'kancil', 'semaun', 'kesuma', 'lampai', 'badang', 'belalang'].map((kind, i) => ({ kind, team: i < 5 ? 0 : 1, job: 'mid', bot: !people.includes(i + 1), name: 'H' + (i + 1) })), start = { seed: 9, heroes, leaders: [{ bot: true }, { bot: true }] };
   const m = S.create(plain(start)), tape = new R.Tape(m, people); m.nextWave = 1e9; m.camps.forEach((b) => { b.back = 1e9; b.hp = 0; });
   for (let i = 0; i < seconds * SEC; i++) {
@@ -61,13 +61,12 @@ function staged(list, seconds, people = [1], end = 'core') {
     m.heroes.forEach((h) => { if (h.hp <= 0 && h.back > 3) h.back = 2; });
     S.step(m, [], dt); tape.after();
   }
-  if (end === 'core') { const c = m.towers.find((t) => t.tier === 'core' && t.team === 1); m.towers.forEach((t) => { if (t.team && t !== c) t.hp = 0; }); c.armour = 0; c.hp = 1; m.n++; S.hurt(m, c, 50, m.heroes[0], 'attack'); tape.after(); } else m.t = D.times.end;
-  while (m.phase === 'play') { S.step(m, [], dt); tape.after(); }
+  const c = m.towers.find((t) => t.tier === 'core' && t.team === 1); m.towers.forEach((t) => { if (t.team && t !== c) t.hp = 0; }); c.armour = 0; c.hp = 1; m.n++; S.hurt(m, c, 50, m.heroes[0], 'attack'); tape.after(); assert.equal(m.phase, 'done');
   return { start, m, clips: tape.clips() };
 }
 const names = (q) => q.clips.map((c) => c.kind + ' ' + c.by).join(', ');
 await test('highlights: only what there was', () => {
-  assert.equal(names(staged([], 6)), 'last 0', 'nobody fell'); assert.equal(names(staged([], 6, [1], 'time')), '', 'nothing at all'); assert.equal(names(staged([[3, 6, 2]], 8)), 'last 0, first 2');
+  assert.equal(names(staged([], 6)), 'last 0', 'nobody fell'); assert.equal(names(staged([[3, 6, 2]], 8)), 'last 0, first 2');
   assert.equal(names(staged([[3, 6, 2], [20, 7, 1], [23, 8, 1]], 26)), 'last 0, first 2, two 1');
   assert.equal(names(staged([[3, 6, 1], [5, 7, 1], [9, 8, 1]], 12)), 'last 0, three 1', 'the first one is a part of it, and is not shown twice'); assert.ok(staged([[3, 6, 1], [5, 7, 1]], 8).clips[1].first);
   assert.equal(names(staged([[3, 6, 2], [20, 6, 1], [22, 7, 1], [24, 8, 1], [27, 9, 1], [30, 10, 1]], 34)), 'last 0, first 2, five 1');
