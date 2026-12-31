@@ -7,6 +7,9 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.VibrationAttributes;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.view.DisplayCutout;
 import android.view.View;
 import android.view.WindowInsets;
@@ -121,7 +124,7 @@ public class MainActivity extends Activity {
         // v3.17.5: asking from inside a WebView permission request paused the game behind Android's dialog, and on
         // some phones the microphone never started. Now the game asks Android first (askMic), waits for the answer
         // (LC.onMicAnswer), and only then turns the microphone on, which onPermissionRequest grants at once.
-        web.addJavascriptInterface(new MicBridge(), "LCAndroid");
+        web.addJavascriptInterface(new GameBridge(), "LCAndroid");
 
         // The game art fills the whole screen; only the HUD is nudged away from the cutout.
         web.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -200,8 +203,32 @@ public class MainActivity extends Activity {
         if (web != null) web.evaluateJavascript("window.LC&&LC.onMicAnswer&&LC.onMicAnswer('" + state + "')", null);
     }
 
-    /** The game's way to ask about the microphone. Only the bundled game is ever loaded here (links open outside). */
-    private class MicBridge {
+    /** Only the bundled game is ever loaded here (links open outside). */
+    private class GameBridge {
+        // Expose only three brief pulses. Devices without amplitude control
+        // still distinguish them by duration.
+        @JavascriptInterface
+        public void impact(int level) {
+            if (level < 1 || level > 3) return;
+            runOnUiThread(() -> {
+                if (!hasWindowFocus() || web == null || !web.isHapticFeedbackEnabled()) return;
+                try {
+                    Vibrator motor = getSystemService(Vibrator.class);
+                    if (motor == null || !motor.hasVibrator()) return;
+                    int ms = level == 3 ? 55 : level == 2 ? 30 : 14;
+                    if (Build.VERSION.SDK_INT < 33 && Settings.System.getInt(getContentResolver(),
+                            Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) return;
+                    if (Build.VERSION.SDK_INT >= 26) {
+                        int amplitude = level == 3 ? 230 : level == 2 ? 150 : 85;
+                        VibrationEffect pulse = VibrationEffect.createOneShot(ms, amplitude);
+                        if (Build.VERSION.SDK_INT >= 33) {
+                            motor.vibrate(pulse, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH));
+                        } else motor.vibrate(pulse);
+                    } else motor.vibrate(ms);
+                } catch (SecurityException ignored) { /* vibration unavailable */ }
+            });
+        }
+
         @JavascriptInterface
         public String micState() {
             return MainActivity.this.micState();

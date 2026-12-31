@@ -92,7 +92,7 @@ window.LC = window.LC || {};
       else if (kind === 'pelita') { this.motif('suria', x, y, 26, dim, c[0]); for (i = 0; i < 6 * n; i++) this.part(x + (Math.random() - 0.5) * 22, y, 0, -50 - Math.random() * 40, 0, 0.6, 0xffe9a8, 2); }
       else { this.motif('angin', x, y, 26, dim, c[0]); this.streaks(x, y, ux, uy, 12 * n, [0xffffff, 0xcfe8ff], 200, 40); }
       if (v && target.type !== 'tower' && target.type !== 'post' && target.hp > 0 && (kind === 'badang' || kind === 'kesuma')) this.toss(v, target);   // off the feet for a moment. Only to look at
-      if (local) this.shake(6, 190);
+      if (local) this.shake(2.8, 145, 1);
       this.say('pemutus', local ? 0 : 3, e.x, e.y);
     },
     // the ring at your own feet that fills until the finishing blow

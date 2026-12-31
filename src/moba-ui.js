@@ -23,6 +23,7 @@ window.LC = window.LC || {};
       s = s && s.v === 1 ? s : {};
       var same = s.lookSame !== false, look5 = LC.Avatar.valid(s.look5, LC.Avatar.saved()), own = LC.MobaOwn.clean(s.own) || LC.MobaOwn.clean(LC.MobaOwn.first); own.look = same ? LC.Avatar.saved() : look5;
       return { v: 1, hero: D.heroes[s.hero] && D.heroes[s.hero].hp ? s.hero : 'badang', job: D.jobs[s.job] ? s.job : 'top', controls: ['auto', 'touch', 'keys'].includes(s.controls) ? s.controls : 'auto',
+        vibration: s.vibration === undefined ? s.shake !== false : s.vibration === true,
         spell: D.spells[s.spell] ? s.spell : '', bots: ['easy', 'normal', 'hard'].includes(s.bots) ? s.bots : 'normal', aim: ['both', 'tap', 'drag'].includes(s.aim) ? s.aim : 'both', left: s.left === true, deadFold: s.deadFold === true, numbers: s.numbers !== false, talk: ['on', 'words', 'off'].includes(s.talk) ? s.talk : 'on',
         keys: s.keys && typeof s.keys === 'object' ? s.keys : {}, sound: s.sound !== false, shake: s.shake !== false, role: ['lead', 'own'].includes(s.role) ? s.role : 'hero', own: own, lookSame: same, look5: look5, aura: LC.MobaOwn.style(s.aura), lead: s.lead === 'panglima' ? 'panglima' : 'nakhoda', hints: s.hints && typeof s.hints === 'object' ? s.hints : {}, played: s.played | 0, won: s.won | 0 };
     },

@@ -131,8 +131,8 @@ window.LC = window.LC || {};
       if (t.tier === 'inner') { this.motif('batu', t.x, t.y - this.lampOf(t), 26, 1, c); this.say('shatter', 1, t.x, t.y, true); }
       if (core) {
         this.ring(t.x, t.y - 34, 10, 150, 0.6, 0xffffff, 9, this.calm ? 0.12 : 0.5); this.ring(t.x, t.y + 2, 4, 70, 0.9, c, 5);
-        this.motif('suria', t.x, t.y - 30, 76, 1, c); this.say('collapse', 0, 0, 0, true); this.shake(11, 620);
-      } else { this.say('fall', 1, 0, 0, true); if (this.sees(t.x, t.y, 0)) this.shake(6, 340); }
+        this.motif('suria', t.x, t.y - 30, 76, 1, c); this.say('collapse', 0, 0, 0, true); this.shake(11, 620, 3);
+      } else { this.say('fall', 1, 0, 0, true); this.groundImpact(t, this.own(), 7, 340); }
     },
 
     // ------------------------------------------------------------------ the end: everyone looks at the Tiang Seri

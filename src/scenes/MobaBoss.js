@@ -196,7 +196,9 @@ window.LC = window.LC || {};
           this.inkAt(x, y, r); this.ring(x, y, 10, r + 4, 0.36, 0x3a3166, 6, 0.4); this.ring(x, y, 6, r * 0.7, 0.3, 0x81d8c0, 3);
           for (i = 0; i < 26; i++) { a = Math.random() * 6.28; this.part(x + Math.cos(a) * 16, y - 18, Math.cos(a) * (90 + Math.random() * 90), Math.sin(a) * 70 - 40 - Math.random() * 50, 260, 0.45, i % 3 ? 0x17132a : 0x3a3166, i % 3 ? 3 : 2); } break;
       }
-      if (near) this.shake(e.kind === 'terkam' || e.kind === 'sepit' ? 6 : 4, 240); else if (this.sees(x, y, 40)) this.shake(2, 160);
+      if (e.kind !== 'terkam' && e.kind !== 'belit') {
+        if (near) this.shake(e.kind === 'sepit' ? 6 : 4, 240); else if (this.sees(x, y, 40)) this.shake(2, 160);
+      }
       return true;
     }
   });

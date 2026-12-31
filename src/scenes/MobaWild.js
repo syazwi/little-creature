@@ -335,7 +335,7 @@ window.LC = window.LC || {};
         case 'bayang': this.say('poof', r, x, y); this.ring(x, y - 6, 6, e.r, 0.4, 0x8d7fb4, 6, 0.5); this.burst(x, y - 8, 26, [0xe9e2f4, 0xc6b8dc, 0x8d7fb4], 100); break;
         case 'buaya': this.say('splash', r, x, y); for (i = 0; i < 5; i++) { var q = 12 + i * 26, bx = x + e.ax * q, by = y + e.ay * q; this.ring(bx, by, 4, 22, 0.35 + i * 0.04, 0xbfe8ee, 3); this.burst(bx, by - 4, 8, [0xd8fbff, 0x8fdbe0, 0x6a9a58], 90); } if (near) this.shake(3, 160); break;
         case 'ayunan': this.clubRound(x, y, e.r); if (near) this.shake(4, 200); break;
-        case 'hentak': this.clubLands(x, y, e.r, near); if (near) this.shake(7, 340); else if (this.sees(x, y, 60)) this.shake(3.5, 260); break;
+        case 'hentak': this.clubLands(x, y, e.r, near); break;
         default: return false;
       }
       return true;

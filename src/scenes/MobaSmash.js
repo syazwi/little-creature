@@ -40,7 +40,6 @@
       this.burst(x, y - 4, 20, [0xb98757, 0x8a5f3f, 0xe6c583], 130);
       for (i = LC.Display.effectCount(16); i > 0; i--) { a = Math.random() * 6.28; this.part(x + Math.cos(a) * e.r * 0.4, y + Math.sin(a) * e.r * 0.3, Math.cos(a) * 60, -120 - Math.random() * 130, 560, 0.45 + Math.random() * 0.25, [0x8a5f3f, 0xb98757, 0x5b3c30][i % 3], i % 3 ? 3 : 2); }   // stones
       this.say('bumi', near ? 0 : 2, x, y); this.say('crack', near ? 1 : 3, x, y);
-      if (near) this.shake(8, 420); else if (this.sees(x, y, 40)) this.shake(3.5, 260);
     },
     drawSlabs: function (g, q) {   // pieces of the ground that stand up round him, and sink back
       var rise = part01(q.open / 0.09), sink = part01((q.open - 0.35) / 1.6), a = part01((4.5 - q.t) / 1.4);

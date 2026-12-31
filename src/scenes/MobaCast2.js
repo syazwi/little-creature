@@ -15,7 +15,7 @@ window.LC = window.LC || {};
     // ---- Puteri Sejinjang
     belah: { land: 'thump', cast: function (e, who, quiet) { this.motif('langkah', e.x, e.y - 4, 24, quiet ? 0.55 : 1, 0xffb45a); },
       burst: function (e, near) {   // the ground opens, and stones jump out of it all along
-        var self = this, i, k, n = 6; this.say('retak', near ? 1 : 3, e.x, e.y); if (near) this.shake(4, 200);
+        var self = this, i, k, n = 6; this.say('retak', near ? 1 : 3, e.x, e.y);
         for (i = 0; i < n; i++) {
           k = (i + 0.6) / n; var x = e.x + e.ax * e.len * k, y = e.y + e.ay * e.len * k; if (i % 2 === 0) this.crack(x, y, e.r * 0.7);
           (function (x, y, late) {
@@ -35,7 +35,7 @@ window.LC = window.LC || {};
     lesung: { land: 'thump', cast: function (e, who, quiet) { this.ring(e.tx, e.ty, S.castOf(who, e).r, 12, 0.55, 0xffb45a, 4, 0.2); this.motif('suria', e.x, e.y - 6, 34, quiet ? 0.55 : 1, 0xffb45a); },
       burst: function (e, near) {   // each time the pestle comes down
         var i; this.say('antan', near ? 1 : 3, e.x, e.y); this.ring(e.x, e.y, 14, e.r + 4, 0.34, 0xffc46a, 6, 0.35); this.ring(e.x, e.y, 6, e.r * 0.6, 0.24, 0xffffff, 4, 0.3); this.crack(e.x, e.y, e.r * 0.7); this.puffsAt(e.x, e.y + 4, 6, 46, 11, 0.6, 0.6);
-        for (i = 0; i < 16; i++) this.part(e.x + some(-22, 22), e.y - 20, some(-130, 130), some(-230, -110), 460, 0.6, pick(HUSK), Math.random() < 0.5 ? 3 : 2); if (near) this.shake(5, 180);
+        for (i = 0; i < 16; i++) this.part(e.x + some(-22, 22), e.y - 20, some(-130, 130), some(-230, -110), 460, 0.6, pick(HUSK), Math.random() < 0.5 ? 3 : 2);
       },
       decal: function (d, z) { d.ims.push(this.add.image(z.x, z.y, 'moba', 'lesung').setOrigin(0.5, 0.72).setVisible(false), this.add.image(z.x, z.y, 'moba', 'antan_b').setOrigin(0.5, 0.96).setVisible(false)); },
       draw: function (d, x, y, k) {

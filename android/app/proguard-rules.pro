@@ -1,5 +1,5 @@
 # The app only uses framework WebView APIs plus androidx.webkit; no reflection.
-# v3.17.5: the microphone bridge (window.LCAndroid) is called from the game's JavaScript by name, so keep its methods.
--keepclassmembers class com.syazwi.littlecreature.MainActivity$MicBridge {
+# The microphone and vibration bridge (window.LCAndroid) is called by name.
+-keepclassmembers class com.syazwi.littlecreature.MainActivity$GameBridge {
     @android.webkit.JavascriptInterface <methods>;
 }

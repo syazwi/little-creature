@@ -285,7 +285,11 @@ window.LC = window.LC || {};
         rows.push(['Aim: ' + { both: 'Tap or drag', tap: 'Tap only', drag: 'Drag only' }[s.aim], function () { s.aim = { both: 'tap', tap: 'drag', drag: 'both' }[s.aim]; keep(); }]);
         flip('Left-handed', 'left');
       } else rows.push(['Change the keys', function () { self.focus = 0; self.panel = self.drawKeys; self.drawKeys(); }]);
-      flip('Screen shake', 'shake'); flip('Damage numbers', 'numbers');
+      flip('Screen shake', 'shake');
+      if (LC.MobaHaptics.available()) flip('Vibration', 'vibration', function () {
+        if (s.vibration) LC.MobaHaptics.pulse(1);
+      });
+      flip('Damage numbers', 'numbers');
       rows.push(['Commentator: ' + { on: 'On', words: 'Words only', off: 'Off' }[s.talk], function () { self.talkMode(); keep(); }]);
       if (LC.canFullscreen()) rows.push(['Full screen: ' + (LC.isFullscreen() ? 'On' : 'Off'), function () { LC.toggleFullscreen(); self.time.delayedCall(250, function () { if (self.panel === self.drawMenu) self.drawMenu(); }); }]);
       rows.push([this.room && this.room.hosting ? 'Leave, and end the match for everyone' : 'Leave match', function () { self.world.leave(); }]);

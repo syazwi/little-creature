@@ -6,6 +6,25 @@ window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var D = LC.MobaData, M = LC.MobaMap, S = LC.Moba, B = LC.MobaBots, STEP = D.step, ZOOM = 2.5;
+  LC.MobaHaptics = {
+    available: function () {
+      return !!(window.LCAndroid && typeof window.LCAndroid.impact === 'function') || typeof navigator.vibrate === 'function';
+    },
+    pulse: function (level) {
+      if (document.hidden) return;
+      try {
+        if (window.LCAndroid && typeof window.LCAndroid.impact === 'function') window.LCAndroid.impact(level);
+        else if (navigator.vibrate) navigator.vibrate([0, 14, 30, 55][level]);
+      } catch (ignored) { /* some browsers block vibration */ }
+    }
+  };
+  // One impact per landing, independent of the number of targets hit.
+  // Peak camera displacement in pixels and duration in milliseconds.
+  var LANDINGS = {
+    bumi: [8, 420], lesung: [6, 195], hentak: [7, 340],
+    batu: [4, 180], belah: [4, 200], terkam: [5, 240], belit: [4, 240],
+    pecah: [2, 105]
+  };
   // what flies: by the skill's name, or by who is attacking
   var FLY = { lela: 'ball', rentaka: 'pellet', jaring: 'net', batu: 'rock', sumpit: 'bigdart', percik: 'percik', tiupan: 'gust', wail: 'wail', laskar: 'dart' }, THROW = { belalang: 'damak', lampai: 'spell', pelita: 'spark', bualang: 'wind',
     wira_sumpit: 'damak', wira_panah: 'anakpanah', wira_lastik: 'guli', wira_seligi: 'seligi', wira_tongkat: 'cahaya' };   // 'wira_': the weapons of your own hero
@@ -668,7 +687,26 @@ window.LC = window.LC || {};
         self.ui.announce(core ? 'Defend your Tiang Seri!' : step > 1 ? 'Save your ' + name + ' tower!' : 'Your ' + name + ' tower is under attack!', null, 1 - self.side);
       });
     }
-    shake(px, ms) { if (!this.calm && this.ui.store.shake && LC.HitFeel) LC.HitFeel.shake(this, px, ms); }
+    shake(px, ms, level) {
+      if (!this.calm && this.ui.store.shake && LC.HitFeel) LC.HitFeel.shake(this, px, ms);
+      if (!level || !this.ui.store.vibration || this.replay || this.paused || this.leaving) return;
+      // A stronger blow may interrupt a tap. Repeated hits cannot keep the motor running.
+      var now = this.time.now;
+      if (now < this.pulseUntil && level <= this.pulseLevel) return;
+      this.pulseLevel = level; this.pulseUntil = now + 150;
+      LC.MobaHaptics.pulse(level);
+    }
+    groundImpact(e, me, px, ms) {
+      if (!this.sees(e.x, e.y, e.r || 0)) return;
+      var dx = me.x - e.x, dy = me.y - e.y;
+      if (e.kind === 'belah' && e.len) { // Measure to the nearest point along a ground fissure.
+        var along = Math.max(0, Math.min(e.len, dx * e.ax + dy * e.ay));
+        dx -= along * e.ax; dy -= along * e.ay;
+      }
+      var gap = Math.max(0, Math.hypot(dx, dy) - (e.r || 0) - 24);
+      var strength = px * Math.max(0, 1 - gap / 180);
+      if (strength >= 1) this.shake(strength, ms, strength >= 6 ? 3 : strength >= 3 ? 2 : 1);
+    }
     flash(v, rank) {
       var HF = LC.HitFeel;
       if (!HF) return;
@@ -748,7 +786,12 @@ window.LC = window.LC || {};
       if (!hv && v && v.spr && shown && !small) this.shove(v, dx, dy, target.type === 'laskar' ? target.kind === 'giant' ? 0.3 : target.kind === 'tank' ? 0.7 : 1 : D.camps[target.kind] && D.camps[target.kind].court !== undefined ? 0.35 : 0.8);
       if (shown && e.what === 'attack' && this.venom(from)) { this.burst(e.x, e.y - 14, 8, [0x9be85a, 0xd9ffb0, 0x4f9a49], 70); this.ring(e.x, e.y - 12, 3, 15, 0.26, 0x9be85a, 2); }   // Damak Berbisa
       if (local && !small && (byMe || from)) this.focusOn(byMe ? target : from, byMe);
-      if (local && !small && now - this.hitShakeAt >= 220) { this.shake(impact.pixels * (hv ? 1.15 : 0.55), impact.ms); this.hitShakeAt = now; }
+      var punch = e.what === 'attack' && byHero && heavy;
+      if (local && !small && !e.big && !LANDINGS[e.what] && (punch || e.what !== 'attack') && now - this.hitShakeAt >= 220) {
+        if (punch) this.shake(2.4, 115, 1);
+        else this.shake(impact.pixels * (hv ? 1.15 : 0.55), impact.ms);
+        this.hitShakeAt = now;
+      }
       if (hv && hv.on) this.jolt(hv, from, Math.min(1, e.amount / target.max * 6));
       if (e.what === 'attack' && from && from.type === 'hero' && from.act === 'attack' && melee) { if (e.part) { if (!e.pal) this.again(this.heroViews[from.id - 1], e.part); } else this.bite(this.heroViews[from.id - 1], e.big ? 130 : e.of ? 60 : byMe ? 75 : 40); }
       if (e.big && from && shown) this.bigLands(e, from, target, v, local);
@@ -760,7 +803,7 @@ window.LC = window.LC || {};
       else if (hv && byMe) this.say('kena', 1, e.x, e.y);
       if (onMe) {
         if (!shield) this.say('ouch', 1, 0, 0, true);
-        if (e.amount > me.max * 0.12) this.shake(4, 200);
+        if (e.amount > me.max * 0.12 && !LANDINGS[e.what] && !e.big && !punch) this.shake(4, 200, 1);
       } else if (byMe) {
         if (target.type === 'laskar') this.ui.did('attack');
       }
@@ -793,6 +836,8 @@ window.LC = window.LC || {};
     }
     playBurst(e, me) {
       var near = Math.hypot(me.x - e.x, me.y - e.y) < e.r + 30;
+      var landing = LANDINGS[e.kind];
+      if (landing) this.groundImpact(e, me, landing[0], landing[1]);
       if (this.towerBurst(e, near) || this.bossLands(e, near) || this.strikeLands(e, near)) return;
       if (this.sees(e.x, e.y, 60)) this.ultLands(e);
       if (e.kind === 'langkah' || e.kind === 'tumbuk') { if (this.sees(e.x, e.y, 60)) this.moveLands(e, near, near ? 1 : 3); return; }

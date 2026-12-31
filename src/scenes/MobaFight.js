@@ -104,7 +104,7 @@ window.LC = window.LC || {};
         b.vkx -= dx * 132 * power; b.vky -= dy * 88 * power;
         b.vr -= dx * 3 * power; b.vsx -= 2.8 * power; b.vsy += 2 * power;
       }
-      if (mine && !nth && s.kind === 'attack' && this.time.now - this.hitShakeAt > 160) this.shake(gun ? 1.8 : 0.7, 65);
+      if (gun && mine && !nth && s.kind === 'attack' && this.time.now - this.hitShakeAt > 160) this.shake(1.8, 65);
       // The cannon skills already flash at cast time.
       if (gun && s.kind !== 'attack') return;
       var reach = gun ? 25 : v.high || v.kind === 'damak' || v.kind === 'racun' ? 26 : 18;
