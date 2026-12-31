@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.106.0 · PC controls for Lima Pendekar.** Right-click the ground or minimap to walk, or an enemy to chase and attack. Left-click to inspect a unit. Press **A** then left-click to attack along the way, or **S** to stop. Aim **Q**, **W** or **R** and left-click to cast. **Shift** plus a skill casts at the cursor immediately. Use **D** for the battle spell, **B** to recall, **P** to shop and **Tab** for scores. Pan with the screen edges or arrow keys, hold **Space** to follow your hero or press **Y** to lock the camera. Choose **Esc → Movement** to switch back to WASD. Touch and Commander controls stay the same.
+
 **v3.105.0:** **A bonus for more than one knockout.** In Lima Pendekar, knockouts within ten seconds of each other now pay extra manik: 50 for Rebah Dua, 100 for Rebah Tiga, 150 for Rebah Empat and 200 for Sapu Gelanggang. The ribbon shows what you got. Friends with v3.102 or later can still play in the same room.
 
 **v3.102.0:** **No time limit in Lima Pendekar.** A match ends only when somebody brings a Tiang Seri down. Before, it stopped at 13:00 and the Tiang Seri of the team that was behind collapsed by itself, with nobody near it. Long matches still come to an end: at 12:00 falls the **last night**. From then on the villagers no longer put broken armour up again, the other towers crumble a little more every minute, and the bots go for a bare Tiang Seri together. Every match now ends with the replay of its last 10 seconds. Friends all need this version to share a room.

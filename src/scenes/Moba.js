@@ -57,7 +57,7 @@ window.LC = window.LC || {};
       this.mode = 'pick';                    // pick, play or done
       this.replay = this.tape = this.clips = this.cast = null;   // what is shown after a match: MobaReplay.js
       this.paused = this.leaving = false;
-      this.m = null; this.me = 0; this.watch = 0; this.roam = null; this.myId = 1;   // which hero is yours, and which one the camera follows. roam: where you look instead, while knocked out. myId: your number in the match
+      this.m = null; this.me = 0; this.watch = 0; this.roam = null; this.myId = 1;   // your hero, the one the camera follows, the free camera point and your number in the match
       this.chief = this.stand = this.free = this.picked = null; this.postViews = []; this.chiefViews = []; this.falling = [];   // for a Commander: MobaCommand.js
       this.side = 0;                         // your team
       this.arrow = null;                     // made when it is first needed, new on every visit
@@ -166,6 +166,7 @@ window.LC = window.LC || {};
       this.putingReady(this.m); LC.MobaArt.wira.keep(this, 'match', LC.MobaMoves.kinds(this.m.heroes));
       LC.MobaArt.auraClear(this, this.auraIms.concat(this.ui.auraP || []));
       if (lead >= 0) this.takeCommand(lead); else this.side = this.own().team;
+      this.ui.setKeys();
       this.level = level || 'normal';
       this.inputs = []; this.acc = 0; this.eventId = 0; this.ui.newMurai(); this.mode = 'play'; this.paused = false; this.aiming = null; this.bornAt = this.time.now;
       this.buildViews();
@@ -344,6 +345,7 @@ window.LC = window.LC || {};
     // ------------------------------------------------------------------ camera
     moveCamera(dt, time) {
       var cam = this.cameras.main, x, y;
+      if (this.mode === 'play' && this.m && !this.replay && !this.chief && !this.finale) this.ui.cameraPC(dt);
       if (this.replay) this.lookAtReel(dt);
       else if (this.finale) this.finaleLook();
       else if (this.chief) this.freeLook(dt);
@@ -362,7 +364,7 @@ window.LC = window.LC || {};
       cam.setScroll(cx - cam.width / 2, cy - cam.height / 2);
       this.view = { x: cx - w / 2, y: cy - h / 2, w: w, h: h };
     }
-    // while you are knocked out the camera is yours: look around until you are back
+    // Free camera for PC heroes and for looking around while knocked out.
     roamTo(x, y) { var v = this.view; this.roam = { x: Math.max(v.w / 2, Math.min(M.w - v.w / 2, x)), y: Math.max(v.h / 2, Math.min(M.h - v.h / 2, y)) }; }
     roamBy(dx, dy) { var v = this.view, f = this.roam || { x: v.x + v.w / 2, y: v.y + v.h / 2 }; this.roamTo(f.x + dx, f.y + dy); }
     // in a fight the camera leans a little toward the one you fight, and comes back when it is over
@@ -749,7 +751,7 @@ window.LC = window.LC || {};
         case 'finisher': this.finisher(e, who, mine); break;
         case 'whirled': this.whirled(e); break;
         case 'swap': this.swapped(e, who, mine); break;   // MobaSekawan.js
-        case 'home': if (mine) { this.homeT = D.times.recall; this.stopHome(); this.say('tiba', 0, 0, 0, true); this.look.x = who.x; this.look.y = who.y; this.ring(who.x, who.y, 6, 34, 0.5, 0xffd694, 3); ui.did('home'); } break;
+        case 'home': if (mine) { ui.resetCameraPC(); this.homeT = D.times.recall; this.stopHome(); this.say('tiba', 0, 0, 0, true); this.look.x = who.x; this.look.y = who.y; this.ring(who.x, who.y, 6, 34, 0.5, 0xffd694, 3); ui.did('home'); } break;
         case 'back':
           if (mine) { this.grey(false); this.watch = this.me; this.roam = null; this.look.x = who.x; this.look.y = who.y; if (!this.calm) this.cameras.main.flash(180, 255, 240, 200); }
           this.ring(who.x, who.y, 6, 34, 0.5, D.teams[who.team].color, 3);

@@ -11,6 +11,8 @@ window.LC = window.LC || {};
   var KEYS = { up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD', attack: 'Space', skill1: 'KeyQ', skill2: 'KeyE', ult: 'KeyR', spell: 'KeyC', recall: 'KeyB', shop: 'KeyP', board: 'Tab', swap1: 'KeyZ', swap2: 'KeyX' }, SPARE = ['KeyZ', 'KeyX', 'KeyV', 'KeyT', 'KeyG', 'KeyU', 'KeyY', 'KeyN'];
   var ACTIONS = [['up', 'Walk up'], ['down', 'Walk down'], ['left', 'Walk left'], ['right', 'Walk right'], ['attack', 'Attack'], ['skill1', 'Skill 1'], ['skill2', 'Skill 2'], ['ult', 'Ultimate'], ['spell', 'Battle spell'], ['recall', 'Balik, go home'], ['shop', 'Shop'], ['board', 'Scoreboard'], ['swap1', 'Sekawan: friend 1'], ['swap2', 'Sekawan: friend 2']];
   var ALSO = { ArrowUp: 'up', ArrowLeft: 'left', ArrowDown: 'down', ArrowRight: 'right', Digit1: 'skill1', Digit2: 'skill2', Digit3: 'ult', Numpad1: 'skill1', Numpad2: 'skill2', Numpad3: 'ult' };   // these work too, unless given to something else
+  var CLICK_KEYS = { attack: 'KeyA', stop: 'KeyS', skill1: 'KeyQ', skill2: 'KeyW', ult: 'KeyR', spell: 'KeyD', recall: 'KeyB', shop: 'KeyP', board: 'Tab', center: 'Space', camera: 'KeyY', swap1: 'KeyZ', swap2: 'KeyX' };
+  var CLICK_ACTIONS = [['attack', 'Attack move'], ['stop', 'Stop']].concat(ACTIONS.slice(5, 12), [['center', 'Center camera'], ['camera', 'Lock camera']], ACTIONS.slice(12));
   var ALLOWED = /^(Key[A-EG-Z]|Digit\d|Numpad\d|Arrow(Up|Down|Left|Right)|Space|Tab|Shift(Left|Right)|CapsLock|Comma|Period|Slash|Semicolon|Quote|BracketLeft|BracketRight|Backslash|Minus|Equal|Backquote|Backspace)$/;
   var NAMES = { ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', ShiftLeft: 'Shift', ShiftRight: 'R Shift', CapsLock: 'Caps', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: '\'', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`', Backspace: 'Back' };
   // the items: keys for the twelve in the shop, the colour of each level, and what each kind of gear is called
@@ -24,16 +26,20 @@ window.LC = window.LC || {};
   Object.assign(LC.MobaUIScene.prototype, {
     // ------------------------------------------------------------------ keys
     setKeys: function () {
-      var kept = this.store.keys, keys = this.keys = {}, acts = this.acts = {}, used = {};
-      Object.keys(KEYS).forEach(function (a) { if (ALLOWED.test(kept[a])) used[keys[a] = kept[a]] = 1; });
-      Object.keys(KEYS).forEach(function (a) { if (!keys[a]) used[keys[a] = used[KEYS[a]] ? SPARE.find(function (c) { return !used[c]; }) : KEYS[a]] = 1; });   // an action that is newer than your own choice of keys takes one that is free
-      Object.keys(keys).forEach(function (a) { if (acts[keys[a]]) { keys = null; } else if (keys) acts[keys[a]] = a; });
-      if (!keys) { this.store.keys = {}; this.setKeys(); return; }   // two actions on one key: something is wrong, so start again
+      this.clickLayout = this.clickMode();
+      this.keyProfile = this.clickLayout ? 'clickKeys' : 'keys';
+      var defaults = this.clickLayout ? CLICK_KEYS : KEYS;
+      var kept = this.store[this.keyProfile], keys = this.keys = {}, acts = this.acts = {}, used = {};
+      Object.keys(defaults).forEach(function (a) { if (ALLOWED.test(kept[a])) used[keys[a] = kept[a]] = 1; });
+      Object.keys(defaults).forEach(function (a) { if (!keys[a]) used[keys[a] = used[defaults[a]] ? SPARE.find(function (c) { return !used[c]; }) : defaults[a]] = 1; });
+      if (Object.keys(keys).some(function (a) { if (!keys[a] || acts[keys[a]]) return true; acts[keys[a]] = a; })) {
+        this.store[this.keyProfile] = {}; this.setKeys(); return;
+      }
       var self = this;
       if (this.btns) this.btns.forEach(function (b) { if (b.d.key) self.put(b.badge, self.keyName(self.keys[b.d.key])); });
       if (this.tShopKey) this.put(this.tShopKey, this.keyName(this.keys.shop));
     },
-    actOf: function (code) { return this.acts[code] || ALSO[code]; },
+    actOf: function (code) { return this.acts[code] || (!this.clickLayout || /^Arrow/.test(code) ? ALSO[code] : undefined); },
     held: function (act) { var self = this, on = false; this.down.forEach(function (c) { if (self.actOf(c) === act) on = true; }); return on; },
     keyName: function (code) { return NAMES[code] || String(code).replace(/^Key|^Digit/, '').replace('Numpad', 'Num '); },
     withKeys: function (text) { var self = this; return text.replace(/\{(\w+)\}/g, function (all, act) { return self.keyName(self.keys[act]); }); },
@@ -42,9 +48,9 @@ window.LC = window.LC || {};
       if (code === 'Escape') { this.asking = null; this.drawKeys(); return; }
       if (!ALLOWED.test(code)) { LC.MobaSound.play('no'); return; }
       this.asking = null;
-      this.store.keys = Object.assign({}, this.keys);
-      this.store.keys[act] = code;
-      if (other && other !== act) this.store.keys[other] = old;   // the two change places, so nothing is left without a key
+      var kept = this.store[this.keyProfile] = Object.assign({}, this.keys);
+      kept[act] = code;
+      if (other && other !== act) kept[other] = old;   // the two change places, so nothing is left without a key
       LC.MobaStore.save(this.store); this.setKeys(); LC.Audio.sfx('click'); this.drawKeys();
     },
 
@@ -76,6 +82,11 @@ window.LC = window.LC || {};
     },
     pressChoice: function (p) {
       var x = p.x, y = p.y, i, z;
+      if (this.clickMode() && !this.dead && p.button === 2 && within(this.box.map, x, y)) {
+        this.closePing();
+        this.movePC((x - this.box.map.x) / this.box.map.w * M.w, (y - this.box.map.y) / this.box.map.h * M.h, false);
+        return true;
+      }
       if (p.button > 0 && !(this.shopOn && within(this.box.shop, x, y))) { if (this.pinging) this.closePing(); return within(this.box.map, x, y) || within(this.box.quick, x, y); }
       if (this.shopOn && within(this.box.shop, x, y)) {
         for (i = this.shopZones.length - 1; i >= 0; i--) { z = this.shopZones[i]; if (within(z, x, y)) { z.fn(); break; } }
@@ -88,7 +99,7 @@ window.LC = window.LC || {};
       }
       if (within(this.box.map, x, y)) {
         this.pinging = { id: p.id, x: (x - this.box.map.x) / this.box.map.w * M.w, y: (y - this.box.map.y) / this.box.map.h * M.h, until: this.time.now + 3500, held: true };
-        LC.Audio.sfx('click'); if (this.world.chief) this.world.goTo(this.pinging.x, this.pinging.y); else if (this.dead) this.world.roamTo(this.pinging.x, this.pinging.y);   // a Commander goes there as well, and so does whoever is knocked out
+        LC.Audio.sfx('click'); this.lookAtMap(this.pinging);
         return true;
       }
       if (within(this.box.quick, x, y)) {
@@ -99,10 +110,14 @@ window.LC = window.LC || {};
       }
       return false;
     },
+    lookAtMap: function (q) {
+      if (this.world.chief) this.world.goTo(q.x, q.y);
+      else if (this.dead || this.clickMode() && !this.store.cameraLock) this.world.roamTo(q.x, q.y);
+    },
     dragChoice: function (p) {   // slide from the map to a ping
       var q = this.pinging;
       if (!q || q.id !== p.id || !q.held) return;
-      if (within(this.box.map, p.x, p.y)) { q.x = (p.x - this.box.map.x) / this.box.map.w * M.w; q.y = (p.y - this.box.map.y) / this.box.map.h * M.h; if (this.world.chief) this.world.goTo(q.x, q.y); else if (this.dead) this.world.roamTo(q.x, q.y); }
+      if (within(this.box.map, p.x, p.y)) { q.x = (p.x - this.box.map.x) / this.box.map.w * M.w; q.y = (p.y - this.box.map.y) / this.box.map.h * M.h; this.lookAtMap(q); }
       var on = this.pingRow.find(function (b) { return within(b, p.x, p.y); });
       q.over = on ? on.kind : '';
     },
@@ -279,12 +294,19 @@ window.LC = window.LC || {};
       rows.push(['Controls: ' + { auto: 'Automatic', touch: 'Touch', keys: 'Keys and mouse' }[s.controls], function () {
         s.controls = { auto: 'touch', touch: 'keys', keys: 'auto' }[s.controls];
         self.device = s.controls === 'auto' ? LC.TouchHUD.enabled(self) ? 'touch' : 'keys' : s.controls;
-        keep();
+        self.letGo(); self.resetCameraPC(); keep();
       }]);
       if (touch) {
         rows.push(['Aim: ' + { both: 'Tap or drag', tap: 'Tap only', drag: 'Drag only' }[s.aim], function () { s.aim = { both: 'tap', tap: 'drag', drag: 'both' }[s.aim]; keep(); }]);
         flip('Left-handed', 'left');
-      } else rows.push(['Change the keys', function () { self.focus = 0; self.panel = self.drawKeys; self.drawKeys(); }]);
+      } else {
+        if (!this.world.chief && !LC.MOBILE) {
+          rows.push(['Movement: ' + (s.wasd ? 'WASD' : 'Click to move'), function () {
+            self.letGo(); self.resetCameraPC(); s.wasd = !s.wasd; keep();
+          }]);
+        }
+        rows.push(['Change the keys', function () { self.focus = 0; self.panel = self.drawKeys; self.drawKeys(); }]);
+      }
       flip('Screen shake', 'shake');
       if (LC.MobaHaptics.available()) flip('Vibration', 'vibration', function () {
         if (s.vibration) LC.MobaHaptics.pulse(1);
@@ -315,13 +337,13 @@ window.LC = window.LC || {};
       g.fillStyle(0x0f0b16, 0.6).fillRect(0, 0, this.W, this.H); this.frame(g, { x: x, y: y, w: w, h: h });
       this.label(this.W / 2, y + 34, 'Change the keys', 32, GOLD, { ox: 0.5 });
       this.label(this.W / 2, y + 68, this.asking ? 'Press the new key. Esc: leave it as it is' : 'Choose one, then press the new key', 22, this.asking ? '#ffd166' : QUIET, { ox: 0.5 });
-      ACTIONS.filter(function (a) { return !self.world.chief || CHIEF[a[0]]; }).forEach(function (a, i) {
+      (this.clickLayout ? CLICK_ACTIONS : ACTIONS).filter(function (a) { return !self.world.chief || CHIEF[a[0]]; }).forEach(function (a, i) {
         var bx = x + 20 + i % 2 * (cw + 10), by = y + 92 + Math.floor(i / 2) * rh, on = self.asking === a[0], name = on ? '...' : self.keyName(self.keys[a[0]]);
         g.fillStyle(on ? C.pick : C.row, 1).fillRoundedRect(bx, by, cw, bh, 12); g.lineStyle(2, on ? C.gold : C.inner, 1).strokeRoundedRect(bx + 1, by + 1, cw - 2, bh - 2, 12);
         self.label(bx + 18, by + bh / 2, self.world.chief ? CHIEF[a[0]] : a[1], 24, TXT); g.fillStyle(0x181425, 1).fillRoundedRect(bx + cw - 118, by + bh / 2 - 20, 104, 40, 9); g.lineStyle(2, C.gold, 1).strokeRoundedRect(bx + cw - 117, by + bh / 2 - 19, 102, 38, 9); self.label(bx + cw - 66, by + bh / 2, name, 24, GOLD, { ox: 0.5 });
         self.zone(bx, by, cw, bh, function () { self.asking = a[0]; self.drawKeys(); });
       });
-      this.button(g, x + 20, y + h - 82, cw, 62, 'Put them all back', function () { self.asking = null; self.store.keys = {}; LC.MobaStore.save(self.store); self.setKeys(); self.drawKeys(); });
+      this.button(g, x + 20, y + h - 82, cw, 62, 'Put them all back', function () { self.asking = null; self.store[self.keyProfile] = {}; LC.MobaStore.save(self.store); self.setKeys(); self.drawKeys(); });
       this.button(g, x + 30 + cw, y + h - 82, cw, 62, 'Done', function () { back(); }, { main: 1 });
       function back() { self.asking = null; self.focus = 0; self.panel = self.drawMenu; self.drawMenu(); }
       this.panelKeys = function (c) { if (c === 'Escape') { back(); return true; } return false; };

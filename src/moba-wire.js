@@ -52,6 +52,7 @@ window.LC = window.LC || {};
     if (q.cast) { u8(q.cast.id); u8(q.cast.slot); i8(q.cast.ax * 120); i8(q.cast.ay * 120); }
     if (q.spell) u8(q.spell);
     if (q.recall) u8(q.recall);
+    if (q.stop) u8(1);   // optional trailing byte, older packets end above
     return done();
   }
   function readInput(buffer) {
@@ -63,6 +64,7 @@ window.LC = window.LC || {};
       if (f & 2) q.cast = { id: r.u8(), slot: r.u8(), ax: r.i8() / 120, ay: r.i8() / 120 };
       if (f & 4) q.spell = r.u8();
       if (f & 8) q.recall = r.u8();
+      if (r.at < r.v.byteLength && r.u8() === 1) q.stop = true;
       return q;
     } catch (e) { return null; }
   }
@@ -432,7 +434,7 @@ window.LC = window.LC || {};
       if (input.spell) { if (!this.spellN || this.n - this.spellN > 12 || this.n < this.spellN) this.spellId = this.spellId % 250 + 1; this.spellN = this.n; spell = this.spellId; }
       if (input.recall) { this.recallId = this.recallId % 250 + 1; recall = this.recallId; }
       this.sendIn = (this.sendIn + 1) % 3; this.tapN += input.taps;
-      if (this.sendIn || cast || spell || recall || input.taps) out = { packet: packInput({ n: this.n, x: input.x, y: input.y, attack: input.attack, taps: this.tapN, target: input.target, watch: this.watch === undefined ? this.you : this.watch, cast: cast, spell: spell, recall: recall }), ask: null };
+      if (this.sendIn || cast || spell || recall || input.taps || input.stop) out = { packet: packInput({ n: this.n, x: input.x, y: input.y, attack: input.attack, taps: this.tapN, target: input.target, watch: this.watch === undefined ? this.you : this.watch, cast: cast, spell: spell, recall: recall, stop: input.stop }), ask: null };
       if (input.buy || input.sell || input.ping || input.rise || input.answer || input.swap) { out = out || { packet: null }; out.ask = { buy: input.buy, tier: input.tier, sell: input.sell, ping: input.ping, rise: input.rise, answer: input.answer, swap: input.swap }; }
       if (h.hp <= 0) this.castHeld = null;
       return out;
@@ -642,8 +644,9 @@ window.LC = window.LC || {};
       if (q.recall && q.recall !== this.recallId) { this.recallId = q.recall; this.recall = true; }
       if (this.n >= 0 && !newer(q.n, this.n)) return true;   // an old packet: its presses count, its walking does not
       this.n = q.n; this.x = q.x; this.y = q.y; this.attack = q.attack; this.target = q.target;
+      if (q.stop) { this.stop = true; this.taps = 0; }
       var fresh = q.taps - this.tapsSeen & 15; this.tapsSeen = q.taps;
-      if (fresh < 9) this.taps = Math.min(3, this.taps + fresh);
+      if (fresh < 9 && (!q.stop || q.attack)) this.taps = Math.min(3, this.taps + fresh);
       if (feed) { feed.ack = q.n; feed.age = 0; feed.roam = q.watch === ROAM; if (q.watch < 10 && feed.team && feed.team(q.watch)) feed.watch = q.watch; }
       return true;
     },
@@ -651,6 +654,7 @@ window.LC = window.LC || {};
     order: function () { var a = this.asks.shift(); return a && a.order || null; },   // a Commander's next one. The rules make it safe
     input: function (h, t) {   // what to give the match this step
       var a = this.asks.shift() || {}, out = { x: this.x, y: this.y, attack: this.attack, taps: this.taps, target: this.target, cast: null, spell: false, recall: !!this.recall, buy: a.buy, tier: a.tier, sell: a.sell, ping: a.ping, rise: a.rise, answer: a.answer, swap: a.swap }, busy = h.hp <= 0 || h.root > 0 || S.effect(h, 'stun');
+      if (this.stop) { out.stop = true; this.stop = false; }
       this.recall = null; this.taps = 0;
       if (this.cast) {
         out.cast = this.cast;
@@ -659,7 +663,7 @@ window.LC = window.LC || {};
       if (this.spell) { out.spell = true; if (t > this.spell.until || h.hp <= 0 || !busy && !h.dash && h.spellCd <= STEP) this.spell = null; }
       return out;
     },
-    rest: function () { this.x = this.y = this.taps = 0; this.attack = false; this.cast = this.spell = this.recall = null; this.asks.length = 0; }
+    rest: function () { this.x = this.y = this.taps = 0; this.attack = this.stop = false; this.cast = this.spell = this.recall = null; this.asks.length = 0; }
   };
 
   // the beginning in the middle of a match, as it came over the line, made safe. undefined: it is not one

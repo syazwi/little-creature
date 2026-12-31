@@ -73,16 +73,29 @@ window.LC = window.LC || {};
   var free = new Uint8Array(COLS * ROWS);
   for (var cy = 0; cy < ROWS; cy++) for (var cx = 0; cx < COLS; cx++) free[cy * COLS + cx] = blocked(cx * CELL + 8, cy * CELL + 8, R + 1) ? 0 : 1;   // a little room, so paths do not scrape along walls
   var grids = new Map(), queue = new Uint16Array(COLS * ROWS);
-  function cellOf(x, y) {
+  function cellOf(x, y, precise) {
     var c = Math.max(0, Math.min(COLS - 1, Math.floor(x / CELL))), r = Math.max(0, Math.min(ROWS - 1, Math.floor(y / CELL)));
     var at = r * COLS + c;
     if (free[at]) return at;
-    for (var d = 1; d < 8; d++) for (var j = -d; j <= d; j++) for (var i = -d; i <= d; i++) {
-      if (Math.max(Math.abs(i), Math.abs(j)) !== d) continue;
-      var nc = c + i, nr = r + j;
-      if (nc >= 0 && nr >= 0 && nc < COLS && nr < ROWS && free[nr * COLS + nc]) return nr * COLS + nc;
+    var best = Infinity;
+    for (var d = 1; d < 8; d++) {
+      if (best < (d - 0.5) * CELL) break;
+      for (var j = -d; j <= d; j++) for (var i = -d; i <= d; i++) {
+        if (Math.max(Math.abs(i), Math.abs(j)) !== d) continue;
+        var nc = c + i, nr = r + j;
+        if (nc < 0 || nr < 0 || nc >= COLS || nr >= ROWS || !free[nr * COLS + nc]) continue;
+        if (!precise) return nr * COLS + nc;
+        var gap = Math.hypot(nc * CELL + 8 - x, nr * CELL + 8 - y);
+        if (gap < best) { at = nr * COLS + nc; best = gap; }
+      }
     }
     return at;
+  }
+  // Ground clicks can land in scenery. Snap those to the closest walkable tile.
+  function destination(x, y) {
+    if (!blocked(x, y, R)) return { x: x, y: y };
+    var i = cellOf(x, y, true);
+    return { x: i % COLS * CELL + 8, y: Math.floor(i / COLS) * CELL + 8 };
   }
   function grid(goal) {
     var g = grids.get(goal);
@@ -102,17 +115,17 @@ window.LC = window.LC || {};
     return g;
   }
   // the way to walk from (x, y) to (tx, ty): a unit vector, or zero when there. Cuts corners it can see past.
-  function steer(x, y, tx, ty) {   // to a goal on the right half it is the mirror image of the same way on the left half, so that no side has shorter ways
-    if (tx > W / 2 || tx === W / 2 && x > W / 2) { var way = steerLeft(W - x, y, W - tx, ty); way.x = -way.x; return way; }
-    return steerLeft(x, y, tx, ty);
+  function steer(x, y, tx, ty, precise) {   // to a goal on the right half it is the mirror image of the same way on the left half, so that no side has shorter ways
+    if (tx > W / 2 || tx === W / 2 && x > W / 2) { var way = steerLeft(W - x, y, W - tx, ty, precise); way.x = -way.x; return way; }
+    return steerLeft(x, y, tx, ty, precise);
   }
-  function steerLeft(x, y, tx, ty) {
+  function steerLeft(x, y, tx, ty, precise) {
     var dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy);
     if (d < 2) return { x: 0, y: 0 };
     if (clear(x, y, tx, ty, R)) return { x: dx / d, y: dy / d };
     // goals are rounded to 2 x 2 cells, so walkers with nearby goals share a grid
-    var goal = cellOf(Math.floor(tx / 32) * 32 + 16, Math.floor(ty / 32) * 32 + 16), g = grid(goal);
-    var at = cellOf(x, y), bx = 0, by = 0;
+    var goal = precise ? cellOf(tx, ty, true) : cellOf(Math.floor(tx / 32) * 32 + 16, Math.floor(ty / 32) * 32 + 16), g = grid(goal);
+    var at = cellOf(x, y, precise), bx = 0, by = 0;
     for (var i = 0; i < 14; i++) {
       var best = at, c = at % COLS, r = (at - c) / COLS;
       for (var j = -1; j <= 1; j++) for (var k = -1; k <= 1; k++) {
@@ -163,7 +176,7 @@ window.LC = window.LC || {};
 
   LC.MobaMap = { w: W, h: H, walls: walls, cliffs: cliffs, trees: trees, stands: stands, pillars: pillars, bushes: bushes,
     lanes: lanes, laneLen: parts.map(function (p) { return p.len; }), spots: spots, camps: camps, court: court,
-    mirror: mirror, towerSpots: towerSpots, blocked: blocked, move: move, clear: clear, steer: steer,
+    mirror: mirror, towerSpots: towerSpots, blocked: blocked, move: move, clear: clear, steer: steer, destination: destination,
     along: along, lanePoint: lanePoint, inRect: inRect, bushAt: bushAt, heroR: R,
     inCourt: function (x, y) { return x > court.x && x < court.x + court.w && y > court.y && y < court.y + court.h; } };
 })(window.LC);

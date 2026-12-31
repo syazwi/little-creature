@@ -706,7 +706,7 @@ The player picks a job before the match and the bots take the rest. After the fi
 
 ### Principles
 
-1. **Hands first.** On a phone, everything used in a fight sits under a thumb. On a computer, it is all within reach of WASD and the mouse. Everything else sits at the top.
+1. **Hands first.** On a phone, everything used in a fight sits under a thumb. On a computer, it is all within reach of the skill keys and mouse. Everything else sits at the top.
 2. **The middle belongs to the fight.** Nothing is drawn there except short announcements near the top.
 3. **Never rely on colour alone.** River is teal with a **diamond**. Forest is coral with a **circle**. The mark shows on bars, the minimap and the score.
 4. **One loud thing at a time.** Announcements wait in line.
@@ -718,7 +718,7 @@ One game with two layouts, **Touch** and **Keyboard and mouse**. The rules, hero
 
 | | Touch: Android, iPhone, tablet | Keyboard and mouse: Windows, Mac, Linux |
 |---|---|---|
-| Moving | Stick under the left thumb | WASD or arrows |
+| Moving | Stick under the left thumb | Right-click the ground or minimap. WASD is available in the menu |
 | Aiming | Drag from the skill button, or tap for automatic | Toward the mouse pointer |
 | Fight buttons | Large, bottom right | One slim row at the bottom, with key names |
 | More information | Press and hold | Point at it |
@@ -834,11 +834,11 @@ Positions are in game pixels. The game is always 640 high or more, and `w` is th
 |---|---|---|---|
 | What the last boss left | box at `w/2-310`, top `h-50` | 124 x 32 | |
 | Skill 1 | `w/2-130`, `h-34` | r 26 | Q |
-| Skill 2 | `w/2-66`, `h-34` | r 26 | E |
+| Skill 2 | `w/2-66`, `h-34` | r 26 | W |
 | Ultimate | `w/2`, `h-34` | r 28 | R |
-| Battle spell (Phase 2B) | `w/2+68`, `h-34` | r 26 | C |
+| Battle spell (Phase 2B) | `w/2+68`, `h-34` | r 26 | D |
 | Balik (recall) | `w/2+130`, `h-34` | r 24 | B |
-| Attack (v3.75) | `w/2-204`, `h-34` | r 28 | Space |
+| Attack move | `w/2-204`, `h-34` | r 28 | A |
 | The other two of Sekawan (v3.94) | right of Balik | r 24 | Z, X |
 
 The ring round the attack button, on both layouts, fills and turns gold as the finishing blow comes near, and the button says ×2 and ×3 (v3.75).
@@ -856,22 +856,26 @@ The key name sits in a small badge on the top edge of each button. When an enemy
 
 | Action | Touch | Keyboard and mouse |
 |---|---|---|
-| Move | Left thumb | WASD or arrows |
-| Attack | Tap Attack or tap right on an enemy, faster for more; or hold Attack | Click the left mouse button or press Space, faster for more; or hold it |
-| Skill 1, Skill 2, ultimate | Tap to aim automatically, drag to aim | Q, E, R (or 1, 2, 3) toward the mouse |
-| Cancel aiming | Drag to Cancel or back to the button | Right click or Esc, before letting go of the key |
-| Battle spell | Tap | C |
+| Move | Left thumb | Right-click the ground or minimap. Hold the right button on the field to follow the pointer. S stops movement and basic attacks |
+| Attack | Tap an enemy or tap or hold Attack | Right-click an enemy to chase and keep attacking. Click it repeatedly to build up a finishing blow |
+| Attack move | — | A then left-click the ground, or Shift + right-click |
+| Skill 1, Skill 2, ultimate | Tap to aim automatically, drag to aim | Q, W, R then left-click. Hold Shift for a quick cast |
+| Cancel aiming | Drag to Cancel or back to the button | Right-click or Esc |
+| Battle spell | Tap | D |
 | Balik | Tap | B |
-| Lock a target | Tap an enemy hero (which also attacks), tap open ground to clear | Right click an enemy, right click again or the ground to clear |
+| Inspect a unit | Tap an enemy hero to lock and attack | Left-click a unit to see its health. Left-click open ground to clear |
+| Camera | Follow your hero | Pan at the edges, use arrow keys or click the minimap. Hold Space to center or press Y to toggle camera lock |
 | Scoreboard / shop | Buttons | Hold Tab / P |
 | Menu | Button or Android back | Esc |
 | Full screen | Automatic, as in the rest of the game | F |
 
 In full screen, browsers use Esc to leave it, so the Menu button must always be visible.
 
-E attacks in the duel but is Skill 2 here, because Q, E and R sit around WASD. The key names on the buttons and the first match help make that clear.
+**PC hero layout (v3.106).** The keris cursor is turquoise on open ground, blue with a plus sign over a teammate and red with a chevron over an enemy. A crosshair shows when aiming or issuing an attack move. A ground marker shows the destination. Losing sight of a target ends a chase. Attack move resumes the route when the way is clear and leaves neutral camps alone.
 
-**Aiming with the mouse.** Holding a skill key shows the skill's shape from your hero toward the pointer, and letting go casts it. A quick press does both at once. A pointer beyond the range aims at the furthest point the skill can reach. Skills that need no aim ignore the pointer.
+**Aiming with the mouse.** Press a skill key to show the skill's shape. Left-click to confirm, or use Shift with the key to cast immediately at the pointer. A pointer beyond the range aims at the furthest point the skill can reach. Skills that need no aim fire immediately.
+
+**WASD option.** Choose Esc → Movement to switch. This layout keeps WASD or arrows to move, left-click or Space to attack, Q/E/R to aim and cast on release, C for the battle spell and right-click to lock. Each layout remembers its own key bindings. Commander and touch controls are unchanged.
 
 **Aiming by drag.** Dragging from a skill button draws its real shape on the ground from your hero: a line, cone or circle, at true size. The shape is white, and gold when it would hit a hero. Releasing casts. Dragging onto Cancel, or back to the button's centre, cancels it and does not use the cooldown.
 

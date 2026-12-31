@@ -436,7 +436,7 @@ window.LC = window.LC || {};
     if (p && typeof p === 'object' && D.pingOrder.indexOf(p.kind) >= 0 && Number.isFinite(p.x) && Number.isFinite(p.y)) ping = { kind: p.kind, x: clamp(p.x, 0, D.w), y: clamp(p.y, 0, D.h) };
     return { x: d < 0.12 ? 0 : x, y: d < 0.12 ? 0 : y, attack: raw.attack === true, taps: Number.isInteger(raw.taps) ? clamp(raw.taps, 0, 3) : 0, cast: cast, recall: raw.recall === true, spell: raw.spell === true, ping: ping,
       buy: typeof raw.buy === 'string' ? raw.buy : '', sell: typeof raw.sell === 'string' ? raw.sell : '', tier: Number.isInteger(raw.tier) ? raw.tier : 0, rise: Rise.clean(raw.rise), answer: raw.answer === 1 || raw.answer === -1 ? raw.answer : 0, swap: raw.swap === 1 || raw.swap === 2 || raw.swap === 3 ? raw.swap : 0,
-      target: Number.isInteger(raw.target) && raw.target > 0 ? raw.target : 0 };
+      target: Number.isInteger(raw.target) && raw.target > 0 ? raw.target : 0, stop: raw.stop === true };
   }
 
   // ------------------------------------------------------------------ attacking
@@ -932,6 +932,10 @@ window.LC = window.LC || {};
     }
     var hard = effect(h, 'stun'), lost = effect(h, 'fear') || effect(h, 'charm'), stun = hard || lost, wasX = h.x, wasY = h.y;
     h.actT += dt;
+    if (input.stop) {
+      h.tapT = 0;
+      if (h.wind > 0) { h.wind = 0; h.big = false; h.act = 'stand'; h.actT = 0; }
+    }
     tapping(h, input.taps, dt);
     h.atkCd = Math.max(0, h.atkCd - dt * rateOf(h) / calmRate(h));   // faster taps, and the next blow is nearer at once
     var calm = effect(h, 'calm'), cool = dt * (1 + (boonOf(m, h.team).quick || 0) + (calm ? calm.amount : 0));
@@ -1023,7 +1027,7 @@ window.LC = window.LC || {};
     pushOut(m, h);
     // going home: stand still for 4 s
     if (h.recall > 0) {
-      if (moving || stun || h.dash) { h.recall = 0; emit(m, 'recallStop', { who: h.id }); }
+      if (moving || stun || h.dash || input.stop) { h.recall = 0; emit(m, 'recallStop', { who: h.id }); }
       else if ((h.recall += dt) >= D.times.recall) { h.recall = 0; home(h); emit(m, 'home', { who: h.id }); }
     } else if (input.recall && !moving && !stun && !athome && !h.wind && !h.root) { h.recall = dt; emit(m, 'recall', { who: h.id }); }
     var busy = h.act === 'attack' && h.actT < 0.45 || h.act === 'cast' && h.actT < (h.airy ? 0.5 : 0.32) || h.act === 'ult' && h.actT < 0.7;

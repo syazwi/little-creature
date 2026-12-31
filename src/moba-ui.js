@@ -24,6 +24,8 @@ window.LC = window.LC || {};
       var same = s.lookSame !== false, look5 = LC.Avatar.valid(s.look5, LC.Avatar.saved()), own = LC.MobaOwn.clean(s.own) || LC.MobaOwn.clean(LC.MobaOwn.first); own.look = same ? LC.Avatar.saved() : look5;
       return { v: 1, hero: D.heroes[s.hero] && D.heroes[s.hero].hp ? s.hero : 'badang', job: D.jobs[s.job] ? s.job : 'top', controls: ['auto', 'touch', 'keys'].includes(s.controls) ? s.controls : 'auto',
         vibration: s.vibration === undefined ? s.shake !== false : s.vibration === true,
+        wasd: s.wasd === true, cameraLock: s.cameraLock === true,
+        clickKeys: s.clickKeys && typeof s.clickKeys === 'object' ? s.clickKeys : {},
         spell: D.spells[s.spell] ? s.spell : '', bots: ['easy', 'normal', 'hard'].includes(s.bots) ? s.bots : 'normal', aim: ['both', 'tap', 'drag'].includes(s.aim) ? s.aim : 'both', left: s.left === true, deadFold: s.deadFold === true, numbers: s.numbers !== false, talk: ['on', 'words', 'off'].includes(s.talk) ? s.talk : 'on',
         keys: s.keys && typeof s.keys === 'object' ? s.keys : {}, sound: s.sound !== false, shake: s.shake !== false, role: ['lead', 'own'].includes(s.role) ? s.role : 'hero', own: own, lookSame: same, look5: look5, aura: LC.MobaOwn.style(s.aura), lead: s.lead === 'panglima' ? 'panglima' : 'nakhoda', hints: s.hints && typeof s.hints === 'object' ? s.hints : {}, played: s.played | 0, won: s.won | 0 };
     },
@@ -98,11 +100,13 @@ window.LC = window.LC || {};
       this.world = this.scene.get('Moba');
       this.store = LC.MobaStore.load();
       this.device = LC.TouchHUD.enabled(this) ? 'touch' : 'keys';
+      if (!LC.MOBILE && this.store.controls !== 'auto') this.device = this.store.controls;
       this.kind = this.store.hero; this.mix = this.store.role === 'own' ? this.store.own : null; this.job = this.store.job; this.spell = this.store.spell || D.heroes[this.kind].spell;   // mix: your own hero, when you play it (moba-ui-own.js)
       this.safe = LC.safeArea();
       this.down = new Set(); this.zones = []; this.focus = -1; this.hover = -1; this.lock = 0;
       this.stick = this.attackBy = this.aimBy = this.tipBy = null; this.cast = null; this.wantRecall = false; this.aimKey = -1;
       this.mouse = { x: this.scale.width / 2, y: this.scale.height / 2, seen: false };
+      this.initPC();
       this.waves = []; this.taps = this.heat = this.pop = this.fill = 0; this.poke = null;   // see tapped()
       this.trial = this.trialAnswer = this.trialG = this.auraP = null;   // the small game's pictures went with the last visit to this mode
       this.says = []; this.saying = null; this.hint = null; this.panel = null; this.dead = null; this.slip = this.drop = 0; this.shakeBtn = {}; this.boardPin = this.boardHeld = this.boardOn = false;
@@ -123,7 +127,9 @@ window.LC = window.LC || {};
       this.game.events.on('lc-safearea', this.layout, this);
       this.input.on('pointerdown', this.press, this).on('pointermove', this.drag, this).on('pointerup', this.release, this).on('pointerupoutside', this.release, this);
       this.onKeyDown = function (e) { self.keyDown(e); }; this.onKeyUp = function (e) { self.keyUp(e); };
-      this.onMenu = function (e) { e.preventDefault(); }; this.onBlur = function () { self.letGo(); };
+      this.onMenu = function (e) { e.preventDefault(); }; this.onBlur = function () { self.mouse.seen = false; self.letGo(); };
+      this.onExit = function () { self.mouse.seen = false; self.pcHold = null; };
+      canvas.addEventListener('pointerleave', this.onExit);
       window.addEventListener('keydown', this.onKeyDown); window.addEventListener('keyup', this.onKeyUp); window.addEventListener('blur', this.onBlur);
       canvas.addEventListener('contextmenu', this.onMenu);
       this.events.once('shutdown', function () {
@@ -131,6 +137,7 @@ window.LC = window.LC || {};
         self.input.off('pointerdown', self.press, self).off('pointermove', self.drag, self).off('pointerup', self.release, self).off('pointerupoutside', self.release, self);
         window.removeEventListener('keydown', self.onKeyDown); window.removeEventListener('keyup', self.onKeyUp); window.removeEventListener('blur', self.onBlur);
         canvas.removeEventListener('contextmenu', self.onMenu);
+        canvas.removeEventListener('pointerleave', self.onExit);
         canvas.style.cursor = '';
         self.setMute(false);
       });
@@ -194,6 +201,7 @@ window.LC = window.LC || {};
 
     // ------------------------------------------------------------------ places
     layout() {
+      if (this.clickLayout !== this.clickMode()) this.setKeys();
       this.safe = LC.safeArea();
       var w = this.scale.width, h = this.scale.height, s = this.safe, self = this, touch = this.device === 'touch', left = this.left = touch && this.store.left;
       this.W = w; this.H = h;
@@ -266,12 +274,14 @@ window.LC = window.LC || {};
       var p = this.mouse, over = this.panel || this.world.mode !== 'play' || this.buttonAt(p.x, p.y) || this.hintHit(p.x, p.y) || this.choiceAt(p.x, p.y);
       if (this.world.chief && this.playing() && !over) over = this.cMode !== 'strike' && this.onHud(p.x, p.y);
       var want = this.device === 'keys' && !over ? this.world.chief && this.cMode !== 'strike' ? '' : CURSOR : this.panel && this.hover >= 0 || over && !this.panel ? 'pointer' : '';
+      if (!over && this.clickMode() && this.playing() && !this.dead) want = this.pcCursor(p);
       if (this.dead && this.device === 'keys' && this.playing()) want = over || this.trialOn() || this.zoneAt(p.x, p.y) >= 0 ? 'pointer' : this.panBy ? 'grabbing' : 'grab';
       if (want !== this.cursorIs) { this.cursorIs = want; this.game.canvas.style.cursor = want; }
     }
 
     // ------------------------------------------------------------------ inputs
     letGo() {   // nothing stays held: another window, the menu, being knocked out
+      this.clearPC();
       this.boardHeld = false; this.down.clear(); this.taps = this.heat = 0; this.poke = null; this.stick = this.attackBy = this.aimBy = this.panBy = null; this.aimKey = -1; this.cast = null; this.wantRecall = false; this.wantSpell = 0; this.wantSwap = null; this.closePing();
       this.world.aiming = null;
     }
@@ -290,6 +300,8 @@ window.LC = window.LC || {};
       this.mouse.x = p.x; this.mouse.y = p.y;
       if (this.world.skipFinale()) return;
       this.setDevice(p.wasTouch ? 'touch' : 'keys');
+      if (!p.wasTouch) this.mouse.seen = true;
+      if (this.clickMode() && this.playing() && !this.dead && p.button === 2 && this.cancelAimPC()) return;
       if (!this.panel && this.offerPress(p)) return;   // moba-ui-bridge.js
       if (!this.panel && this.world.mode === 'play' && this.pressChoice(p)) return;
       if (!this.panel && this.trialPress(p)) return;   // moba-ui-rise.js
@@ -306,6 +318,7 @@ window.LC = window.LC || {};
         if (b.id === 'menu') { LC.Audio.sfx('click'); this.openMenu(); }
         else if (b.id === 'board') { LC.Audio.sfx('click'); this.boardPin = !this.boardPin; }
         else if (h.hp <= 0) return;
+        else if (b.id === 'attack' && this.clickMode()) this.armAttackMove();
         else if (b.id === 'attack') { this.attackBy = { id: p.id }; this.tapped(); }
         else if (b.id === 'recall') this.tryRecall(b);
         else if (b.id === 'spell') this.trySpell(b);
@@ -313,7 +326,8 @@ window.LC = window.LC || {};
         else if (b.slot !== undefined) {
           if (!this.canCast(b.slot, b)) return;
           if (touch) this.aimBy = { id: p.id, slot: b.slot, x0: b.x, y0: b.y, x: p.x, y: p.y, drag: false };
-          else this.castAt(b.slot, S.aim(this.world.m, h, b.slot));   // clicking a button aims by itself
+          else if (this.clickMode()) this.armPC(b.slot, false);
+          else this.castAt(b.slot, S.aim(this.world.m, h, b.slot));
         }
         return;
       }
@@ -322,7 +336,8 @@ window.LC = window.LC || {};
       if (touch) {
         if (!this.stick && (this.left ? p.x > this.W * 0.6 : p.x < this.W * 0.4) && p.y > 240) { this.stick = { id: p.id, bx: p.x, by: p.y, x: p.x, y: p.y }; return; }
         this.tapFoe(p.x, p.y);
-      } else if (p.button === 2 || p.rightButtonDown && p.rightButtonDown() && !p.leftButtonDown()) {
+      } else if (this.clickMode()) this.pressPC(p);
+      else if (p.button === 2 || p.rightButtonDown && p.rightButtonDown() && !p.leftButtonDown()) {
         if (this.aimKey >= 0) { this.aimKey = -1; this.world.aiming = null; } else this.tapLock(p.x, p.y, 58);
       } else if (p.button === 0) { this.attackBy = { id: p.id }; this.tapped(); }
     }
@@ -388,6 +403,7 @@ window.LC = window.LC || {};
       if (!p.wasTouch && !p.isDown) this.cursor();
     }
     release(p) {
+      if (this.pcHold && this.pcHold.id === p.id) this.pcHold = null;
       if (this.stick && this.stick.id === p.id) this.stick = null;
       if (this.attackBy && this.attackBy.id === p.id) this.attackBy = null;
       if (this.panBy && this.panBy.id === p.id) this.panBy = null;
@@ -423,6 +439,7 @@ window.LC = window.LC || {};
     tryRecall(b) {
       var h = this.hero();
       if (h.recall > 0) return;
+      if (this.clickMode()) this.stopPC();
       this.wantRecall = true;
       if (b) b.glow = 1;
     }
@@ -459,10 +476,11 @@ window.LC = window.LC || {};
       if (this.offerKey(c)) return;
       if (this.trialKey(c, act, true)) return;
       if (this.shopKey(c, act)) return;
-      if (c === 'Escape') { if (this.pinging) this.closePing(); else if (this.aimKey >= 0) { this.aimKey = -1; this.world.aiming = null; } else this.openMenu(); return; }
+      if (c === 'Escape') { if (this.pinging) this.closePing(); else if (this.clickMode() && this.cancelAimPC()) return; else if (this.aimKey >= 0) { this.aimKey = -1; this.world.aiming = null; } else this.openMenu(); return; }
       if (this.dead) { if (/^(Digit|Numpad)[1-9]$/.test(c)) this.watchMate(+c.slice(-1)); else if (c === 'KeyH') { LC.Audio.sfx('click'); this.foldDead(); } this.down.add(c); return; }
       this.down.add(c);
       var slot = this.pressable(c);
+      if (this.clickMode() && this.keyPC(act, slot, e.shiftKey)) return;
       if (slot !== undefined) { if (this.canCast(slot)) this.aimKey = slot; }
       else if (act === 'attack') { if (this.hero().hp > 0) this.tapped(); }
       else if (act === 'recall') this.tryRecall();
@@ -473,6 +491,7 @@ window.LC = window.LC || {};
       this.down.delete(e.code);
       if (this.actOf(e.code) === 'board') this.boardHeld = false;
       if (this.trialKey(e.code, this.actOf(e.code), false)) return;
+      if (this.clickMode()) return;
       var slot = this.pressable(e.code);
       if (slot === undefined || slot !== this.aimKey) return;
       this.aimKey = -1; this.world.aiming = null;
@@ -502,6 +521,7 @@ window.LC = window.LC || {};
         else { out.cast = { slot: this.cast.slot, ax: this.cast.ax, ay: this.cast.ay, press: this.cast.press }; if (h.cds[this.cast.slot] <= 0 && !h.root && !S.effect(h, 'stun')) this.cast = null; }
       }
       if (this.wantSpell) { if (h.spellCd > 1 || this.time.now > this.wantSpell) this.wantSpell = 0; else { out.spell = true; if (h.spellCd <= 0 && !h.root && !h.dash && !S.effect(h, 'stun')) this.wantSpell = 0; } }
+      if (this.clickMode()) this.inputPC(out, h);
       out.recall = this.wantRecall; this.wantRecall = false;
       if (out.recall) { out.x = out.y = out.taps = 0; out.attack = false; }
       if (out.x || out.y) { this.walked = (this.walked || 0) + 1; if (this.walked > 25) this.did('move'); }
@@ -513,6 +533,7 @@ window.LC = window.LC || {};
     // and numbers one frame behind the heroes.
     tick(time, delta) {
       var dt = Math.min(0.1, delta / 1000), W = this.world, m = W.m;
+      this.drawPC(time);
       if (this.screenTick) this.screenTick(time);
       if (!m || W.mode === 'pick') return;
       if (W.replay) { this.tickReel(dt, time); return; }   // moba-ui-replay.js
@@ -690,7 +711,7 @@ window.LC = window.LC || {};
         b.icon.setVisible(vis); b.label.setVisible(false); b.badge.setVisible(vis && self.device === 'keys' && !!b.d.key);
         if (!vis) return;
         var shake = time - (self.shakeBtn[b.id] || -999), x = b.x + (shake < 220 ? Math.round(Math.sin(shake / 14) * 5) : 0), y = b.y, f = b.d.top ? 1 : fadeRow;
-        var held = b.id === 'attack' && self.attackBy || b.id === 'board' && self.boardOn || self.aimBy && self.aimBy.slot === b.slot && b.slot !== undefined || self.aimKey === b.slot && b.slot !== undefined;
+        var held = b.id === 'attack' && (self.attackBy || self.attackMove) || b.id === 'board' && self.boardOn || self.aimBy && self.aimBy.slot === b.slot && b.slot !== undefined || self.aimKey === b.slot && b.slot !== undefined;
         var ring = b.id === 'cancel' ? C.red : C.edge, fill = b.id === 'cancel' ? 0x5a2430 : held ? C.pick : C.panel, ringW = 3;
         if (b.id === 'recall' && h.recall > 0) { ring = C.gold; }
         if (b.slot !== undefined) {
@@ -851,7 +872,8 @@ window.LC = window.LC || {};
     showHint(q) {
       this.hint = q; this.hintDevice = this.device; this.hintW = this.W; this.hintBare = !!this.world.chief && this.bare();
       var b = this.box.hint, low = b.low && this.hintBare ? Math.min(b.low, this.cBtns[3].y - this.cBtns[3].r - 26) : b.low, g = this.hintG.clear().setVisible(true);
-      this.hintT.setWordWrapWidth(b.w - 154); this.put(this.hintT, this.withKeys(q[this.device]).replace('left thumb', this.left ? 'right thumb' : 'left thumb')); b.h = Math.max(62, Math.ceil(this.hintT.height) + 14); if (b.low) b.y = low - b.h;
+      var hint = this.clickMode() && this.pcHints[q.id] || q[this.device];
+      this.hintT.setWordWrapWidth(b.w - 154); this.put(this.hintT, this.withKeys(hint).replace('left thumb', this.left ? 'right thumb' : 'left thumb')); b.h = Math.max(62, Math.ceil(this.hintT.height) + 14); if (b.low) b.y = low - b.h;
       this.frame(g, b, C.panel, C.gold); g.fillStyle(C.row, 1).fillRoundedRect(b.x + b.w - 128, b.y + b.h / 2 - 23, 120, 46, 10); g.lineStyle(2, C.inner, 1).strokeRoundedRect(b.x + b.w - 128, b.y + b.h / 2 - 23, 120, 46, 10);
       this.hintT.setPosition(b.x + 16, b.y + b.h / 2).setVisible(true); this.hintSkip.setPosition(b.x + b.w - 68, b.y + b.h / 2).setVisible(true);
     }
