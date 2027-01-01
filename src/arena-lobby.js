@@ -126,7 +126,7 @@ LC.ArenaLobby = (function (LC) {
     try { return localStorage.getItem(MODE_KEY) === 'moba' ? 'moba' : 'duel'; } catch (e) { return 'duel'; }
   }
   // Lima Pendekar (scenes/Moba.js) takes the arena's place and goes back to where the arena was opened from
-  // room: with friends (moba-net.js), already open. Without one it is you and nine bots
+  // With friends the room is already open. Solo entry from Home and the arena both stop at hero selection.
   function fiveVsFive(room, home) {
     if (!home && (!arena || arena.room || arena.leaving || pending && !room)) return;
     var manager = LC.game.scene, from = home || arena, back = home ? ['Title'] : arena.returnTo, paint = LC.MobaArt.painting;
@@ -148,7 +148,7 @@ LC.ArenaLobby = (function (LC) {
       if (el.contains(document.activeElement)) document.activeElement.blur();
     }
     // v3.95: all its pictures are painted now, the first time this takes seconds. The shares are the time each step takes
-    LC.Loading.run({ title: 'Lima Pendekar 5v5', sub: room ? 'Room ' + room.code : 'You and nine bots', tips: LC.MobaTips, steps: [
+    LC.Loading.run({ title: 'Lima Pendekar 5v5', sub: room ? 'Room ' + room.code : 'Choose your hero for a bot match', tips: LC.MobaTips, steps: [
       { say: 'Painting twenty heroes…', share: 78, work: function () { return paint.heroes(from); } },
       { say: 'Growing the forest and the river…', share: 9, work: function () { return paint.ground(from); } },
       { say: 'Sharpening the blades…', share: 3, work: function () { LC.MobaSlashArt.ensure(from); } },
@@ -156,10 +156,7 @@ LC.ArenaLobby = (function (LC) {
         if (!home) manager.stop('Arena');   // its shutdown calls reset() below, which closes this card
         manager.start('Moba', { returnTo: back, room: room || null });
         for (var n = 0; n < 60 && !manager.isActive('MobaUI'); n++) yield;   // the buttons are a scene of their own, which starts a frame later
-        if (home) {
-          if (!manager.isActive('MobaUI')) throw Error('5v5 controls did not start');
-          manager.getScene('MobaUI').startMatch(failed);   // add the match to this same loading page
-        }
+        if (home && !manager.isActive('MobaUI')) throw Error('5v5 controls did not start');
       } }
     ], fail: failed });
   }

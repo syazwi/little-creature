@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.116.1 · Choose your hero.** From Home, **Play 5v5** opens hero selection with your last choice highlighted. Pick a hero and press **Start Match** to play against bots.
+
 **v3.116.0 · Enter Gelanggang Rimba.** The [arena entrance](docs/previews/arena-gate-3.116.png) brings Duel and 5v5 together with illustrated cards. A pair of bright bells tells you when a room opens or your opponent is ready. Each step from choosing gear through a rematch has a sound. Use the sound effects slider to turn them down or off.
 
 **v3.115.0 · An eagle’s view of the kampung.** Fly between Nenek’s farm, Lima Pendekar and Gelanggang Rimba. Choose a card, press ← or →, or swipe across open land. Tap your hero for a move. Pick **5v5** and **Play 5v5** for a bot match, or **With friends** to open the room page. Home remembers your last choice.
@@ -463,7 +465,7 @@ Both parts close Season 1. Chapter 21 will open Season 2. See [Story seasons](do
 
 ### Lima Pendekar 5v5 (v3.53, Beta)
 
-Two teams of five heroes, three lanes, and one goal: bring down the enemy's Tiang Seri. A match takes about ten minutes. On the home screen pick **5v5**, then **Play 5v5** to start with your last hero and settings. To change your lineup, open **With friends → Play with bots** for the full selection screen.
+Two teams of five heroes, three lanes, and one goal: bring down the enemy's Tiang Seri. A match takes about ten minutes. On the home screen pick **5v5**, then **Play 5v5** to choose your hero, job, spell and bot difficulty. Press **Start Match** when ready. Choose **With friends** from Home to host or join a room.
 
 - **Heroes:** Badang, Sang Belalang, Nek Lampai, Awang Semaun, Pelita, Sang Kancil, Kesuma and Sang Bualang. Each has two skills and an ultimate. Your hero grows from level 1 to 10 in each match, and nothing is carried over: your farm is never touched.
   - **Awang Semaun**, Fighter. **Janji Pendekar** marks a visible foe below 35% health. After 1.5 seconds he leaps to their last known position. Stun him to interrupt it. With nobody to mark he gains faster attacks and healing on his hits.

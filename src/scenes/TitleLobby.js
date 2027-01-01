@@ -284,7 +284,7 @@
       var g=this.add.graphics(), c=this.card, s=c?.story;
       var title=mode==='story' ? (c?'CONTINUE':'START') : friend?'PLAY 5v5':'DUEL';
       var desc=mode==='story' ? (!s?'A new farm in Slot '+this.farm:s.n?'Chapter '+s.n+': '+s.name:'Season 1 complete') :
-        friend ? (LC.MobaStore.load().role==='lead' ? 'You command five bots' : 'You and nine bots') : 'Against a friend or AI';
+        friend ? 'Pick a hero vs bots' : 'Against a friend or AI';
       g.fillStyle(0x2c1829).fillRoundedRect(x-2,y-2,playW+4,h+8,12);
       g.fillStyle(0xb55c32).fillRoundedRect(x,y+4,playW,h,10);
       g.fillStyle(0xffb447).fillRoundedRect(x,y,playW,h,10);
@@ -472,16 +472,18 @@
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi', 'v3.82-story-art', 'v3.83-pusaran', 'v3.84-own-hero', 'v3.85-this-is-you', 'v3.86-mvp-badges', 'v3.87-replay', 'v3.88-commander-strikes', 'v3.91-painted-heroes', 'v3.91.1-pixel-heroes', 'v3.92-balance', 'v3.93-deadly-blows', 'v3.94-rainbow-sekawan', 'v3.95-loading', 'v3.98-tanggang', 'v3.99-story-people', 'v3.100-laskar', 'v3.102-no-time-limit', 'v3.105-run-bonus', 'v3.109-kedai', 'v3.110-fair-mvp', 'v3.111-attack-order', 'v3.112-across-the-map', 'v3.113-ketupat-serbu', 'v3.114-crowd-calls', 'v3.114.1-semaun', 'v3.115-eagle', 'v3.116-arena-gate'], seen;   // oldest first
+  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi', 'v3.82-story-art', 'v3.83-pusaran', 'v3.84-own-hero', 'v3.85-this-is-you', 'v3.86-mvp-badges', 'v3.87-replay', 'v3.88-commander-strikes', 'v3.91-painted-heroes', 'v3.91.1-pixel-heroes', 'v3.92-balance', 'v3.93-deadly-blows', 'v3.94-rainbow-sekawan', 'v3.95-loading', 'v3.98-tanggang', 'v3.99-story-people', 'v3.100-laskar', 'v3.102-no-time-limit', 'v3.105-run-bonus', 'v3.109-kedai', 'v3.110-fair-mvp', 'v3.111-attack-order', 'v3.112-across-the-map', 'v3.113-ketupat-serbu', 'v3.114-crowd-calls', 'v3.114.1-semaun', 'v3.115-eagle', 'v3.116-arena-gate', 'v3.116.1-hero-pick'], seen;   // oldest first
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   var at = NOTES.indexOf(seen), caughtUp = at >= 0;
   function read(id) { return at >= NOTES.indexOf(id); }   // this note, or a later one, has been read
-  LC.NEWS = { id: NOTES[NOTES.length - 1], newest: 2, lines: [
+  LC.NEWS = { id: NOTES[NOTES.length - 1], newest: 1, lines: [
+    { text: 'Play 5v5 now opens hero selection. Choose your hero, then press Start Match when you’re ready.' }
+  ].concat(read('v3.116-arena-gate') ? [] : [
     { text: 'Enter Gelanggang Rimba from Home. Pick Duel or 5v5, play solo or share a private room code with friends.' },
     { text: 'Listen for the bells when your room opens or your rival is ready. Adjust them with the sound effects volume.' }
-  ].concat(read('v3.115-eagle') ? [] : [
+  ]).concat(read('v3.115-eagle') ? [] : [
     { text: 'Fly over Nenek’s farm, the 5v5 battlefield and Gelanggang Rimba. Pick a card, swipe across the land or use the arrow keys.' },
-    { text: 'Play 5v5 starts a bot match with your last hero. Choose With friends for a room. To share or join a farm, open Friends.' }
+    { text: 'Choose With friends for a 5v5 room. To share or join a farm, open Friends.' }
   ]).concat(read('v3.114.1-semaun') ? [] : [
     { text: 'Awang Semaun is tougher in Lima Pendekar: about 5% more health, so all twenty heroes are closer in strength again.' },
     { text: 'Playing with friends? Everyone in the room needs this update.' }

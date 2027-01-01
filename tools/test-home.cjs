@@ -98,6 +98,35 @@ function check(ok, name) { assert.ok(ok, name); count++; }
       await p.waitForTimeout(160);
     }
     async function reload() { await p.reload(); await ready(); }
+    async function picker() {
+      await p.waitForFunction(() => LC.game.scene.isActive('MobaUI') && !LC.Loading.isOpen, null, { timeout: 60000 });
+      check(await p.evaluate(() => {
+        const w = scene('Moba'), ui = scene('MobaUI');
+        return w.mode === 'pick' && !w.m && ui.panel === ui.drawPick && !ui.room &&
+          ui.zones.filter(z => z.card).length === LC.MobaData.order.length && LC.game.scene.isSleeping('HomeSky');
+      }), 'Play 5v5 waits on the hero roster before starting a bot match');
+    }
+    async function pickButton(key, value) {
+      const point = await p.evaluate(([key, value]) => {
+        const ui = scene('MobaUI'), z = ui.zones.find(z => z[key] === value);
+        if (!z) return null;
+        const r = LC.game.canvas.getBoundingClientRect();
+        return [r.left + (z.x + z.w / 2) * r.width / ui.W, r.top + (z.y + z.h / 2) * r.height / ui.H];
+      }, [key, value]);
+      assert.ok(point, 'Missing picker control ' + key + ' ' + value);
+      if (await p.evaluate(() => scene('Title').touch)) await p.touchscreen.tap(...point);
+      else await p.mouse.click(...point);
+    }
+    async function chooseAndPlay(kind) {
+      await pickButton('card', kind);
+      await p.waitForFunction(k => scene('MobaUI').kind === k && !scene('Moba').m, kind, { timeout: 3000 });
+      await pickButton('start', 1);
+      await p.waitForFunction(() => scene('Moba').mode === 'play' && !LC.Loading.isOpen, null, { timeout: 30000 });
+      check(await p.evaluate(k => scene('Moba').own().kind === k && LC.MobaStore.load().hero === k &&
+        scene('Moba').m.heroes.filter(h => h.bot).length === 9, kind), 'Start Match uses and saves ' + kind);
+      await p.evaluate(() => scene('Moba').leave());
+      await at('moba');
+    }
     async function launched() {
       await p.waitForFunction(() => LC.game.scene.isActive('World') && !LC.game.scene.isActive('HomeSky'));
       check(!await p.evaluate(()=>LC.game.scene.isSleeping('HomeSky')), 'Sky shut down with Title');
@@ -113,12 +142,16 @@ function check(ok, name) { assert.ok(ok, name); count++; }
       sky.dive=(...args)=>{dives++;dive(...args);};
     });
     await click('moba'); await click('play'); await p.keyboard.press('Enter');
-    await p.waitForFunction(() => scene('Moba').mode==='play' && !LC.Loading.isOpen,null,{timeout:60000});
-    check(await p.evaluate(()=>starts===1 && dives===1 && scene('Moba').m.heroes.filter(h=>h.bot).length===9 &&
-      LC.game.scene.isSleeping('HomeSky')), 'Play during flight starts exactly one bot match in two presses');
-    await p.evaluate(()=>scene('Moba').leave());
-    await p.waitForFunction(()=>LC.game.scene.isActive('Title'));
-    await at('moba'); await layout(false); await tapHero();
+    await picker();
+    check(await p.evaluate(()=>starts===1 && dives===1), 'Play during flight opens one picker');
+    await chooseAndPlay('tuah');
+    await layout(false); await tapHero();
+    await p.keyboard.press('Enter'); await picker();
+    check(await p.evaluate(()=>scene('MobaUI').kind === 'tuah'), 'Last hero highlighted on return');
+    await p.keyboard.press('ArrowRight');
+    check(await p.evaluate(()=>scene('MobaUI').kind !== 'tuah' && !scene('Moba').m), 'Keyboard can change heroes');
+    await p.keyboard.press('Escape'); await at('moba');
+    check(await p.evaluate(()=>LC.MobaStore.load().hero === 'tuah'), 'Back keeps the last confirmed hero');
     await click('withFriends');
     await p.waitForFunction(()=>LC.ArenaLobby.isOpen && !LC.Loading.isOpen);
     check(await p.isVisible('[data-field="five"]'),'With friends starts on the 5v5 room page');
@@ -152,7 +185,7 @@ function check(ok, name) { assert.ok(ok, name); count++; }
     await p.evaluate(()=>{LC.State.s.day=13;LC.State.save()});
     await reload(); await click('play'); await launched();
     check(await p.evaluate(()=>LC.State.slot===2 && LC.State.s.day===13),'Continue uses the saved farm');
-    console.log('Bot match, rooms, duel, camera, saves and resizing passed.');
+    console.log('Hero selection, bot match, rooms, duel, camera, saves and resizing passed.');
 
     // Keep network boundaries local. The game handles the buttons, slots, snapshot, invite and transitions.
     for (const way of ['host','join','invite']) {
@@ -252,6 +285,8 @@ function check(ok, name) { assert.ok(ok, name); count++; }
       check(await p.evaluate(()=>scene('Title').farm===3),'Third farm reachable by touch');
       await click('farm1');
     }
+    await click('moba'); await at('moba'); await click('play'); await picker();
+    await chooseAndPlay('tanggang');
     check(errors.length===0,'No browser errors');
     console.log(count+' home checks passed.');
   } finally { await b.close(); }
