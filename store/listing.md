@@ -103,12 +103,12 @@ Welcome to Little Creature on Google Play!
 • No ads, no in-app purchases, and it plays offline
 ```
 
-## Release notes for v3.119.0 (500 characters max)
+## Release notes for v3.119.1 (500 characters max)
 
 ```
 The water has come alive!
 • Rivers, seas and the padi field ripple, shine and mirror what stands beside them
-• The river on the home screen and in 5v5 flows too
+• 5v5 rivers and pools mirror your heroes and towers
 • Soft shadows, sunbeams and light through the day
 • Release fireflies at Pelita's new little house
 • 5v5: three new bosses, and boss powers for your whole team

@@ -66,6 +66,17 @@ const server = http.createServer((req, res) => {
       const a = await look(240, 100, 'high'); await shot('arena-river'); assert.ok(a.seen && !a.off, 'the arena river');
       assert.ok((await look(240, 100, 'medium')).last > a.last, 'the arena river stands still');
       await look(300, 480, 'high'); await shot('arena-pools');
+      // everybody in sight is mirrored, and an enemy in a bush is not
+      const mirror = await page.evaluate(async () => {
+        const q = LC.MobaLand.pools.slice().sort((a, b) => b[2] - a[2])[0], own = arena.own(), foe = arena.m.heroes.find(h => h.team !== arena.side), wait = ms => new Promise(r => setTimeout(r, ms));
+        const red = () => { const P = [], real = arena.water.pen.setTexture; arena.water.pen.setTexture = function (k, f) { P.push(f); return real.call(this, k, f); }; return [P, () => { delete arena.water.pen.setTexture; }]; };
+        arena.roam = { x: q[0], y: q[1] }; own.x = q[0] - 12; own.y = q[1] - 4;
+        const b = LC.MobaMap.bushes.filter(b => b[0] < 740).sort((m, n) => Math.hypot(n[0] - q[0], n[1] - q[1]) - Math.hypot(m[0] - q[0], m[1] - q[1]))[0], out = {};
+        foe.x = q[0] + 14; foe.y = q[1] - 4; await wait(350); let r = red(); await wait(250); r[1](); out.near = r[0].filter(f => String(f).includes(foe.kind)).length; out.own = r[0].filter(f => String(f).includes(own.kind)).length; out.tower = r[0].some(f => /^tower/.test(f));
+        arena.roam = { x: b[0], y: b[1] }; foe.x = b[0] + b[2] / 2; foe.y = b[1] + b[3] / 2; await wait(600); r = red(); await wait(250); r[1](); out.seen = foe.seen; out.hidden = r[0].filter(f => String(f).includes(foe.kind)).length; out.drawn = r[0].length;
+        return out;
+      });
+      assert.ok(mirror.near && mirror.own, 'heroes are mirrored ' + JSON.stringify(mirror)); assert.ok(!mirror.seen && !mirror.hidden && mirror.drawn, 'who hides has no reflection ' + JSON.stringify(mirror));
       assert.ok(!(await look(240, 100, 'low')).seen, 'Low keeps the painted water'); assert.ok(!(await look(1400, 480, 'high')).seen, 'no river in the forest');
       await page.evaluate(() => { arena.roam = { x: 240, y: 860 }; arena.zoom = 1.6; }); await page.waitForTimeout(400); assert.ok(await page.evaluate(() => arena.water.img.visible && !arena.water.off), 'further back');
       const open = await page.evaluate(() => { const c = LC.game.textures.get('fx_moba_kind').getSourceImage(), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i]) n++; return n; });

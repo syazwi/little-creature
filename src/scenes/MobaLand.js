@@ -35,7 +35,9 @@ window.LC = window.LC || {};
       var w = this.water;
       if (!w || w.off || !this.view) return;
       if (this.calm || !LC.Display.preset().flicker) { w.img.setVisible(false); w.last = -9; return; }
-      LC.ArenaWater.run(this, w, time / 1000, this.view);
+      var air = w.air || (w.air = new Set()); air.clear();
+      this.shotViews.forEach(function (v) { air.add(v.spr); }); this.darts.forEach(function (v) { air.add(v.spr); });
+      LC.ArenaWater.run(this, w, time / 1000, this.view, air);
       if (w.img.tintTopLeft !== this.ground.tintTopLeft) w.img.tint = this.ground.tint;
     },
     // a ring on the water, flat because we look from above and in front. The oldest makes room for the newest

@@ -61,7 +61,7 @@ The rainforest uses the 5v5 leaf palette and clustered canopies. Tualang trees h
 
 From v3.119.0 the flooded padi field uses it too: still, muddy water that mirrors the rice. `LC.HomeWater` lends the same shader to the home screen. `home-land.js` leaves its river and stream open (`wet` lists where the water is) and the living river shows through from underneath. With reduced motion it is redrawn only when the camera moves.
 
-5v5 uses it on Medium and High (`LC.ArenaWater`) for the river, ponds and pools. While the ground is baked, `moba-art-land.js` keeps a copy of each stretch of water; pixels that still match it at the end are open water, so houses, boats and lilies stay on top. The boats, houses and mangroves are painted upside down once for the mirror. Heroes are not mirrored, so a reflection cannot give away who hides. Low and reduced motion keep the painted water.
+5v5 uses it on Medium and High (`LC.ArenaWater`) for the river, ponds and pools. While the ground is baked, `moba-art-land.js` keeps a copy of each stretch of water; pixels that still match it at the end are open water, so houses, boats and lilies stay on top. The boats, houses and mangroves are painted upside down once for the mirror. Every sprite on screen (heroes, laskar, towers, beasts, shots) is added to that mirror upside down at its feet, just as it is drawn for this player, so whoever hides from you has no reflection. Low and reduced motion keep the painted water.
 
 The water is read from `animTiles`, so new jetties and cut canals show at once. Graphics Low leaves out the beams, leaf light and grade. Without WebGL, or if the shader fails, the old tiles show. Checks: `tools/test-water.cjs`.
 

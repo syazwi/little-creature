@@ -96,6 +96,9 @@ window.LC = window.LC || {};
     flipped = true;
     standing.sort(function (p, q) { return p[2] - q[2]; }).forEach(function (q) { y.save(); y.translate(0, q[2] * 2); y.scale(1, -1); q[0].apply(null, [y].concat(q[1])); y.restore(); });
     flipped = false; plain = null; standing = [];
+    var q = y.getImageData(0, 0, w, H);   // the houses by the river are too far off to show in the pools
+    for (i = 0; i < N; i++) if (pool[i]) q.data[i * 4 + 3] = 0;
+    y.putImageData(q, 0, 0);
     LC.ArenaWater.map(tex, w, H, seen, all, pool, c);
   }
   var POOLS = [];   // [x, y, how wide], for the rings and splashes in scenes/MobaLand.js
