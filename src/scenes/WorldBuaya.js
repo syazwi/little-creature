@@ -448,6 +448,7 @@ window.LC = window.LC || {};
       sea.glow = this.addLight(sea.sh.x, sea.sh.y, 0xffe8b0, 3, false); sea.glow.base = 0.5;
       if (this.textures.exists('glow_soft')) sea.glow.img.setTexture('glow_soft');
       sea.rain = this.add.particles(0, 0, 'drop', { lifespan: 600, speedY: { min: 260, max: 340 }, speedX: { min: -80, max: -40 }, alpha: { start: 0.7, end: 0.1 }, emitting: false }).setDepth(9003);
+      this.watchStormRain(sea.rain);
       sea.caps = []; for (var j = 0; j < 14; j++) sea.caps.push({ img: this.add.image(0, 0, this.textures.exists('foam11') ? 'foam11' : 'smoke').setDepth(3).setAlpha(0), t: Math.random() * 2 });
       // the island beacons, and the lights of Kampong Ayer far to the east
       C.sea.isles.forEach(function (i) { var L = self.addLight(i.x * T, (i.y - 1) * T, 0xffc070, 0.8, true); L.base = 0.7; });

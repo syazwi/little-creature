@@ -129,7 +129,7 @@
     var river = ['#538f91', '#59979a', '#74aca5'];
     water(ti.RIV0, 3, river); water(columns + ti.RIV0, 3, river, false, true);
     water(ti.SHORE0, 2, river, true);
-    water(ti.POND0, 2, ['#588879', '#649684', '#85ad95']);
+    water(ti.POND0, 2, river);
     water(ti.SEA0, 3, ['#397c92', '#43869a', '#619ba9']);
     water(ti.SHAL0, 2, ['#67a59a', '#73b1a3', '#97c3ad']);
     water(ti.PADDY0, 2, ['#769b7c', '#81a685', '#a4bb94']);

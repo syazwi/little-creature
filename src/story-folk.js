@@ -249,6 +249,10 @@ window.LC = window.LC || {};
         else still.n = [s.n[0] + [-2, 0, 2, 0][step - 1], s.n[1] - step % 2];
       }
     }
+    if (q.dig !== undefined) {
+      var pose = LC.StoryYou.moves.dig.list[q.dig];
+      return { f: pose.f, n: pose.n, r: pose.r, w: pose.w, b: pose.b, l: pose.l, two: true, m: pose.m, dust: pose.dust };
+    }
     if (q.f) { still.b = (still.b || 0) + 1; still.hs = (still.hs || 0) + 1; still.sway = 1; }
     if (L.float) still.y = 3 + (q.f ? 1 : 0);
     if (!still.m && (L.mood || pick(L) % 3 === 0) && !step) still.m = L.mood || 'glad';

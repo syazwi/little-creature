@@ -272,6 +272,7 @@ window.LC = window.LC || {};
         return { x: w[0] * T, y: w[1] * T, img: im };
       });
       c.rain = this.add.particles(0, 0, 'drop', { lifespan: 600, speedY: { min: 260, max: 340 }, speedX: { min: -80, max: -40 }, scale: { start: 1, end: 0.6 }, alpha: { start: 0.7, end: 0.1 }, frequency: 14, emitting: false }).setDepth(9003);
+      this.watchStormRain(c.rain);
       c.flashT = 3; c.waveT = 2; c.creakT = 4; c.hintT = 0; c.said = {};
       this.dir = 'right';
       if (!q.c11helm) {

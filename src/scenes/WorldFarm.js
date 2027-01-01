@@ -219,13 +219,23 @@ window.LC = window.LC || {};
 
     // ================================================================ per-frame
     updateFarmLife: function (time, dt) {
-      if (!this.drops.length) return;
-      var v = this.cameras.main.worldView;
+      var storm = this.stormDrops;
+      if (!this.drops.length && !(storm && storm.active && storm.getAliveParticleCount()) && !(this.rainFx && this.rainFx.hits.length)) return;
+      var v = this.cameras.main.worldView, self = this;
+      this.updateRainImpacts(time, v);
+      if (storm && storm.active) storm.forEachAlive(function (p) {
+        if (!p.impact) return;
+        if (self.rainContact(p.impact, p.impact.last, time)) p.kill();
+        p.impact.last = p.y;
+      });
       this.drops.forEach(function (d) {
         if (d.init || d.img.y > v.bottom + 8 || d.img.x < v.x - 20 || d.img.x > v.right + 20) {
           d.img.x = v.x + Math.random() * (v.width + 20); d.img.y = d.init ? v.y + Math.random() * v.height : v.y - 10 - Math.random() * 30; d.init = false;
+          d.land = d.img.y + Math.random() * 65;
         }
+        var from = d.img.y;
         d.img.y += d.v * dt; d.img.x -= d.v * 0.18 * dt;
+        if (self.rainContact(d, from, time)) { d.img.y = v.bottom + 12; d.init = true; }
       });
     }
   });

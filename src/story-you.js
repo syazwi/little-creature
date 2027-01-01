@@ -89,6 +89,11 @@ window.LC = window.LC || {};
     var pk = Art.plKey(look);
     Object.keys(MOVES).forEach(function (name) { MOVES[name].list.forEach(function (q, i) { make(scene, pk + '_m_' + name + '_' + i, look || 0, q); }); });
     make(scene, pk + '_m_hold', look || 0, pose(STAND, LIFT));
+    ['up', 'down'].forEach(function (dir) {
+      [0, 1].forEach(function (i) {
+        make(scene, pk + '_bike_' + dir + '_' + i, look || 0, { front: dir === 'down', back: dir === 'up', pedal: i ? 1 : -1 });
+      });
+    });
     [0, 1].forEach(function (i) { make(scene, pk + '_m_ride_' + i, look || 0, pose(RIDE, { f: i ? [[5, 2], [1, 0]] : [[1, 0], [5, 2]] })); });
   };
   Art.createPlayerMoves = function (anims, look) {
@@ -140,6 +145,13 @@ window.LC = window.LC || {};
   // on a bicycle, on Naga Kecil or on a crocodile (WorldMoves.js). From the side you sit astride, SEAT: how high. Else you are as high as before, though you are taller now
   var SEAT = { bike: 2, naga: 3, buaya: 1 };
   function seat(spr, ride, side, step, bob) {
+    if (ride === 'bike' && !side) {
+      var bike = spr.texture.key.replace(/_(up|down)_0$/, '_bike_$1_' + step);
+      if (spr.scene.textures.exists(bike)) {
+        spr.setTexture(bike).setFlipX(false).setOrigin(0.5, 1 + 3 / spr.height);
+        return;
+      }
+    }
     var key = spr.texture.key.replace(/_side_0$/, '_m_ride_' + (step || 0)), sit = side && spr.scene.textures.exists(key);
     if (sit) spr.setTexture(key);
     spr.setOrigin(0.5, 1 + (sit ? SEAT[ride] + (bob || 0) : Math.round((spr.originY - 1) * 20)) / spr.height);

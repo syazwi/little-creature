@@ -59,11 +59,29 @@ window.LC = window.LC || {};
     }
   }
 
+  function hoeAnimation(scene) {
+    var key = 'npc_h_ladang_dig', folk = LC.StoryFolk, move = LC.StoryYou.moves.dig;
+    var look = folk.whole(LC.HELPERS.ladang.look, 'h_ladang');
+    move.list.forEach(function (_, i) {
+      var frame = key + '_' + i;
+      if (!scene.textures.exists(frame)) scene.textures.addCanvas(frame, folk.picture(look, { dig: i }));
+    });
+    if (!scene.anims.exists(key)) scene.anims.create({
+      key: key, frames: move.order.map(function (i) { return { key: key + '_' + i }; }),
+      frameRate: 12, repeat: -1, repeatDelay: 100
+    });
+  }
+
   function stopToWork(h, time) {
     var task = h.stops[h.stop], spr = h.spr;
     h.wait = task.icon ? 2.5 : 0.7;
     spr.play(h.key + '_idle', true);
     if (!task.icon || Math.abs(task.x - h.tile.x) + Math.abs(task.y - h.tile.y) > 1) return;
+    if (task.icon === 'i_hoe') {
+      var field = LC.fieldRect();
+      spr.setFlipX(h.tile.x > (field.x0 + field.x1) / 2).play('npc_h_ladang_dig');
+      return;
+    }
     h.prop.setTexture(task.icon).setVisible(true).setPosition(spr.x + (spr.flipX ? -7 : 7), spr.y - 8 + Math.sin(time / 170)).setDepth(spr.y + 1);
   }
 
@@ -166,6 +184,7 @@ window.LC = window.LC || {};
           start = path.pop() || origin;
         }
         var x = start.x * T + T / 2, y = (start.y + 1) * T, on = awake(self.S);
+        if (k === 'ladang') hoeAnimation(self);
         var spr = self.add.sprite(x, y, key + '_0').setOrigin(0.5, 1).setDepth(y).setVisible(on);
         spr.play(key + '_idle');
         if (!on) spr.anims.pause();

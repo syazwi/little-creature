@@ -232,6 +232,7 @@ window.LC = window.LC || {};
       this.tweens.add({ targets: dark, alpha: 0.42, duration: 1200 });
       var rain = this.add.particles(0, 0, 'drop', { x: { min: 0, max: W }, y: { min: -20, max: H }, speedY: { min: 260, max: 340 }, speedX: { min: -70, max: -40 },
         lifespan: 700, alpha: { start: 0.7, end: 0.2 }, scale: { start: 1, end: 1 }, frequency: 12, quantity: 2 }).setDepth(9445);
+      this.watchStormRain(rain);
       c.fx = { dark: dark, rain: rain, flashT: 3 + Math.random() * 3 };
     },
     updateStormFx: function (time, dt) {

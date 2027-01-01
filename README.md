@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.120.0 · Around the farm.** Watch Pak Hamid swing his hoe in the field. Ride north or south to see the new bicycle poses, and look back for fading footprints or tyre tracks in the sand. Lakes and streams now share the rivers’ reflections. Rain splashes off rooftops and sends little rings across open water and flooded padi.
+
 **v3.119.3 · Rain and footsteps.** Walk through a puddle or the flooded padi field to kick up spray and ripples. Face the water with a hoe or melee weapon to splash it. Rain stays outside Nenek’s house and stops when you return to Home.
 
 **v3.119.2 · Updates that arrive.** In the browser, Update now rests the game while the new version downloads, then restarts on it. Before, a busy home screen could hold the download back.

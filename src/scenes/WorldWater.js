@@ -2,13 +2,13 @@
  * mirror image of whatever stands on the bank, at the game's own pixel size and only for what the camera sees. Places
  * with such water also get soft shadows, light through leaves, sunbeams, spray and a colour grade for the time of day.
  * Only pictures: the tile map still decides where you can walk or fish. Without WebGL the old water tiles simply show.
- * The flooded padi field is still and muddy, and mirrors its rice. Ponds, caves and the sea floor keep their own look.
+ * Lakes share the river reflections with a slower current. Flooded padi stays muddy. Cave pools have no sunlight.
  * Mixed into LC.WorldScene; LC.HomeWater lends the same water to the river of the home screen, and LC.ArenaWater to 5v5. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var W = LC.WorldScene.prototype, T = LC.TILE, MARGIN = 12, CELL = 4;   // CELL: game pixels per step of the shore map
-  var KINDS = { river: 1, shore: 1, sea: 1, shallow: 1, paddy: 1 };
+  var KINDS = { river: 1, shore: 1, sea: 1, shallow: 1, paddy: 1, pond: 1 };
   var HARD = { j: 1, W: 1, H: 1, l: 1, n: 1, a: 1, A: 1 }, SAND = { s: 1, d: 1 };   // built edges stay straight; beaches are rounded
   var LEAFY = /tree|palm|beringin|tualang|bush|banana|mango|durian|rambutan|fern|nipa|bakau|akar|hibiscus|bougain|kelapa|pokok|pinang/;
   var NOT_STANDING = /^(px|cursor|mask|plot|shadow|fxs_|fxl_)|glow|emote/;
@@ -267,14 +267,17 @@ window.LC = window.LC || {};
   function mapWater(scene, fx) {
     var gw = scene.W, gh = scene.H, n = T / CELL, w = gw * n, h = gh * n, N = w * h, grid = scene.grid, tex = scene.textures;
     var kinds = fx.kinds = {}, edges = fx.edges = [], x, y, i, across = 0, down = 0, seaN = 0, riverN = 0;
-    scene.animTiles.forEach(function (a) { if (KINDS[a.k]) kinds[a.x + ',' + a.y] = a.k; });
+    scene.animTiles.forEach(function (a) {
+      if (KINDS[a.k]) kinds[a.x + ',' + a.y] = a.k === 'pond' && scene.A.pond === 'sea' ? 'sea' : a.k;
+    });
     fx.tiles = scene.animTiles; fx.count = scene.animTiles.length;
     function K(x, y) { return kinds[x + ',' + y]; }
     var land = new Float32Array(N), hard = new Float32Array(N), sand = new Float32Array(N), deep = new Float32Array(N), sea = new Float32Array(N), wet = new Float32Array(N);
     var kt = canvasOf(tex, 'fx_kinds', gw, gh), ki = kt.context.createImageData(gw, gh);
     for (y = 0; y < gh; y++) for (x = 0; x < gw; x++) {
       var k = K(x, y), ch = grid[y][x], isHard = !k && !!HARD[ch], isSand = !k && !!SAND[ch], bank = k === 'shore' && !K(x, y - 1);   // (a southern bank is water to its top)
-      ki.data.set([k ? 255 : isHard ? 170 : isSand ? 85 : 0, k === 'paddy' ? 255 : 0, 0, 255], (y * gw + x) * 4);
+      var calm = k === 'pond' && scene.A.pond !== 'stream' && scene.A.pond !== 'river';
+      ki.data.set([k ? 255 : isHard ? 170 : isSand ? 85 : 0, k === 'paddy' ? 255 : calm ? 120 : 0, 0, 255], (y * gw + x) * 4);
       if (k) {
         if (k === 'sea' || k === 'shallow') seaN++; else riverN++;
         if (k !== 'paddy' && K(x + 1, y)) across++;
@@ -360,7 +363,7 @@ window.LC = window.LC || {};
   // ---------------------------------------------------------------- the scene
   function startWater(scene) {
     var A = scene.A, fx = { on: false };
-    if (A.cave || A.underwater || !able(scene.game) || !scene.animTiles.some(function (a) { return KINDS[a.k]; })) return fx;
+    if (A.underwater || !able(scene.game) || !scene.animTiles.some(function (a) { return KINDS[a.k]; })) return fx;
     mapWater(scene, fx);
     fx.on = true; fx.last = fx.lastMirror = -9; fx.ox = fx.oy = 0; fx.list = []; fx.shown = new Map(); fx.graded = false;
     fx.img = scene.add.image(0, 0, 'px').setOrigin(0).setFlipY(true).setDepth(-9.5).setVisible(false);
@@ -446,6 +449,10 @@ window.LC = window.LC || {};
       fx.img.setTexture('fx_water'); fx.beamImg.setTexture('fx_beams'); fx.bound = true; fx.last = -9;
     }
     var sky = skyAt(scene.S.minutes, Math.max(scene.raining ? 1 : 0, scene.A.fog ? 0.6 : 0));
+    if (scene.A.cave) {
+      Q = LEVELS.low;
+      sky = { sun: [0, 0, 1], light: [0, 0, 0], zen: [0.05, 0.08, 0.14], hor: [0.13, 0.2, 0.24], day: 0.22, beam: 0, lift: [0, 0, 0], gain: [1, 1, 1] };
+    }
     look.lift = sky.lift; look.gain = sky.gain; look.glow = Q.glow; look.depth = Phaser.Math.Clamp(1 - (scene.nightF || 0) * 1.1, 0, 1);
     if (Q.grade !== fx.graded) {
       if (Q.grade) { needGrade(scene.game); cam.setPostPipeline('StoryGrade'); } else cam.removePostPipeline('StoryGrade');
@@ -472,7 +479,7 @@ window.LC = window.LC || {};
       fx.beamImg.setPosition(ox, oy).setScale(px).setVisible(beams);
       splash(scene, fx, v, LC.Display.preset().density);
     }
-    dress(scene, fx, Q, sky, now, fresh);
+    if (!scene.A.cave) dress(scene, fx, Q, sky, now, fresh);
   }
 
   var create = W.create;

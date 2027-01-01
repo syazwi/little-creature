@@ -9,9 +9,14 @@ window.LC = window.LC || {};
 
   var create = W.create;
   W.create = function () {
-    this.dampSpots = {}; this.puddles = [];
+    this.dampSpots = {}; this.puddles = []; this.rainFx = null; this.stormDrops = null;
     create.apply(this, arguments);
-    if (this.area !== 'farm') return;
+    var sandy = !this.A.underwater && !this.A.sailing && !this.A.voyage20 && this.grid.some(function (row) {
+      return row.includes('s') || row.includes('d');
+    });
+    if (this.area !== 'farm' && !sandy) return;
+    this.tracks = [];
+    this.trackInk = sandy ? this.add.graphics().setDepth(-8) : null;
     this.wetFeet = new WeakMap();
     this.wetRings = [];
     this.wetInk = this.add.graphics().setDepth(1.2);
@@ -24,6 +29,7 @@ window.LC = window.LC || {};
     this.events.once('shutdown', function () {
       this.events.off('postupdate', this.updateWetFeet, this);
       this.wetFeet = this.wetRings = this.wetInk = null;
+      this.tracks = this.trackInk = null;
     }, this);
   };
 
@@ -59,21 +65,54 @@ window.LC = window.LC || {};
     }
     return null;
   };
-  function walk(w, spr, pos) {
+  function sandStep(w, prev, x, y, ux, uy, bike) {
+    var row = w.grid[Math.floor(y / T)], ch = row && row[Math.floor(x / T)];
+    if (ch !== 's' && ch !== 'd') { prev.sand = 0; return; }
+    var spacing = bike ? 3 : 9;
+    if (prev.sand < spacing) return;
+    prev.sand %= spacing;
+    prev.side = prev.side === 1 ? -1 : 1;
+    var offset = bike ? 0 : 2 * prev.side;
+    x = Math.round(x - uy * offset); y = Math.round(y + ux * offset);
+    if (!w.cameras.main.worldView.contains(x, y)) return;
+    var edge = w.grid[Math.floor(y / T)];
+    if (!edge || edge[Math.floor(x / T)] !== ch) return;
+    w.tracks.push({ x: x, y: y, ux: ux, uy: uy, bike: bike, red: ch === 'd', start: w.time.now });
+    if (w.tracks.length > 180) w.tracks.shift();
+  }
+  function fadeTracks(w) {
+    if (!w.tracks.length) return;
+    var g = w.trackInk.clear();
+    while (w.tracks.length && w.time.now - w.tracks[0].start >= 3200) w.tracks.shift();
+    w.tracks.forEach(function (p) {
+      var fade = Math.min(1, (3200 - (w.time.now - p.start)) / 1900);
+      var x = p.x, y = p.y, width = p.bike ? 1 : 2;
+      g.fillStyle(p.red ? 0xffb574 : 0xffefbb, 0.55 * fade).fillRect(x, y + 1, width, 2);
+      g.fillStyle(p.red ? 0x763b28 : 0x8e633c, 0.62 * fade);
+      g.fillRect(x, y, width, width);
+      g.fillRect(x - Math.round(p.ux * 2), y - Math.round(p.uy * 2), width, width);
+      if (p.bike) g.fillRect(x - Math.round(p.ux), y - Math.round(p.uy), 1, 1);
+    });
+  }
+  function walk(w, spr, pos, ride) {
     if (!spr) return;
     if (!spr.active || !spr.visible || spr.storyFloating) { w.wetFeet.delete(spr); return; }
     var x = (pos || spr).x, y = (pos || spr).y - 2, prev = w.wetFeet.get(spr);
-    if (!prev) { w.wetFeet.set(spr, { x: x, y: y, water: null, stride: 0 }); return; }
+    if (!prev) { w.wetFeet.set(spr, { x: x, y: y, water: null, stride: 0, sand: 0 }); return; }
     var dx = x - prev.x, dy = y - prev.y;
     if (!dx && !dy) return;
     var dist = Math.hypot(dx, dy);
     prev.x = x; prev.y = y;
     // Ignore teleports. Sample short intervals so a quick crossing still hits a narrow pool.
-    if (dist > 4 * T) { prev.water = null; prev.stride = 0; return; }
-    var count = Math.ceil(dist / 4);
+    if (dist > 4 * T) { prev.water = null; prev.stride = prev.sand = 0; return; }
+    var count = Math.ceil(dist / (ride === 'bike' ? 2 : 4));
     for (var i = 1; i <= count; i++) {
       var px = x - dx * (1 - i / count), py = y - dy * (1 - i / count), water = surface(w, px, py);
       prev.stride += dist / count;
+      if (w.trackInk && (!ride || ride === 'bike')) {
+        prev.sand += dist / count;
+        sandStep(w, prev, px, py, dx / dist, dy / dist, ride === 'bike');
+      }
       if (water && (water !== prev.water || prev.stride >= 12)) {
         splash(w, water, px, py, false);
         prev.stride = 0;
@@ -83,9 +122,13 @@ window.LC = window.LC || {};
   }
   W.updateWetFeet = function () {
     var w = this, id;
-    walk(w, w.player);
+    walk(w, w.player, null, w.S.riding);
     walk(w, w.compSpr, w.cpos);
-    for (id in w.remote) { walk(w, w.remote[id].spr); walk(w, w.remote[id].comp); }
+    for (id in w.remote) {
+      var guest = LC.Net.others[id];
+      walk(w, w.remote[id].spr, null, guest && guest.rd);
+      walk(w, w.remote[id].comp);
+    }
     // Includes hired helpers, Badang and characters added mid-cutscene.
     w.storyWalkers.forEach(function (_, spr) { walk(w, spr); });
     w.enemies.forEach(function (e) { if (!e.dead && !e.away) walk(w, e.spr); });
@@ -93,6 +136,7 @@ window.LC = window.LC || {};
       if (c.fly) w.wetFeet.delete(c.spr);
       else walk(w, c.spr);
     });
+    fadeTracks(w);
     if (!w.wetRings.length) return;
     var g = w.wetInk.clear();
     for (var i = w.wetRings.length - 1; i >= 0; i--) {
@@ -130,9 +174,94 @@ window.LC = window.LC || {};
   };
 
   // ---------------------------------------------------------------- the monsoon (this.raining also changes during the story)
+  // Chapter storms use particle emitters instead of the seasonal streaks.
+  W.watchStormRain = function (emitter) {
+    this.stormDrops = emitter;
+    emitter.onParticleEmit(function (p) {
+      p.impact = Math.random() < 0.3 ? { img: p, last: p.y, land: p.y + 15 + Math.random() * 145 } : null;
+    });
+  };
+  // Read each roof once. The first opaque pixel in each column follows ridges, sloping tiles and eaves.
+  var roofLines = new WeakMap();
+  var ROOF = /^(house|wing_|spirit_house|rumah|warung2?_back|reban|kandang|wakaf|bengkel|pondok|kedai|gerai|balai|masjid|istana|pendopo|sekolah|pasar|pavilion|khemah)/;
+  function roofLine(o) {
+    var image = o.texture.getSourceImage(), line = roofLines.get(image);
+    if (line) return line;
+    var width = image.width, height = image.height;
+    if (!image.getContext) return null;
+    var pixels = image.getContext('2d').getImageData(0, 0, width, height).data;
+    line = new Int16Array(width).fill(-1);
+    for (var x = 0; x < width; x++) for (var y = 0; y < height * 0.57; y++) {
+      if (pixels[4 * (y * width + x) + 3] > 165) { line[x] = y; break; }
+    }
+    roofLines.set(image, line);
+    return line;
+  }
+  W.rainContact = function (drop, from, time) {
+    var fx = this.rainFx, x = drop.img.x, y = drop.img.y;
+    if (!fx || fx.calm) return false;
+    for (var i = 0; i < fx.roofs.length; i++) {
+      var r = fx.roofs[i];
+      if (x < r.left || x >= r.right || y < r.top || from > r.bottom) continue;
+      var col = Math.floor((x - r.left) / r.scaleX);
+      var h = r.line[r.flip ? r.line.length - 1 - col : col];
+      if (h < 0) continue;
+      var roofY = r.top + h * r.scaleY;
+      if (from <= roofY && y >= roofY) {
+        fx.hits.push({ x: Math.round(x), y: Math.round(roofY), roof: true, at: time });
+        return true;
+      }
+    }
+    // Each streak has its own landing height, so even a wide lake gets drops away from its bank.
+    if (y < drop.land) return false;
+    drop.land = y + 30 + Math.random() * 80;
+    var row = this.grid[Math.floor(y / T)], tile = row && row[Math.floor(x / T)];
+    if (tile !== 'r' && !LC.WATER_TILES[tile]) return false;
+    fx.hits.push({ x: Math.round(x), y: Math.round(y), tile: tile, at: time });
+    return true;
+  };
+  W.updateRainImpacts = function (time, view) {
+    var fx = this.rainFx;
+    if (!fx) {
+      fx = this.rainFx = { roofs: [], hits: [], scan: 0, water: this.add.graphics().setDepth(1.3), top: this.add.graphics().setDepth(9004) };
+    }
+    fx.calm = LC.HitFeel.reducedMotion();
+    if (time >= fx.scan && !fx.calm) {
+      fx.scan = time + 450;
+      fx.roofs.length = 0;
+      this.children.list.forEach(function (o) {
+        if (o.type !== 'Image' || !o.visible || !ROOF.test(o.texture.key)) return;
+        var b = o.getBounds();
+        if (b.right < view.x - 60 || b.x > view.right + 60 || b.bottom < view.y - 60 || b.y > view.bottom + 60) return;
+        var line = roofLine(o);
+        if (line) fx.roofs.push({ line: line, top: b.y, bottom: b.bottom, left: b.x, right: b.right,
+          scaleX: Math.abs(o.scaleX), scaleY: Math.abs(o.scaleY), flip: o.flipX });
+      });
+    }
+    if (!fx.hits.length) return;
+    fx.water.clear(); fx.top.clear();
+    for (var i = fx.hits.length - 1; i >= 0; i--) {
+      var hit = fx.hits[i], t = (time - hit.at) / (hit.roof ? 240 : 420);
+      if (t >= 1 || fx.calm) { fx.hits.splice(i, 1); continue; }
+      var g = hit.roof ? fx.top : fx.water, x = hit.x, y = hit.y;
+      if (!hit.roof) {
+        var r = 1 + 5 * t;
+        g.lineStyle(0.85, 0xd9faff, 0.78 * (1 - t)).strokeEllipse(x, y, 2 * r, r, 14);
+      }
+      var k = hit.roof ? t : t * 1.8;
+      if (k < 1) {
+        var lift = Math.round((hit.roof ? 17 : 11) * k * (1 - k)), spread = Math.round(1 + 4 * k);
+        g.fillStyle(0xe2faff, 1 - k * 0.8).fillRect(x - spread, y - lift, 1, 2).fillRect(x + spread, y - lift - 1, 1, 1);
+        if (k < 0.45) g.fillRect(x, y - 1, 1, 2);
+      }
+    }
+  };
   var refreshRainDrops = W.refreshRainDrops;
   W.refreshRainDrops = function () {
     refreshRainDrops.apply(this, arguments);
+    if (!this.drops.length && this.rainFx) {
+      this.rainFx.water.destroy(); this.rainFx.top.destroy(); this.rainFx = null;
+    }
     if (this.area !== 'farm') return;
     if (this.houseImg) { if (this.raining) this.houseImg.setTint(0xcfc4c2); else this.houseImg.clearTint(); }
     var self = this;

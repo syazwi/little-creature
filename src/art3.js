@@ -39,12 +39,15 @@ window.LC = window.LC || {};
     p.rect(19, 2, 4, 3, '#c9a46a'); p.rect(19, 2, 4, 1, '#e0c08a');   // front basket
     p.disc(12, 9, 1.4, '#9aa0a8');
   }
-  function bikeFront(p, f, back) {   // 12x14
-    p.ell(6, 9, 1.6, 4.4, TYRE); p.px(6, f ? 7 : 11, SPOKE);
-    p.rect(1, 3, 10, 1, '#9aa0a8'); p.rect(5, 4, 2, 4, BIKE);
-    if (!back) { p.rect(3, 4, 6, 3, '#c9a46a'); p.rect(3, 4, 6, 1, '#e0c08a'); p.px(6, 8, '#fff3b0'); }
-    else { p.rect(4, 5, 4, 1, '#3a2a20'); p.px(6, 9, '#e83a3a'); }
-    p.px(0, 3, '#3a3a40'); p.px(11, 3, '#3a3a40');
+  function bikeFront(p, f, back) {   // 14x14, grips at either hand
+    p.ell(7, 9, 1.6, 4.4, TYRE); p.px(7, f ? 7 : 11, SPOKE);
+    p.rect(6, 1, 2, 7, BIKE); p.rect(1, 1, 12, 1, '#bacad3');
+    p.rect(0, 0, 2, 2, TYRE); p.rect(12, 0, 2, 2, TYRE);
+    if (!back) {
+      p.rect(4, 3, 6, 4, '#9b663e'); p.rect(4, 3, 6, 1, '#f2cf86');
+      for (var x = 4; x < 10; x++) p.px(x, 4 + x % 2, '#d7ad68');
+      p.rect(6, 7, 2, 1, '#fff3b0');
+    } else { p.rect(4, 2, 6, 2, '#3a2a20'); p.rect(6, 8, 2, 1, '#e83a3a'); }
   }
   // ================================================================== UNDERWATER BUILDINGS
   function drawKedai(p) {   // Abang Zul's bicycle shop, 64x48
@@ -172,8 +175,8 @@ window.LC = window.LC || {};
     // vehicles: the bicycle (v2.7.4: the car was taken out of the game)
     ['', '_1'].forEach(function (s, f) {
       make(scene, 'bike_side_' + f, 24, 14, function (p) { bikeSide(p, f); });
-      make(scene, 'bike_down_' + f, 12, 14, function (p) { bikeFront(p, f, false); });
-      make(scene, 'bike_up_' + f, 12, 14, function (p) { bikeFront(p, f, true); });
+      make(scene, 'bike_down_' + f, 14, 14, function (p) { bikeFront(p, f, false); });
+      make(scene, 'bike_up_' + f, 14, 14, function (p) { bikeFront(p, f, true); });
     });
     // buildings and things under the sea
     make(scene, 'kedai_basikal', 64, 48, drawKedai, true);

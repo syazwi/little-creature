@@ -237,6 +237,11 @@ window.LC = window.LC || {};
       p.poly([[x - 7, y + 3], [x - 7, y - 4], [x - 4, y - 9], [x + 3, y - 9], [x + 7, y - 6], [x + 9, y - 2], [x + 6, y - 3], [x + 4, y], [x + 2, y - 3], [x - 1, y], [x - 3, y - 2], [x - 4, y + 3]], H.b);
       [[-6, -6, -9 - k, -6], [-4, -8, -6 - k, -11], [0, -9, -1 - k, -13], [4, -8, 4 - k, -11]].forEach(function (o) { p.line(x + o[0], y + o[1], x + o[2], y + o[3], H.b, 2); }); p.line(x - 3, y - 7, x + 2, y - 7, H.c); p.line(x + 3, y - 6, x + 5, y - 5, H.c); p.line(x - 1, y - 9, x - 1 - k, y - 12, H.c);
     }
+    if (q.front) {
+      p.px(x - 4, y + 3, '#ee8f72'); p.px(x + 5, y + 3, '#ee8f72');
+      p.rect(x - 1, y + 4, 3, 2, '#8a3a34');
+      return;
+    }
     if (m === 'ouch') { p.line(x, y, x + 2, y + 1, E); p.line(x, y + 2, x + 2, y + 1, E); p.line(x + 6, y, x + 5, y + 1, E); p.line(x + 6, y + 2, x + 5, y + 1, E); p.rect(x + 2, y + 4, 3, 2, '#7a2e2c'); return; }
     eye(x + 1); if (m === 'aim' || m === 'blow') p.line(x + 5, y + 2, x + 6, y + 1, E); else eye(x + 5);   // one eye shut to aim
     if (m === 'fight') { p.rect(x, y - 3, 3, 1, H.a); p.rect(x + 5, y - 3, 2, 1, H.a); }
@@ -252,7 +257,38 @@ window.LC = window.LC || {};
       p.px(px, py, c); if (k > 0.35) p.px(px - Math.cos(a), py - Math.sin(a), c); if (k > 0.75) p.px(px - Math.cos(a) * 2, py - Math.sin(a) * 2, '#ffe9a8');
     }
   }
+  // Looking along the bicycle frame. Both wrists stay on the grips as the knees alternate.
+  function cyclist(L, q) {
+    var s = sheet(W, H), x = CX, y = FLOOR - 17, back = q.back;
+    if (!back) s.eyes = [[x - 4, y - 6], [x + 2, y - 6]];
+    s.layer(function (p) {
+      [-1, 1].forEach(function (side) {
+        var u = x + side * 6, lift = side === q.pedal ? 4 : 0;
+        p.line(x + side * 3, y + 8, u, y + 11 - lift, L.leg, 4);
+        p.line(u, y + 11 - lift, u, y + 15 - lift, L.legD, 3);
+        p.rect(u - 2, y + 14 - lift, 5, 3, BOOT);
+        p.rect(u - 2, y + 16 - lift, 5, 1, BOOT2);
+        p.line(x + side * 4, y + 1, x + side * 9, y + 4, L.shirtD, 4);
+        p.line(x + side * 9, y + 4, x + side * 8, y + 7, L.skin, 3);
+        p.rect(x + side * 8 - 1, y + 6, 3, 3, L.light);
+      });
+      p.rect(x - 5, y, 11, 9, L.shirt);
+      p.rect(x - 5, y + 6, 11, 4, L.leg);
+      p.rect(x - 5, y + 9, 11, 1, L.legD);
+      [-1, 1].forEach(function (side) {
+        p.line(x + side * 3, y, x + side * (back ? -3 : 3), y + 6, L.leg, 2);
+      });
+      if (!back) {
+        p.rect(x - 3, y + 3, 7, 4, L.leg);
+        p.rect(x - 1, y + 5, 3, 1, L.legL);
+        p.px(x - 3, y + 3, '#ffd98a'); p.px(x + 3, y + 3, '#ffd98a');
+      }
+    });
+    s.layer(function (p) { head(p, L, x, y - 6, q); });
+    return s;
+  }
   function draw(weapon, L, q) {
+    if (q.pedal) return cyclist(L, q);
     var s = sheet(W, H), b = q.b || 0, l = q.l || 0, g = FLOOR - 1 - (q.y || 0), hip = g - 8 + Math.min(b, 6), sy = hip - 8 + Math.max(0, b - 6), x = CX + Math.round(l / 2), sx = CX + l, nod = q.nod || [b > 7 ? 1 : 0, b > 7 ? 1 : 0], i;
     var bow = weapon === 'panah' || weapon === 'lastik', held = (q.tool || weapon !== 'silat') && Array.isArray(q.w), len = held ? Math.hypot(q.w[0], q.w[1]) || 1 : 1, d = held ? [q.w[0] / len, q.w[1] / len] : [1, 0];
     var n = [sx + q.n[0], sy + q.n[1]], r = [sx + q.r[0], sy + q.r[1]], grip = bow ? r : n, hx = sx + 1 + nod[0], hy = sy - 6 + nod[1];
