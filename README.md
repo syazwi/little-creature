@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.118.0 · Living water.** Story rivers and seas now ripple, shine and mirror the houses, trees, boats and people beside them. Foam rolls onto rounded beaches, and the light follows the time of day and the rain, with soft shadows and sunbeams. Graphics Low keeps the water and mirror and leaves out the heavier light effects.
+
 **v3.117.3 · Fireflies for Pelita.** Release a Firefly at Pelita’s little wooden house to add 20 glow and 4 bond. Watch it join the lights around the roof until morning. Existing Colok stacks become Fireflies. Iron Panglima wears new silver armour in the Bunian warrior trial and 5v5.
 
 **v3.117.1 · 5v5 hero turns.** Heroes face left or right immediately without narrowing as they turn. Their stride and lean stay the same.

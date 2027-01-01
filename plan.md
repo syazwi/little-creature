@@ -55,6 +55,12 @@ The story uses the current 5v5 painters for strong Badang, Belalang, Nek Lampai,
 
 The rainforest uses the 5v5 leaf palette and clustered canopies. Tualang trees have tall bark, buttress roots, vines and hanging combs; nearby players show through the canopy. Honey collection and regrowth keep their original locations and rules. Forest floors, timber walkways and water gain matching material details. Bees and wind stop on Low graphics and with reduced motion. Browser checks cover seven areas, honey collection, companion attacks, canopy visibility, desktop and phone layouts, and building the 5v5 atlas after story play.
 
+## Living water in the story (v3.118.0)
+
+`scenes/WorldWater.js` draws every story river and sea with a small shader: ripples, wet shine, the sky, foam and mirror images of what stands on the bank. It paints at the game's own pixel size, only for what the camera sees, about 30 times a second (the mirror about 15). These places also get soft shadows, light through leaves, sunbeams, spray and a colour grade that follow the clock and the rain. Ponds, paddies, caves and the sea floor are unchanged, and so is 5v5.
+
+The water is read from `animTiles`, so new jetties and cut canals show at once. Graphics Low leaves out the beams, leaf light and grade. Without WebGL, or if the shader fails, the old tiles show. Checks: `tools/test-water.cjs`.
+
 ## 1. Pitch
 
 Your grandmother (Nenek) has passed away and left you her **rumah panggung** (stilt house) and a little farm by the river.
