@@ -1,6 +1,6 @@
 # Little Creature: Play Console answers
 
-These are the answers for **Play Console → Policy and programs → App content**, plus the steps to get from the first upload to a public release. They describe the game as of v3.116.1 (checked on 2027-01-01). They are a careful reading of Google's rules, not legal advice. If Google asks something different, answer from the facts in the privacy policy (`privacy.html`).
+These are the answers for **Play Console → Policy and programs → App content**, plus the steps to get from the first upload to a public release. They describe the game as of v3.118.0 (checked on 2027-01-01). They are a careful reading of Google's rules, not legal advice. If Google asks something different, answer from the facts in the privacy policy (`privacy.html`).
 
 ## Facts behind every answer
 

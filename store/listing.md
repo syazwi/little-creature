@@ -24,6 +24,7 @@ FARM AND KAMPUNG LIFE
 • Cook Nenek's recipes, keep hens and ducks, and fish the river and the sea
 • Build Nenek's house up, stage by stage
 • Make friends in Kampung Tepian, enter the Pesta contests and fly a wau
+• Walk beside rivers and seas that ripple, shine and mirror the village
 
 PELITA, YOUR LITTLE SPIRIT
 • Feed it, play with it and keep it happy, and it levels up, changes form and lights the dark
@@ -77,8 +78,8 @@ Pixel art: Sunnyside World by Daniel Diggle, plus the game's own additions.
 | 01-lima-pendekar | A 5v5 battle in Lima Pendekar: Pelita, Badang and their team fight the other side in the arena. |
 | 02-farm | Picking pandan in a field of chilli, marigolds and jasmine on Nenek's farm, with Pelita, a small lantern spirit, floating nearby. |
 | 03-heroes | Choosing one of twenty heroes for a 5v5 battle, with Hang Tuah and his skills shown. |
-| 04-kampong-ayer | Walking the boardwalks between the stilt houses of Kampong Ayer, the water village. |
-| 05-kampung-tepian | Kampung Tepian on a sunny day, with the Pesta pavilion, Badang and kites in the sky. |
+| 04-kampong-ayer | Walking the boardwalks of Kampong Ayer, the water village, with the stilt houses mirrored in the water in the late afternoon. |
+| 05-kampung-tepian | The riverside at Kampung Tepian on a sunny day, with kites in the sky and a fishing hut mirrored in the river. |
 | 06-nenek | Nenek chats about her friend Nek Lampai on the farm. |
 | 07-home | The home screen: the kampung seen from high above, with cards for the story, 5v5 battles and duels. |
 | 08-night | Nenek's farm at night, lit by torches and Pelita's glow. |
@@ -100,6 +101,19 @@ Welcome to Little Creature on Google Play!
 • Farm, cook, fish and raise Pelita, your little spirit
 • Add friends, see who is online, and invite them to your farm or to a duel in Gelanggang Rimba
 • No ads, no in-app purchases, and it plays offline
+```
+
+## Release notes for v3.118.0 (500 characters max)
+
+```
+The rivers and seas have come alive!
+• Water ripples, shines and mirrors the houses, trees and boats beside it
+• Soft shadows, sunbeams and light that follow the time of day and the rain
+• Release fireflies at Pelita's new little house and watch them circle the roof
+• 5v5: three new bosses, and boss powers for your whole team
+• 5v5: heroes turn faster, and Commanders can cancel a Strike
+If your phone feels slow, set Graphics to Low in Settings.
+Playing with friends? Everyone needs this update.
 ```
 
 ## Release notes for v3.116.1 (500 characters max)
