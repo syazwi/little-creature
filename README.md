@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.116.0 · Enter Gelanggang Rimba.** The [arena entrance](docs/previews/arena-gate-3.116.png) brings Duel and 5v5 together with illustrated cards. A pair of bright bells tells you when a room opens or your opponent is ready. Each step from choosing gear through a rematch has a sound. Use the sound effects slider to turn them down or off.
+
 **v3.115.0 · An eagle’s view of the kampung.** Fly between Nenek’s farm, Lima Pendekar and Gelanggang Rimba. Choose a card, press ← or →, or swipe across open land. Tap your hero for a move. Pick **5v5** and **Play 5v5** for a bot match, or **With friends** to open the room page. Home remembers your last choice.
 
 [Watch the flight on PC](docs/previews/home-eagle-pc-3.115.gif) · [Watch on a phone](docs/previews/home-eagle-phone-3.115.gif)

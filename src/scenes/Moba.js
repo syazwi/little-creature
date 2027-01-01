@@ -220,6 +220,7 @@ window.LC = window.LC || {};
     leave() {
       if (this.leaving) return;
       this.leaving = true;
+      LC.Audio.tap('arenaBack');
       var self = this;
       this.paused = true;
       this.cameras.main.fadeOut(160);

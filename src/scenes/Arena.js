@@ -38,6 +38,7 @@ window.LC = window.LC || {};
       this.stick = null;
       this.targetId = null;
       this.exitPrompt = this.leaving = false;
+      this.overlayCue = '';
       this.interrupted = '';
       this.cameras.main.setBackgroundColor('#201715');
       this.cameras.main.fadeIn(360);
@@ -107,6 +108,8 @@ window.LC = window.LC || {};
       this.eventId = this.acc = this.nextSend = this.cheerUntil = this.resultAt = 0;
       this.cueTimes.clear();
       this.exitPrompt = this.cheeredResult = false;
+      this.overlayCue = '';
+      this.offeredRematch = false;
       this.targetId = null;
       this.onHide();
       this.pieces.list.forEach((piece) => this.tweens.killTweensOf(piece));
@@ -285,7 +288,7 @@ window.LC = window.LC || {};
       this.panel(bg, -202, -65, 404, 145);
       this.result = this.label(0, -39, '', 24, '#ffe2a0');
       this.resultHint = this.label(0, -7, '', 17);
-      this.cancel = this.button('Stay', 100, 38, 0x9a815f, () => { this.exitPrompt = false; });
+      this.cancel = this.button('Stay', 100, 38, 0x9a815f, () => this.requestExit());
       this.retry = this.button('Try Again', 132, 38, 0x9cbd7d, () => this.room.tryAgain());
       this.leave = this.button('Return', 116, 38, 0xd9a566, () => this.leaveMatch());
       this.overlay.add([bg, this.result, this.resultHint, this.cancel.setPosition(-78, 40), this.retry.setPosition(-78, 40), this.leave.setPosition(78, 40)]);
@@ -362,9 +365,12 @@ window.LC = window.LC || {};
         try { copied = document.execCommand?.('copy'); }
         catch (error) { copied = false; }
         finally { input.remove(); }
-        if (!copied) return;
+        if (!copied) { LC.Audio.sfx('arenaWarn'); return; }
       }
-      if (this.waitCode === code) this.copiedUntil = this.time.now + 1600;
+      if (this.waitCode === code) {
+        this.copiedUntil = this.time.now + 1600;
+        LC.Audio.sfx('arenaEquip');
+      }
     }
     canMove() { return !this.exitPrompt && (this.waitCode !== null || this.room?.state.phase === 'fight'); }
     pressField(p, over) {
@@ -396,7 +402,10 @@ window.LC = window.LC || {};
     }
     requestExit() {
       if (!this.room || this.room.state.phase === 'done' || this.interrupted) this.leaveMatch();
-      else this.exitPrompt = !this.exitPrompt;
+      else {
+        this.exitPrompt = !this.exitPrompt;
+        LC.Audio.tap(this.exitPrompt ? 'arenaBack' : 'arenaReady');
+      }
     }
     leaveMatch() {
       if (this.leaving) return;
@@ -408,6 +417,7 @@ window.LC = window.LC || {};
         } else room.send({ t: 'forfeit' });
       }
       this.leaving = true;
+      LC.Audio.tap('arenaBack');
       this.returnTo.forEach((key) => this.scene.resume(key));
       this.scene.stop();
     }
@@ -928,6 +938,7 @@ window.LC = window.LC || {};
       var waiting = !this.room;
       var hosting = waiting && this.waitCode !== null;
       LC.ArenaLobby.showPrep(m, !prompt && !this.interrupted);
+      this.hud.setVisible(hosting || !waiting && !LC.ArenaLobby.isOpen);
       m.players.forEach((p, i) => {
         var n = this.names[i], y = n.y + 14;
         n.setVisible(!waiting);
@@ -982,6 +993,15 @@ window.LC = window.LC || {};
       if (!this.overlay.visible) return;
       var retry = result && m.reason === 'knockout' && (this.room.solo || this.room.connected);
       var voted = retry && m.retry[this.me];
+      // The result opens after the knockout cheer. A vote can arrive later from either player.
+      if (!prompt) {
+        if (retry) this.offeredRematch = true;
+        var lostRematch = this.offeredRematch && !retry;
+        var cue = this.interrupted || lostRematch ? 'arenaWarn' : voted ? 'arenaWait' : retry && m.retry[1 - this.me] ? 'arenaReady' :
+          m.winner === null ? 'arenaDraw' : m.winner === this.me ? 'arenaWin' : 'arenaLoss';
+        if (cue !== this.overlayCue) LC.Audio.sfx(cue);
+        this.overlayCue = cue;
+      }
       this.cancel.setVisible(prompt);
       this.cancel.input.enabled = prompt;
       this.retry.setVisible(!!retry).setAlpha(voted ? 0.45 : 1);

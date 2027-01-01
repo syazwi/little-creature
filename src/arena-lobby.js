@@ -9,41 +9,62 @@ LC.ArenaLobby = (function (LC) {
       return '<label>' + label + '<span class="pick"><canvas width="26" height="26" hidden data-field="' + key + '-icon"></canvas>' +
         '<select data-field="' + key + '"></select></span></label>';
     }
+    function heading(title, key) {
+      return '<h2><canvas width="16" height="38" aria-hidden="true"></canvas><span data-field="' + key + '">' +
+        title + '</span><canvas width="16" height="38" aria-hidden="true"></canvas></h2>';
+    }
+    function mode(id, title, sub) {
+      return '<button data-field="mode-' + id + '"><canvas width="38" height="32" aria-hidden="true"></canvas>' +
+        '<span>' + title + '<small>' + sub + '</small></span></button>';
+    }
+    function room(prefix, what) {
+      return '<div class="divider">With friends</div><div class="rooms">' +
+        '<button data-field="' + prefix + 'host">Host ' + what + '</button><span>or</span>' +
+        '<input class="code" data-field="' + prefix + 'code" maxlength="5" autocomplete="off" spellcheck="false" placeholder="CODE" aria-label="' + what + ' code">' +
+        '<button data-field="' + prefix + 'join">Join ' + what + '</button></div>';
+    }
     el = document.createElement('div');
     el.id = 'arena-lobby';
     el.innerHTML = '<div class="card" data-field="join-card" role="dialog" aria-label="Enter Gelanggang Rimba">' +
-      '<h2>Enter Gelanggang Rimba</h2>' +
-      '<div class="modes"><button data-field="mode-duel">Duel 1v1<small>You against a friend or AI</small></button>' +
-      '<button data-field="mode-moba">Lima Pendekar 5v5<span class="beta">Beta</span><small>Three lanes, with bots or friends</small></button></div>' +
-      '<div data-field="duel"><p class="sub">Host or join a private duel, or fight AI offline.</p>' +
-      '<div class="kit"><label>Fighter name<input data-field="name" maxlength="12" autocomplete="off"></label>' +
-      '<label data-field="slot-label">Save slot<select data-field="slot"></select></label></div>' +
-      '<div class="cols"><div class="col"><button data-field="host">Host duel</button></div>' +
-      '<div class="col"><input class="code" data-field="code" maxlength="5" autocomplete="off" placeholder="CODE" aria-label="Duel code">' +
-      '<button data-field="join">Join duel</button></div></div>' +
-      '<button data-field="ai">Fight AI</button></div>' +
-      '<div data-field="five"><button class="big" data-field="five-bots">Play with bots</button>' +
-      '<p class="sub">Or play with friends: 1 to 12 people, phones and computers together. Ten heroes and two Commanders, and bots take the empty places.</p>' +
-      '<label>Your name<input data-field="five-name" maxlength="12" autocomplete="off"></label>' +
-      '<div class="cols"><div class="col"><button data-field="five-host">Host room</button></div>' +
-      '<div class="col"><input class="code" data-field="five-code" maxlength="5" autocomplete="off" placeholder="CODE" aria-label="Room code">' +
-      '<button data-field="five-join">Join room</button></div></div></div><p class="status" data-field="status" aria-live="polite"></p>' +
-      '<button data-field="back" class="alt">Leave arena</button></div>' +
-      '<div class="card" data-field="prep-card" role="dialog" aria-label="Prepare for the duel" hidden>' +
-      '<h2 data-field="prep-title">Prepare for the duel</h2>' +
-      '<div class="kit">' +
-      '<label>Weapon<select data-field="weapon"></select></label>' + pick('ally', 'Companion') +
+      heading('Enter Gelanggang Rimba', 'title') +
+      '<div class="modes" role="group" aria-label="Game mode">' +
+      mode('duel', 'Duel 1v1', 'One rival in the ring') +
+      mode('moba', 'Lima Pendekar 5v5', 'Three lanes · Beta') + '</div>' +
+      '<div class="path" data-field="duel"><div class="kit">' +
+      '<label>Fighter name<input data-field="name" maxlength="12" autocomplete="off" placeholder="Your name"></label>' +
+      '<label data-field="slot-label">Save slot<select data-field="slot"></select></label></div>' + room('', 'duel') + '</div>' +
+      '<div class="path" data-field="five"><div class="kit">' +
+      '<label>Your name<input data-field="five-name" maxlength="12" autocomplete="off" placeholder="Your name"></label>' +
+      '<p class="capacity">1–12 players on phone or PC. Ten heroes, two Commanders. Bots fill empty spots.</p></div>' +
+      room('five-', 'room') + '</div>' +
+      '<p class="status" data-field="status" aria-live="polite"></p>' +
+      '<div class="actions"><button data-field="back" class="alt">Leave arena</button>' +
+      '<button data-field="ai" class="play">Fight AI</button><button data-field="five-bots" class="play">Play with bots</button></div></div>' +
+      '<div class="card" data-field="prep-card" role="dialog" aria-labelledby="prep-heading" hidden>' +
+      heading('Prepare for the duel', 'prep-title') +
+      '<div class="kit">' + pick('weapon', 'Weapon') + pick('ally', 'Companion') +
       pick('ability1', 'Ability 1') + pick('ability2', 'Ability 2') +
       '</div><p class="kit-note">Each fighter can summon once and heal ' + LC.Arena.healHP + ' HP once.</p>' +
-      '<div class="prep-actions"><button data-field="leave" class="alt">Leave arena</button>' +
-      '<button data-field="start-now">Start Now</button></div><p class="status" data-field="prep-status" aria-live="polite" hidden></p></div>';
+      '<p class="status" data-field="prep-status" aria-live="polite"></p>' +
+      '<div class="actions"><button data-field="leave" class="alt">Leave arena</button>' +
+      '<button class="play" data-field="start-now">Start Now</button></div></div>';
+    node('prep-title').id = 'prep-heading';
     document.body.appendChild(el);
-    LC.Audio.tapButtons(el, '[data-field="ai"],[data-field="host"],[data-field="join"],[data-field="start-now"],[data-field^="five-"]');
+    ['duel', 'moba'].forEach(function (id) {
+      var canvas = node('mode-' + id).querySelector('canvas');
+      canvas.getContext('2d').drawImage(LC.HomeLand.card(LC.game, id), 0, 0);
+    });
+    el.querySelectorAll('h2 canvas').forEach(function (canvas) {
+      var ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(LC.game.textures.get('torch_on').getSourceImage(), 0, 0, 16, 38);
+    });
     node('host').onclick = function () { connect('host'); };
     node('join').onclick = function () { connect('guest'); };
     node('ai').onclick = practice;
-    node('mode-duel').onclick = function () { remember('duel'); };
-    node('mode-moba').onclick = function () { remember('moba'); };
+    node('mode-duel').onclick = function () { selectMode('duel'); };
+    node('mode-moba').onclick = function () { selectMode('moba'); };
+    node('slot').onchange = function () { LC.Audio.tap('arenaEquip'); };
     node('five-bots').onclick = function () { fiveVsFive(); };
     node('five-host').onclick = function () { fiveRoom('host'); };
     node('five-join').onclick = function () { fiveRoom('guest'); };
@@ -64,12 +85,17 @@ LC.ArenaLobby = (function (LC) {
         var twin = key === 'ability1' ? 'ability2' : key === 'ability2' ? 'ability1' : '';
         if (twin && this.value && this.value === node(twin).value) node(twin).value = '';
         updateIcons();
+        LC.Audio.tap('arenaEquip');
         submit();
       };
     });
+    // Phaser captures Space on keyup for attacks. Let a focused button complete its native click.
+    el.addEventListener('keyup', function (e) {
+      if (e.code === 'Space' && e.target.tagName === 'BUTTON') e.stopPropagation();
+    });
     el.addEventListener('keydown', function (e) {
       e.stopPropagation();
-      if (e.key === 'Escape') arena?.requestExit();
+      if (e.key === 'Escape' && !e.repeat) arena?.requestExit();
     });
   }
 
@@ -79,11 +105,22 @@ LC.ArenaLobby = (function (LC) {
     try { localStorage.setItem(MODE_KEY, mode); } catch (e) { /* storage blocked */ }
     showMode(mode);
   }
+  function selectMode(mode) {
+    if (node('mode-' + mode).classList.contains('on')) return;
+    var five = mode === 'moba';
+    node(five ? 'five-name' : 'name').value = node(five ? 'name' : 'five-name').value;
+    remember(mode);
+    status('');
+    LC.Audio.tap(five ? 'arenaFive' : 'arenaDuel');
+  }
   function showMode(mode) {
-    node('mode-duel').classList.toggle('on', mode === 'duel');
-    node('mode-moba').classList.toggle('on', mode === 'moba');
-    node('duel').hidden = mode === 'moba';
-    node('five').hidden = mode !== 'moba';
+    ['duel', 'moba'].forEach(function (id) {
+      var tab = node('mode-' + id);
+      tab.classList.toggle('on', mode === id);
+      tab.setAttribute('aria-pressed', String(mode === id));
+    });
+    node('duel').hidden = node('ai').hidden = mode === 'moba';
+    node('five').hidden = node('five-bots').hidden = mode !== 'moba';
   }
   function lastMode() {
     try { return localStorage.getItem(MODE_KEY) === 'moba' ? 'moba' : 'duel'; } catch (e) { return 'duel'; }
@@ -96,12 +133,14 @@ LC.ArenaLobby = (function (LC) {
     function failed() {
       if (room) room.close();
       if (home) {
+        LC.Audio.sfx('arenaWarn');
         manager.stop('MobaUI'); manager.stop('Moba');
         home.scene.setVisible(true); manager.resume('Title');
       } else if (arena === from) {
         from.leaving = false; setBusy(false); status('Lima Pendekar could not open. Please try again.', true);
       }
     }
+    LC.Audio.tap(room ? 'arenaReady' : 'arenaGate');
     if (!home) {
       remember('moba');
       arena.leaving = true;
@@ -139,6 +178,7 @@ LC.ArenaLobby = (function (LC) {
     if (role === 'guest' && !/^[A-Z0-9]{5}$/.test(code)) { status('Type your friend’s five-character code.', true); node('five-code').focus(); return; }
     LC.Net.saveName(name);
     setBusy(true);
+    LC.Audio.tap('arenaWait');
     status(role === 'host' ? 'Opening a room…' : 'Joining the room…');
     var me = { name: name, hero: s.hero, mix: s.role === 'own' ? s.own : null, aura: s.aura, job: s.job, spell: s.spell, lead: s.role === 'lead', level: s.bots, phone: !!LC.TouchHUD.enabled(arena) }, hooks = {
       ready: function (invite, room) { fiveVsFive(room); if (onReady) onReady(invite); },
@@ -150,12 +190,13 @@ LC.ArenaLobby = (function (LC) {
   function mobaOn() { return !!LC.game && LC.game.scene.isActive('Moba'); }
 
   function status(text, error) {
+    if (error) LC.Audio.tap('arenaWarn');
     var s = node('status');
     s.textContent = text;
     s.classList.toggle('err', !!error);
   }
   function setBusy(value) {
-    ['name', 'slot', 'host', 'code', 'join', 'mode-duel', 'mode-moba', 'five-bots', 'five-name', 'five-host', 'five-code', 'five-join'].forEach(function (id) { node(id).disabled = value; });
+    ['name', 'slot', 'ai', 'host', 'code', 'join', 'mode-duel', 'mode-moba', 'five-bots', 'five-name', 'five-host', 'five-code', 'five-join'].forEach(function (id) { node(id).disabled = value; });
     node('back').textContent = value ? 'Cancel and leave' : 'Leave arena';
   }
   function options(key, ids, label, empty, value) {
@@ -182,12 +223,12 @@ LC.ArenaLobby = (function (LC) {
   }
   function updateIcons() {
     var A = LC.Arena, textures = arena.textures;
-    ['ally', 'ability1', 'ability2'].forEach(function (key) {
+    ['weapon', 'ally', 'ability1', 'ability2'].forEach(function (key) {
       var canvas = node(key + '-icon'), choice = node(key).value, ally = key === 'ally';
-      var icon = ally ? A.allies[choice]?.tex : A.abilities[choice]?.icon;
+      var icon = key === 'weapon' ? A.weapon(choice)?.tex : ally ? A.allies[choice]?.tex : A.abilities[choice]?.icon;
       canvas.hidden = !icon;
       if (!icon) return;
-      var frame = textures.getFrame(textures.exists(icon) ? icon : ally ? 'ic_comp' : 'ic_batu');
+      var frame = textures.getFrame(textures.exists(icon) ? icon : key === 'weapon' ? 'i_parang' : ally ? 'ic_comp' : 'ic_batu');
       var ctx = canvas.getContext('2d'), size = canvas.width, scale = size / Math.max(frame.cutWidth, frame.cutHeight);
       var w = Math.round(frame.cutWidth * scale), h = Math.round(frame.cutHeight * scale);
       ctx.clearRect(0, 0, size, size);
@@ -214,6 +255,7 @@ LC.ArenaLobby = (function (LC) {
   function open(fromWorld, then, mode) {
     if (LC.Net.role) { fromWorld?.toast('Leave the farm co-op session before opening the arena.', 'ic_comp'); return; }
     if (arena || mobaOn()) return;
+    LC.Audio.tap('arenaGate');
     if (!el) build();
     if (mode) remember(mode);
     if (!mode && LC.canFullscreen()) LC.setFullscreen(true);
@@ -236,6 +278,7 @@ LC.ArenaLobby = (function (LC) {
         if (then) then();
       } }
     ], fail: function () {
+      LC.Audio.sfx('arenaWarn');
       manager.stop('Arena'); reset();
       source.forEach(function (key) { manager.resume(key); });
     } });
@@ -264,9 +307,11 @@ LC.ArenaLobby = (function (LC) {
   }
   function reset() {
     pending?.close();
-    pending = arena = world = null;
+    pending = arena = world = readyHook = null;
     if (el) el.classList.remove('open');
   }
+  // drawHud also runs for each network snapshot. Ring only when the visible state changes.
+  var prepState = '';
   function showPrep(m, visible) {
     if (!el || !arena?.room) return;
     var preparing = m.phase === 'prepare' && visible;
@@ -274,12 +319,15 @@ LC.ArenaLobby = (function (LC) {
     el.classList.toggle('open', preparing);
     if (preparing) {
       var ready = readyMatch === m.match || m.ready[arena.me];
+      var next = ready ? 'arenaWait' : m.ready[1 - arena.me] ? 'arenaReady' : 'arenaPrepare';
+      if (prepState === next) return;
+      prepState = next;
+      LC.Audio.tap(next);
       var message = ready ? 'Waiting for your opponent to start.' : m.ready[1 - arena.me] ? 'Your opponent is ready.' : '';
       ['start-now', 'weapon', 'ally', 'ability1', 'ability2'].forEach(function (key) { node(key).disabled = ready; });
       var status = node('prep-status');
       if (status.textContent !== message) status.textContent = message;
-      status.hidden = !message;
-    }
+    } else if (m.phase !== 'prepare') prepState = '';
   }
   function fighterProfile(name) {
     var slot = +node('slot').value;
@@ -293,10 +341,11 @@ LC.ArenaLobby = (function (LC) {
   function startDuel(room, profile) {
     pending = null;
     readyMatch = null;
+    prepState = '';
     arena.enterDuel(room);
     if (el.contains(document.activeElement)) document.activeElement.blur();
     fillPrep(profile);
-    node('prep-title').textContent = room.solo ? 'Prepare to fight AI' : 'Prepare for the duel';
+    node('prep-title').textContent = room.solo ? 'Prepare to fight AI' : 'Duel with ' + room.state.players[1 - arena.me].name;
     node('join-card').hidden = true;
     node('prep-card').hidden = false;
     showPrep(room.state, true);
@@ -317,6 +366,7 @@ LC.ArenaLobby = (function (LC) {
     LC.Net.saveName(name);
     var profile = fighterProfile(name);
     setBusy(true);
+    LC.Audio.tap('arenaWait');
     if (role === 'host') {
       if (el.contains(document.activeElement)) document.activeElement.blur();
       el.classList.remove('open');
@@ -325,6 +375,7 @@ LC.ArenaLobby = (function (LC) {
     pending = LC.openArenaRoom(role, code, profile, {
       ready: function (invite) {
         arena.showHostWait(invite);
+        LC.Audio.sfx('arenaReady');
         var f = readyHook;
         readyHook = null;
         if (f) f(invite);

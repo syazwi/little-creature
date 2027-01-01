@@ -58,24 +58,8 @@
     :is(#lobby,#arena-lobby,#friends) .status { min-height: 20px; margin-top: 8px; text-align: center; color: #ffd166; }
     :is(#lobby,#arena-lobby,#friends) .status.err { color: #ff8a7a; }
     :is(#lobby,#arena-lobby,#friends) .tiny { font-size: 12px; color: #8a7a6a; text-align: center; }
-    #arena-lobby .kit { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
-    #arena-lobby [hidden] { display: none; }
-    #arena-lobby.open { background: rgba(16, 12, 17, 0.39); }
-    #arena-lobby .kit > * { min-width: 0; }
-    #arena-lobby .kit select { margin-top: 3px; }
-    #arena-lobby .kit-note { margin-top: 10px; color: #dfc69d; text-align: center; }
-    #arena-lobby .pick { display: flex; align-items: center; gap: 6px; }
-    #arena-lobby .pick select { min-width: 0; }
-    #arena-lobby .pick canvas { flex: 0 0 26px; margin-top: 3px; image-rendering: pixelated; }
-    #arena-lobby .prep-actions { display: flex; gap: 10px; }
     /* Pixelify Sans joins "fi" into a shape that reads as "A" ("Fight" came out as "Aght") */
     :is(#lobby,#arena-lobby,#friends) { font-variant-ligatures: none; }
-    #arena-lobby .modes { display: flex; gap: 12px; margin-top: 8px; }
-    #arena-lobby .modes button { margin-top: 0; min-height: 74px; font-size: 22px; line-height: 1.15; background: #2e2219; }
-    #arena-lobby .modes button small { display: block; color: #cdb8a0; font-size: 14px; }
-    #arena-lobby .modes button.on { background: #6e4e2c; border-color: #ffd166; }
-    #arena-lobby button.big { font-size: 24px; min-height: 58px; background: #6e4e2c; border-color: #ffd166; }
-    #arena-lobby .modes .beta { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 6px; background: #79e6da; color: #181425; font-size: 14px; vertical-align: 3px; }
     @media (max-height: 470px) {   /* phones in landscape */
       :is(#lobby,#arena-lobby,#friends) .card { padding: 8px 14px; }
       :is(#lobby,#arena-lobby,#friends) h2 { font-size: 20px; }
@@ -86,8 +70,88 @@
       :is(#lobby,#arena-lobby,#friends) .col { padding: 6px 8px; }
       :is(#lobby,#arena-lobby,#friends) button { font-size: 16px; padding: 6px 10px; margin-top: 6px; }
       :is(#lobby,#arena-lobby,#friends) .status { margin-top: 4px; min-height: 16px; }
-      #arena-lobby .modes button { min-height: 58px; font-size: 19px; margin-top: 0; }
-      #arena-lobby button.big { min-height: 44px; font-size: 20px; }
+    }
+    /* Gelanggang Rimba. The same two illustrated destinations as the home screen. */
+    #arena-lobby.open { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: radial-gradient(ellipse, #190e1d4d, #170f22a8); }
+    #arena-lobby [hidden] { display: none !important; }
+    #arena-lobby .card {
+      --gap: 16px; --target: 48px;
+      width: min(752px, 94vw, calc(100% - 16px)); max-height: calc(100% - 18px);
+      border: 3px solid #f4bd70; border-radius: 14px; padding: 18px 26px 24px;
+      box-shadow: inset 0 0 0 4px #271a2b, inset 0 0 0 5px #82534d, 0 5px 0 2px #1d1022, 0 15px 40px #10091ec9;
+      background: linear-gradient(#382338, #21192e 42%, #281c31); color: #fff2d1;
+    }
+    #arena-lobby h2, #arena-lobby .divider { display: flex; justify-content: center; align-items: center; gap: 12px; color: #ffdc8d; }
+    #arena-lobby h2 { font-size: clamp(22px, 4vw, 31px); line-height: 1.1; text-shadow: 0 3px #170e1b; }
+    #arena-lobby h2::before, #arena-lobby h2::after, #arena-lobby .divider::before, #arena-lobby .divider::after {
+      content: ""; height: 2px; flex: 1; background: linear-gradient(to right, transparent, #bd8359);
+    }
+    #arena-lobby h2::after, #arena-lobby .divider::after { transform: scaleX(-1); }
+    #arena-lobby .modes, #arena-lobby .kit, #arena-lobby .actions, #arena-lobby .rooms {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); margin-top: var(--gap); align-items: center;
+    }
+    #arena-lobby .modes button { display: flex; align-items: center; gap: 14px; text-align: left; background: #241c33; font-size: 22px;
+      min-height: 92px; padding: 10px 14px; border-color: #976f6c; box-shadow: inset 0 0 0 3px #241c33, inset 0 0 0 4px #554259, 0 3px #120d1a; }
+    #arena-lobby .modes canvas { width: 76px; height: 64px; }
+    #arena-lobby .modes small { display: block; font-weight: 400; font-size: 16px; color: #d6c3c9; }
+    #arena-lobby .modes button.on { background: #583840; color: #ffdc8d; border-color: #ffcf70;
+      box-shadow: inset 0 0 0 3px #583840, inset 0 0 0 4px #d49754, 0 3px #120d1a; }
+    #arena-lobby .modes .on small { color: #ffe6ce; }
+    #arena-lobby label { min-width: 0; color: #f5d8b3; margin: 0; font-size: 17px; }
+    #arena-lobby input, #arena-lobby select { display: block; min-width: 0; height: var(--target); background: #171325;
+      color: #fff3da; border: 2px solid #785b67; margin-top: 4px; font-size: 17px; padding: 4px 10px; }
+    #arena-lobby input::placeholder { color: #b8a3b0; }
+    #arena-lobby input.code { margin-top: 0; color: #91f3db; font-size: 20px; }
+    #arena-lobby input:focus, #arena-lobby select:focus { border-color: #7fe1ce; }
+    #arena-lobby button { min-height: var(--target); margin: 0; font-size: 20px; padding: 4px 8px; font-weight: 600;
+      background: #25434c; border: 2px solid #77c6bd; color: #c3fff3; box-shadow: 0 3px #10101d; }
+    #arena-lobby button.alt { background: #342339; color: #efc9bd; border-color: #936d70; }
+    #arena-lobby button.play { color: #381c24; font-size: 24px; border-color: #ffde86; background: linear-gradient(#ffda75, #efa150); box-shadow: inset 0 -3px #cc713a, 0 3px #150e1b; }
+    #arena-lobby button:focus-visible { outline: 3px solid #fff6db; outline-offset: 1px; }
+    @media (hover: hover) { #arena-lobby button:enabled:hover { filter: brightness(1.18); } }
+    #arena-lobby button:enabled:active { transform: translateY(2px); }
+    #arena-lobby .capacity, #arena-lobby .kit-note { font-size: 16px; color: #dfccd5; margin: 0; }
+    #arena-lobby .divider, #arena-lobby .kit-note { margin: var(--gap) 0 10px; text-align: center; }
+    #arena-lobby .rooms { grid-template-columns: 1fr auto 1fr 1fr; margin: 0; color: #e7c6b5; }
+    #arena-lobby .status { min-height: 22px; font-size: 16px; margin: 9px 0; color: #99ebd6; }
+    #arena-lobby .status.err { color: #ffab96; }
+    #arena-lobby .actions { grid-template-columns: 1fr 2fr; margin: 0; }
+    #arena-lobby .actions button { min-height: 56px; }
+    #arena-lobby .pick { display: flex; align-items: center; gap: 6px; }
+    #arena-lobby .pick canvas { flex: 0 0 26px; }
+    @media (prefers-reduced-motion: no-preference) {
+      #arena-lobby .path, #arena-lobby .card { animation: arena-arrive .18s ease-out; }
+      @keyframes arena-arrive { from { opacity: .3; transform: translateY(6px); } }
+    }
+    @media (max-height: 530px), (max-width: 720px) {
+      #arena-lobby .card { --gap: 8px; padding: 10px 16px 14px; }
+      #arena-lobby h2 { font-size: 22px; gap: 6px; }
+      #arena-lobby h2 canvas { width: 12px; height: 28px; }
+      #arena-lobby .modes button { min-height: 58px; font-size: 18px; gap: 8px; padding: 4px 9px; }
+      #arena-lobby .modes canvas { width: 48px; height: 40px; }
+      #arena-lobby .modes small, #arena-lobby .capacity, #arena-lobby .kit-note { font-size: 14px; }
+      #arena-lobby button, #arena-lobby input, #arena-lobby select { font-size: 16px; padding: 3px 5px; }
+      #arena-lobby label { font-size: 15px; }
+      #arena-lobby .actions button { min-height: var(--target); }
+      #arena-lobby button.play { font-size: 19px; }
+      #arena-lobby .divider { margin: 4px 0; font-size: 14px; }
+      #arena-lobby .status { font-size: 14px; margin: 3px 0; min-height: 19px; }
+    }
+    @media (max-height: 383px) {
+      #arena-lobby .card { --gap: 5px; }
+      #arena-lobby .divider { display: none; }
+      #arena-lobby .rooms { margin-top: 8px; }
+    }
+    @media (max-height: 346px) {
+      #arena-lobby .card { --target: 44px; padding: 8px 14px 11px; }
+      #arena-lobby .modes button { min-height: 46px; }
+      #arena-lobby .modes canvas { width: 38px; height: 32px; }
+      #arena-lobby .modes small { display: none; }
+    }
+    @media (max-width: 590px) {
+      #arena-lobby .modes button { justify-content: center; text-align: center; }
+      #arena-lobby .modes canvas, #arena-lobby .modes small { display: none; }
+      #arena-lobby input.code { letter-spacing: 2px; font-size: 16px; }
     }
     /* v3.95 the loading screen (loading.js). Only transforms move, so the bar keeps moving while the game is busy */
     #loading { display: none; position: fixed; inset: 0; z-index: 40; align-items: center; justify-content: center; overflow: hidden; touch-action: none; font-family: 'LC Digits', 'Pixelify Sans', monospace; font-variant-ligatures: none; text-align: center;
@@ -196,7 +260,7 @@
   <script>/* src/version.js */
 /* Generated by tools/build-web.mjs when the game is built: this version, and where to look for a newer one. Do not edit. */
 window.LC = window.LC || {};
-LC.VERSION = {"code":218,"name":"3.115.0","built":"2027-01-01T00:32:13.473Z"};
+LC.VERSION = {"code":219,"name":"3.116.0","built":"2027-01-01T01:17:20.831Z"};
 LC.UPDATE_URLS = {"check":"https://raw.githubusercontent.com/syazwi/little-creature/main/dist/version.json","apk":"https://github.com/syazwi/little-creature/raw/main/dist/LittleCreature.apk","page":"https://github.com/syazwi/little-creature/blob/main/dist/LittleCreature.html","full":"https://github.com/syazwi/little-creature/blob/main/dist/LittleCreature_full.html"};
 
 </script>
@@ -17160,6 +17224,49 @@ window.LC = window.LC || {};
       case 'blink': A.noise(t, 0.3, 0.16, 'bandpass', 700, 300); A.tone(t, 'sine', 900, 300, 0.22, 0.05); break;
       case 'herbs': A.noise(t, 0.4, 0.1, 'bandpass', 3200, 1200); [0, 3, 7].forEach(function (d, k) { A.bell(A.freq(d + 2), t + k * 0.08, 0.9, 0.08); }); break;
       // Gelanggang Rimba: short cues separated by register so the fight remains readable over the music.
+      // The gate uses the same five-note tuning as the music. Short pairs for navigation,
+      // a longer ring for changes that can happen while the player is waiting.
+      case 'arenaGate':
+        A.noise(t, 0.27, 0.16, 'bandpass', 470, 2100);
+        A.gong(A.freq(-3), t, 0.85, 0.14);
+        A.bell(A.freq(5), t + 0.095, 0.45, 0.12);
+        break;
+      case 'arenaDuel': case 'arenaFive':
+        A.noise(t, 0.11, 0.13, 'bandpass', 680, 2350);
+        A.bell(A.freq(name === 'arenaDuel' ? 8 : 5), t, 0.19, 0.13);
+        A.bell(A.freq(name === 'arenaDuel' ? 5 : 8), t + 0.055, 0.3, 0.14);
+        break;
+      case 'arenaEquip':
+        A.tone(t, 'triangle', 740, 310, 0.055, 0.21);
+        A.bell(A.freq(10), t + 0.03, 0.22, 0.1);
+        break;
+      case 'arenaWait':
+        A.tone(t, 'triangle', 370, 160, 0.1, 0.23);
+        A.bell(A.freq(4), t + 0.07, 0.38, 0.14);
+        break;
+      case 'arenaReady':
+        A.bell(A.freq(7), t, 0.46, 0.15);
+        A.bell(A.freq(10), t + 0.11, 0.75, 0.14);
+        break;
+      case 'arenaPrepare':
+        A.noise(t, 0.17, 0.16, 'bandpass', 800, 2800);
+        [3, 5, 9].forEach(function (d, k) { A.bell(A.freq(d), t + k * 0.065, 0.53, 0.15); });
+        break;
+      case 'arenaWarn':
+        A.tone(t, 'triangle', 320, 210, 0.13, 0.22);
+        A.tone(t + 0.095, 'triangle', 240, 170, 0.18, 0.21);
+        break;
+      case 'arenaBack':
+        A.noise(t, 0.19, 0.13, 'bandpass', 1800, 420);
+        A.bell(A.freq(6), t, 0.27, 0.15);
+        A.bell(A.freq(3), t + 0.075, 0.48, 0.14);
+        break;
+      case 'arenaWin': case 'arenaLoss': case 'arenaDraw':
+        A.gong(A.freq(-2), t, 1.05, 0.14);
+        (name === 'arenaWin' ? [5, 7, 10] : name === 'arenaLoss' ? [6, 4, 1] : [4, 4]).forEach(function (d, k) {
+          A.bell(A.freq(d), t + k * 0.13, 0.79, 0.14);
+        });
+        break;
       case 'arenaGong': A.gong(116, t, 1.6, 0.23); break;
       case 'arenaStoneCast':
         A.tone(t, 'sine', 57, 118, 0.28, 0.23);
@@ -52960,41 +53067,62 @@ LC.ArenaLobby = (function (LC) {
       return '<label>' + label + '<span class="pick"><canvas width="26" height="26" hidden data-field="' + key + '-icon"></canvas>' +
         '<select data-field="' + key + '"></select></span></label>';
     }
+    function heading(title, key) {
+      return '<h2><canvas width="16" height="38" aria-hidden="true"></canvas><span data-field="' + key + '">' +
+        title + '</span><canvas width="16" height="38" aria-hidden="true"></canvas></h2>';
+    }
+    function mode(id, title, sub) {
+      return '<button data-field="mode-' + id + '"><canvas width="38" height="32" aria-hidden="true"></canvas>' +
+        '<span>' + title + '<small>' + sub + '</small></span></button>';
+    }
+    function room(prefix, what) {
+      return '<div class="divider">With friends</div><div class="rooms">' +
+        '<button data-field="' + prefix + 'host">Host ' + what + '</button><span>or</span>' +
+        '<input class="code" data-field="' + prefix + 'code" maxlength="5" autocomplete="off" spellcheck="false" placeholder="CODE" aria-label="' + what + ' code">' +
+        '<button data-field="' + prefix + 'join">Join ' + what + '</button></div>';
+    }
     el = document.createElement('div');
     el.id = 'arena-lobby';
     el.innerHTML = '<div class="card" data-field="join-card" role="dialog" aria-label="Enter Gelanggang Rimba">' +
-      '<h2>Enter Gelanggang Rimba</h2>' +
-      '<div class="modes"><button data-field="mode-duel">Duel 1v1<small>You against a friend or AI</small></button>' +
-      '<button data-field="mode-moba">Lima Pendekar 5v5<span class="beta">Beta</span><small>Three lanes, with bots or friends</small></button></div>' +
-      '<div data-field="duel"><p class="sub">Host or join a private duel, or fight AI offline.</p>' +
-      '<div class="kit"><label>Fighter name<input data-field="name" maxlength="12" autocomplete="off"></label>' +
-      '<label data-field="slot-label">Save slot<select data-field="slot"></select></label></div>' +
-      '<div class="cols"><div class="col"><button data-field="host">Host duel</button></div>' +
-      '<div class="col"><input class="code" data-field="code" maxlength="5" autocomplete="off" placeholder="CODE" aria-label="Duel code">' +
-      '<button data-field="join">Join duel</button></div></div>' +
-      '<button data-field="ai">Fight AI</button></div>' +
-      '<div data-field="five"><button class="big" data-field="five-bots">Play with bots</button>' +
-      '<p class="sub">Or play with friends: 1 to 12 people, phones and computers together. Ten heroes and two Commanders, and bots take the empty places.</p>' +
-      '<label>Your name<input data-field="five-name" maxlength="12" autocomplete="off"></label>' +
-      '<div class="cols"><div class="col"><button data-field="five-host">Host room</button></div>' +
-      '<div class="col"><input class="code" data-field="five-code" maxlength="5" autocomplete="off" placeholder="CODE" aria-label="Room code">' +
-      '<button data-field="five-join">Join room</button></div></div></div><p class="status" data-field="status" aria-live="polite"></p>' +
-      '<button data-field="back" class="alt">Leave arena</button></div>' +
-      '<div class="card" data-field="prep-card" role="dialog" aria-label="Prepare for the duel" hidden>' +
-      '<h2 data-field="prep-title">Prepare for the duel</h2>' +
-      '<div class="kit">' +
-      '<label>Weapon<select data-field="weapon"></select></label>' + pick('ally', 'Companion') +
+      heading('Enter Gelanggang Rimba', 'title') +
+      '<div class="modes" role="group" aria-label="Game mode">' +
+      mode('duel', 'Duel 1v1', 'One rival in the ring') +
+      mode('moba', 'Lima Pendekar 5v5', 'Three lanes · Beta') + '</div>' +
+      '<div class="path" data-field="duel"><div class="kit">' +
+      '<label>Fighter name<input data-field="name" maxlength="12" autocomplete="off" placeholder="Your name"></label>' +
+      '<label data-field="slot-label">Save slot<select data-field="slot"></select></label></div>' + room('', 'duel') + '</div>' +
+      '<div class="path" data-field="five"><div class="kit">' +
+      '<label>Your name<input data-field="five-name" maxlength="12" autocomplete="off" placeholder="Your name"></label>' +
+      '<p class="capacity">1–12 players on phone or PC. Ten heroes, two Commanders. Bots fill empty spots.</p></div>' +
+      room('five-', 'room') + '</div>' +
+      '<p class="status" data-field="status" aria-live="polite"></p>' +
+      '<div class="actions"><button data-field="back" class="alt">Leave arena</button>' +
+      '<button data-field="ai" class="play">Fight AI</button><button data-field="five-bots" class="play">Play with bots</button></div></div>' +
+      '<div class="card" data-field="prep-card" role="dialog" aria-labelledby="prep-heading" hidden>' +
+      heading('Prepare for the duel', 'prep-title') +
+      '<div class="kit">' + pick('weapon', 'Weapon') + pick('ally', 'Companion') +
       pick('ability1', 'Ability 1') + pick('ability2', 'Ability 2') +
       '</div><p class="kit-note">Each fighter can summon once and heal ' + LC.Arena.healHP + ' HP once.</p>' +
-      '<div class="prep-actions"><button data-field="leave" class="alt">Leave arena</button>' +
-      '<button data-field="start-now">Start Now</button></div><p class="status" data-field="prep-status" aria-live="polite" hidden></p></div>';
+      '<p class="status" data-field="prep-status" aria-live="polite"></p>' +
+      '<div class="actions"><button data-field="leave" class="alt">Leave arena</button>' +
+      '<button class="play" data-field="start-now">Start Now</button></div></div>';
+    node('prep-title').id = 'prep-heading';
     document.body.appendChild(el);
-    LC.Audio.tapButtons(el, '[data-field="ai"],[data-field="host"],[data-field="join"],[data-field="start-now"],[data-field^="five-"]');
+    ['duel', 'moba'].forEach(function (id) {
+      var canvas = node('mode-' + id).querySelector('canvas');
+      canvas.getContext('2d').drawImage(LC.HomeLand.card(LC.game, id), 0, 0);
+    });
+    el.querySelectorAll('h2 canvas').forEach(function (canvas) {
+      var ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(LC.game.textures.get('torch_on').getSourceImage(), 0, 0, 16, 38);
+    });
     node('host').onclick = function () { connect('host'); };
     node('join').onclick = function () { connect('guest'); };
     node('ai').onclick = practice;
-    node('mode-duel').onclick = function () { remember('duel'); };
-    node('mode-moba').onclick = function () { remember('moba'); };
+    node('mode-duel').onclick = function () { selectMode('duel'); };
+    node('mode-moba').onclick = function () { selectMode('moba'); };
+    node('slot').onchange = function () { LC.Audio.tap('arenaEquip'); };
     node('five-bots').onclick = function () { fiveVsFive(); };
     node('five-host').onclick = function () { fiveRoom('host'); };
     node('five-join').onclick = function () { fiveRoom('guest'); };
@@ -53015,12 +53143,17 @@ LC.ArenaLobby = (function (LC) {
         var twin = key === 'ability1' ? 'ability2' : key === 'ability2' ? 'ability1' : '';
         if (twin && this.value && this.value === node(twin).value) node(twin).value = '';
         updateIcons();
+        LC.Audio.tap('arenaEquip');
         submit();
       };
     });
+    // Phaser captures Space on keyup for attacks. Let a focused button complete its native click.
+    el.addEventListener('keyup', function (e) {
+      if (e.code === 'Space' && e.target.tagName === 'BUTTON') e.stopPropagation();
+    });
     el.addEventListener('keydown', function (e) {
       e.stopPropagation();
-      if (e.key === 'Escape') arena?.requestExit();
+      if (e.key === 'Escape' && !e.repeat) arena?.requestExit();
     });
   }
 
@@ -53030,11 +53163,22 @@ LC.ArenaLobby = (function (LC) {
     try { localStorage.setItem(MODE_KEY, mode); } catch (e) { /* storage blocked */ }
     showMode(mode);
   }
+  function selectMode(mode) {
+    if (node('mode-' + mode).classList.contains('on')) return;
+    var five = mode === 'moba';
+    node(five ? 'five-name' : 'name').value = node(five ? 'name' : 'five-name').value;
+    remember(mode);
+    status('');
+    LC.Audio.tap(five ? 'arenaFive' : 'arenaDuel');
+  }
   function showMode(mode) {
-    node('mode-duel').classList.toggle('on', mode === 'duel');
-    node('mode-moba').classList.toggle('on', mode === 'moba');
-    node('duel').hidden = mode === 'moba';
-    node('five').hidden = mode !== 'moba';
+    ['duel', 'moba'].forEach(function (id) {
+      var tab = node('mode-' + id);
+      tab.classList.toggle('on', mode === id);
+      tab.setAttribute('aria-pressed', String(mode === id));
+    });
+    node('duel').hidden = node('ai').hidden = mode === 'moba';
+    node('five').hidden = node('five-bots').hidden = mode !== 'moba';
   }
   function lastMode() {
     try { return localStorage.getItem(MODE_KEY) === 'moba' ? 'moba' : 'duel'; } catch (e) { return 'duel'; }
@@ -53047,12 +53191,14 @@ LC.ArenaLobby = (function (LC) {
     function failed() {
       if (room) room.close();
       if (home) {
+        LC.Audio.sfx('arenaWarn');
         manager.stop('MobaUI'); manager.stop('Moba');
         home.scene.setVisible(true); manager.resume('Title');
       } else if (arena === from) {
         from.leaving = false; setBusy(false); status('Lima Pendekar could not open. Please try again.', true);
       }
     }
+    LC.Audio.tap(room ? 'arenaReady' : 'arenaGate');
     if (!home) {
       remember('moba');
       arena.leaving = true;
@@ -53090,6 +53236,7 @@ LC.ArenaLobby = (function (LC) {
     if (role === 'guest' && !/^[A-Z0-9]{5}$/.test(code)) { status('Type your friend’s five-character code.', true); node('five-code').focus(); return; }
     LC.Net.saveName(name);
     setBusy(true);
+    LC.Audio.tap('arenaWait');
     status(role === 'host' ? 'Opening a room…' : 'Joining the room…');
     var me = { name: name, hero: s.hero, mix: s.role === 'own' ? s.own : null, aura: s.aura, job: s.job, spell: s.spell, lead: s.role === 'lead', level: s.bots, phone: !!LC.TouchHUD.enabled(arena) }, hooks = {
       ready: function (invite, room) { fiveVsFive(room); if (onReady) onReady(invite); },
@@ -53101,12 +53248,13 @@ LC.ArenaLobby = (function (LC) {
   function mobaOn() { return !!LC.game && LC.game.scene.isActive('Moba'); }
 
   function status(text, error) {
+    if (error) LC.Audio.tap('arenaWarn');
     var s = node('status');
     s.textContent = text;
     s.classList.toggle('err', !!error);
   }
   function setBusy(value) {
-    ['name', 'slot', 'host', 'code', 'join', 'mode-duel', 'mode-moba', 'five-bots', 'five-name', 'five-host', 'five-code', 'five-join'].forEach(function (id) { node(id).disabled = value; });
+    ['name', 'slot', 'ai', 'host', 'code', 'join', 'mode-duel', 'mode-moba', 'five-bots', 'five-name', 'five-host', 'five-code', 'five-join'].forEach(function (id) { node(id).disabled = value; });
     node('back').textContent = value ? 'Cancel and leave' : 'Leave arena';
   }
   function options(key, ids, label, empty, value) {
@@ -53133,12 +53281,12 @@ LC.ArenaLobby = (function (LC) {
   }
   function updateIcons() {
     var A = LC.Arena, textures = arena.textures;
-    ['ally', 'ability1', 'ability2'].forEach(function (key) {
+    ['weapon', 'ally', 'ability1', 'ability2'].forEach(function (key) {
       var canvas = node(key + '-icon'), choice = node(key).value, ally = key === 'ally';
-      var icon = ally ? A.allies[choice]?.tex : A.abilities[choice]?.icon;
+      var icon = key === 'weapon' ? A.weapon(choice)?.tex : ally ? A.allies[choice]?.tex : A.abilities[choice]?.icon;
       canvas.hidden = !icon;
       if (!icon) return;
-      var frame = textures.getFrame(textures.exists(icon) ? icon : ally ? 'ic_comp' : 'ic_batu');
+      var frame = textures.getFrame(textures.exists(icon) ? icon : key === 'weapon' ? 'i_parang' : ally ? 'ic_comp' : 'ic_batu');
       var ctx = canvas.getContext('2d'), size = canvas.width, scale = size / Math.max(frame.cutWidth, frame.cutHeight);
       var w = Math.round(frame.cutWidth * scale), h = Math.round(frame.cutHeight * scale);
       ctx.clearRect(0, 0, size, size);
@@ -53165,6 +53313,7 @@ LC.ArenaLobby = (function (LC) {
   function open(fromWorld, then, mode) {
     if (LC.Net.role) { fromWorld?.toast('Leave the farm co-op session before opening the arena.', 'ic_comp'); return; }
     if (arena || mobaOn()) return;
+    LC.Audio.tap('arenaGate');
     if (!el) build();
     if (mode) remember(mode);
     if (!mode && LC.canFullscreen()) LC.setFullscreen(true);
@@ -53187,6 +53336,7 @@ LC.ArenaLobby = (function (LC) {
         if (then) then();
       } }
     ], fail: function () {
+      LC.Audio.sfx('arenaWarn');
       manager.stop('Arena'); reset();
       source.forEach(function (key) { manager.resume(key); });
     } });
@@ -53215,9 +53365,11 @@ LC.ArenaLobby = (function (LC) {
   }
   function reset() {
     pending?.close();
-    pending = arena = world = null;
+    pending = arena = world = readyHook = null;
     if (el) el.classList.remove('open');
   }
+  // drawHud also runs for each network snapshot. Ring only when the visible state changes.
+  var prepState = '';
   function showPrep(m, visible) {
     if (!el || !arena?.room) return;
     var preparing = m.phase === 'prepare' && visible;
@@ -53225,12 +53377,15 @@ LC.ArenaLobby = (function (LC) {
     el.classList.toggle('open', preparing);
     if (preparing) {
       var ready = readyMatch === m.match || m.ready[arena.me];
+      var next = ready ? 'arenaWait' : m.ready[1 - arena.me] ? 'arenaReady' : 'arenaPrepare';
+      if (prepState === next) return;
+      prepState = next;
+      LC.Audio.tap(next);
       var message = ready ? 'Waiting for your opponent to start.' : m.ready[1 - arena.me] ? 'Your opponent is ready.' : '';
       ['start-now', 'weapon', 'ally', 'ability1', 'ability2'].forEach(function (key) { node(key).disabled = ready; });
       var status = node('prep-status');
       if (status.textContent !== message) status.textContent = message;
-      status.hidden = !message;
-    }
+    } else if (m.phase !== 'prepare') prepState = '';
   }
   function fighterProfile(name) {
     var slot = +node('slot').value;
@@ -53244,10 +53399,11 @@ LC.ArenaLobby = (function (LC) {
   function startDuel(room, profile) {
     pending = null;
     readyMatch = null;
+    prepState = '';
     arena.enterDuel(room);
     if (el.contains(document.activeElement)) document.activeElement.blur();
     fillPrep(profile);
-    node('prep-title').textContent = room.solo ? 'Prepare to fight AI' : 'Prepare for the duel';
+    node('prep-title').textContent = room.solo ? 'Prepare to fight AI' : 'Duel with ' + room.state.players[1 - arena.me].name;
     node('join-card').hidden = true;
     node('prep-card').hidden = false;
     showPrep(room.state, true);
@@ -53268,6 +53424,7 @@ LC.ArenaLobby = (function (LC) {
     LC.Net.saveName(name);
     var profile = fighterProfile(name);
     setBusy(true);
+    LC.Audio.tap('arenaWait');
     if (role === 'host') {
       if (el.contains(document.activeElement)) document.activeElement.blur();
       el.classList.remove('open');
@@ -53276,6 +53433,7 @@ LC.ArenaLobby = (function (LC) {
     pending = LC.openArenaRoom(role, code, profile, {
       ready: function (invite) {
         arena.showHostWait(invite);
+        LC.Audio.sfx('arenaReady');
         var f = readyHook;
         readyHook = null;
         if (f) f(invite);
@@ -53717,6 +53875,7 @@ window.LC = window.LC || {};
       this.stick = null;
       this.targetId = null;
       this.exitPrompt = this.leaving = false;
+      this.overlayCue = '';
       this.interrupted = '';
       this.cameras.main.setBackgroundColor('#201715');
       this.cameras.main.fadeIn(360);
@@ -53786,6 +53945,8 @@ window.LC = window.LC || {};
       this.eventId = this.acc = this.nextSend = this.cheerUntil = this.resultAt = 0;
       this.cueTimes.clear();
       this.exitPrompt = this.cheeredResult = false;
+      this.overlayCue = '';
+      this.offeredRematch = false;
       this.targetId = null;
       this.onHide();
       this.pieces.list.forEach((piece) => this.tweens.killTweensOf(piece));
@@ -53964,7 +54125,7 @@ window.LC = window.LC || {};
       this.panel(bg, -202, -65, 404, 145);
       this.result = this.label(0, -39, '', 24, '#ffe2a0');
       this.resultHint = this.label(0, -7, '', 17);
-      this.cancel = this.button('Stay', 100, 38, 0x9a815f, () => { this.exitPrompt = false; });
+      this.cancel = this.button('Stay', 100, 38, 0x9a815f, () => this.requestExit());
       this.retry = this.button('Try Again', 132, 38, 0x9cbd7d, () => this.room.tryAgain());
       this.leave = this.button('Return', 116, 38, 0xd9a566, () => this.leaveMatch());
       this.overlay.add([bg, this.result, this.resultHint, this.cancel.setPosition(-78, 40), this.retry.setPosition(-78, 40), this.leave.setPosition(78, 40)]);
@@ -54041,9 +54202,12 @@ window.LC = window.LC || {};
         try { copied = document.execCommand?.('copy'); }
         catch (error) { copied = false; }
         finally { input.remove(); }
-        if (!copied) return;
+        if (!copied) { LC.Audio.sfx('arenaWarn'); return; }
       }
-      if (this.waitCode === code) this.copiedUntil = this.time.now + 1600;
+      if (this.waitCode === code) {
+        this.copiedUntil = this.time.now + 1600;
+        LC.Audio.sfx('arenaEquip');
+      }
     }
     canMove() { return !this.exitPrompt && (this.waitCode !== null || this.room?.state.phase === 'fight'); }
     pressField(p, over) {
@@ -54075,7 +54239,10 @@ window.LC = window.LC || {};
     }
     requestExit() {
       if (!this.room || this.room.state.phase === 'done' || this.interrupted) this.leaveMatch();
-      else this.exitPrompt = !this.exitPrompt;
+      else {
+        this.exitPrompt = !this.exitPrompt;
+        LC.Audio.tap(this.exitPrompt ? 'arenaBack' : 'arenaReady');
+      }
     }
     leaveMatch() {
       if (this.leaving) return;
@@ -54087,6 +54254,7 @@ window.LC = window.LC || {};
         } else room.send({ t: 'forfeit' });
       }
       this.leaving = true;
+      LC.Audio.tap('arenaBack');
       this.returnTo.forEach((key) => this.scene.resume(key));
       this.scene.stop();
     }
@@ -54607,6 +54775,7 @@ window.LC = window.LC || {};
       var waiting = !this.room;
       var hosting = waiting && this.waitCode !== null;
       LC.ArenaLobby.showPrep(m, !prompt && !this.interrupted);
+      this.hud.setVisible(hosting || !waiting && !LC.ArenaLobby.isOpen);
       m.players.forEach((p, i) => {
         var n = this.names[i], y = n.y + 14;
         n.setVisible(!waiting);
@@ -54661,6 +54830,15 @@ window.LC = window.LC || {};
       if (!this.overlay.visible) return;
       var retry = result && m.reason === 'knockout' && (this.room.solo || this.room.connected);
       var voted = retry && m.retry[this.me];
+      // The result opens after the knockout cheer. A vote can arrive later from either player.
+      if (!prompt) {
+        if (retry) this.offeredRematch = true;
+        var lostRematch = this.offeredRematch && !retry;
+        var cue = this.interrupted || lostRematch ? 'arenaWarn' : voted ? 'arenaWait' : retry && m.retry[1 - this.me] ? 'arenaReady' :
+          m.winner === null ? 'arenaDraw' : m.winner === this.me ? 'arenaWin' : 'arenaLoss';
+        if (cue !== this.overlayCue) LC.Audio.sfx(cue);
+        this.overlayCue = cue;
+      }
       this.cancel.setVisible(prompt);
       this.cancel.input.enabled = prompt;
       this.retry.setVisible(!!retry).setAlpha(voted ? 0.45 : 1);
@@ -70855,6 +71033,7 @@ window.LC = window.LC || {};
     leave() {
       if (this.leaving) return;
       this.leaving = true;
+      LC.Audio.tap('arenaBack');
       var self = this;
       this.paused = true;
       this.cameras.main.fadeOut(160);
@@ -76876,14 +77055,17 @@ window.LC = window.LC || {};
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi', 'v3.82-story-art', 'v3.83-pusaran', 'v3.84-own-hero', 'v3.85-this-is-you', 'v3.86-mvp-badges', 'v3.87-replay', 'v3.88-commander-strikes', 'v3.91-painted-heroes', 'v3.91.1-pixel-heroes', 'v3.92-balance', 'v3.93-deadly-blows', 'v3.94-rainbow-sekawan', 'v3.95-loading', 'v3.98-tanggang', 'v3.99-story-people', 'v3.100-laskar', 'v3.102-no-time-limit', 'v3.105-run-bonus', 'v3.109-kedai', 'v3.110-fair-mvp', 'v3.111-attack-order', 'v3.112-across-the-map', 'v3.113-ketupat-serbu', 'v3.114-crowd-calls', 'v3.114.1-semaun', 'v3.115-eagle'], seen;   // oldest first
+  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi', 'v3.82-story-art', 'v3.83-pusaran', 'v3.84-own-hero', 'v3.85-this-is-you', 'v3.86-mvp-badges', 'v3.87-replay', 'v3.88-commander-strikes', 'v3.91-painted-heroes', 'v3.91.1-pixel-heroes', 'v3.92-balance', 'v3.93-deadly-blows', 'v3.94-rainbow-sekawan', 'v3.95-loading', 'v3.98-tanggang', 'v3.99-story-people', 'v3.100-laskar', 'v3.102-no-time-limit', 'v3.105-run-bonus', 'v3.109-kedai', 'v3.110-fair-mvp', 'v3.111-attack-order', 'v3.112-across-the-map', 'v3.113-ketupat-serbu', 'v3.114-crowd-calls', 'v3.114.1-semaun', 'v3.115-eagle', 'v3.116-arena-gate'], seen;   // oldest first
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   var at = NOTES.indexOf(seen), caughtUp = at >= 0;
   function read(id) { return at >= NOTES.indexOf(id); }   // this note, or a later one, has been read
   LC.NEWS = { id: NOTES[NOTES.length - 1], newest: 2, lines: [
+    { text: 'Enter Gelanggang Rimba from Home. Pick Duel or 5v5, play solo or share a private room code with friends.' },
+    { text: 'Listen for the bells when your room opens or your rival is ready. Adjust them with the sound effects volume.' }
+  ].concat(read('v3.115-eagle') ? [] : [
     { text: 'Fly over Nenek’s farm, the 5v5 battlefield and Gelanggang Rimba. Pick a card, swipe across the land or use the arrow keys.' },
     { text: 'Play 5v5 starts a bot match with your last hero. Choose With friends for a room. To share or join a farm, open Friends.' }
-  ].concat(read('v3.114.1-semaun') ? [] : [
+  ]).concat(read('v3.114.1-semaun') ? [] : [
     { text: 'Awang Semaun is tougher in Lima Pendekar: about 5% more health, so all twenty heroes are closer in strength again.' },
     { text: 'Playing with friends? Everyone in the room needs this update.' }
   ]).concat(read('v3.114-crowd-calls') ? [] : [   // newest: how many lines are about this version

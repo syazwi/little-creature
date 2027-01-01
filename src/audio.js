@@ -552,6 +552,49 @@ window.LC = window.LC || {};
       case 'blink': A.noise(t, 0.3, 0.16, 'bandpass', 700, 300); A.tone(t, 'sine', 900, 300, 0.22, 0.05); break;
       case 'herbs': A.noise(t, 0.4, 0.1, 'bandpass', 3200, 1200); [0, 3, 7].forEach(function (d, k) { A.bell(A.freq(d + 2), t + k * 0.08, 0.9, 0.08); }); break;
       // Gelanggang Rimba: short cues separated by register so the fight remains readable over the music.
+      // The gate uses the same five-note tuning as the music. Short pairs for navigation,
+      // a longer ring for changes that can happen while the player is waiting.
+      case 'arenaGate':
+        A.noise(t, 0.27, 0.16, 'bandpass', 470, 2100);
+        A.gong(A.freq(-3), t, 0.85, 0.14);
+        A.bell(A.freq(5), t + 0.095, 0.45, 0.12);
+        break;
+      case 'arenaDuel': case 'arenaFive':
+        A.noise(t, 0.11, 0.13, 'bandpass', 680, 2350);
+        A.bell(A.freq(name === 'arenaDuel' ? 8 : 5), t, 0.19, 0.13);
+        A.bell(A.freq(name === 'arenaDuel' ? 5 : 8), t + 0.055, 0.3, 0.14);
+        break;
+      case 'arenaEquip':
+        A.tone(t, 'triangle', 740, 310, 0.055, 0.21);
+        A.bell(A.freq(10), t + 0.03, 0.22, 0.1);
+        break;
+      case 'arenaWait':
+        A.tone(t, 'triangle', 370, 160, 0.1, 0.23);
+        A.bell(A.freq(4), t + 0.07, 0.38, 0.14);
+        break;
+      case 'arenaReady':
+        A.bell(A.freq(7), t, 0.46, 0.15);
+        A.bell(A.freq(10), t + 0.11, 0.75, 0.14);
+        break;
+      case 'arenaPrepare':
+        A.noise(t, 0.17, 0.16, 'bandpass', 800, 2800);
+        [3, 5, 9].forEach(function (d, k) { A.bell(A.freq(d), t + k * 0.065, 0.53, 0.15); });
+        break;
+      case 'arenaWarn':
+        A.tone(t, 'triangle', 320, 210, 0.13, 0.22);
+        A.tone(t + 0.095, 'triangle', 240, 170, 0.18, 0.21);
+        break;
+      case 'arenaBack':
+        A.noise(t, 0.19, 0.13, 'bandpass', 1800, 420);
+        A.bell(A.freq(6), t, 0.27, 0.15);
+        A.bell(A.freq(3), t + 0.075, 0.48, 0.14);
+        break;
+      case 'arenaWin': case 'arenaLoss': case 'arenaDraw':
+        A.gong(A.freq(-2), t, 1.05, 0.14);
+        (name === 'arenaWin' ? [5, 7, 10] : name === 'arenaLoss' ? [6, 4, 1] : [4, 4]).forEach(function (d, k) {
+          A.bell(A.freq(d), t + k * 0.13, 0.79, 0.14);
+        });
+        break;
       case 'arenaGong': A.gong(116, t, 1.6, 0.23); break;
       case 'arenaStoneCast':
         A.tone(t, 'sine', 57, 118, 0.28, 0.23);
