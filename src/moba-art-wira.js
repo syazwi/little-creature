@@ -357,9 +357,11 @@ window.LC = window.LC || {};
     if (page) { page.at = ++tick; return true; }
     pages = pages.filter(function (o) { return o.tex === tex; });
     var idle = pages.filter(function (o) { return !kept(o.kind); }).sort(function (a, b) { return a.at - b.at; });
-    if (idle.length >= HOLD) { page = idle[0]; page.names.forEach(function (n) { tex.remove(n); }); }
     list = MV.frames(kind, q.cast ? q.cast.poses : POSES[q.weapon]); names = [];
-    if (!page) { c = document.createElement('canvas'); c.width = wide; c.height = Math.ceil((list.length + 1) / Math.floor(wide / (W + 1))) * (H + 1) + 2; page = { tex: tex, c: c, n: tex.source.length }; tex.source.push(new Phaser.Textures.TextureSource(tex, c, wide, c.height)); pages.push(page); }
+    var tall = Math.ceil((list.length + 1) / Math.floor(wide / (W + 1))) * (H + 1) + 2;
+    if (idle.length >= HOLD) page = idle.find(function (o) { return o.c.height >= tall; });   // a page that is too short would lose the last pictures
+    if (page) { page.names.forEach(function (n) { tex.remove(n); }); }
+    if (!page) { c = document.createElement('canvas'); c.width = wide; c.height = tall; page = { tex: tex, c: c, n: tex.source.length }; tex.source.push(new Phaser.Textures.TextureSource(tex, c, wide, c.height)); pages.push(page); }
     ctx = page.c.getContext('2d', { willReadFrequently: true }); ctx.clearRect(0, 0, wide, page.c.height);
     var L = q.cast ? null : person(q.look), spots = [];
     list.forEach(function (o) {

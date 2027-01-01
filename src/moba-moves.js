@@ -65,9 +65,15 @@ window.LC = window.LC || {};
     }
     return q;
   }
+  // both arms up, and what the hand holds with them: for the super MVP. Only for who has two hands
+  function cheer(kind, stand) {
+    if (!(own(kind) || LC.MobaData.heroes[kind]) || !Array.isArray(stand.n) || !Array.isArray(stand.r)) return null;
+    return Object.assign({}, stand, { b: 0, l: 0, n: [12, -9], r: [-9, -10], w: stand.w ? [0.3, -0.95] : stand.w, two: 0, m: 'glad' }, stand.f ? { f: [[-8, 1], [8, 3]] } : null);
+  }
   // every picture of one hero: [name, pose]. Key poses keep their number; 0m comes between 0 and 1; in and out join an action to standing
   function frames(kind, poses) {
-    var all = Object.assign({}, poses, MORE[kind]), out = [], stand = poses.stand[0];
+    var all = Object.assign({}, poses, MORE[kind]), out = [], stand = poses.stand[0], glad = cheer(kind, stand);
+    if (glad) all.cheer = [glad];
     Object.keys(all).forEach(function (act) {
       var keys = all[act], round = act === 'walk';
       keys.forEach(function (q, i) {
@@ -77,7 +83,7 @@ window.LC = window.LC || {};
         var mid = between(q, next, act.indexOf('attack') ? 0.5 : i ? 0.55 : 0.6);
         out.push([kind + '_' + act + i + 'm', mid]);
       });
-      if (!/stand|walk|hurt|ko|stone/.test(act)) { out.push([kind + '_' + act + '_in', between(stand, keys[0], 0.55)]); out.push([kind + '_' + act + '_out', between(keys[keys.length - 1], stand, 0.55)]); }
+      if (!/stand|walk|hurt|ko|stone|cheer/.test(act)) { out.push([kind + '_' + act + '_in', between(stand, keys[0], 0.55)]); out.push([kind + '_' + act + '_out', between(keys[keys.length - 1], stand, 0.55)]); }
     });
     out.forEach(function (o) { var k = knot(kind, o[1]); if (k) KNOTS[o[0]] = k; });
     return out;

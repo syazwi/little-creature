@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.122.0 · A cheer for the super MVP.** The best player of a 5v5 match now jumps for joy on the stage, arms up, under fireworks and falling paper. The screens after a match are written in a plain font that is easier to read.
+
 **v3.121.0 · Who was best?** After a 5v5 match, see all ten players in order, from the super MVP to the 10th, whichever team they were on. The table at the end now lists each team from its MVP to 5th place.
 
 **v3.120.0 · Around the farm.** Watch Pak Hamid swing his hoe in the field. Ride north or south to see the new bicycle poses, and look back for fading footprints or tyre tracks in the sand. Lakes and streams now share the rivers’ reflections. Rain splashes off rooftops and sends little rings across open water and flooded padi.

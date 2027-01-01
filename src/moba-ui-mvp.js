@@ -24,6 +24,7 @@ window.LC = window.LC || {};
     lasts: function (h) { return 'Finished ' + many(h.lasts, 'laskar', 'laskar'); }
   };
 
+  var PAPER = [0xffd166, 0xff7f6b, 0x8fe3d4, 0xfff2d2, 0xb58cf0];   // what rains on the super MVP
   var PLACE = ['MVP', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th'], MEDAL = [[0xffd166, '#3b2433'], [0xcfd8e3, '#2b2f3f'], [0xd99a62, '#3b2010'], [0x4a3d58, '#fbecc8']];   // gold, silver, bronze, and the others
 
   Object.assign(LC.MobaUIScene.prototype, {
@@ -31,6 +32,7 @@ window.LC = window.LC || {};
       this.focus = 0; this.mvpAt = this.time.now; this.panel = this.drawMvp; this.drawMvp(); this.appear();
       LC.MobaSound.play('janji', 0.8, 0, false);
     },
+    shorten: function (t, most) { var s = t.text; while (t.width > most && s.length > 1) { s = s.slice(0, -1); t.setText(s.trim() + '…'); } return t; },
     plate: function (g, x, y, w, h, place, word) {   // a place in the order: gold, silver, bronze, or plain
       var c = MEDAL[Math.min(3, place)];
       g.fillStyle(0x181425, 1).fillRoundedRect(x - w / 2 - 2, y - h / 2 - 2, w + 4, h + 4, 7); g.fillStyle(c[0], 1).fillRoundedRect(x - w / 2, y - h / 2, w, h, 5);
@@ -67,13 +69,14 @@ window.LC = window.LC || {};
         g.fillStyle(mine ? 0x5a4432 : 0x2c2338, 1).fillRoundedRect(L, ry, lw, rh - 4, 8); if (mine) g.lineStyle(2, 0xffd694, 1).strokeRoundedRect(L + 1, ry + 1, lw - 2, rh - 6, 8);
         self.plate(g, L + 56, cy, 96, 26, i + 1, PLACE[i + 1] + ' MVP');
         self.pic(L + 130, cy, o.kind + '_face', 1.5); self.mark(g, o.team, L + 164, cy, 8);
-        self.label(L + 182, cy, o.name, 24, mine ? '#ffd166' : TXT);
+        self.shorten(self.label(L + 182, cy, o.name, 24, mine ? '#ffd166' : TXT), lw * 0.745 - 182 - 56);
         self.label(L + lw * 0.745, cy, o.kos + ' / ' + o.falls + ' / ' + o.helps, 22, TXT, { ox: 0.5 }); self.label(L + lw - 12, cy, thousands(o.earned || o.manik), 22, '#ffd166', { ox: 1 });
       });
       this.button(g, this.W / 2 - 140, y + h + 10, 280, 54, 'Next', function () { self.toTable(); }, { main: 1, size: 28, next: 1 });
       this.panelKeys = function (c) { if (c === 'Escape') { self.toTable(); return true; } return false; };
-      var v = { spr: spr, rays: rays, kind: o.kind, x: mid, y: top + 118, w: cw / 2, t: o.team, up: 118 };
-      this.screenTick = function (time) { self.moveMvp(v, (time - self.rankAt) / 1000); };
+      var paper = LC.MobaArt.quick(this.add.graphics()); this.screen.add(paper);
+      var v = { spr: spr, rays: rays, paper: paper, kind: o.kind, x: mid, y: top + 118, w: cw / 2, t: o.team, up: 118, floor: floor + 4 };
+      this.screenTick = function (time) { self.moveMvp(v, (time - self.rankAt) / 1000); self.party(v, (time - self.rankAt) / 1000); };
       this.screenTick(this.time.now);
       this.drawFocus();
     },
@@ -119,6 +122,28 @@ window.LC = window.LC || {};
       this.screenTick(this.time.now);
       this.drawFocus();
     },
+    // the super MVP celebrates: two jumps for joy, a turn in the air, the great skill, and both arms up, while paper rains down
+    party: function (v, t) {
+      var g = v.paper.clear(), M = LC.MobaMoves, s = v.spr, i;
+      if (!s.active || this.world.calm) return;
+      var q = Math.max(0, t) % 4.2, hop = q < 2.1 ? Math.floor(q / 0.7) : -1, k = hop < 0 ? 0 : (q - hop * 0.7) / 0.7, air = Math.max(0, Math.min(1, (k - 0.16) / 0.68)), up = hop < 0 ? 0 : Math.sin(air * Math.PI) * (hop === 2 ? 34 : 24), low = hop >= 0 && !up ? 1 : 0;
+      s.setPosition(v.x, v.floor - up).setScale(4 * (low ? 1.07 : 1 - up * 0.001), 4 * (low ? 0.92 : 1 + up * 0.0015));
+      s.setFlipX(hop === 2 && air > 0.25 && air < 0.75);
+      var glad = v.kind + '_cheer0'; if (!s.texture.has(glad)) glad = M.frame(v.kind, 'stand', 0);   // no hands to throw up
+      if (hop >= 0) s.setFrame(up > 3 ? glad : M.frame(v.kind, 'stand', 0));
+      else if (q < 3) s.setFrame(M.frame(v.kind, 'ult', q - 2.1));
+      else s.setFrame(Math.floor((q - 3) / 0.2) % 2 ? M.frame(v.kind, 'stand', 0) : glad);
+      var half = (v.w - 2) / s.scaleX; s.setCrop(s.width / 2 - half, 0, half * 2, s.height);   // a long thrust ends where the stage does
+      var left = v.x - v.w, top = v.y - v.up, wide = v.w * 2, high = v.up * 2;
+      for (i = 0; i < 3; i++) {   // fireworks behind the paper
+        var b = (t * 0.55 + i / 3) % 1, n = Math.floor(t * 0.55 + i / 3) + i * 5, fx = left + 50 + (n * 71 % 97) / 97 * (wide - 100), fy = top + 42 + (n * 37 % 41), far = 34 * (1 - Math.pow(1 - b, 3));
+        if (b < 0.7) for (var a = 0; a < 10; a++) g.fillStyle(PAPER[(n + i) % PAPER.length], 1 - b / 0.7).fillRect(fx + Math.cos(a * 0.628) * far - 2, fy + Math.sin(a * 0.628) * far + b * b * 14 - 2, 4, 4);
+      }
+      for (i = 0; i < 34; i++) {
+        var p = (t * (0.2 + i % 5 * 0.03) + i * 0.381) % 1, w = 2 + 5 * Math.abs(Math.sin(t * 5 + i)), x = left + 8 + (i * 61 % 103) / 103 * (wide - 22) + Math.sin(t * 2 + i * 1.7) * 5;
+        g.fillStyle(PAPER[i % PAPER.length], p > 0.88 ? (1 - p) / 0.12 : 0.95).fillRect(Math.max(left + 2, Math.min(left + wide - 9, x)), top + p * (high - 10), w, 6);
+      }
+    },
     // the light behind, and the hero: stands, then shows what it can do
     moveMvp: function (v, t) {
       var g = v.rays.clear(), calm = this.world.calm, turn = calm ? 0.2 : t * 0.16, i, a, b, c = LIGHT[v.t], up = v.up || 102, top = v.y - up, left = v.x - v.w, far = Math.hypot(v.w, up), box = v.w;
@@ -139,5 +164,10 @@ window.LC = window.LC || {};
         else v.spr.setFrame(LC.MobaMoves.frame(v.kind, q > 1.7 && q < 2.4 ? 'ult' : 'stand', q > 1.7 && q < 2.4 ? q - 1.7 : t));
       }
     }
+  });
+  // the screens after a match are written in a plain font, whichever one the game is set to
+  var P = LC.MobaUIScene.prototype;
+  ['drawMvp', 'drawRanking', 'drawResult'].forEach(function (k) {
+    var draw = P[k]; P[k] = function () { this.plain = true; try { draw.call(this); } finally { this.plain = false; } };
   });
 })(window.LC);

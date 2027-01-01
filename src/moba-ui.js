@@ -154,7 +154,7 @@ window.LC = window.LC || {};
     setMute(on) { var A = LC.Audio; if (A.master && A.ctx) A.master.gain.setTargetAtTime(on ? 0 : 0.75, A.ctx.currentTime, 0.03); }
     text(x, y, s, size, color, o) {
       o = o || {};
-      var t = this.add.text(x, y, s, { fontFamily: LC.digits(LC.FONT), fontSize: Math.max(SMALL, size || SMALL) + 'px', color: color || TXT, stroke: '#181425', strokeThickness: o.stroke === undefined ? 0 : o.stroke, align: o.align || 'left',
+      var t = this.add.text(x, y, s, { fontFamily: this.plain ? LC.FONTS.modern : LC.digits(LC.FONT), fontStyle: this.plain ? '600' : '', fontSize: Math.max(SMALL, size || SMALL) + 'px', color: color || TXT, stroke: '#181425', strokeThickness: o.stroke === undefined ? 0 : o.stroke, align: o.align || 'left',
         wordWrap: o.wrap ? { width: o.wrap, useAdvancedWrap: true } : undefined, lineSpacing: -2 }).setOrigin(o.ox === undefined ? 0 : o.ox, o.oy === undefined ? 0.5 : o.oy);
       return t.setDepth(o.depth || 40);
     }
@@ -1355,7 +1355,7 @@ window.LC = window.LC || {};
         order[t].map(function (b) { return S.find(m, b.id); }).forEach(function (q, i) {   // the best first
           var ry = ty + 36 + i * 54, mine = q.id === self.hero().id;
           g.fillStyle(mine ? C.pick : C.row, 1).fillRoundedRect(tx, ry, half, 48, 10); if (mine) g.lineStyle(2, C.gold, 1).strokeRoundedRect(tx + 1, ry + 1, half - 2, 46, 10);
-          self.pic(tx + 28, ry + 17, q.kind + '_face', 1.5); var over = LC.MobaArt.quick(self.add.graphics()); self.screen.add(over); self.plate(over, tx + 28, ry + 38, 44, 16, i); var nm = self.label(tx + 54, ry + 24, q.name, 22, mine ? '#fff2d2' : TXT); self.label(tx + half * 0.44, ry + 24, 'Lv ' + q.level, 22, QUIET);
+          self.pic(tx + 28, ry + 17, q.kind + '_face', 1.5); var over = LC.MobaArt.quick(self.add.graphics()); self.screen.add(over); self.plate(over, tx + 28, ry + 38, 44, 16, i); var nm = self.shorten(self.label(tx + 54, ry + 24, q.name, 22, mine ? '#fff2d2' : TXT), half * 0.44 - 84); self.label(tx + half * 0.44, ry + 24, 'Lv ' + q.level, 22, QUIET);
           if (prizes[q.id].length) self.pic(tx + 66 + nm.width, ry + 22, 'ic_star', 1);   // best at something
           self.label(tx + half * 0.695, ry + 24, q.kos + ' / ' + q.falls + ' / ' + q.helps, 22, TXT, { ox: 0.5 }); self.label(tx + half - 10, ry + 24, Math.round(q.earned || q.manik), 22, '#ffd166', { ox: 1 });   // earned in the whole match (an older host does not say, then what is left)
         });
