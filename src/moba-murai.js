@@ -103,6 +103,9 @@ window.LC = window.LC || {};
     naga_soon_1: ['Air berkocak…|Naga Tasik hampir timbul!', 'The water is stirring…|Naga Tasik will soon rise!', 'low'],
     kala_soon_1: ['Jaga-jaga sengatnya!|Kala Jengking datang!', 'Mind that sting!|Kala Jengking is coming!', 'shout'],
     kraken_soon_1: ['Lapan lengan, satu perut lapar…|Kraken hampir naik!', 'Eight arms and one hungry belly…|The Kraken is almost up!', 'low'],
+    besi_soon_1: ['Dengar derap besi!|Panglima Besi menghampiri!', 'Hear those iron boots!|Iron Panglima is near!', 'low'],
+    weaver_soon_1: ['Aksara mula bersinar!|Penenun Aksara tiba!', 'The runes are alight!|The Rune Weaver approaches!', 'low'],
+    puaka_soon_1: ['Jangan pandang belakang…|Puaka Senja datang!', 'Don’t look back…|Puaka Senja is coming!', 'low'],
     boon_own_1: ['Hebat!|Kuasanya milik kita!', 'Splendid!|Its power is ours!', 'glad'],
     boon_foe_1: ['Alamak, kuasanya jatuh ke tangan lawan!', 'Oh no, the enemy has its power now!', 'low'],
     gergasi_soon_1: ['Tanah bergegar…|Gergasi hampir tiba!', 'The ground is shaking…|the Gergasi is near!', 'low'],
@@ -139,7 +142,7 @@ window.LC = window.LC || {};
     gergasi_soon: [4], gergasi_wake: [4, 60], gergasi_own: [4], gergasi_foe: [4], dusk: [4], malam: [4, 0, 1],
     tower_foe: [5], tower_own: [5], core_foe_low: [5, 0, 1], saved: [5, 60], post_own: [5, 45],
     built: [6, 0, 1], meriam: [4, 15], durian: [4, 15], strike: [6, 90], held: [6, 90], food: [6, 90, 3], stolen: [7, 90, 2], serbu: [5, 60, 3], serbu_foe: [3, 45, 4],
-    start: [6], wave: [6, 0, 1], tank: [6, 0, 1], siren_soon: [6], harimau_soon: [6], ketam_soon: [6], naga_soon: [6], kala_soon: [6], kraken_soon: [6], cheer_own: [6], cheer_foe: [6], boon_own: [6], boon_foe: [6], night_soon: [6], night: [6], day: [6], back: [6, 60],
+    start: [6], wave: [6, 0, 1], tank: [6, 0, 1], siren_soon: [6], harimau_soon: [6], ketam_soon: [6], naga_soon: [6], kala_soon: [6], kraken_soon: [6], besi_soon: [6], weaver_soon: [6], puaka_soon: [6], cheer_own: [6], cheer_foe: [6], boon_own: [6], boon_foe: [6], night_soon: [6], night: [6], day: [6], back: [6, 60],
     mate_ko: [7, 60], mate_down: [7, 60], quiet: [8, 0, 2]
   };
   var REST = [0, 0, 0.8, 0.8, 2, 2, 4, 8, 8];               // seconds of silence before a line of each importance

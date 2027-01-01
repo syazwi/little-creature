@@ -136,6 +136,7 @@ window.LC = window.LC || {};
           if (type === 'ko') { q = Object.assign({}, small); if (own) q.back = short(h.back); else { delete q.recap; q.back = short(m.heroes[e.who - 1].back); } }
           g.news.push([m.n, q]);
         } else if (type === 'ping') { if (e.team === g.side) g.news.push([m.n, small]); }
+        else if (type === 'bossCast' && own) g.news.push([m.n, small]);   // confirm the one-use charge reliably
         else if (type === 'order' && (e.team === g.side || e.do === 'strike' || e.do === 'call')) g.news.push([m.n, small]);   // what the other Commander builds is seen only by those near it
         else if (type === 'offer' || type === 'reply') { if (m.heroes[e.who - 1].team === g.side) g.news.push([m.n, small]); }   // Titian Pelangi: the other side is not told who comes
         else if (type === 'lift' || type === 'arrive' || type === 'landed') { if (e.team === g.side) g.news.push([m.n, small]); else if ((type !== 'lift' || m.heroes[e.who - 1].seen) && self.hears(g, e.x, e.y, e.who)) g.events.push([m.n, small]); }
@@ -232,7 +233,7 @@ window.LC = window.LC || {};
     // all a guest needs to begin in the middle, after losing the connection
     resume: function () {
       var m = this.m;
-      return { n: m.n, cheer: m.cheer.map(short), boon: m.boon.slice(), boss: m.boss, dusk: m.dusk, zones: m.zones.map(plain), back: m.heroes.map(function (h) { return short(h.back); }), camps: m.camps.map(function (c) { return [short(c.back), c.warned]; }),
+      return { n: m.n, cheer: m.cheer.map(short), boon: m.boon.slice(), spent: m.heroes.map(function (h) { return !!h.bossSpent; }), boss: m.boss, dusk: m.dusk, zones: m.zones.map(plain), back: m.heroes.map(function (h) { return short(h.back); }), camps: m.camps.map(function (c) { return [short(c.back), c.warned]; }),
         asked: m.heroes.map(function (h) { return h.bridge && !h.bridge.yes ? short(Math.max(0, Q.call.answer - (m.t - h.bridge.t))) : 0; }), called: m.leaders.map(function (L) { return L.called; }), food: m.food.map(function (f) { return FOOD.map(function (k) { return short(f[k]); }); }),
         crowd: m.crowd.map(function (c) { return c ? [c.who, c.on, short(c.t), short(c.until)] : 0; }) };
     },
@@ -313,7 +314,7 @@ window.LC = window.LC || {};
     m.heroes.forEach(function (h) { h.mask = 0; });
     if (back) {
       m.events.length = 0; m.cheer = back.cheer; if (D.bosses.indexOf(back.boss) >= 0) S.become(m, back.boss); if (Array.isArray(back.boon)) m.boon = back.boon.map(function (k) { return D.bosses.indexOf(k) >= 0 ? k : ''; }); m.dusk = back.dusk; m.n = back.n; this.f = back.n; m.t = back.n * STEP; m.waves = 1;
-      m.heroes.forEach(function (h, i) { h.back = back.back[i]; });
+      m.heroes.forEach(function (h, i) { h.back = back.back[i]; h.bossSpent = !!(back.spent && back.spent[i]); });
       m.camps.forEach(function (c, i) { if (back.camps[i]) { c.back = back.camps[i][0] === null ? 1e9 : back.camps[i][0]; c.warned = back.camps[i][1]; } });
       back.zones.forEach(function (z) { m.zones.push(z); });
       if (Array.isArray(back.food)) back.food.slice(0, 20).forEach(function (v) { if (Array.isArray(v) && FOOD.every(function (k, i) { return Number.isFinite(v[i]); })) { var f = {}; FOOD.forEach(function (k, i) { f[k] = v[i]; }); m.food.push(f); } });
@@ -459,7 +460,7 @@ window.LC = window.LC || {};
       if (input.recall) { this.recallId = this.recallId % 250 + 1; recall = this.recallId; }
       this.sendIn = (this.sendIn + 1) % 3; this.tapN += input.taps;
       if (this.sendIn || cast || spell || recall || input.taps || input.stop) out = { packet: packInput({ n: this.n, x: input.x, y: input.y, attack: input.attack, taps: this.tapN, target: input.target, watch: this.watch === undefined ? this.you : this.watch, cast: cast, spell: spell, recall: recall, stop: input.stop }), ask: null };
-      if (input.buy || input.sell || input.ping || input.rise || input.answer || input.swap) { out = out || { packet: null }; out.ask = { buy: input.buy, tier: input.tier, sell: input.sell, ping: input.ping, rise: input.rise, answer: input.answer, swap: input.swap }; }
+      if (input.buy || input.sell || input.ping || input.rise || input.answer || input.swap || input.bossPower) { out = out || { packet: null }; out.ask = { buy: input.buy, tier: input.tier, sell: input.sell, ping: input.ping, rise: input.rise, answer: input.answer, swap: input.swap, bossPower: input.bossPower }; }
       if (h.hp <= 0) this.castHeld = null;
       return out;
     },
@@ -637,7 +638,11 @@ window.LC = window.LC || {};
         case 'lift': case 'arrive': case 'landed': if (!who || who.type !== 'hero' || who.team !== e.team || !Number.isFinite(e.x + e.y) || e.type === 'lift' && !Number.isFinite(e.tx + e.ty)) return; if (e.type === 'landed' && who === this.me) { who.bridge = null; this.off = { x: 0, y: 0 }; } break;
         case 'dusk': m.dusk = true; break;
         case 'soon': if (!D.camps[e.kind]) return; if (D.camps[e.kind].boss) S.become(m, e.kind); m.camps.forEach(function (c) { if (c.kind === e.kind) { c.warned = true; c.back = m.t + D.warn; } }); break;
-        case 'cleared': if (!D.camps[e.kind]) return; if (D.camps[e.kind].boon && (e.team === 0 || e.team === 1)) { m.cheer[e.team] = m.t + D.cheer.last; m.boon[e.team] = e.kind; } m.camps.forEach(function (c) { if (c.kind === e.kind && D.camps[c.kind].court !== undefined) c.warned = false; }); break;
+        case 'bossCast':
+          if (!who || who.type !== 'hero' || !Number.isFinite(e.x + e.y) || D.bosses.indexOf(e.kind) < 0) return;
+          if (m.boon[who.team] === e.kind) who.bossSpent = true;
+          break;
+        case 'cleared': if (!D.camps[e.kind]) return; if (D.camps[e.kind].boon && (e.team === 0 || e.team === 1)) S.awardBoss(m, e.team, e.kind, m.t + D.cheer.last - Math.max(0, late) * STEP); m.camps.forEach(function (c) { if (c.kind === e.kind && D.camps[c.kind].court !== undefined) c.warned = false; }); break;
         case 'ping': if (!D.pings[e.kind] || !who) return; m.pings = m.pings.filter(function (p) { return p.by !== e.who; }); m.pings.push({ id: 0, kind: e.kind, team: e.team, by: e.who, x: e.x, y: e.y, t: m.t }); break;
         case 'cast': if (!who || who.type !== 'hero' || !(e.slot >= 0 && e.slot <= 2) || e.as !== undefined && !(S.mates(who) && [0, 1, 2].indexOf(e.as) >= 0)) return; break;
         case 'swap': if (!who || who.type !== 'hero' || !S.mates(who) || [0, 1, 2].indexOf(e.to) < 0 || !Number.isFinite(e.x + e.y)) return; who.who = e.to; who.whoN = this.f - late; break;
@@ -696,10 +701,10 @@ window.LC = window.LC || {};
       if (feed) { feed.ack = q.n; feed.age = 0; feed.roam = q.watch === ROAM; if (q.watch < 10 && feed.team && feed.team(q.watch)) feed.watch = q.watch; }
       return true;
     },
-    ask: function (a) { if (a && typeof a === 'object' && this.asks.length < 8) this.asks.push({ buy: a.buy, tier: a.tier, sell: a.sell, ping: a.ping, rise: a.rise, answer: a.answer, swap: a.swap, order: a.order }); },
+    ask: function (a) { if (a && typeof a === 'object' && this.asks.length < 8) this.asks.push({ buy: a.buy, tier: a.tier, sell: a.sell, ping: a.ping, rise: a.rise, answer: a.answer, swap: a.swap, bossPower: a.bossPower === true, order: a.order }); },
     order: function () { var a = this.asks.shift(); return a && a.order || null; },   // a Commander's next one. The rules make it safe
     input: function (h, t) {   // what to give the match this step
-      var a = this.asks.shift() || {}, out = { x: this.x, y: this.y, attack: this.attack, taps: this.taps, target: this.target, cast: null, spell: false, recall: !!this.recall, buy: a.buy, tier: a.tier, sell: a.sell, ping: a.ping, rise: a.rise, answer: a.answer, swap: a.swap }, busy = h.hp <= 0 || h.root > 0 || S.effect(h, 'stun');
+      var a = this.asks.shift() || {}, out = { x: this.x, y: this.y, attack: this.attack, taps: this.taps, target: this.target, cast: null, spell: false, recall: !!this.recall, buy: a.buy, tier: a.tier, sell: a.sell, ping: a.ping, rise: a.rise, answer: a.answer, swap: a.swap, bossPower: a.bossPower }, busy = h.hp <= 0 || h.root > 0 || S.effect(h, 'stun');
       if (this.stop) { out.stop = true; this.stop = false; }
       this.recall = null; this.taps = 0;
       if (this.cast) {
@@ -718,7 +723,7 @@ window.LC = window.LC || {};
   function safeResume(q) {
     function text(v) { return typeof v === 'string' ? v.slice(0, 12) : ''; }
     if (!q || typeof q !== 'object' || !Number.isFinite(q.n) || !Array.isArray(q.back) || q.back.length !== 10 || !Array.isArray(q.camps) || !Array.isArray(q.zones) || !Array.isArray(q.cheer)) return undefined;
-    return { n: q.n, dusk: !!q.dusk, cheer: [+q.cheer[0] || 0, +q.cheer[1] || 0], boon: Array.isArray(q.boon) ? [text(q.boon[0]), text(q.boon[1])] : ['', ''], boss: text(q.boss), back: q.back.map(function (v) { return +v || 0; }), camps: q.camps.map(function (c) { return Array.isArray(c) ? c : [null, false]; }), zones: q.zones.filter(function (z) { return z && Number.isFinite(z.x + z.y) && z.by; }), asked: Array.isArray(q.asked) ? q.asked.slice(0, 10).map(function (v) { return Math.max(0, Math.min(D.command.call.answer, +v || 0)); }) : undefined, called: Array.isArray(q.called) ? q.called.slice(0, 2) : undefined, food: Array.isArray(q.food) ? q.food.slice(0, 20) : undefined, crowd: Array.isArray(q.crowd) ? q.crowd.slice(0, 2) : undefined };
+    return { n: q.n, dusk: !!q.dusk, cheer: [+q.cheer[0] || 0, +q.cheer[1] || 0], spent: Array.isArray(q.spent) ? q.spent.slice(0, 10).map(Boolean) : [], boon: Array.isArray(q.boon) ? [text(q.boon[0]), text(q.boon[1])] : ['', ''], boss: text(q.boss), back: q.back.map(function (v) { return +v || 0; }), camps: q.camps.map(function (c) { return Array.isArray(c) ? c : [null, false]; }), zones: q.zones.filter(function (z) { return z && Number.isFinite(z.x + z.y) && z.by; }), asked: Array.isArray(q.asked) ? q.asked.slice(0, 10).map(function (v) { return Math.max(0, Math.min(D.command.call.answer, +v || 0)); }) : undefined, called: Array.isArray(q.called) ? q.called.slice(0, 2) : undefined, food: Array.isArray(q.food) ? q.food.slice(0, 20) : undefined, crowd: Array.isArray(q.crowd) ? q.crowd.slice(0, 2) : undefined };
   }
 
   LC.MobaWire = { safeResume: safeResume, Feed: Feed, Mirror: Mirror, Hand: Hand, packInput: packInput, readInput: readInput, readSnapshot: readSnapshot, NEAR: NEAR, ROAM: ROAM };

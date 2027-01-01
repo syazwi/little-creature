@@ -31,7 +31,7 @@ window.LC = window.LC || {};
     { id: 'crush', chief: 1, touch: 'Night! Tap Serbu: your spirits rush at the enemy heroes near them', keys: 'Night! Press {swap2}: your spirits rush at the enemy heroes near them', last: 9, when: function (m, h) { return !C.refuse(m, m.leaders[h.team], { do: 'rush' }); } },
     { id: 'cbuild', chief: 1, touch: 'Tap a gold ring by a lane to build a tower there', keys: 'Click a gold ring by a lane to build a tower there', when: function () { return true; } },
     { id: 'clook', chief: 1, touch: 'Drag to look around, pinch to see more, or tap the map', keys: 'Drag or use {up}{left}{down}{right} to look around. The wheel shows more', last: 9, when: function (m) { return m.t > 20; } },
-    { id: 'cstrike', chief: 1, touch: 'Your strike is ready. Tap Strike, then the thick of the enemy', keys: 'Your strike is ready. Press {skill2}, then click the thick of the enemy', when: function (m, h) { return m.t > 40 && m.leaders[h.team].strikeCd <= 0; } },
+    { id: 'cstrike', chief: 1, touch: 'Your strike is ready. Tap Strike, then the ground. Tap Cancel to stop aiming', keys: 'Your strike is ready. Press {skill2}, then click the ground. Esc cancels', when: function (m, h) { return m.t > 40 && m.leaders[h.team].strikeCd <= 0; } },
     { id: 'cearn', chief: 1, touch: 'Laskar who fall on your side pay bekal. Those your towers and strikes stop pay more', keys: 'Laskar who fall on your side pay bekal. Those your towers and strikes stop pay more', last: 9, when: function (m, h) { return m.leaders[h.team].stopped > 4; } },
     { id: 'craise', chief: 1, touch: 'Tap a tower you built to make it better', keys: 'Click a tower you built to make it better', when: function (m, h) { return m.leaders[h.team].bekal > 130 && m.posts.some(function (p) { return p.team === h.team && p.hp > 0 && p.level === 1; }) && m.t > 60; } },
     { id: 'cwell', chief: 1, touch: 'Your heroes are hurt. A Pancur near the fight heals them', keys: 'Your heroes are hurt. A Pancur near the fight heals them', last: 8, when: function (m, h) { return m.t > 90 && m.leaders[h.team].bekal >= Q.kinds.pancur.cost && m.heroes.filter(function (q) { return q.team === h.team && q.hp > 0 && q.hp < q.max * 0.6; }).length > 1 && m.posts.filter(function (p) { return p.team === h.team && p.kind === 'pancur' && p.hp > 0; }).length < 2; } },
@@ -135,7 +135,10 @@ window.LC = window.LC || {};
     unpick: function () { this.world.picked = null; this.cHover = ''; this.cOpts = []; this.optsWas = ''; },
     tapField: function (x, y) {
       var W = this.world, at = W.toWorld(x, y), e;
-      if (this.aims()) { this.order({ do: this.cMode, x: at.x, y: at.y }, x, y - 50); return; }
+      if (this.aims()) {
+        if (this.order({ do: this.cMode, x: at.x, y: at.y }, x, y - 50) && this.cMode === 'strike') this.cMode = '';
+        return;
+      }
       e = this.pickAt(x, y);
       if (this.cMode === 'fix') { if (e && e.hp > 0) this.order(this.fixOf(e), x, y - 50); else this.setMode(''); return; }
       if (this.cMode) this.cMode = '';
@@ -143,7 +146,20 @@ window.LC = window.LC || {};
       else if (W.guardAt(at.x, at.y)) { this.note('Rentaka: it guards those who heal. Nobody can hurt it', x, y - 60); LC.Audio.sfx('click'); }
     },
     aims: function () { return this.cMode === 'strike' || this.cMode === 'feed'; },   // the next tap on the field says where
+    // The armed Strike control becomes Cancel. Discard the aiming finger too, so its release
+    // cannot place an order after a second finger, Esc or a right-click cancels it.
+    cancelStrike: function () {
+      this.cFingers.clear(); this.cPress = null; this.cPinch = 0;
+      this.cMode = ''; this.cDoom = null;
+      LC.Audio.tap('arenaBack');
+    },
+    cancelAt: function (x, y) {
+      if (this.cMode !== 'strike') return false;
+      var b = this.cBtns[1];
+      return Math.abs(x - b.x) <= b.r + 9 && y >= b.y - b.r - 6 && y <= b.y + b.r + 29;
+    },
     setMode: function (id) {
+      if (id === 'strike' && this.cMode === 'strike') { this.cancelStrike(); return; }
       if (id === 'rush') { if (!this.playing()) return; var rb = this.cBtns[6]; if (!this.order({ do: 'rush' }, rb.x, rb.y - 62)) this.cShake.rush = this.time.now; else LC.Audio.sfx('click'); return; }
       if (id === 'call') { if (this.playing()) this.pressCall(); return; }
       if (id === 'crew') { if (!this.playing()) return; var cb = this.cBtns[3]; if (!this.order({ do: 'crew' }, cb.on ? cb.x : undefined, cb.y - 62)) this.cShake.crew = this.time.now; else LC.Audio.sfx('click'); return; }
@@ -155,7 +171,7 @@ window.LC = window.LC || {};
     },
     strikeAt: function () {   // where the circles are shown: under the finger that is down, or under the mouse
       var f = null; if (this.device === 'touch') { this.cFingers.forEach(function (q) { f = f || q; }); if (!f || this.cFingers.size > 1) return null; } else { f = this.mouse; if (!f.seen || this.onHud(f.x, f.y)) return null; }
-      return this.world.toWorld(f.x, f.y);
+      return this.cancelAt(f.x, f.y) ? null : this.world.toWorld(f.x, f.y);
     },
     // the choices for what is picked, or for sending help. Each: where from the middle, picture, name, what it costs
     options: function () {
@@ -211,6 +227,7 @@ window.LC = window.LC || {};
     // ------------------------------------------------------------------ fingers and the mouse
     chiefPress: function (p) {
       var x = p.x, y = p.y, b, o;
+      if (this.cancelAt(x, y) || this.cMode === 'strike' && (p.button === 2 || p.button === 1)) { this.cancelStrike(); return; }
       if (p.button === 2 || p.button === 1) { if (this.cMode || this.world.picked) { this.cMode = ''; this.unpick(); } this.cFingers.set(p.id, { x: x, y: y, x0: x, y0: y, moved: false, pan: true }); return; }
       if (this.cFingers.size) { this.cPress = null; this.cHover = ''; }   // a second finger: look around, nothing is pressed
       else if ((b = this.cBtnAt(x, y))) { this.setMode(b.id); return; }
@@ -241,6 +258,7 @@ window.LC = window.LC || {};
       this.cFingers.delete(p.id); this.cPinch = 0;
       if (q && q.id === p.id) { this.cPress = null; var o = this.optAt(p.x, p.y); if (o && o.id === q.opt) this.useOpt(o); if (p.wasTouch) this.cHover = ''; this.optsWas = ''; return; }
       if (!f || f.pan || !this.playing()) return;
+      if (this.cancelAt(p.x, p.y)) { this.cancelStrike(); return; }
       if (this.aims() && !this.cFingers.size && f.x0 !== undefined && !this.cBtnAt(p.x, p.y)) { if (!f.moved || this.device === 'touch') this.tapField(p.x, p.y); else if (!this.onHud(p.x, p.y)) this.tapField(p.x, p.y); return; }
       if (!f.moved) this.tapField(p.x, p.y);
     },
@@ -249,7 +267,7 @@ window.LC = window.LC || {};
     chiefKey: function (c, act) {
       var n = /^(Digit|Numpad)[1-6]$/.test(c) ? +c.slice(-1) : 0;
       if (n && this.cOpts.length) { if (this.cOpts[n - 1]) this.useOpt(this.cOpts[n - 1]); return; }
-      if (c === 'Escape') { if (this.pinging) this.closePing(); else if (this.cMode || this.world.picked) { this.cMode = ''; this.unpick(); LC.Audio.sfx('click'); } else this.openMenu(); return; }
+      if (c === 'Escape') { if (this.pinging) this.closePing(); else if (this.cMode === 'strike') this.cancelStrike(); else if (this.cMode || this.world.picked) { this.cMode = ''; this.unpick(); LC.Audio.sfx('click'); } else this.openMenu(); return; }
       if (c === 'Equal' || c === 'NumpadAdd') { this.world.lensTo(this.world.lens * 1.2); return; } if (c === 'Minus' || c === 'NumpadSubtract') { this.world.lensTo(this.world.lens / 1.2); return; }
       if (act === 'attack') { this.toAlarm(); return; }
       var b = ORDERS.find(function (d) { return d.key === act; }); if (b) { this.setMode(b.id); return; }
@@ -296,7 +314,15 @@ window.LC = window.LC || {};
         var no = time - (self.cShake[b.id] || -999), x = b.x + (no < 220 ? Math.round(Math.sin(no / 14) * 5) : 0), wait = b.id === 'strike' ? L.strikeCd : b.id === 'feed' ? L.feedCd : b.id === 'rush' ? L.rushCd : 0, off = b.id === 'fix' && (m.dusk && !bare || L.bekal < Q.repair.cost) || b.id === 'send' && L.bekal < Q.send.spear.cost || b.id === 'feed' && L.bekal < Q.feed.cost || b.id === 'rush' && !rush, act = self.cMode === b.id;
         if (b.id === 'rush') { b.icon.setFrame('ic_rush' + L.team); if (rush && !b.can) { b.glow = 1; LC.MobaSound.play('ready'); } b.can = rush || b.can && LC.MobaNight.at(m.t).on && wait <= 0; }
         if (b.id === 'feed') { if (b.was > 0 && wait <= 0) b.glow = 1; b.was = wait; }
-        if (b.id === 'strike') { b.icon.setFrame('ic_strike' + L.team); if (b.was > 0 && wait <= 0) { b.glow = 1; LC.MobaSound.play('ready'); } b.was = wait; }
+        if (b.id === 'strike' && act) {
+          self.live.fillStyle(0x6e2031, 0.98).fillCircle(x, b.y, b.r);
+          self.live.lineStyle(5, 0xff8175, 1).strokeCircle(x, b.y, b.r - 2);
+          b.icon.setFrame('ic_cancel').setPosition(x, b.y).setAlpha(1);
+          self.put(b.name, 'Cancel', 0, '#ffb4a0').setAlpha(1);
+          self.put(b.badge, 'Esc');
+          return;
+        }
+        if (b.id === 'strike') { self.put(b.name, b.d.name, 0, TXT); b.icon.setFrame('ic_strike' + L.team); if (b.was > 0 && wait <= 0) { b.glow = 1; LC.MobaSound.play('ready'); } b.was = wait; }
         self.put(b.badge, self.keyName(self.keys[b.d.key]));
         if (b.id === 'call') { b.icon.setPosition(x, b.y); self.drawCallButton(R, V, b, x, time); return; }
         var lit = wait <= 0 && !off && (b.id === 'strike' || b.id === 'feed' || b.id === 'rush');

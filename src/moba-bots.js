@@ -834,7 +834,7 @@ window.LC = window.LC || {};
     var h = m.heroes[i], ai = h.ai || (h.ai = notes(m, i)), L = LEVELS[level] || LEVELS.normal, last = ai.input;
     var item = S.nextItem(h), buy = item && S.canBuy(h, item) ? item : '';
     if (h.hp <= 0) { ai.home = false; ai.want = -1; ai.stuck = 0; ai.input = still(); ai.input.buy = buy; return ai.input; }
-    if ((m.n + i * 3) % EVERY) { last.cast = null; last.recall = last.spell = false; last.buy = ''; last.swap = 0; return last; }
+    if ((m.n + i * 3) % EVERY) { last.cast = null; last.recall = last.spell = last.bossPower = false; last.buy = ''; last.swap = 0; return last; }
     var out = decide(m, h, ai, L), want = out.cast = globalCast(m, h, ai, L) || out.cast;
     out.buy = buy; out.swap = turn(m, h, ai, L);
     // people need a moment to react
@@ -852,6 +852,12 @@ window.LC = window.LC || {};
       ai.nudge = m.t + 0.5; ai.nx = Math.cos(a) * (h.team ? -1 : 1); ai.ny = Math.sin(a); ai.stuck = 0;
     }
     if (m.t < ai.nudge) { out.x = ai.nx; out.y = ai.ny; }
+    var power = S.bossPower(m, h);
+    if (power && !out.recall && !h.recall) {
+      var targets = S.powerTargets(m, h, power);
+      out.bossPower = power.enemy ? targets.length > 0 : power.heal ? targets.some(function (u) { return u.hp < 0.8 * u.max; }) :
+        m.t - h.fightT < 2 && (power.shield ? h.hp < 0.75 * h.max : !!out.attack || !!out.cast);
+    }
     return ai.input = out;
   }
   // Ten heroes: the people, with the heroes and jobs they chose, and a bot in every empty place. Nobody appears twice in

@@ -528,10 +528,10 @@ test('camps: they come on time, with a warning for the court', () => {
 test('the upper ring: a boss picked at random, never the same twice running, and the same from the same seed', () => {
   const firsts = {}, pairs = new Set();
   const list = (seed) => { const m = match([['badang', 0, 60, 480]], { seed }), out = []; m.camps.forEach((b) => { if (D.camps[b.kind].boss) b.back = 11; }); m.t = 0;
-    for (let i = 0; i < 6; i++) { run(m, 12); const up = m.camps.filter((b) => D.camps[b.kind].boss && b.hp > 0); assert.equal(up.length, D.camps[m.boss].count); up.forEach((b) => assert.ok(b.kind === m.boss && Math.abs(b.x - 800) <= 13 && b.max === D.camps[m.boss].hp)); out.push(m.boss); up.forEach((b) => S.hurt(m, b, 1e5, m.heroes[0], 'attack')); m.camps.forEach((b) => { if (D.camps[b.kind].boss) b.back = m.t + 11; }); }
+    for (let i = 0; i < D.bosses.length; i++) { run(m, 12); const up = m.camps.filter((b) => D.camps[b.kind].boss && b.hp > 0); assert.equal(up.length, D.camps[m.boss].count); up.forEach((b) => assert.ok(b.kind === m.boss && Math.abs(b.x - 800) <= 13 && b.max === D.camps[m.boss].hp)); out.push(m.boss); up.forEach((b) => S.hurt(m, b, 1e5, m.heroes[0], 'attack')); m.camps.forEach((b) => { if (D.camps[b.kind].boss) b.back = m.t + 11; }); }
     return out; };
   for (let seed = 1; seed <= 90; seed++) { const q = list(seed); firsts[q[0]] = (firsts[q[0]] || 0) + 1; q.forEach((k, i) => { if (i) { assert.notEqual(k, q[i - 1]); pairs.add(k + q[i - 1]); } }); }
-  assert.deepEqual(Object.keys(firsts).sort(), [...D.bosses].sort()); assert.ok(Math.min(...Object.values(firsts)) >= 4, JSON.stringify(firsts)); assert.equal(pairs.size, 30, 'any of them can follow any other'); for (let s = 1; s < 9; s++) assert.equal(new Set(list(s)).size, 6, 'all six come before one comes again'); assert.deepEqual(list(5), list(5));
+  assert.deepEqual(Object.keys(firsts).sort(), [...D.bosses].sort()); assert.ok(Math.min(...Object.values(firsts)) >= 4, JSON.stringify(firsts)); assert.equal(pairs.size, D.bosses.length * (D.bosses.length - 1), 'any of them can follow any other'); for (let s = 1; s < 9; s++) assert.equal(new Set(list(s)).size, D.bosses.length, 'all bosses come before one comes again'); assert.deepEqual(list(5), list(5));
 });
 test('every boss warns before each blow, uses both, stays in its ring, and can be stepped away from', () => {
   for (const kind of D.bosses.slice(1)) {
@@ -542,6 +542,43 @@ test('every boss warns before each blow, uses both, stays in its ring, and can b
     // walk out of each mark as soon as it shows: nothing hits
     const hurt = []; for (let i = 0; i < 400; i++) { const z = m.zones.find((q) => S.inZone(q, a.x, a.y, 8)); if (z) { const dx = a.x - z.x, dy = a.y - z.y, line = z.shape === 'line', side = -dx * z.ay + dy * z.ax < 0 ? -1 : 1, x = line ? -z.ay * side : dx || 1, y = line ? z.ax * side : dy, d = Math.hypot(x, y) || 1; S.step(m, [{ x: x / d, y: y / d }], dt); } else S.step(m, [{ target: g.id }], dt); m.events.forEach((e) => { if (e.t === m.t && e.type === 'hit' && e.target === a.id && e.what !== 'burn') hurt.push(e.what); }); a.hp = a.max; }
     assert.ok(hurt.length <= 2, `${kind}: hit ${hurt} although it was avoided`);
+  }
+});
+test('each cleared ring pays the team once and grants one temporary cast per hero', () => {
+  for (const kind of D.bosses) {
+    const m = match([['badang', 0, 800, 480], ['tuah', 0, 818, 480], ['semaun', 1, 836, 480], ['damit', 1, 1200, 480]]);
+    const [h, ally, enemy, far] = m.heroes, list = camp(m, kind), p = D.bossPowers[kind], before = m.heroes.map(u => u.manik);
+    assert.ok(p, kind);
+    for (const b of list) {
+      assert.equal(S.bossPower(m, ally), null);
+      S.hurt(m, b, 1e5, h, 'attack');
+    }
+    assert.deepEqual(plain(m.heroes.map((u, i) => u.manik - before[i])), [50, 50, 0, 0]);
+    assert.equal(S.bossPower(m, ally), p);
+    assert.equal(S.bossPower(m, enemy), null);
+    h.hp = h.max / 2; ally.hp = ally.max / 2;
+    const was = ally.hp;
+    S.step(m, [{ bossPower: true }, {}, { bossPower: true }], dt);
+    assert.equal(S.bossPower(m, h), null, kind);
+    assert.equal(S.bossPower(m, ally), p);
+    if (p.enemy) { assert.ok(S.effect(enemy, p.enemy), kind); assert.ok(!S.effect(far, p.enemy)); }
+    if (p.run) assert.ok(S.effect(h, 'run') && S.effect(h, 'steady'));
+    if (p.fury) assert.ok(S.effect(h, 'drain') && S.effect(h, 'fury'));
+    if (p.shield) { assert.ok(h.shield > 0); assert.equal(ally.shield > 0, !!p.r); }
+    if (p.heal) assert.ok(ally.hp >= was + p.heal * ally.max - 0.1);
+    run(m, 0.5, [{ bossPower: true }]);
+    assert.equal(m.events.filter(e => e.type === 'bossCast').length, 1);
+    m.t = m.cheer[0];
+    assert.equal(S.bossPower(m, ally), null);
+    S.awardBoss(m, 0, kind, m.t + 45);
+    assert.equal(S.bossPower(m, h), p);
+  }
+});
+test('a failed boss cast keeps the charge', () => {
+  const m = match([['badang', 0, 800, 480], ['semaun', 1, 1200, 480]]), h = m.heroes[0];
+  for (const kind of ['puaka', 'kraken', 'naga']) {
+    S.awardBoss(m, 0, kind, 45); S.step(m, [{ bossPower: true }], dt);
+    assert.equal(S.bossPower(m, h), D.bossPowers[kind]);
   }
 });
 test('each boss leaves its own gift with the team for 45 s', () => {

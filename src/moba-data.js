@@ -59,6 +59,19 @@ window.LC = window.LC || {};
         heavy: true, swing: 1.3, blows: [
           { id: 'belit', name: 'Belit', shape: 'spot', range: 98, many: 3, r: 22, wait: 0.9, part: 0.9, stun: 0.5 },
           { id: 'dakwat', name: 'Dakwat', shape: 'slam', r: 58, wait: 0.9, part: 0.7, slow: 0.35, slowFor: 1.5 }] },
+      // Three visitors from the Bunian trials. The captain charges, the weaver marks two targets and the spirit strikes at range.
+      besi: { name: 'Iron Panglima', count: 1, hp: 2150, power: 104, def: 15, rate: 0.58, range: 82, speed: 70, r: 13, first: 90, every: 120, court: 0, gift: 50, boss: true, boon: { name: 'Iron', guard: 0.06, hit: 0.04 },
+        heavy: true, swing: 1.15, blows: [
+          { id: 'rempuhBesi', name: 'Iron Charge', shape: 'spot', r: 30, wait: 0.85, part: 1.05, leap: 82, push: 17 },
+          { id: 'tebas', name: 'Sabre Sweep', shape: 'slam', r: 48, wait: 0.65, part: 0.85 }] },
+      weaver: { name: 'Rune Weaver', count: 1, hp: 2050, power: 99, rate: 0.58, range: 96, speed: 0, r: 12, first: 90, every: 120, court: 0, gift: 50, boss: true, boon: { name: 'Rune', quick: 0.15, hit: 0.04 },
+        heavy: true, swing: 1.18, blows: [
+          { id: 'aksara', name: 'Twin Runes', shape: 'spot', range: 96, many: 2, r: 23, wait: 0.88, part: 0.95, slow: 0.3, slowFor: 1 },
+          { id: 'suluhRune', name: 'Rune Ray', shape: 'line', range: 116, r: 13, wait: 0.77, part: 1.1 }] },
+      puaka: { name: 'Puaka Senja', count: 1, hp: 2200, power: 102, rate: 0.56, range: 85, speed: 62, r: 14, first: 90, every: 120, court: 0, gift: 50, boss: true, boon: { name: 'Dusk', fast: 0.12, guard: 0.05 },
+        heavy: true, swing: 1.2, blows: [
+          { id: 'bara', name: 'Dusk Flame', shape: 'spot', r: 25, ahead: 85, wait: 0.8, part: 0.8, venom: [0.01, 2.05] },
+          { id: 'jeritSenja', name: 'Haunting Cry', shape: 'slam', r: 55, wait: 0.85, part: 0.9, stun: 0.45 }] },
       gergasi: { name: 'Gergasi', count: 1, hp: 6500, grow: 400, power: 140, rate: 0.36, range: 54, speed: 40, r: 20, first: 240, every: 150, court: 2, gift: 150,
         // by turns: the club goes all the way round and knocks everyone back, or comes down on the ground in front of him.
         // part: the share of his power. ahead: how far in front of him it lands. swing: how long he takes over it
@@ -66,7 +79,19 @@ window.LC = window.LC || {};
           { id: 'ayunan', name: 'Ayunan', shape: 'slam', r: 74, wait: 0.95, part: 0.8, push: 26 },
           { id: 'hentak', name: 'Hentak', shape: 'spot', r: 42, wait: 1.05, part: 1.3, ahead: 38, stun: 0.6 }] }
     },
-    bosses: ['siren', 'harimau', 'ketam', 'naga', 'kala', 'kraken'],   // who may come to the upper ring: in any order, and each once before one comes again
+    bosses: ['siren', 'harimau', 'ketam', 'naga', 'kala', 'kraken', 'besi', 'weaver', 'puaka'],   // who may come to the upper ring: in any order, and each once before one comes again
+    // Each winning hero can cast once during the boon. Radius is in world units.
+    bossPowers: {
+      siren:   { name: 'Surge', tip: 'Sprint, ignore slows', run: 0.38, last: 4 },
+      harimau: { name: 'Fury', tip: 'Fast hits heal you', fury: 0.36, drain: 0.18, last: 4 },
+      ketam:   { name: 'Carapace', tip: 'Shield 20% HP', shield: 0.20, last: 5 },
+      naga:    { name: 'Spring', tip: 'Heal nearby allies', r: 95, heal: 0.12 },
+      kala:    { name: 'Sting', tip: 'Poison nearby foes', r: 95, enemy: 'burn', part: 0.025, last: 3.05 },
+      kraken:  { name: 'Snare', tip: 'Root nearby foes', r: 92, enemy: 'tied', last: 1.2 },
+      besi:    { name: 'Bulwark', tip: 'Shield nearby allies', r: 96, shield: 0.12, last: 4 },
+      weaver:  { name: 'Seal', tip: 'Silence nearby foes', r: 100, enemy: 'mute', last: 1.35 },
+      puaka:   { name: 'Terror', tip: 'Scare nearby foes', r: 85, enemy: 'fear', last: 0.85 }
+    },
     // Items: one of each, and every one has three levels: buy it, then make it better twice. gear holds one number for each level: hp, power, def,
     // speed, rate (share of attack speed), drain (share of damage to heroes that heals), sooner (share off every skill's cooldown), mend (health
     // a second), thorns (share of a hero's attack that goes back), pierce (share of a hero's defence that does not count).

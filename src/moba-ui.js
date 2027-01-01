@@ -53,7 +53,13 @@ window.LC = window.LC || {};
     semburan: ['Naga Tasik', 'fell to Naga Tasik'], libasan: ['Naga Tasik', 'fell to Naga Tasik'], sengat: ['Kala Jengking', 'fell to Kala Jengking'], kapit: ['Kala Jengking', 'fell to Kala Jengking'],
     belit: ['The Kraken', 'fell to the Kraken\'s arms'], dakwat: ['The Kraken', 'fell to the Kraken\'s ink'] };
   var SOURCE = { tower: 'Tower', raptor: 'Pemburu Purba', zombie: 'Zombie', siren: 'Sea ghost', mayang: 'Puteri Mayang', hutan: 'Night zombie', gergasi: 'Gergasi', giant: 'Gergasi', harimau: 'Harimau Bayang', ketam: 'Raja Ketam', naga: 'Naga Tasik', kala: 'Kala Jengking', kraken: 'Kraken' }, POWER = { manjanik: 'Tower stone', sinar: 'Tower beam', hentak: 'Gergasi, ground smash', ayunan: 'Gergasi, club swing' };
-  ['harimau', 'ketam', 'naga', 'kala', 'kraken'].forEach(function (k) { D.camps[k].blows.forEach(function (b) { POWER[b.id] = SOURCE[k] + ', ' + b.name; }); });
+  D.bosses.forEach(function (k) {
+    if (!SOURCE[k]) SOURCE[k] = D.camps[k].name;
+    (D.camps[k].blows || []).forEach(function (b) {
+      POWER[b.id] = SOURCE[k] + ', ' + b.name;
+      if (!BLAME[b.id]) BLAME[b.id] = [SOURCE[k], 'fell to ' + SOURCE[k]];
+    });
+  });
   D.command.kindOrder.forEach(function (k) { POWER[k] = D.command.kinds[k].name + ' tower'; }); POWER[D.command.strike.id] = 'Commander\'s strike'; POWER[D.command.guard.id] = 'Rentaka, the guard gun';
   BLAME[D.command.strike.id] = ['A Commander\'s strike', 'fell to a Commander\'s strike']; BLAME[D.command.guard.id] = ['The Rentaka', 'fell to the Rentaka'];
   // the help of a first match: shown when it matters, gone once done
@@ -186,6 +192,9 @@ window.LC = window.LC || {};
       for (i = 0; i < 12; i++) this.numbers.push({ t: this.text(0, 0, '', 26, '#fff', { ox: 0.5, stroke: 5, depth: 12 }).setVisible(false), life: 0, key: '' });
       this.courtIcons = { siren: this.add.image(0, 0, 'moba', 'ic_siren').setDepth(22.5).setScale(0.75), gergasi: this.add.image(0, 0, 'moba', 'ic_gergasi').setDepth(22.5).setScale(0.75) };   // the first is for the upper ring, whoever is there
       this.tBoss = this.text(0, 0, '', 22, '#ffe9b8', { ox: 0.5, stroke: 4, depth: 6 }).setVisible(false);
+      this.powerIcon = this.add.image(0, 0, 'moba', 'ic_siren').setScale(2).setDepth(32);
+      this.powerTitle = this.text(0, 0, '', 23, GOLD);
+      this.powerTip = this.text(0, 0, '', 21, '#fff2d2');
       this.tCheer = this.text(0, 0, '', 22, '#ffd166', { ox: 0.5, stroke: 3 });
       this.buildBoard();
       this.buildChoices();
@@ -196,7 +205,7 @@ window.LC = window.LC || {};
       this.buildRun();   // moba-ui-run.js
       this.buildBridge();   // moba-ui-bridge.js
       this.hintT = this.text(0, 0, '', 22, TXT, { ox: 0, depth: 46 }); this.hintSkip = this.text(0, 0, 'Skip hints', 22, QUIET, { ox: 0.5, depth: 46 }); this.hintG = LC.MobaArt.quick(this.add.graphics()).setDepth(45);
-      this.matchParts = [this.map, this.tTime, this.skyIcon, this.tRecord, this.tManik, this.tCheer, this.tBoss, this.courtIcons.siren, this.courtIcons.gergasi].concat(this.tScore, this.faces, this.quickParts);
+      this.matchParts = [this.map, this.tTime, this.skyIcon, this.tRecord, this.tManik, this.tCheer, this.powerIcon, this.powerTitle, this.powerTip, this.tBoss, this.courtIcons.siren, this.courtIcons.gergasi].concat(this.tScore, this.faces, this.quickParts);
       this.screen = null; this.focusG = LC.MobaArt.quick(this.add.graphics()).setDepth(95); this.tipBox = this.add.container(0, 0).setDepth(97).setVisible(false);
     }
     playing() { return this.world.mode === 'play' && !this.panel; }
@@ -226,6 +235,9 @@ window.LC = window.LC || {};
       var L = left ? 418 + s.l : 268 + s.l, R = left ? w - 268 - s.r : w - 418 - s.r;   // between the stick and the fight buttons
       this.box.cheer = { x: Math.round(touch ? Math.max(L, Math.min(R - 124, w / 2 - 62)) : w / 2 - 376), y: h - 50 - s.b, w: 124, h: 32 };
       if (this.box.dock) { this.box.cheer.x = 16 + s.l; this.box.cheer.y = this.box.dock.y - 40; }
+      var pw = Math.min(268, R - L);
+      this.box.power = touch ? { x: Math.round((L + R - pw) / 2), y: h - 99 - s.b, w: pw, h: 86 } :
+        { x: 16 + s.l, y: this.box.quick.y + this.box.quick.h + 9, w: 252, h: 68 };
       // the first match help never covers the health over your hero: it stands at the bottom, above the Cheer mark or the row of buttons, and at the right side where the bottom is too narrow
       var hw = Math.min(520, touch ? R - L : 520), low = h - (touch ? 58 : this.world.chief ? 114 : 84) - s.b;
       if (this.box.dock) low = this.box.dock.y - 6;
@@ -281,7 +293,8 @@ window.LC = window.LC || {};
     }
     cursor() {
       var p = this.mouse, over = this.panel || this.world.mode !== 'play' || this.buttonAt(p.x, p.y) || this.hintHit(p.x, p.y) || this.choiceAt(p.x, p.y);
-      if (this.world.chief && this.playing() && !over) over = this.cMode !== 'strike' && this.onHud(p.x, p.y);
+      if (this.world.chief && this.playing() && !over) over = this.cancelAt(p.x, p.y) || this.cMode !== 'strike' && this.onHud(p.x, p.y);
+      if (!over && this.powerAt(p.x, p.y)) over = true;
       var want = this.device === 'keys' && !over ? this.world.chief && this.cMode !== 'strike' ? '' : CURSOR : this.panel && this.hover >= 0 || over && !this.panel ? 'pointer' : '';
       if (!over && this.clickMode() && this.playing() && !this.dead) want = this.pcCursor(p);
       if (this.dead && this.device === 'keys' && this.playing()) want = over || this.trialOn() || this.zoneAt(p.x, p.y) >= 0 ? 'pointer' : this.panBy ? 'grabbing' : 'grab';
@@ -321,6 +334,7 @@ window.LC = window.LC || {};
         if (this.panel || i >= 0) return;
       }
       if (!this.playing()) return;
+      if (this.powerAt(p.x, p.y)) { if (!(p.button > 0)) this.tryPower(); return; }
       if (this.hintHit(p.x, p.y)) { this.skipHints(); return; }
       var b = this.buttonAt(p.x, p.y), h = this.hero(), touch = this.device === 'touch';
       if (b) {
@@ -500,6 +514,7 @@ window.LC = window.LC || {};
       if (this.shopKey(c, act)) return;
       if (c === 'Escape') { if (this.pinging) this.closePing(); else if (this.clickMode() && this.cancelAimPC()) return; else if (this.aimKey >= 0) { this.aimKey = -1; this.world.aiming = null; } else this.openMenu(); return; }
       if (this.dead) { if (/^(Digit|Numpad)[1-9]$/.test(c)) this.watchMate(+c.slice(-1)); else if (c === 'KeyH') { LC.Audio.sfx('click'); this.foldDead(); } this.down.add(c); return; }
+      if (act === 'bossPower') { this.tryPower(); return; }
       this.down.add(c);
       var slot = this.pressable(c);
       if (slot === 2 && !LC.MOBILE && !this.clickMode()) {
@@ -530,6 +545,7 @@ window.LC = window.LC || {};
       this.trialAnswer = null; this.answered = 0;
       this.asked = {}; out.buy = asked.buy || ''; out.tier = asked.tier || 0; out.sell = asked.sell || ''; out.ping = asked.ping || null;   // these work while waiting to come back, too
       if (this.panel || !h || h.hp <= 0 || this.trialOn()) { this.cast = null; this.wantRecall = false; this.wantSpell = this.taps = 0; this.wantSwap = null; return out; }
+      out.bossPower = !!asked.bossPower;
       if (this.wantSwap) { if (this.time.now > this.wantSwap.until) this.wantSwap = null; else if (S.canSwap(h, this.wantSwap.to)) { out.swap = this.wantSwap.to + 1; this.wantSwap = null; } }
       function on(act) { return self.held(act) ? 1 : 0; }
       out.x = on('right') - on('left'); out.y = on('down') - on('up');
@@ -681,6 +697,39 @@ window.LC = window.LC || {};
       g.fillStyle(0x181425, on ? 0.95 : 0.6).fillCircle(x, y, 17 + beat); g.lineStyle(3, on ? 0xff6a4a : 0x8a6f62, 1).strokeCircle(x, y, 17 + beat);
       im.setFrame(h.team ? 'shell' : 'durian').setPosition(x, y).setScale((h.team ? 1.5 : 1.25) * (1 + beat * 0.06)).setAlpha(on ? 1 : 0.6).setVisible(true);
     }
+    powerAt(x, y) {
+      var b = this.box.power;
+      return this.powerIcon.visible && this.playing() && !this.world.chief && !this.shopOn &&
+        x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+    }
+    tryPower() {
+      var m = this.world.m, h = this.hero(), power = S.bossPower(m, h);
+      if (!power || !this.playing() || this.world.chief || this.shopOn || this.trialOn() || h.hp <= 0) return;
+      if (h.root || h.dash || ['stun', 'fear', 'charm', 'mute', 'aloft'].some(function (f) { return S.effect(h, f); })) {
+        LC.MobaSound.play('no'); return;
+      }
+      if (!S.powerTargets(m, h, power).length) {
+        this.number('noPower', h.x, h.y - 46, power.heal ? 'Full health' : 'No enemy in range', 'gold');
+        LC.MobaSound.play('no'); return;
+      }
+      this.asked.bossPower = true;
+    }
+    drawPower(g, m, h, seconds) {
+      var b = this.box.power, p = seconds > 0 && !this.world.chief && !this.world.replay && !this.shopOn &&
+        !this.trialOn() && this.playing() && S.bossPower(m, h);
+      this.powerIcon.setVisible(!!p); this.powerTitle.setVisible(!!p); this.powerTip.setVisible(!!p);
+      if (!p) return false;
+      var hot = seconds <= 8, accent = hot ? 0xff9273 : 0xffd166;
+      this.frame(g, b, 0x38243d, accent);
+      g.fillStyle(0x151126).fillRoundedRect(b.x + 7, b.y + 7, 48, b.h - 14, 8);
+      g.fillStyle(accent).fillRect(b.x + 9, b.y + b.h - 6, (b.w - 18) * Math.min(1, seconds / D.cheer.last), 4);
+      this.powerIcon.setFrame('ic_' + m.boon[h.team]).setPosition(b.x + 31, b.y + b.h / 2 - 1);
+      var prefix = this.device === 'touch' ? 'Tap ' : '[' + this.keyName(this.keys.bossPower) + '] ';
+      this.put(this.powerTitle, prefix + p.name + ' ' + seconds + 's', 0, hot ? '#ffad8e' : '#ffe199').setPosition(b.x + 62, b.y + b.h * 0.3);
+      this.put(this.powerTip, p.tip).setPosition(b.x + 62, b.y + b.h * 0.68);
+      [this.powerTitle, this.powerTip].forEach(function (t) { t.setScale(Math.min(1, (b.w - 70) / t.width)); });
+      return true;
+    }
     drawTop(m, time) {
       var B = this.box, W = this.world, me = this.hero(), g = this.live, d = this.dots, self = this, kos = [0, 0], up = [0, 0], left = Math.max(0, m.t);
       kos = [S.kos(m, 0), S.kos(m, 1)]; m.towers.forEach(function (t) { if (t.tier !== 'core' && t.hp > 0) up[t.team]++; });
@@ -736,6 +785,7 @@ window.LC = window.LC || {};
       d.lineStyle(1.5, 0xffffff, 0.75).strokeRect(mx + Math.max(0, v.x) * k, my + Math.max(0, v.y) * ky, Math.min(M.w, v.w) * k, Math.min(M.h, v.h) * ky);
       // what the last boss left with your team, while it lasts
       var b = B.cheer, low = me.hp > 0 && me.hp < me.max * 0.3, cheer = me.hp > 0 && !this.panel ? Math.ceil(m.cheer[W.side] - m.t) : 0;
+      if (this.drawPower(g, m, me, cheer)) cheer = 0;
       this.tCheer.setVisible(cheer > 0);
       if (cheer > 0) { g.fillStyle(C.panel, 0.9).fillRoundedRect(b.x, b.y, b.w, b.h, 10); g.lineStyle(2, C.gold, 1).strokeRoundedRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, 10); this.put(this.tCheer, (D.camps[m.boon[W.side]] || D.camps.siren).boon.name + ' ' + cheer).setPosition(b.x + 62, b.y + 16); }
       // low health: a soft red edge, once a second
@@ -913,7 +963,7 @@ window.LC = window.LC || {};
         this.hint.t += dt;
         if (this.hint.last && this.hint.t > this.hint.last) this.did(this.hint.id);
         else if (this.hint.t > 1.5 && this.hint.id !== 'move' && !this.hint.when(m, h, s)) this.hideHint();
-        else if (this.hintDevice !== this.device || this.hintW !== this.W || this.hintBare !== bare) this.showHint(this.hint);
+        else if (this.hintDevice !== this.device || this.hintW !== this.W || this.hintBare !== bare || this.hintPower !== this.powerIcon.visible) this.showHint(this.hint);
         if (this.hint && !this.box.hint.low) { var clear = !(this.aimBy && this.aimBy.drag); this.hintG.setVisible(clear); this.hintT.setVisible(clear); this.hintSkip.setVisible(clear); }   // it leaves Cancel free while a skill is aimed
         return;
       }
@@ -922,8 +972,9 @@ window.LC = window.LC || {};
       if (next) { next.t = 0; self.showHint(next); }
     }
     showHint(q) {
-      this.hint = q; this.hintDevice = this.device; this.hintW = this.W; this.hintBare = !!this.world.chief && this.bare();
+      this.hint = q; this.hintDevice = this.device; this.hintW = this.W; this.hintBare = !!this.world.chief && this.bare(); this.hintPower = this.powerIcon.visible;
       var b = this.box.hint, low = b.low && this.hintBare ? Math.min(b.low, this.cBtns[3].y - this.cBtns[3].r - 26) : b.low, g = this.hintG.clear().setVisible(true);
+      if (low && this.device === 'touch' && this.hintPower) low = Math.min(low, this.box.power.y - 8);
       var hint = this.clickMode() && this.pcHints[q.id] || q[this.device];
       this.hintT.setWordWrapWidth(b.w - 154); this.put(this.hintT, this.withKeys(hint).replace('left thumb', this.left ? 'right thumb' : 'left thumb')); b.h = Math.max(62, Math.ceil(this.hintT.height) + 14); if (b.low) b.y = low - b.h;
       this.frame(g, b, C.panel, C.gold); g.fillStyle(C.row, 1).fillRoundedRect(b.x + b.w - 128, b.y + b.h / 2 - 23, 120, 46, 10); g.lineStyle(2, C.inner, 1).strokeRoundedRect(b.x + b.w - 128, b.y + b.h / 2 - 23, 120, 46, 10);

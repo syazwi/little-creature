@@ -15,19 +15,36 @@ window.LC = window.LC || {};
     ketam: { tall: 58, wide: 84, c: 0xff9a55, dust: [0xe6c583, 0xb98757, 0xd9683f], call: 'bongkar', name: 'Raja Ketam' },
     naga: { tall: 84, wide: 0, c: 0x8fe8f0, dust: [0xd8fbff, 0x8fdbe0, 0x3c7fa8], call: 'deru', name: 'Naga Tasik' },
     kala: { tall: 72, wide: 72, c: 0xffab3c, dust: [0xe6c583, 0xb98757, 0xa05f68], call: 'bongkar', name: 'Kala Jengking' },
+    besi: { story: 'kapten11', size: 2, tall: 73, wide: 54, c: 0xffcc78, dust: [0xffcc78, 0xff7650, 0xc8dce5], call: 'besi', name: 'Iron Panglima' },
+    weaver: { story: 'suraya13', size: 2, tall: 80, wide: 50, c: 0xcd96ff, dust: [0xd09aff, 0xffeeb9, 0x865df3], call: 'deru', name: 'The Rune Weaver' },
+    puaka: { story: 'puaka_emas', size: 1.55, tall: 86, wide: 65, c: 0xff9856, dust: [0xffb443, 0xff6579, 0x803879], call: 'auman', name: 'Puaka Senja' },
     kraken: { tall: 76, wide: 0, size: 1, c: 0x81d8c0, dust: [0xd8fbff, 0x8fdbe0, 0x31606b], call: 'bangkit', name: 'The Kraken' }
   };
   var POOL = { naga: [92, 24, 0x235f8c, 0x3f8fbc], kraken: [118, 30, 0x1c4f74, 0x327ba4] };   // these two sit in water of their own and never leave it
   Object.keys(LOOK).forEach(function (kind) { LC.MobaScene.prototype.beastLook[kind] = LOOK[kind]; });
   // what the winners carry for a while, as sparks at their feet
-  var SPARK = { siren: [0xffd166, 0xffd166], harimau: [0x7ff0e6, 0x8a80c8], ketam: [0xff9a55, 0xffd166], naga: [0x8fe8f0, 0xd8fbff], kala: [0x9ae06c, 0xffab3c], kraken: [0x81d8c0, 0xd2968a] };
+  var SPARK = { besi: LOOK.besi.dust, weaver: LOOK.weaver.dust, puaka: LOOK.puaka.dust, siren: [0xffd166, 0xffd166], harimau: [0x7ff0e6, 0x8a80c8], ketam: [0xff9a55, 0xffd166], naga: [0x8fe8f0, 0xd8fbff], kala: [0x9ae06c, 0xffab3c], kraken: [0x81d8c0, 0xd2968a] };
   var WON = { siren: ['The crowd cheers for you! Walk faster', 'The crowd cheers for the enemy'], harimau: ['Harimau Bayang beaten! You hit harder', 'The enemy has Fangs: they hit harder'],
     ketam: ['Raja Ketam beaten! You are tougher', 'The enemy has Shell: they are tougher'], naga: ['Naga Tasik beaten! Faster skills', 'The enemy has Flow: faster skills'],
     kala: ['Kala Jengking beaten! Your hits poison', 'The enemy has Venom: their hits poison'],
+    besi: ['Iron Panglima beaten! Armour and power', 'The enemy has Iron'],
+    weaver: ['Rune Weaver beaten! Faster skills and power', 'The enemy has Rune'],
+    puaka: ['Puaka Senja beaten! Speed and armour', 'The enemy has Dusk'],
     kraken: ['The Kraken sinks! Your hits slow', 'The enemy has Grip: their hits slow'] };
 
   Object.assign(LC.MobaScene.prototype, {
-    bossWon: function (kind, ours) { return WON[kind][ours ? 0 : 1]; },
+    bossWon: function (kind, ours) {
+      return WON[kind][ours ? 0 : 1] + (ours ? ' · +' + D.camps[kind].gift + ' manik each' : '');
+    },
+    bossCast: function (e, mine) {
+      var p = D.bossPowers[e.kind], c = SPARK[e.kind];
+      if (!p || !c || !this.sees(e.x, e.y, p.r || 48)) return;
+      this.say(p.enemy ? 'belit' : 'sp_penawar', mine ? 0 : 2, e.x, e.y);
+      this.ring(e.x, e.y, 6, p.r || 38, 0.42, c[0], 5, 0.2);
+      this.ring(e.x, e.y, 8, (p.r || 38) * 0.8, 0.32, c[1], 3);
+      this.burst(e.x, e.y - 12, 17, c, 100);
+      this.ui.number('power' + e.who, e.x, e.y - 48, p.name, 'gold');
+    },
     bossSoon: function (kind) { BA.begin(this, kind); return kind === 'siren' ? 'Sea ghosts are coming' : LOOK[kind] ? LOOK[kind].name + ' is coming' : 'The Gergasi is coming'; },   // ten seconds to draw it, one picture at a time
     bossSpark: function (h, x, y) {
       var c = SPARK[this.m.boon[h.team]] || SPARK.siren, walk = h.act === 'walk';
@@ -53,7 +70,7 @@ window.LC = window.LC || {};
     drawBoss: function (g, o, v, b, dt, time, gone) {
       var kind = b.kind, L = LOOK[kind], C = D.camps[kind], m = this.m, spr = v.spr, x = v.rx, y = v.ry, t = this.since(b.actT), hit = b.act === 'attack' || b.act === 'cast', way = b.fx < 0 ? -1 : 1, age = m.t - v.born, size = L.size || SIZE, pool = POOL[kind];
       var sk = hit && !gone ? C.blows[b.act === 'cast' ? 1 : 0] : null, w = { r: 0, sx: 1, sy: 1, up: 0, px: 0, flip: false }, alpha = 1, dig = 0, k, i, q = LC.Display.effectCount(2) > 1;
-      BA.ready(this, kind);
+      if (!L.story) BA.ready(this, kind);
       if (v.kind !== kind) { v.kind = kind; v.far = 0; v.way = way; v.turn = 0; v.jet = null; v.bx = x; v.by = y; }
       if (b.act === 'walk') v.far += Math.min(6, Math.hypot(x - v.bx, y - v.by));
       v.bx = x; v.by = y;
@@ -80,6 +97,29 @@ window.LC = window.LC || {};
       if (kind === 'harimau' && !gone && Math.random() < 0.3) this.part(x - v.way * (10 + Math.random() * 30), y - 20 - Math.random() * 24, -v.way * 14, -10, 0, 0.5, L.dust[Math.random() < 0.5 ? 0 : 1], Math.random() < 0.5 ? 2 : 1);
       if (sk && sk.id === 'pusing' && t - sk.wait > -0.5 && t < sk.wait && q) { k = Math.random() * 6.28; this.part(x + Math.cos(k) * 40, y + Math.sin(k) * 24, -Math.sin(k) * 90, Math.cos(k) * 50 - 14, 60, 0.32, L.dust[Math.random() < 0.6 ? 0 : 1], 2); }
       // the picture itself
+      if (L.story) {
+        // Use the two original Bunian trial frames. Steps follow distance, while spirits float.
+        var step = sk ? +(t >= sk.wait - 0.08) : b.act === 'walk' ? Math.floor(v.far / 12) % 2 :
+          kind === 'besi' || gone ? 0 : Math.floor(time / 360) % 2;
+        var pose = L.story + '_' + step;
+        if (pose !== v.key) { v.key = pose; spr.setTexture(pose); }
+        if (v.cut) { spr.setCrop(); v.cut = false; }
+        var float = kind !== 'besi';
+        if (!this.calm && !gone) w.up += float ? 5 + Math.sin(time / 260) * 3 : b.act === 'walk' ? Math.abs(Math.sin(v.far * Math.PI / 12)) * 2 : 0;
+        if (sk && sk.id === 'rempuhBesi' && t < sk.wait && !this.calm) w.up += 16 * Math.sin(Math.PI * t / sk.wait);
+        var base = gone ? 1 - soft(part01((t - 0.28) / 0.85)) : soft(part01(age / 0.7));
+        var glow = sk ? part01(t / sk.wait) : 0.2;
+        g.lineStyle(2, L.c, base * (0.45 + glow * 0.45)).strokeEllipse(x, y, L.wide + 12, 22);
+        if (sk && t < sk.wait) {
+          var cy = y - 36 - w.up;
+          o.lineStyle(2, L.c, 0.8).strokeCircle(x + 14 * way, cy, 4 + 10 * glow);
+          o.fillStyle(0xfff4ce, 0.9).fillCircle(x + 14 * way, cy, 2 + 3 * glow);
+        }
+        if (!gone && q && Math.random() < 0.4) this.part(x + Math.random() * 40 - 20, y - 5, 0, -35, 0, 0.6, L.c, 2);
+        spr.setOrigin(0.5, 0.98).setPosition(x + w.px, y + 2 - w.up).setDepth(y + 0.1).setFlipX(v.way < 0)
+          .setRotation(w.r).setScale(size * w.sx, size * w.sy * (0.55 + 0.45 * base)).setAlpha(base);
+        return;
+      }
       var key = BA.frame(kind, gone ? 'ko' : sk ? b.act : b.act === 'walk' ? 'walk' : 'stand', sk ? t : time / 1000, sk ? sk.wait : 0, v.far), left = v.way < 0 !== w.flip, turn = v.turn > 0 ? Math.max(0.42, Math.abs(1 - 2 * (1 - v.turn / TURN))) : 1;
       if (key !== v.key) { v.key = key; spr.setTexture('moba_boss_' + kind, key); }
       if (dig > 0.5) { spr.setCrop(0, 0, BA.w, Math.max(1, BA.h * BA.foot - dig + 2)); v.cut = true; } else if (v.cut) { spr.setCrop(); v.cut = false; }
@@ -166,8 +206,26 @@ window.LC = window.LC || {};
       if (!b || b.type !== 'beast' || !(L = LOOK[b.kind])) return false;
       v = this.beastViews.find(function (q) { return q.b === b; }); way = b.fx < 0 ? -1 : 1; n = near ? 1 : 3;
       if (!this.sees(x, y, 130)) return true;
-      this.say(e.kind, n, x, y);
+      var sound = { rempuhBesi: 'terkam', tebas: 'cakar', aksara: 'belit', suluhRune: 'semburan', bara: 'sengat', jeritSenja: 'auman' };
+      this.say(sound[e.kind] || e.kind, n, x, y);
       switch (e.kind) {
+        case 'rempuhBesi': case 'tebas':
+          this.sweep(x, y - 6, r, way > 0 ? -2 : Math.PI + 2, way * 4, 0.34, L.c, 0.85);
+          this.streaks(x, y - 6, way, -0.4, 14, L.dust, 150, 28);
+          if (e.kind === 'rempuhBesi') { this.crack(x, y, r); this.ring(x, y, 6, r, 0.3, L.c, 5); }
+          break;
+        case 'suluhRune':
+          for (i = 0; i <= 7; i++) {
+            a = e.len * i / 7;
+            this.ring(x + e.ax * a, y + e.ay * a, 2, r, 0.2 + i * 0.03, i % 2 ? L.c : 0xfff6bd, 4);
+          }
+          break;
+        case 'aksara': case 'bara': case 'jeritSenja':
+          this.ring(x, y, 3, r, 0.36, L.c, 5, 0.32);
+          this.ring(x, y, r, 4, 0.45, L.dust[1], 2);
+          this.burst(x, y - 5, 20, L.dust, 95);
+          this.motif(e.kind === 'aksara' ? 'bulatan' : 'hilai', x, y, r, 0.8, L.c);
+          break;
         case 'cakar':   // three claws at once
           for (i = 0; i < 3; i++) this.sweep(x + way * 4, y - 10 + i * 3, r - i * 9, (way > 0 ? -1.5 : Math.PI + 1.5), way * 4.6, 0.34, i ? 0x8a80c8 : 0x7ff0e6, 0.72);
           this.ring(x, y, r * 0.4, r, 0.3, 0x7ff0e6, 3, 0.16); this.streaks(x + way * 16, y - 10, way, 0.2, 12, [0x7ff0e6, 0xffffff], 190, 34); break;

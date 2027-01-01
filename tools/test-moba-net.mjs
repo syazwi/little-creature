@@ -64,6 +64,28 @@ export function play({ seed = 5, who = [1], delay = 0.075, jitter = 0.02, loss =
 const part = (list, p) => list.slice().sort((a, b) => a - b)[Math.floor(list.length * p)] ?? 0;
 const plain = (v) => JSON.parse(JSON.stringify(v));
 
+test('a boss power is confirmed over the reliable channel and stays spent on rejoin', () => {
+  const opts = { seed: 4, heroes: B.lineup('badang', 'top', 4), you: 0 };
+  const m = S.create(plain(opts)), h = m.heroes[0], feed = new W.Feed(m), g = feed.join(0);
+  const guest = new W.Mirror(plain(opts)), hand = new W.Hand();
+  S.awardBoss(m, h.team, 'besi', D.cheer.last);
+  guest.note({ type: 'cleared', kind: 'besi', team: h.team }, 3);
+  assert.equal(guest.m.cheer[h.team], D.cheer.last - 3 * STEP);
+  assert.equal(S.bossPower(guest.m, guest.me).name, 'Bulwark');
+  const { ask } = guest.send(S.clean({ bossPower: true }));
+  hand.ask(plain(ask));
+  S.step(m, [hand.input(h, m.t)], STEP);
+  feed.look();
+  assert.ok(h.bossSpent && h.shield > 0);
+  const casts = plain(feed.news(g)).filter(([, e]) => e.type === 'bossCast');
+  assert.equal(casts.length, 1);
+  guest.news(casts); guest.f = m.n; guest.show(S.clean({}));
+  assert.equal(S.bossPower(guest.m, guest.me), null);
+  const back = new W.Mirror({ ...plain(opts), resume: W.safeResume(plain(feed.resume())) });
+  assert.equal(S.bossPower(back.m, back.me), null);
+  assert.ok(S.bossPower(back.m, back.m.heroes.find(u => u.team === h.team && u.id !== h.id)));
+});
+
 test('an input survives the trip', () => {
   const q = { n: 65530, x: -0.7, y: 0.71, attack: true, target: 4021, watch: 3, cast: { id: 9, slot: 2, ax: 0.5, ay: -1 }, spell: 7, recall: 0 }, r = W.readInput(W.packInput(q));
   assert.equal(r.n, 65530); assert.ok(Math.abs(r.x + 0.7) < 0.01 && Math.abs(r.y - 0.71) < 0.01 && r.attack && r.target === 4021 && r.watch === 3 && r.cast.id === 9 && r.cast.slot === 2 && Math.abs(r.cast.ax - 0.5) < 0.01 && r.cast.ay === -1 && r.spell === 7 && r.recall === 0);

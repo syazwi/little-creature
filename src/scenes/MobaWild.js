@@ -370,6 +370,7 @@ window.LC = window.LC || {};
           if (e.type === 'buy') { ui.number('item' + e.id, me.x, me.y - 48, D.items[e.item].name + (e.tier > 1 ? ', level ' + e.tier : ''), 'gold'); this.ring(me.x, me.y - 10, 8, 26, 0.45, 0xffd166, 3); }
           break;
         case 'ping': if (e.team !== this.side) break; this.say('ping', 0, 0, 0, true); ui.announce((mine ? 'You' : who.name) + ': ' + D.pings[e.kind].say, null, e.team); break;
+        case 'bossCast': if (who && (who.seen || who.team === this.side)) this.bossCast(e, mine); break;
         case 'spell':
           if (!this.sees(e.x, e.y, 60) || !who.seen && who.team !== this.side) break;
           this.say('sp_' + e.spell, mine ? 0 : 2, e.x, e.y);

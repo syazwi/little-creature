@@ -8,10 +8,10 @@ window.LC = window.LC || {};
   var TXT = '#fbecc8', QUIET = '#c9b48e', GOLD = '#ffd694', COIN = '#ffd166';
   var PING = { attack: 0xff8a72, defend: 0x9cc4ff, help: 0x8fe388, giant: 0xffd166 }, PING_ICON = { attack: 'ic_ping_attack', defend: 'ic_ping_defend', help: 'ic_ping_help', giant: 'ic_gergasi' };
   // the keys, by position on the keyboard. F stays full screen and Esc the menu, as in the rest of the game
-  var KEYS = { up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD', attack: 'Space', skill1: 'KeyQ', skill2: 'KeyE', ult: 'KeyR', spell: 'KeyC', recall: 'KeyB', shop: 'KeyP', board: 'Tab', swap1: 'KeyZ', swap2: 'KeyX' }, SPARE = ['KeyZ', 'KeyX', 'KeyV', 'KeyT', 'KeyG', 'KeyU', 'KeyY', 'KeyN'];
-  var ACTIONS = [['up', 'Walk up'], ['down', 'Walk down'], ['left', 'Walk left'], ['right', 'Walk right'], ['attack', 'Attack'], ['skill1', 'Skill 1'], ['skill2', 'Skill 2'], ['ult', 'Ultimate'], ['spell', 'Battle spell'], ['recall', 'Balik, go home'], ['shop', 'Shop'], ['board', 'Scoreboard'], ['swap1', 'Sekawan: friend 1'], ['swap2', 'Sekawan: friend 2']];
+  var KEYS = { up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD', attack: 'Space', skill1: 'KeyQ', skill2: 'KeyE', ult: 'KeyR', spell: 'KeyC', recall: 'KeyB', shop: 'KeyP', board: 'Tab', swap1: 'KeyZ', swap2: 'KeyX', bossPower: 'KeyV' }, SPARE = ['KeyZ', 'KeyX', 'KeyV', 'KeyT', 'KeyG', 'KeyU', 'KeyY', 'KeyN'];
+  var ACTIONS = [['up', 'Walk up'], ['down', 'Walk down'], ['left', 'Walk left'], ['right', 'Walk right'], ['attack', 'Attack'], ['skill1', 'Skill 1'], ['skill2', 'Skill 2'], ['ult', 'Ultimate'], ['spell', 'Battle spell'], ['recall', 'Balik, go home'], ['shop', 'Shop'], ['board', 'Scoreboard'], ['swap1', 'Sekawan: friend 1'], ['swap2', 'Sekawan: friend 2'], ['bossPower', 'Boss power']];
   var ALSO = { ArrowUp: 'up', ArrowLeft: 'left', ArrowDown: 'down', ArrowRight: 'right', Digit1: 'skill1', Digit2: 'skill2', Digit3: 'ult', Numpad1: 'skill1', Numpad2: 'skill2', Numpad3: 'ult' };   // these work too, unless given to something else
-  var CLICK_KEYS = { attack: 'KeyA', stop: 'KeyS', skill1: 'KeyQ', skill2: 'KeyW', ult: 'KeyR', spell: 'KeyD', recall: 'KeyB', shop: 'KeyP', board: 'Tab', center: 'Space', camera: 'KeyY', swap1: 'KeyZ', swap2: 'KeyX' };
+  var CLICK_KEYS = { attack: 'KeyA', stop: 'KeyS', skill1: 'KeyQ', skill2: 'KeyW', ult: 'KeyR', spell: 'KeyD', recall: 'KeyB', shop: 'KeyP', board: 'Tab', center: 'Space', camera: 'KeyY', swap1: 'KeyZ', swap2: 'KeyX', bossPower: 'KeyV' };
   var CLICK_ACTIONS = [['attack', 'Attack move'], ['stop', 'Stop']].concat(ACTIONS.slice(5, 12), [['center', 'Center camera'], ['camera', 'Lock camera']], ACTIONS.slice(12));
   var ALLOWED = /^(Key[A-EG-Z]|Digit\d|Numpad\d|Arrow(Up|Down|Left|Right)|Space|Tab|Shift(Left|Right)|CapsLock|Comma|Period|Slash|Semicolon|Quote|BracketLeft|BracketRight|Backslash|Minus|Equal|Backquote|Backspace)$/;
   var NAMES = { ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', ShiftLeft: 'Shift', ShiftRight: 'R Shift', CapsLock: 'Caps', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: '\'', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`', Backspace: 'Back' };
@@ -475,7 +475,7 @@ window.LC = window.LC || {};
       this.drawFocus();
     },
     drawKeys: function () {
-      var self = this, focus = this.focus, w = Math.min(860, this.W - 40), h = this.world.chief ? 580 : 612, x = Math.round(this.W / 2 - w / 2), y = Math.round(this.H / 2 - h / 2), cw = (w - 50) / 2, rh = this.world.chief ? 66 : 60, bh = rh - 7;
+      var self = this, focus = this.focus, w = Math.min(860, this.W - 40), h = this.world.chief ? 580 : 612, x = Math.round(this.W / 2 - w / 2), y = Math.round(this.H / 2 - h / 2), cw = (w - 50) / 2, rh = this.world.chief ? 66 : this.clickLayout ? 60 : 52, bh = rh - 7;
       this.clearScreen(); this.focus = focus;
       var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);
       g.fillStyle(0x0f0b16, 0.6).fillRect(0, 0, this.W, this.H); this.frame(g, { x: x, y: y, w: w, h: h });

@@ -229,6 +229,46 @@ window.LC = window.LC || {};
     m.pings.push({ id: ++m.lastId, kind: p.kind, team: h.team, by: h.id, x: Math.round(x), y: Math.round(y), t: m.t });
     emit(m, 'ping', { who: h.id, team: h.team, kind: p.kind, x: Math.round(x), y: Math.round(y) });
   }
+  // The team keeps its passive boon. Each hero also has one cast before the same timer runs out.
+  function awardBoss(m, team, kind, until) {
+    m.cheer[team] = until;
+    m.boon[team] = kind;
+    m.heroes.forEach(function (h) { if (h.team === team) h.bossSpent = false; });
+  }
+  function bossPower(m, h) {
+    return h && !h.bossSpent && m.t < m.cheer[h.team] && D.bossPowers[m.boon[h.team]] || null;
+  }
+  function powerTargets(m, h, p) {
+    return m.heroes.filter(function (u) {
+      if (u.hp <= 0 || (p.r ? dist(h, u) > p.r : u !== h)) return false;
+      if (p.enemy) return targetable(m, u, h.team);
+      return u.team === h.team && (!p.heal || u.hp < u.max);
+    });
+  }
+  function useBossPower(m, h) {
+    var p = bossPower(m, h);
+    if (!p || h.hp <= 0 || h.root || h.dash || effect(h, 'mute') || effect(h, 'aloft')) return;
+    var targets = powerTargets(m, h, p);
+    if (!targets.length) return;   // no enemy in range, or nobody needs healing
+    h.bossSpent = true;
+    h.recall = 0;
+    emit(m, 'bossCast', { who: h.id, kind: m.boon[h.team], x: Math.round(h.x), y: Math.round(h.y) });
+    targets.forEach(function (u) {
+      if (p.shield) cover(m, u, p.shield * u.max, p.last, h);
+      if (p.heal) mend(m, u, p.heal * u.max, h);
+      if (p.fury) fury(m, u, p, p.last);
+      if (p.run) {
+        u.effects = u.effects.filter(function (f) { return f.kind !== 'slow'; });
+        afflict(m, u, 'steady', p.last); afflict(m, u, 'run', p.last, p.run);
+      }
+      if (p.enemy) {
+        afflict(m, u, p.enemy, p.last, (p.part || 0) * u.max, { by: h.id });
+        h.fightT = u.fightT = m.t;
+        if (p.enemy !== 'burn') h.held += p.last * 0.8;
+      }
+    });
+  }
+
   function useSpell(m, h, input) {
     var sp = D.spells[h.spell];
     if (sp.heal && h.hp >= h.max) { emit(m, 'none', { who: h.id, slot: 3 }); return; }   // nothing to heal: not spent
@@ -438,7 +478,7 @@ window.LC = window.LC || {};
       cast = { slot: c.slot, ax: ax, ay: ay, target: chosen, press: Number.isInteger(c.press) ? c.press : 0 };
     }
     if (p && typeof p === 'object' && D.pingOrder.indexOf(p.kind) >= 0 && Number.isFinite(p.x) && Number.isFinite(p.y)) ping = { kind: p.kind, x: clamp(p.x, 0, D.w), y: clamp(p.y, 0, D.h) };
-    return { x: d < 0.12 ? 0 : x, y: d < 0.12 ? 0 : y, attack: raw.attack === true, taps: Number.isInteger(raw.taps) ? clamp(raw.taps, 0, 3) : 0, cast: cast, recall: raw.recall === true, spell: raw.spell === true, ping: ping,
+    return { x: d < 0.12 ? 0 : x, y: d < 0.12 ? 0 : y, attack: raw.attack === true, taps: Number.isInteger(raw.taps) ? clamp(raw.taps, 0, 3) : 0, cast: cast, recall: raw.recall === true, spell: raw.spell === true, bossPower: raw.bossPower === true, ping: ping,
       buy: typeof raw.buy === 'string' ? raw.buy : '', sell: typeof raw.sell === 'string' ? raw.sell : '', tier: Number.isInteger(raw.tier) ? raw.tier : 0, rise: Rise.clean(raw.rise), answer: raw.answer === 1 || raw.answer === -1 ? raw.answer : 0, swap: raw.swap === 1 || raw.swap === 2 || raw.swap === 3 ? raw.swap : 0,
       target: Number.isInteger(raw.target) && raw.target > 0 ? raw.target : 0, stop: raw.stop === true };
   }
@@ -1040,6 +1080,7 @@ window.LC = window.LC || {};
       cast(m, h, input.cast.slot, input.cast.ax, input.cast.ay, input.cast.target);
       moving = moving && !h.root && !h.dash;
     }
+    if (input.bossPower && !stun) useBossPower(m, h);
     if (input.spell && !stun && !h.root && !h.dash && h.spellCd <= 0 && !bound(h, 3)) {
       useSpell(m, h, input);
       moving = moving && !h.dash;
@@ -1235,7 +1276,7 @@ window.LC = window.LC || {};
     m.camps.forEach(function (o) { if (o.camp === b.camp) { o.back = m.t + C.every; o.warned = false; } });
     if (C.gift) m.heroes.forEach(function (h) { if (h.team === team) pay(h, C.gift); });
     emit(m, 'cleared', { kind: b.kind, team: team, by: by ? by.id : 0, x: Math.round(b.x), y: Math.round(b.y), court: C.court !== undefined });
-    if (C.boon && by) { m.cheer[team] = m.t + D.cheer.last; m.boon[team] = b.kind; }
+    if (C.boon && by) awardBoss(m, team, b.kind, m.t + D.cheer.last);
     if (b.kind === 'gergasi') march(m, team);
   }
   function march(m, team) {   // the giant walks with the winners, down the lane where the enemy has fewer towers left
@@ -1517,6 +1558,6 @@ window.LC = window.LC || {};
   LC.Moba = { create: create, spec: spec, mates: mates, canSwap: canSwap, songOf: songOf, life: life, kos: kos, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill, drift: drift,
     globalTarget: globalTarget,
     guarded: guarded, led: led, unled: unled, standing: standing, targetable: targetable, maxOf: maxOf, power: powerOf, defence: defenceOf, damage: damage, speed: speedOf,
-    skill: skillOf, kept: keptSkill, castOf: castOf, tiger: tigerOf, range: rangeOf, boon: boonOf, become: become, opened: opened, bound: bound, effect: effect, form: form, inZone: inZone, sight: sight, rate: rateOf, tempo: tempoOf, reach: reach, blow: function (h) { return blowOf(h) * lightness(h); }, mend: mend, heavy: heavy, landing: landing, dist: dist, clean: clean, hurt: hurt, gain: gain, random: random,
+    skill: skillOf, kept: keptSkill, castOf: castOf, tiger: tigerOf, range: rangeOf, boon: boonOf, become: become, awardBoss: awardBoss, bossPower: bossPower, powerTargets: powerTargets, opened: opened, bound: bound, effect: effect, form: form, inZone: inZone, sight: sight, rate: rateOf, tempo: tempoOf, reach: reach, blow: function (h) { return blowOf(h) * lightness(h); }, mend: mend, heavy: heavy, landing: landing, dist: dist, clean: clean, hurt: hurt, gain: gain, random: random,
     xpPart: function (h) { return h.level >= 10 ? 1 : (h.xp - D.xp[h.level - 1]) / (D.xp[h.level] - D.xp[h.level - 1]); } };
 })(window.LC);

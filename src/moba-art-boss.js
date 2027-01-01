@@ -249,6 +249,19 @@ window.LC = window.LC || {};
     naga: function (p) { p.poly([[8, 8], [1, 3], [3, 9], [0, 13], [5, 14], [3, 20], [10, 16]], '#ffc94a'); p.line(9, 6, 5, 1, '#f0e6b4', 2); p.line(12, 6, 10, 1, '#f0e6b4', 2); p.ell(10, 10, 6, 5.5, '#2f8f86'); p.poly([[11, 6], [18, 9], [21, 12], [20, 15], [10, 15]], '#2f8f86'); p.line(12, 8, 18, 11, '#6fd0b0', 2); p.line(11, 15, 20, 15, '#f0e6b4', 2); p.rect(10, 8, 4, 3, '#fff06a'); p.rect(12, 8, 1, 3, '#1a1210'); p.poly([[14, 16], [16, 16], [15, 19]], '#ffffff'); p.poly([[18, 16], [20, 16], [19, 19]], '#ffffff'); },
     kala: function (p) { [[4, 13], [3, 9], [4, 5], [8, 3]].forEach(function (o, i) { p.ell(o[0], o[1], 3 - i * 0.3, 3 - i * 0.3, i % 2 ? '#7a5580' : '#4a3350'); }); p.ell(12, 4, 3, 2.6, '#ffab3c'); p.poly([[13, 3], [18, 6], [13, 7]], '#8a3a1c'); p.ell(9, 15, 7, 4, '#4a3350'); p.ell(8, 13, 5, 2, '#7a5580'); p.ell(17, 14, 3.5, 3, '#4a3350'); p.poly([[17, 11], [21, 9], [21, 13], [18, 14]], '#7a5580'); p.rect(12, 13, 2, 2, '#fff06a'); [4, 8, 12].forEach(function (x) { p.line(x, 18, x - 1, 21, '#7a5580', 1); }); }
   };
+  // The Iron Panglima carries the existing besi shield. The other trial bosses have their own map symbols.
+  ICONS.weaver = function (p) {
+    p.poly([[11, 1], [20, 11], [11, 21], [2, 11]], '#693394');
+    p.poly([[11, 4], [17, 11], [11, 18], [5, 11]], '#ce9dff');
+    p.poly([[11, 6], [14, 11], [11, 16], [8, 11]], '#542663');
+    p.rect(10, 9, 2, 4, '#fff0ad'); p.rect(1, 3, 3, 3, '#fff0ad'); p.rect(18, 16, 3, 3, '#fff0ad');
+  };
+  ICONS.puaka = function (p) {
+    p.poly([[2, 4], [8, 8], [11, 1], [15, 8], [20, 3], [18, 16], [11, 21], [4, 16]], '#ed7843');
+    p.ell(11, 13, 7, 6, '#68295e');
+    p.line(5, 10, 9, 12, '#ffe67e', 2); p.line(13, 12, 17, 10, '#ffe67e', 2);
+    p.rect(9, 15, 4, 2, '#ff786b');
+  };
   ICONS.kraken = function (p) { [[4, 17, 1, 10, 3, 6], [18, 17, 21, 10, 19, 6], [6, 18, 2, 20, 1, 17], [16, 18, 20, 20, 21, 17], [9, 18, 8, 21, 6, 20], [13, 18, 14, 21, 16, 20]].forEach(function (o, i) { p.line(o[0], o[1], o[2], o[3], i < 2 ? K.teal : K.jade, 2); p.line(o[2], o[3], o[4], o[5], i < 2 ? K.teal : K.jade, 2); }); p.ell(11, 8, 7, 6.5, K.teal); p.ell(11, 13, 7.5, 5, K.teal); p.ell(10, 6, 5, 4, K.jade); p.ell(8, 5, 2.4, 2, K.mint); [7, 15].forEach(function (x) { p.ell(x, 12, 3, 2.6, K.ink); p.ell(x, 12, 2.2, 1.8, '#f5be63'); p.rect(x, 10, 1, 4, K.ink); }); p.ell(11, 16.5, 2.4, 1.4, '#533950'); p.px(11, 16, '#e9cf9a'); };
   LC.MobaArt.add({ poses: {}, draw: null, portrait: null, props: {}, icons: ICONS, height: {} });
   LC.MobaBossArt = { begin: begin, more: more, ready: ready, frame: frame, poses: POSES, w: W, h: H, foot: FLOOR / H, middle: CX / W };
