@@ -84,10 +84,10 @@
       tree(p, 'palm_f', -103, -9, true);
       tree(p, 'palm', 73, -35);
       put(p, 'house', -41, 1);
-      put(p, 'spirit_house', 24, -9);
-      put(p, 'torch_on', 41, -5);
+      put(p, 'spirit_house', 23, -9);
+      put(p, 'torch_on', 51, -5);
       put(p, 'well', -87, 20);
-      lamp(p, -42, -20, 0.76, 0xffad51, 0.42); lamp(p, 41, -30, 0.74, 0xff9a35, 0.6);
+      lamp(p, -42, -20, 0.76, 0xffad51, 0.42); lamp(p, 51, -30, 0.74, 0xff9a35, 0.6);
       for (var wx of [-63, -19]) lamp(p, wx, -45, 0.44, 0xffb837, 0.72);
       tree(p, 'banana', -88, 61);
       tree(p, 'palm', 93, 63);
@@ -96,8 +96,9 @@
       for (var q of [[-106,32],[70,-13],[91,61],[-38,64],[51,72],[-109,-36]]) put(p,'bush',q[0],q[1]);
       put(p,'rock',-22,62); put(p,'rock',-66,46);
       p.chicks = [put(p,'chicken_0',-51,36), put(p,'chicken_0',-29,51)];
-      p.halo = lamp(p, 1, 0, 1.1, 0xffd697, 0.62);
-      p.pelita = put(p, this.title.pelitaTex(this.title.card ? this.title.card.pelita.stage : 2), 1, 8);
+      p.halo = lamp(p, 23, -26, 0.62, 0xffd697, 0.46);
+      p.pelita = put(p, this.title.pelitaTex(this.title.card ? this.title.card.pelita.stage : 2), 23, -15);
+      p.fireflies = LC.Art.houseFireflies(this.title, p.root, 23, -9);
     }
     *field(p) {
       p.x = 0; p.y = 18; p.units = []; p.shots = this.add.graphics(); p.root.add(p.shots);
@@ -314,7 +315,8 @@
           im.setTexture('chicken_' + (Math.abs(dx)>0.85 ? 1 : Math.floor(s*6)%2*2)).setFlipX(Math.cos(f)<0);
           if (!calm) im.setPosition((i ? -29 : -51)+dx*12, (i ? 52 : 36)+3*Math.cos(f)+Math.abs(Math.sin(7*s)));
         });
-        p.pelita.y = calm ? 4 : 5 + 3*Math.sin(s*2); p.halo.y = p.pelita.y-11;
+        p.fireflies(t, 0);
+        p.pelita.y = calm ? -15 : -15 + 1.5*Math.sin(s*2); p.halo.y = p.pelita.y-11;
         for (i = 0; i < LC.Display.effectCount(10); i++) {
           var a = (s*0.31 + i*0.27)%1;
           g.fillStyle(0xffeddb,0.24*(1-a)).fillCircle(-62 + a*14,-65-a*34,2+a*5);

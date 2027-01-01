@@ -496,7 +496,7 @@ window.LC = window.LC || {};
       }
       var E = this.touchOn ? 'USE' : 'E';
       if (!f.fedOnce) t = 'Offer Nenek\'s Nasi to Pelita: select it, face the spirit house and press ' + E + '.';
-      else if (!f.incense) t = 'Light the Colok: face the spirit house and press ' + E + ' to open its menu.';
+      else if (!f.incense) t = 'Face Pelita’s house, press ' + E + ' and choose Offer to release a firefly.';
       else if (!f.tilled) t = 'Till the soil in the fenced field with the Cangkul (slot 1).';
       else if (!f.planted) t = 'Plant seeds in your tilled soil.';
       else if (!f.watered) t = 'Fill the Gembor at the well, then water your seeds.';
@@ -1263,13 +1263,13 @@ window.LC = window.LC || {};
         title: 'Spirit House',
         footer: function () { return 'Glow ' + Math.round(g.glow) + ' / 100. Offerings keep Pelita\'s light burning. To feed it, hold food and face the house (or Pelita).'; },
         tabs: [
-          { label: 'Offer', empty: 'You have no offerings. Buy colok at the warung, or craft one in the Craft tab.', rows: function () {
+          { label: 'Offer', empty: 'You have no offerings. Buy fireflies at the warung, or craft one in the Craft tab.', rows: function () {
             var rows = [];
             if (g.stage === 0 || !W.wasFollowing) rows.push({ icon: 'ic_joy', label: 'Pet Pelita', sub: 'Gently pat the little light in the doorway.', action: function () { W.petGhost(); } });
             ['colok', 'malai', 'canang', 'pelita_hutan', 'bunga_pelita'].forEach(function (id) {
               var n = LC.State.count(id); if (!n) return;
               var it = LC.ITEMS[id];
-              rows.push({ icon: it.icon, label: 'Place ' + it.name + '  x' + n, sub: it.desc + '  (+' + it.glow + ' glow)', action: function () { W.offer(id); } });
+              rows.push({ icon: it.icon, label: (id === 'colok' ? 'Release ' : 'Place ') + it.name + '  x' + n, sub: it.desc + '  (+' + it.glow + ' glow)', action: function () { W.offer(id); } });
             });
             return rows;
           } },
@@ -1287,7 +1287,7 @@ window.LC = window.LC || {};
               { icon: 'ic_bond', label: 'Level ' + lv + ' of ' + LC.MAX_LEVEL + ' · Bond ' + Math.floor(g.bond) + (nl === null ? '' : ' / ' + nl), sub: nl === null ? 'Pelita is a Legend of the Kampung!' : 'Every act of care gives bond. Levels open new places, evolve Pelita and bring gifts (see the Journal, J).' },
               { icon: 'ic_full', label: 'Kenyang (fullness): ' + Math.round(g.full), sub: 'Falls through the day, twice as fast on Hungry Ghost Night. Feed it!' },
               { icon: 'ic_joy', label: 'Gembira (joy): ' + Math.round(g.joy), sub: 'Pet it, feed its favourites and meet its craving. Below 12 it sulks at home.' },
-              { icon: 'ic_glow', label: 'Cahaya (glow): ' + Math.round(g.glow), sub: 'Incense, garlands and canang. Fades every night.' },
+              { icon: 'ic_glow', label: 'Cahaya (glow): ' + Math.round(g.glow), sub: 'Fireflies, garlands and canang. Fades every night.' },
               { icon: 'i_pulut_mangga', label: 'Favourite foods', sub: 'Pulut Mangga, Kuih Pandan, Pisang Goreng, Pengat Durian, Teh O, Air Merah, Kuih Bahulu, Teh Tarik, Ais Kacang... (hearts at the dapur). Raw cili or durian? No thanks!' },
               { icon: 'ic_bond', label: LC.STAGES[st].name, sub: 'Blessing: ' + bless[st] },
               { icon: 'ic_moon', label: 'Every night', sub: 'If all three needs are 50+, Pelita sleeps content (+bond). If any is below 20... expect pranks.' }

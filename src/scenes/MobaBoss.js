@@ -15,7 +15,7 @@ window.LC = window.LC || {};
     ketam: { tall: 58, wide: 84, c: 0xff9a55, dust: [0xe6c583, 0xb98757, 0xd9683f], call: 'bongkar', name: 'Raja Ketam' },
     naga: { tall: 84, wide: 0, c: 0x8fe8f0, dust: [0xd8fbff, 0x8fdbe0, 0x3c7fa8], call: 'deru', name: 'Naga Tasik' },
     kala: { tall: 72, wide: 72, c: 0xffab3c, dust: [0xe6c583, 0xb98757, 0xa05f68], call: 'bongkar', name: 'Kala Jengking' },
-    besi: { story: 'kapten11', size: 2, tall: 73, wide: 54, c: 0xffcc78, dust: [0xffcc78, 0xff7650, 0xc8dce5], call: 'besi', name: 'Iron Panglima' },
+    besi: { story: 'iron_panglima', size: 1.5, tall: 76, wide: 54, c: 0xffcc78, dust: [0xffcc78, 0xff7650, 0xc8dce5], call: 'besi', name: 'Iron Panglima' },
     weaver: { story: 'suraya13', size: 2, tall: 80, wide: 50, c: 0xcd96ff, dust: [0xd09aff, 0xffeeb9, 0x865df3], call: 'deru', name: 'The Rune Weaver' },
     puaka: { story: 'puaka_emas', size: 1.55, tall: 86, wide: 65, c: 0xff9856, dust: [0xffb443, 0xff6579, 0x803879], call: 'auman', name: 'Puaka Senja' },
     kraken: { tall: 76, wide: 0, size: 1, c: 0x81d8c0, dust: [0xd8fbff, 0x8fdbe0, 0x31606b], call: 'bangkit', name: 'The Kraken' }

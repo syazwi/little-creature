@@ -532,20 +532,86 @@ window.LC = window.LC || {};
     for (y = 62; y < 95; y += 5) { p.rect(36, y, 9, 2, '#a8743e'); p.rect(36, y + 2, 9, 1, '#6b4423'); }
   }
 
+  // One little timber den. Pelita is a separate sprite so the cushion stays empty when it follows you.
   function drawSpiritHouse(p) {
-    p.rect(7, 40, 10, 4, '#8d8f94'); p.rect(7, 40, 10, 1, '#a8aab0');
-    p.rect(10, 24, 4, 17, '#efe6d2'); p.rect(13, 24, 1, 17, '#cbbfa5'); p.rect(9, 30, 6, 1, '#d9a73a');
-    p.rect(2, 21, 20, 3, '#7a2e22'); p.rect(2, 21, 20, 1, '#d9a73a'); p.rect(2, 23, 20, 1, '#5a1e16');
-    p.rect(5, 12, 14, 9, '#b8332a'); p.rect(5, 12, 14, 1, '#e2b33c'); p.rect(18, 12, 1, 9, '#8e241d');
-    p.rect(10, 15, 4, 6, '#3a1410'); p.rect(9, 14, 6, 1, '#e2b33c');
-    p.rect(6, 15, 2, 2, '#e2b33c'); p.rect(16, 15, 2, 2, '#e2b33c');
-    p.poly([[2, 12], [12, 5], [22, 12]], '#c8402f'); p.rect(3, 11, 18, 1, '#e2b33c');
-    p.poly([[6, 7], [12, 1], [18, 7]], '#2f7a4a'); p.rect(7, 6, 10, 1, '#e2b33c');
-    p.rect(11, 0, 2, 3, '#f2c94c');
-    p.px(2, 10, '#f2c94c'); p.px(1, 9, '#f2c94c'); p.px(21, 10, '#f2c94c'); p.px(22, 9, '#f2c94c');
-    p.px(5, 5, '#f2c94c'); p.px(18, 5, '#f2c94c');
-    p.px(4, 20, '#f2d06b'); p.px(19, 20, '#f2d06b'); p.px(5, 19, '#ffffff'); p.px(18, 19, '#ffffff');
+    var dark = '#381c20', beam = '#693022', wood = '#ac5427', honey = '#e28b3f', rim = '#ffb857', gold = '#ffdb65';
+    p.rect(4,15,34,18,beam);
+    for (var j = 0; j < 5; j++) {
+      p.rect(5,16 + j*3,32,2,j % 2 ? '#c46a33' : wood);
+      p.rect(6,16 + j*3,30,1,honey);
+    }
+    // Deep warm recess with a rounded opening and a golden edge.
+    [gold, beam, '#53251b', '#853a1c', '#b65721', '#de7923'].forEach(function (c, i) {
+      var r = 12-i, top = 26 + Math.floor(i/2);
+      p.disc(21, top, r, c); p.rect(21-r,top,r*2,32-top,c);
+    });
+    p.clear(8,32,26,5);
+    // Shingled gable with a tiny pelita cutout.
+    p.rect(2,14,38,2,dark);
+    p.poly([[4,14],[21,1],[38,14]],beam);
+    for (var x = 5; x < 38; x += 3) {
+      var y = 3 + Math.floor(Math.abs(x-21)*0.69);
+      if (y < 14) p.rect(x,y,1,14-y,'#884226');
+    }
+    for (var i = 0; i < 14; i++) {
+      var a = 19 - Math.round(i*1.37), w = i < 4 ? 3+i : 6;
+      [a,42-a-w].forEach(function (left) {
+        p.rect(left,1+i,w,1,[honey,wood,'#8f4023'][i%3]);
+        p.rect(left === a ? left+w-2 : left,1+i,2,1,rim);
+        p.px(left === a ? left+w : left-1,2+i,dark);
+      });
+    }
+    p.rect(19,1,4,1,rim); p.rect(2,14,38,1,wood);
+    p.str(['...y..','..yy..','..ywy.','.yywy.','..yy..','......','oooooo','.yyyy.'],
+      { y: gold, w: '#fffbc4', o: '#ff9928' },18,5);
+    // Woven basket, padded bed and chequered mat.
+    p.ell(21,29,10,4,'#783018'); p.ell(21,28,10,4,'#c8631d');
+    for (i = 13; i <= 29; i += 2) p.rect(i,29,1,2,honey);
+    p.ell(21,27,10,3,'#f0a425'); p.ell(21,27,9,2,gold);
+    p.rect(14,26,4,1,'#fff2a1'); p.rect(25,26,3,1,'#fff2a1');
+    p.rect(12,33,18,2,wood);
+    for (i = 0; i < 8; i++) { p.px(13+i*2,34,gold); p.px(14+i*2,33,rim); }
+    for (var s = -1; s <= 1; s += 2) {
+      x = 21 + s*16;
+      p.ell(x,32,4,2,'#3f6022'); p.line(x,32,x+3*s,28,'#639330',2);
+      p.line(x,30,x+2*s,28,'#aac940');
+      p.line(x-1,31,x+1,31,'#fffde0'); p.line(x,30,x,32,'#fffde0'); p.px(x,31,gold);
+    }
+    p.str(['...gg...','..gooy..','.xxxxxx.','.wttttt.','wttttttb','btttttbb','.bbbbbb.'],
+      { g: rim, o: wood, y: gold, w: '#bdffdf', x:dark, t: '#409e93', b: '#205260' },29,28);
   }
+
+  // Shared by the farm and its miniature on Home. Fireflies released today join the three
+  // that live by the eaves. Reuse the same sprites across offers and co-op refreshes.
+  Art.houseFireflies = function (scene, parent, x, y) {
+    function image(key) {
+      var im = scene.add.image(x, y, key).setVisible(false);
+      if (parent) parent.add(im); else im.setDepth(9004);
+      return im;
+    }
+    var flies = [];
+    for (var i = 0; i < (parent ? 3 : 8); i++) {
+      var glow = image('glow_lamp').setScale(0.26).setTint(0xffb52e).setBlendMode(Phaser.BlendModes.ADD);
+      flies.push({ glow: glow, bug: image('pet_firefly'), since: null });
+    }
+    return function (time, released) {
+      var calm = LC.HitFeel.reducedMotion(), s = calm ? 0 : time / 1000;
+      var count = LC.Display.effectCount(3) + released;
+      flies.forEach(function (f, i) {
+        var on = i < count;
+        f.bug.setVisible(on); f.glow.setVisible(on);
+        if (!on) { f.since = null; return; }
+        if (f.since === null) f.since = i < 3 || !time ? -2000 : time;
+        var t = 2.4*i + s*(0.82 + i*0.07), k = calm ? 1 : Math.min(1, (time - f.since)/1300);
+        var dx = (i%2 ? 1 : -1)*(17 + 6*Math.cos(t)) + 3*Math.sin(t*2.3);
+        var dy = -24 - 12*Math.sin(t*0.8 + i) + 3*Math.sin(2*t);
+        var px = Math.round(x + k*dx), py = Math.round(y - 13 + k*(dy + 13) - 7*Math.sin(k*Math.PI));
+        var light = calm ? 0.86 : 0.68 + 0.32*Math.sin(2.75*t);
+        f.bug.setPosition(px,py).setAlpha(light).setFlipX(Math.sin(t) > 0);
+        f.glow.setPosition(px,py+1).setAlpha(light*light*0.82);
+      });
+    };
+  };
 
   function drawFrangipani(p) {
     var T = '#8d7b6a', T2 = '#6e5f50';
@@ -732,10 +798,11 @@ window.LC = window.LC || {};
   };
   ICON.pulut_mangga = function (p) { p.ell(8, 11, 7, 3.5, '#e9e4d8'); p.ell(8, 11, 5.5, 2.4, '#f5f0e8'); p.disc(5, 9, 3, '#ffffff'); p.speck(3, 7, 5, 4, '#e3e0d0', 4); [[9, 7], [10, 9], [11, 11]].forEach(function (c) { p.rect(c[0], c[1], 4, 2, '#f4b93a'); p.rect(c[0], c[1], 4, 1, '#ffd36a'); }); p.px(5, 7, '#fff8e6'); p.px(4, 8, '#fff8e6'); p.px(6, 9, '#3a2a20'); };
   ICON.air_merah = function (p) { p.rect(6, 6, 5, 9, '#d62828'); p.rect(7, 4, 3, 2, '#d62828'); p.rect(6, 6, 1, 8, '#ff7a7a'); p.rect(10, 6, 1, 9, '#9e1b1b'); p.rect(6, 9, 5, 2, '#f5f0e1'); p.line(9, 5, 12, 0, '#f5f5f5'); p.px(10, 3, '#e85d5d'); p.px(11, 1, '#e85d5d'); };
+  // Keep the original inventory key for existing farms and co-op guests.
   ICON.colok = function (p) {
-    p.ell(8, 13, 5, 2, '#c9a46a'); p.rect(3, 12, 11, 1, '#a8834f');
-    p.line(5, 12, 6, 4, '#b8322a'); p.line(8, 12, 8, 3, '#b8322a'); p.line(11, 12, 10, 4, '#b8322a');
-    p.px(6, 3, '#ff9a3a'); p.px(8, 2, '#ffd166'); p.px(10, 3, '#ff9a3a'); p.px(7, 1, '#c8c8d0'); p.px(9, 0, '#c8c8d0'); p.px(11, 1, '#c8c8d0');
+    p.str(['.....d...d.....','......ddd......','..www.ddd.www..','.wppwwdddwwppw.','.pppppdddppppp.',
+      '..bbbbyyybbbb..','.....ogggo.....','....ogwwwgo....','....ygwwwgy....','....yggwggy....','.....ygggy.....','......yyy......'],
+      { d: '#41233b', w: '#fffdea', p: '#b2f1e6', b: '#57a9ac', o: '#db7229', y: '#ffad29', g: '#ffe758' },0,2);
   };
   ICON.malai = function (p) {
     for (var i = 0; i < 14; i++) { var a = i / 14 * Math.PI * 2; p.disc(8 + Math.cos(a) * 4.5, 6 + Math.sin(a) * 4, 1.2, i % 2 ? '#ffffff' : '#ece6d6'); }
@@ -774,7 +841,7 @@ window.LC = window.LC || {};
     Object.keys(LC.CROPS).forEach(function (id) { for (var s = 0; s < 4; s++) make(scene, 'crop_' + id + '_' + s, 16, 16, function (p) { crop(p, id, s); }); });
 
     make(scene, 'house', 80, 96, drawHouse, true);
-    make(scene, 'spirit_house', 24, 44, drawSpiritHouse, true);
+    make(scene, 'spirit_house', 42, 36, drawSpiritHouse, true);
     make(scene, 'frangipani', 44, 48, drawFrangipani, true);
     make(scene, 'dapur', 32, 28, drawDapur, true);
     make(scene, 'well', 24, 32, drawWell, true);
@@ -808,7 +875,9 @@ window.LC = window.LC || {};
     make(scene, 'lalang', 12, 12, function (p) { for (var i = 0; i < 6; i++) { var x = 2 + i * 1.6; p.line(x, 11, x + (i - 2.5) * 0.9, 1 + (i % 3), i % 2 ? '#8fbf5a' : '#6fa34a'); } p.px(3, 1, '#e8e2c8'); p.px(8, 2, '#e8e2c8'); }, true);
 
     // offering overlays on the spirit-house shelf
-    make(scene, 'off_colok', 7, 9, function (p) { p.rect(1, 6, 5, 3, '#c9a46a'); p.line(2, 6, 2, 1, '#b8322a'); p.line(4, 6, 4, 0, '#b8322a'); p.px(2, 0, '#ff9a3a'); p.px(4, 0, '#ffd166'); });
+    make(scene, 'pet_firefly', 5, 5, function (p) {
+      p.str(['w...w','.wdw.','..g..','.gyg.','..g..'], { w: '#fff4c0', d: '#71391d', g: '#ffbc25', y: '#ffffae' });
+    });
     make(scene, 'off_malai', 8, 7, function (p) { for (var i = 0; i < 10; i++) { var a = i / 10 * Math.PI * 2; p.px(4 + Math.cos(a) * 3, 3 + Math.sin(a) * 2.5, '#ffffff'); } p.px(4, 6, '#d62828'); });
     make(scene, 'off_canang', 9, 6, function (p) { p.rect(0, 3, 9, 3, '#b9c86a'); p.px(2, 2, '#d62828'); p.px(4, 1, '#f5c542'); p.px(6, 2, '#ffffff'); p.px(4, 3, '#5a5ad6'); });
     make(scene, 'off_food', 9, 5, function (p) { p.ell(4.5, 3.5, 4.5, 1.5, '#e9e4d8'); p.disc(4.5, 2, 2, '#ffffff'); p.px(6, 1, '#f4b93a'); });

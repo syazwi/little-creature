@@ -461,7 +461,7 @@ window.LC = window.LC || {};
   IC.pengat_durian = function (p) { p.ell(8, 8, 5.6, 2.4, '#f2e0a0'); p.ell(7, 8, 2.6, 1.4, '#e8c860'); p.px(10, 7, '#c8a040'); p.ell(8, 11, 6.5, 3.5, '#a0623a'); p.rect(2, 9, 13, 2, '#a0623a'); p.rect(2, 11, 13, 1, '#7a4426'); };
   IC.teh_o = function (p) { p.rect(4, 6, 8, 8, '#f5f0e6'); p.rect(4, 6, 8, 1, '#d8d0c0'); p.rect(5, 7, 6, 2, '#9a4a1a'); p.rect(12, 8, 2, 4, '#f5f0e6'); p.px(13, 9, '#d8d0c0'); p.ell(8, 15, 6, 1, '#d8d0c0'); p.px(6, 4, '#e8e8f0'); p.px(8, 2, '#e8e8f0'); p.px(10, 4, '#e8e8f0'); };
   IC.jamu = function (p) { p.rect(5, 4, 6, 11, '#c88a20'); p.rect(5, 4, 6, 2, '#e8b040'); p.rect(6, 2, 4, 2, '#6b4423'); p.rect(6, 8, 4, 4, '#f5f0e1'); p.px(7, 9, '#3a8a2a'); p.px(8, 10, '#e8a020'); };
-  IC.krathong = function (p) { p.ell(8, 12, 7, 3, '#3f8a3a'); for (var i = 0; i < 7; i++) { var x = 2 + i * 2; p.poly([[x, 11], [x + 1, 6], [x + 2, 11]], i % 2 ? '#5aa83e' : '#4a9a3a'); } p.disc(8, 8, 2.4, '#f08a24'); p.disc(6, 9, 1.4, '#ffffff'); p.line(10, 9, 11, 2, '#b8322a'); p.px(11, 1, '#ffd166'); };
+  IC.krathong = function (p) { p.ell(8, 12, 7, 3, '#3f8a3a'); for (var i = 0; i < 7; i++) { var x = 2 + i * 2; p.poly([[x, 11], [x + 1, 6], [x + 2, 11]], i % 2 ? '#5aa83e' : '#4a9a3a'); } p.disc(8, 8, 2.4, '#f08a24'); p.disc(6, 9, 1.4, '#ffffff'); p.px(9, 2, '#dcfff1'); p.px(11, 2, '#dcfff1'); p.px(10, 3, '#69381e'); p.disc(10.5, 4.5, 1.3, '#ffcf32'); p.px(10, 4, '#ffffb3'); };
 
   // ================================================================== GENERATE
   Art.generate2 = function (scene) {

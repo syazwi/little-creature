@@ -9,7 +9,90 @@ window.LC = window.LC || {};
     magic: function (p, c) { p.poly([[15, 11], [17, 16], [22, 18], [17, 20], [15, 25], [13, 20], [8, 18], [13, 16]], c); },
     spirit: function (p, c) { p.ell(15, 17, 5, 6, c); p.poly([[11, 17], [19, 17], [20, 24], [15, 22], [10, 24]], c); p.px(13, 16, '#26394a'); p.px(17, 16, '#26394a'); }
   };
+  // The trial commander and the upper-ring boss share these frames. The Sulu captain keeps his own uniform.
+  function ironPanglima(p, step) {
+    var ink = '#191329', gold = '#ffcb51', trim = '#c87d29', silver = '#adb5d6', white = '#fff7df';
+    var pal = { x: ink, b: '#38202a', d: '#48496b', m: '#797fa1', s: silver, w: white, n: '#22325e',
+      g: gold, o: trim, f: '#d8935d', h: '#b86b44', r: '#a82b36', c: '#d4443a', a: '#661932' };
+    // Cape and boots. The sword arm rises on the forward step.
+    p.poly([[12,21],[20,22],[16,40],[8,41],[2,step ? 38 : 40],[6,33]], pal.a);
+    p.poly([[12,21],[14,22],[8,36],[2,step ? 38 : 40],[6,33]], pal.r);
+    p.line(5,35,10,26,pal.c);
+    [-1,1].forEach(function (side) {
+      var x = 17 + side * (step ? 4 : 7), y = 39 - (step && side < 0 ? 2 : 0);
+      p.rect(x,y-2,5,6,ink); p.rect(x,y+2,7,3,ink);
+      p.rect(x+1,y,4,4,'#513038'); p.rect(x+4,y+2,3,2,'#472930'); p.rect(x+1,y,4,1,'#784136');
+    });
+    var y = step ? 0 : 1;
+    // Steel breastplate, layered shoulder guard and gold-edged songket.
+    p.str([
+      '.....xxxxx..............',
+      '...xsswwwssxx.....xxx...',
+      '..xsswwsssmmxxxxxxssmx..',
+      '.xsmsssssmmxdmmmsssmmdx.',
+      'xmmmmmssswdxsswwwwssddx.',
+      '.xxdmmmswdxmswwssssmdx..',
+      '..rxxxxxxxmsssssmmmdxxrr',
+      '..rrrraxxdmmmmmdddxxarrg',
+      '..rrraxxmxxxxxxxxxx..agg',
+      '.xggggxssssssgggggmx....',
+      '.xooxxdddddddgooogdx....',
+      '.xfffhxxxxxxxgggggxx....',
+      '.xfffhxdssmxrxxxxxsmx...',
+      '.xhhhxxdmmxrrrcrraxmdx..',
+      '..xxx.xddxrgrrrrgrrxddx.',
+      '.....xxxrrggrrrgggrrx...',
+      '.....xrrrggrgrgrrrgrax..',
+      '....xrragrrrgggrrrrrax..',
+      '...xaagrrrrrrgrrrrrraax.',
+      '...xxoggggggggggggggggx.',
+      '.....xxxxxxxxxxxxxxxxxx.'
+    ],pal,6,19+y);
+    var hand = 27 - step * 2;
+    p.line(30,hand-4,40,hand-16,ink,4);
+    p.line(31,hand-4,40,hand-16,silver,3);
+    p.line(31,hand-4,40,hand-16,white,2);
+    p.line(41,hand-16,41,hand-18,white);
+    p.line(27,hand+4,31,hand-3,ink,3);
+    p.rect(26,hand+3,2,2,gold);
+    p.line(28,hand-5,34,hand-2,ink,3);
+    p.line(28,hand-5,34,hand-2,gold,2);
+    p.str(['.xxx..','xffffx','xfffhx','xhhhhh','.xxxx.'],pal,28,hand-1);
+    // Raised steel ridge, indigo brow band and a compact beard.
+    p.str([
+      '..............xxx..........',
+      '.............xsswx.........',
+      '.............xmsssx........',
+      '............xxdmwwx........',
+      '..........xssmmdwwx........',
+      '........xssssssdmmsx.......',
+      '.......xsswwwwsdmmsxx......',
+      '......xsswsssssdmsmmsx.....',
+      '.....xssssssssmmswsssmx....',
+      'xx...xsssssmmmswwgsssss..xx',
+      'xswxxssmmmswwwnngggnnnxxwsx',
+      '.xmsswwwwwnnnnnnngnnnssmmx.',
+      '..xmmmmdddxxxhhhhhhhxxdmx..',
+      '...xmmddxbbbbfffffffxxddx..',
+      '....xxbbbbbffffxxxffxxdx...',
+      '.....xbbffbffffffxffxfx....',
+      '......xbfhbffffffxffxfx....',
+      '......xbbffffffffxffxfx....',
+      '.......xbbbbffffffffffx....',
+      '........xxbbbfbbbbbbbbx....',
+      '..........xbbbbbhffhbx.....',
+      '...........xxbbbbbbbx......',
+      '.............xxxxxxx.......'
+    ],pal,6,y);
+  }
+
   Art.generate26 = function (scene) {
+    var frames = [0, 1].map(function (i) {
+      var key = 'iron_panglima_' + i;
+      Art.make(scene, key, 44, 46, function (p) { ironPanglima(p, i); }, '#191329');
+      return { key: key };
+    });
+    if (!scene.anims.exists('iron_panglima_walk')) scene.anims.create({ key: 'iron_panglima_walk', frames: frames, frameRate: 5, repeat: -1 });
     Art.make(scene, 'bunian_trial_keeper', 22, 28, function (p) {
       p.poly([[7, 14], [16, 14], [20, 27], [3, 27]], '#435766'); p.rect(8, 6, 8, 11, '#b98565');
       p.poly([[5, 7], [8, 2], [15, 2], [19, 7]], '#436b64'); p.line(6, 7, 18, 7, '#e3bc7d');

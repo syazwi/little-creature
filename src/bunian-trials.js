@@ -13,7 +13,7 @@ window.LC = window.LC || {};
         power: 'tide', advice: 'The Tide Serpent sweeps the room in two crossing waves. Leave the marked lines before the water hits.',
         hp: 5, energy: 0, loot: ['mutiara', 2], kepeng: 450 },
       { id: 'warrior', name: 'Warrior Creatures', arena: 'The Hall of Spears', x: 11, y: 9, color: 0xf3b477, floor: 'k', edge: 'X',
-        minion: ['Iron Spearman', 'hoplit8', 10, 30, 6], boss: ['Iron Panglima', 'kapten11', 48, 34, 10], count: 3,
+        minion: ['Iron Spearman', 'hoplit8', 10, 30, 6], boss: ['Iron Panglima', 'iron_panglima', 48, 34, 10], count: 3,
         power: 'charge', advice: 'The Iron Panglima stamps before a charge. Step sideways, then strike while the captain turns.',
         hp: 8, energy: 0, loot: ['emas', 2], kepeng: 650 },
       { id: 'magic', name: 'Magic Creatures', arena: 'The Court of Runes', x: 5, y: 13, color: 0xc6a3ff, floor: 'k', edge: 'X',

@@ -56,7 +56,7 @@ window.LC = window.LC || {};
       this.sleeping = !!data.summary; this.leaving = false;
       this.emote = 'normal'; this.emoteUntil = 0; this.curExpr = 'normal';
       this.cropSprites = {}; this.offeringSprites = [];
-      this.spiritPos = null; this.dapurPos = null; this.warungPos = null; this.houseImg = null; this.ani = null;
+      this.spiritPos = null; this.houseFireflies = null; this.releasedFlies = 0; this.dapurPos = null; this.warungPos = null; this.houseImg = null; this.ani = null;
       this.npcs = {};
 
       this.startWind();
@@ -523,11 +523,11 @@ window.LC = window.LC || {};
     }
 
     // ================================================================ ghost (Pelita)
-    ghostHome() { return this.spiritPos ? { x: this.spiritPos.x, y: this.spiritPos.y - 25 } : this.farmGhostHome(); }
+    ghostHome() { return this.spiritPos ? { x: this.spiritPos.x, y: this.spiritPos.y - 17 } : this.farmGhostHome(); }
     // where Pelita rests on the farm, known even while you are somewhere else (the co-op host streams it to guests)
     farmGhostHome() {
       var o = LC.OBJECTS.filter(function (x) { return x.type === 'spirit'; })[0];
-      return { x: (o.x + (o.w || 1) / 2) * T, y: (o.y + (o.h || 1)) * T - 25 };
+      return { x: (o.x + (o.w || 1) / 2) * T, y: (o.y + (o.h || 1)) * T - 17 };
     }
     ghostPos() { return { x: this.ghost.x, y: this.ghost.y }; }
 
@@ -889,7 +889,7 @@ window.LC = window.LC || {};
       }
       if (this.dapurPos) this.addLight(this.dapurPos.x, this.dapurPos.y - 6, 0xff7a30, 0.9, true);
       this.warungLight = this.warungPos ? this.addLight(this.warungPos.x, this.warungPos.y - 34, 0xfff0b0, 1.8, false) : null;
-      this.spiritLight = this.spiritPos ? this.addLight(this.spiritPos.x, this.spiritPos.y - 26, 0xd0b0ff, 1.0, false) : null;
+      this.spiritLight = this.spiritPos ? this.addLight(this.spiritPos.x, this.spiritPos.y - 16, 0xffbc56, 1.0, false) : null;
       this.objects.forEach(function (o) {   // windows, shrines and the lighthouse glow at night
         var cx = (o.x + (o.w || 1) / 2) * T, by = (o.y + (o.h || 1)) * T;
         if (o.type === 'shrine') self.addLight(cx, by - 18, 0xd0b0ff, 0.7, false);
@@ -992,6 +992,7 @@ window.LC = window.LC || {};
         var over = Math.abs(self.player.x - t.x) < 11 && self.player.y > t.wet.y - 4 && self.player.y < t.wet.y + 22;   // (not on top of you)
         t.wet.setTint(hgn ? 0xff7050 : 0xffffff).setAlpha(self.raining && !over ? t.light.img.alpha * (preset.flicker ? 0.8 + 0.2 * Math.sin(time / 230 + t.x) : 0.9) : 0);
       });
+      if (this.houseFireflies) this.houseFireflies(time, this.releasedFlies);
       this.flies.forEach(function (f) {
         if (!f.img.visible) return;
         f.img.x = f.bx + Math.sin(time / 1000 * f.sp + f.ph) * 14;
@@ -1029,9 +1030,7 @@ window.LC = window.LC || {};
         pebble: mk('pebble', { speed: { min: 20, max: 60 }, angle: { min: 200, max: 340 }, gravityY: 170, lifespan: 600, alpha: { start: 1, end: 0 }, scale: { start: 1, end: 0.5 } })
       };
       if (this.spiritPos) {
-        this.incense = this.add.particles(this.spiritPos.x - 8, this.spiritPos.y - 31, 'smoke', {
-          speedY: { min: -9, max: -5 }, speedX: { min: -2, max: 2 }, lifespan: 2000, alpha: { start: 0.45, end: 0 }, scale: { start: 0.3, end: 1 }, frequency: 380, emitting: false
-        }).setDepth(9004);
+        this.houseFireflies = LC.Art.houseFireflies(this, null, this.spiritPos.x, this.spiritPos.y);
         this.time.addEvent({ delay: 2600, loop: true, callback: function () {
           if (self.S.minutes > 17 * 60) self.fx.petal.explode(1, (12 * T + 8) + (Math.random() - 0.5) * 30, 5 * T);
         } });
@@ -1042,14 +1041,14 @@ window.LC = window.LC || {};
       if (!this.spiritPos) return;
       this.offeringSprites.forEach(function (s) { s.destroy(); });
       this.offeringSprites = [];
-      var S = this.S, sx = this.spiritPos.x, sy = this.spiritPos.y - 23, self = this;
-      var spots = { colok: [-8, 0], canang: [8, 0], malai: [0, 10] };
+      var S = this.S, sx = this.spiritPos.x, sy = this.spiritPos.y, self = this;
+      var spots = { canang: [-12, -1], malai: [15, -15] };
+      this.releasedFlies = S.offerings.filter(function (id) { return id === 'colok'; }).length;
       var seen = {};
       S.offerings.forEach(function (id) {
         if (seen[id] || !spots[id]) return; seen[id] = 1;
         self.offeringSprites.push(self.add.image(sx + spots[id][0], sy + spots[id][1], 'off_' + id).setOrigin(0.5, 1).setDepth(self.spiritPos.y + 1));
       });
-      if (seen.colok) this.incense.start(); else this.incense.stop();
     }
 
     // ================================================================ main loop
@@ -1455,7 +1454,7 @@ window.LC = window.LC || {};
       else if (r < 0.8) {
         var seeds = ['seed_melati', 'seed_marigold', 'seed_padi', 'seed_cili'], s = seeds[rint(seeds.length)];
         if (LC.State.add(s, 2)) this.toast('Pelita found you 2 ' + LC.ITEMS[s].name + '!', 'i_' + s);
-      } else if (LC.State.add('colok', 1)) this.toast('Pelita dug up a stick of colok for you!', 'i_colok');
+      } else if (LC.State.add('colok', 1)) this.toast('A firefly followed Pelita home!', 'i_colok');
       LC.Audio.sfx('coin');
     }
     petGhost() {
@@ -1479,7 +1478,8 @@ window.LC = window.LC || {};
         LC.Audio.sfx('offer');
         if (self.spiritPos) self.fx.sparkle.explode(10, self.spiritPos.x, self.spiritPos.y - 26);
         self.setEmote('happy', 2000);
-        self.toast('You place the ' + it.name + '. Pelita glows brighter! (+' + res.b + ' bond)', it.icon);
+        var action = id === 'colok' ? 'You release a firefly' : 'You place the ' + it.name;
+        self.toast(action + '. Pelita glows brighter! (+' + res.b + ' bond)', it.icon);
       });
       return true;
     }

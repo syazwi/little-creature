@@ -207,7 +207,7 @@ window.LC = window.LC || {};
       name: 'Nuno sa Punso', title: 'the old one of the mound', area: 'desert', x: 22, y: 18,
       lore: 'In the Philippines, people passing an anthill say "tabi-tabi po" (excuse me, please) so they don\'t disturb the nuno who lives inside.',
       meet: 'A tiny old man with a very long white beard sits on a mound of red sand, frowning at you.',
-      wish: { buah_naga: 2, nasi: 1, colok: 1 }, wishText: 'The nuno taps his walking stick... he wishes for 2 buah naga, a bowl of nasi and a stick of colok. Respect your elders!',
+      wish: { buah_naga: 2, nasi: 1, colok: 1 }, wishText: 'The nuno taps his walking stick... he wishes for 2 buah naga, a bowl of nasi and a firefly. Respect your elders!',
       thanks: 'The nuno nods (almost smiling). The soil remembers his blessing: unwatered crops still have a 50% chance to grow overnight.',
       blessing: 'Unwatered crops still have a 50% chance to grow', color: 0xe8b07a, polite: true,
       perk: 'Tilling the soil sometimes turns up kepeng'   // v2.8: only while it travels with you (UICompanions.js)

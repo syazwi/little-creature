@@ -54,10 +54,11 @@ window.LC = window.LC || {};
     pulut_mangga:  { name: 'Pulut Mangga', kind: 'dish', sell: 120, food: { full: 50, joy: 30 }, desc: 'Mango sticky rice drizzled with santan.' },
 
     air_merah: { name: 'Air Merah', kind: 'drink', price: 25, sell: 10, food: { full: 15, joy: 30 }, desc: 'Red soda with a straw. Spirits adore it.' },
-    colok:     { name: 'Colok', kind: 'offering', price: 15, glow: 20, bond: 4, desc: 'Incense sticks. Light them at the spirit house.' },
+    // Preserve the saved slot, recipe and shared offering ID from older farms.
+    colok:     { name: 'Firefly', kind: 'offering', price: 15, glow: 20, bond: 4, desc: 'Release it at Pelita’s house to brighten the nest.' },
     malai:     { name: 'Phuang Malai', kind: 'offering', price: 70, glow: 35, bond: 6, sell: 60, desc: 'A garland of jasmine, threaded by hand.' },
     canang:    { name: 'Canang', kind: 'offering', price: 80, glow: 45, joy: 10, bond: 8, sell: 70, desc: 'A palm-leaf tray of flowers. A daily gift to the spirits.' },
-    krathong:  { name: 'Krathong', kind: 'float', price: 60, sell: 50, desc: 'A lotus float of banana leaf, flowers and incense. Set it on any water after dark.' },
+    krathong:  { name: 'Krathong', kind: 'float', price: 60, sell: 50, desc: 'A lotus float of banana leaf and flowers lit by a firefly. Set it on any water after dark.' },
 
     // ---- v1.3: fishing, foraging, building
     joran: { name: 'Joran', kind: 'tool', price: 60, desc: 'A bamboo fishing rod. Face any water and press USE to cast.' },
@@ -327,13 +328,13 @@ window.LC = window.LC || {};
       { text: 'A letter waits on the doorstep of the old stilt house, tied shut with a pandan leaf...' },
       { name: 'Nenek\'s letter', text: 'My dear cucu, if you are reading this, the farm is yours now. Water the plants, mind the river, and eat properly. You are too thin!' },
       { name: 'Nenek\'s letter', text: 'And please look after Pelita. That little one lives in the spirit house beside the stairs. I named it Pelita because it used to shine like a lamp on Raya nights.' },
-      { name: 'Nenek\'s letter', text: 'Since I fell sick, nobody has fed it. Its light must be very faint now. Give it a bowl of nasi and light a stick of colok, and it will remember you.  -- Nenek' },
+      { name: 'Nenek\'s letter', text: 'Since I fell sick, nobody has fed it. Its light must be very faint now. Give it a bowl of nasi and release a firefly by its little house, and it will remember you.  -- Nenek' },
       { name: 'Pelita', portrait: 'ghost', text: '...?' }
     ],
     makAniFirst: [
       { name: 'Mak Ani', portrait: 'npc_ani_0', text: 'Eh! You must be Nenek\'s cucu! Come, come. I am Mak Ani. This warung has been here longer than the jetty!' },
-      { name: 'Mak Ani', portrait: 'npc_ani_0', text: 'Your Nenek bought colok from me every week, for that little spirit of hers. Pelita, yes? It used to steal my kuih, hehe.' },
-      { name: 'Mak Ani', portrait: 'npc_ani_0', text: 'I sell seeds, incense and air merah. Bring me your harvest and cooking too, I pay fair price!' }
+      { name: 'Mak Ani', portrait: 'npc_ani_0', text: 'Your Nenek bought fireflies from me every week for that little spirit of hers. Pelita, yes? It used to steal my kuih, hehe.' },
+      { name: 'Mak Ani', portrait: 'npc_ani_0', text: 'I sell seeds, fireflies and air merah. Bring me your harvest and cooking too, I pay fair price!' }
     ],
     makAniTips: [
       'Pelita likes sweet things. Your Nenek always made pulut mangga for it on Fridays.',
