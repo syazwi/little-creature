@@ -41,13 +41,14 @@ LIMA PENDEKAR: 5V5 BATTLES
 • Two teams of five, three lanes, towers to bring down and a boss in the middle
 • Twenty heroes from the story, each with their own skills: Badang, Hang Tuah, Pelita, Puteri Gunung Ledang, Si Tanggang, Sang Kancil and more
 • Make your own hero, or lead your team as its Commander
+• Hear the crowd call your hero by name, and catch the food they throw to heal
 • Play with bots at any time, even offline, or with friends in a private room
 • Win glowing auras and MVP badges, and watch the replay of the best moments
 
 PLAY WITH FRIENDS
 • Add friends with a friend code, see who is online, and invite them with one tap
 • Share your farm with up to 3 friends. Phones and PCs can play together.
-• Duel a friend in Gelanggang Rimba, or fill a 5v5 room with up to 10 heroes
+• Duel a friend in Gelanggang Rimba, or fill a 5v5 room with up to 12 people: ten heroes and two Commanders
 
 GOOD TO KNOW
 • No ads, no in-app purchases, no account
@@ -79,7 +80,7 @@ Pixel art: Sunnyside World by Daniel Diggle, plus the game's own additions.
 | 04-kampong-ayer | Walking the boardwalks between the stilt houses of Kampong Ayer, the water village. |
 | 05-kampung-tepian | Kampung Tepian on a sunny day, with the Pesta pavilion, Badang and kites in the sky. |
 | 06-nenek | Nenek chats about her friend Nek Lampai on the farm. |
-| 07-kampung-karang | Kampung Karang, a village under the sea with a shell house, a coral tower and a dugong. |
+| 07-home | The home screen: the kampung seen from high above, with cards for the story, 5v5 battles and duels. |
 | 08-night | Nenek's farm at night, lit by torches and Pelita's glow. |
 
 ## Store settings
@@ -99,6 +100,20 @@ Welcome to Little Creature on Google Play!
 • Farm, cook, fish and raise Pelita, your little spirit
 • Add friends, see who is online, and invite them to your farm or to a duel in Gelanggang Rimba
 • No ads, no in-app purchases, and it plays offline
+```
+
+## Release notes for v3.116.1 (500 characters max)
+
+```
+See the kampung from above!
+• The new home screen flies like an eagle between your farm, the 5v5 battlefield and Gelanggang Rimba
+• Pick your hero and start a 5v5 right from Home
+• A new gate for duels and 5v5 rooms
+• In 5v5 the crowd calls hurt heroes by name and throws food that heals
+• Commanders can ask for food, and send spirits at night
+• Three ultimates now reach across the whole map
+• A fairer MVP
+Playing with friends? Everyone needs this update.
 ```
 
 ## Release notes for v3.109.1 (500 characters max)
