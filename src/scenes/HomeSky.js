@@ -98,7 +98,7 @@
       p.chicks = [put(p,'chicken_0',-51,36), put(p,'chicken_0',-29,51)];
       p.halo = lamp(p, 23, -26, 0.62, 0xffd697, 0.46);
       p.pelita = put(p, this.title.pelitaTex(this.title.card ? this.title.card.pelita.stage : 2), 23, -15);
-      p.fireflies = LC.Art.houseFireflies(this.title, p.root, 23, -9);
+      p.fireflies = LC.Art.houseFireflies(this, p.root, 23, -9);
     }
     *field(p) {
       p.x = 0; p.y = 18; p.units = []; p.shots = this.add.graphics(); p.root.add(p.shots);

@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.117.3 · Fireflies for Pelita.** Release a Firefly at Pelita’s little wooden house to add 20 glow and 4 bond. Watch it join the lights around the roof until morning. Existing Colok stacks become Fireflies. Iron Panglima wears new silver armour in the Bunian warrior trial and 5v5.
+
 **v3.117.1 · 5v5 hero turns.** Heroes face left or right immediately without narrowing as they turn. Their stride and lean stay the same.
 
 **v3.117.0 · Boss powers in 5v5.** Iron Panglima, Rune Weaver and Puaka Senja join the upper ring. Defeat any of the nine bosses to give each hero on your team **50 manik** and a **single cast within 45 seconds**. Tap the power or press **V**. Commanders can tap **Cancel** or press **Esc** while aiming Strike.
@@ -241,12 +243,12 @@ Touch controls switch on automatically on touch screens. You can toggle them in 
 - **The field grows with Pelita (v2.7.5).** It starts at 12 × 8 = **96 tiles**. At Pelita **Lv 4, 7, 10 and 13** it gains a strip (104, 112, 120, then **135 tiles**, 15 × 9); the new strip is ready the next morning. Journal > You shows its size and when it grows next.
 - **Gather.** Banana trees, coconut palms and the mango tree regrow fruit every few days.
 - **Cook.** Use **Nenek's Dapur** (the clay stove). Dishes fill Pelita far more than raw crops. Favourites are marked with a heart.
-- **Offer.** Use the **spirit house**. Incense (*colok*), jasmine garlands (*phuang malai*) and flower trays (*canang*) raise Pelita's **Glow**.
+- **Offer.** Use the **spirit house**. Fireflies, jasmine garlands (*phuang malai*) and flower trays (*canang*) raise Pelita's **Glow**.
 - **Care.** Feed Pelita, pet it, and meet its **daily craving** (shown in its thought bubble, and beside its name on its card).
 - **A meal with Pelita (v3.51).** Watch its face. Raw durian gets one sniff, a pinched face and a drift backwards. The dish it craves gets a lean, a bite, and a happy float upwards with gold motes and two soft bells. When you stand beside Pelita with the craved dish in your bag, USE serves it (hold another food to feed that instead). If you don't have it, Pelita's card says where to find it.
 - **Hear it eat (v3.52).** Pelita bites, chews and gulps. Rice and kuih are soft, fritters and raw greens crunch, fruit is juicy, and drinks and soups are slurped. Raw durian gets two sniffs, a tiny nibble and a "pfft!". Pause > Sound & music sets how loud.
 - **Wet ground (v3.51).** A watered plant keeps a dark, glinting patch at its stem, so a missed tile shows even in a ripe row. In the monsoon the farm path holds puddles, and the lamps shine on the wet ground.
-- **Trade.** **Mak Ani's warung** on the east road (7 AM – 8 PM) sells seeds, colok and *air merah*, and buys your harvest.
+- **Trade.** **Mak Ani's warung** on the east road (7 AM – 8 PM) sells seeds, fireflies and *air merah*, and buys your harvest.
 - **How many? (v2.7.5).** Buying in any shop asks how many first: **−** and **+** (A / D), **±10** (W / S), **Max** (as many as your kepeng and bag allow, up to 99), then **Buy**.
 - **The khemah (tent, v2.7.5).** From Pelita **Lv 6**, Mak Ani sells a **Khemah** (450 kepeng, one each). Hold it, face open ground two tiles wide and press USE to pitch it anywhere outdoors (not in the field, caves or under the sea). Use it to **sleep** and you wake up right there the next morning, or to **pack it up** back into your bag. Journal > You says where it is. On a friend's farm only the host ends the day, so guests can't pitch it there.
 - **Everyone in plain sight (v2.7.6).** Mbak Dewi and Kak Mai now stand in front of their houses (not behind the roofs), Abang Zul in front of his bicycle shop, and Pak Mat and two of the brothers in Barunai beside the torches, not behind them. Trees no longer grow just in front of a villager. A chest that was on one of their new spots moves one step aside.
@@ -338,7 +340,7 @@ Locked paths are blocked by vines, rockfall or sand until Pelita is strong enoug
   - **Istana Laut Selatan (Pelita Lv 12):** the jade Palace of the Southern Sea, home of **Kanjeng Ratu Kidul**, the Queen of the Southern Sea from the Javanese legend of Nyi Roro Kidul. Bring her a royal gift of jasmine, and every sea forage gives you one extra.
   - **Kota Atlantis (Pelita Lv 15):** the sunken city of the old Greek tales, where **Poseidon** still sits on his throne. Bring him pearls, cave crystals and an *ikan emas* and he gives you his trident and +20 health.
 - **Pelita's light (v3.17.6).** A strong Pelita no longer floods the screen. At night its halo is smaller and softer, and in caves and the mine Pelita lifts the dark of the whole place (further with Pelita's daylight) instead of a white fog over you. Your own lantern has no white-hot middle, so you can always see yourself.
-- **Krathong.** Craft a krathong (banana, marigold and colok) at the spirit house, or buy one from Mbak Dewi. Float it on any water after dark for a big boost to Pelita's glow and bond.
+- **Krathong.** Craft a krathong (banana, marigold and a firefly) at the spirit house, or buy one from Mbak Dewi. Float it on any water after dark for a big boost to Pelita's glow and bond.
 
 ### Nenek's house, helpers and a bigger bag (v1.8)
 - **Nenek's house** now opens a menu (USE on the house): **Sleep**, the **pantry**, **helpers** and **Expand the house**.

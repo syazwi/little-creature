@@ -808,7 +808,7 @@ window.LC = window.LC || {};
           this.showMeal(a.item, taste, !a.pantry && this.remote[by] ? this.remote[by].spr : null);   // (WorldMeal.js: the sound comes with it)
           break;
         case 'pet': if (this.ghostHere) this.fx.heart.explode(4, gp.x, gp.y - 8); break;
-        case 'offer': if (this.spiritPos) this.fx.sparkle.explode(10, this.spiritPos.x, this.spiritPos.y - 26); break;
+        case 'offer': if (this.spiritPos) this.fx.sparkle.explode(10, this.spiritPos.x, this.spiritPos.y - 17); break;
         case 'build': t = this.plots[a.plot]; if (t) this.fx.smoke.explode(10, t.spr.x, t.spr.y - 20); break;
         case 'fertilize': if (this.area === 'farm') this.fx.sparkle.explode(6, a.x * T + 8, a.y * T + 8); break;
       }
@@ -1043,9 +1043,10 @@ window.LC = window.LC || {};
       this.offeringSprites = [];
       var S = this.S, sx = this.spiritPos.x, sy = this.spiritPos.y, self = this;
       var spots = { canang: [-12, -1], malai: [15, -15] };
-      this.releasedFlies = S.offerings.filter(function (id) { return id === 'colok'; }).length;
+      this.releasedFlies = 0;
       var seen = {};
       S.offerings.forEach(function (id) {
+        if (id === 'colok') { self.releasedFlies++; return; }
         if (seen[id] || !spots[id]) return; seen[id] = 1;
         self.offeringSprites.push(self.add.image(sx + spots[id][0], sy + spots[id][1], 'off_' + id).setOrigin(0.5, 1).setDepth(self.spiritPos.y + 1));
       });
@@ -1476,7 +1477,7 @@ window.LC = window.LC || {};
         if (!res || !res.ok) { LC.State.add(id, 1); if (res && res.full) full(); return; }
         if (id === 'colok') S.flags.incense = true;
         LC.Audio.sfx('offer');
-        if (self.spiritPos) self.fx.sparkle.explode(10, self.spiritPos.x, self.spiritPos.y - 26);
+        if (self.spiritPos) self.fx.sparkle.explode(10, self.spiritPos.x, self.spiritPos.y - 17);
         self.setEmote('happy', 2000);
         var action = id === 'colok' ? 'You release a firefly' : 'You place the ' + it.name;
         self.toast(action + '. Pelita glows brighter! (+' + res.b + ' bond)', it.icon);

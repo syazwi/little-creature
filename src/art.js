@@ -606,8 +606,8 @@ window.LC = window.LC || {};
         var dx = (i%2 ? 1 : -1)*(17 + 6*Math.cos(t)) + 3*Math.sin(t*2.3);
         var dy = -24 - 12*Math.sin(t*0.8 + i) + 3*Math.sin(2*t);
         var px = Math.round(x + k*dx), py = Math.round(y - 13 + k*(dy + 13) - 7*Math.sin(k*Math.PI));
-        var light = calm ? 0.86 : 0.68 + 0.32*Math.sin(2.75*t);
-        f.bug.setPosition(px,py).setAlpha(light).setFlipX(Math.sin(t) > 0);
+        var light = calm ? 0.86 : 0.73 + 0.27*Math.sin(2.75*t);
+        f.bug.setPosition(px,py).setAlpha(light).setFrame(!calm && Math.sin(19*t) > 0 ? 'fold' : 'open');
         f.glow.setPosition(px,py+1).setAlpha(light*light*0.82);
       });
     };
@@ -875,9 +875,12 @@ window.LC = window.LC || {};
     make(scene, 'lalang', 12, 12, function (p) { for (var i = 0; i < 6; i++) { var x = 2 + i * 1.6; p.line(x, 11, x + (i - 2.5) * 0.9, 1 + (i % 3), i % 2 ? '#8fbf5a' : '#6fa34a'); } p.px(3, 1, '#e8e2c8'); p.px(8, 2, '#e8e2c8'); }, true);
 
     // offering overlays on the spirit-house shelf
-    make(scene, 'pet_firefly', 5, 5, function (p) {
-      p.str(['w...w','.wdw.','..g..','.gyg.','..g..'], { w: '#fff4c0', d: '#71391d', g: '#ffbc25', y: '#ffffae' });
+    make(scene, 'pet_firefly', 10, 5, function (p) {
+      p.str(['w...w.....','.wdw..wdw.','..g...wgw.','.gyg..gyg.','..g....g..'],
+        { w: '#fff4c0', d: '#71391d', g: '#ffbc25', y: '#ffffae' });
     });
+    var fly = scene.textures.get('pet_firefly');
+    fly.add('open', 0, 0, 0, 5, 5); fly.add('fold', 0, 5, 0, 5, 5);
     make(scene, 'off_malai', 8, 7, function (p) { for (var i = 0; i < 10; i++) { var a = i / 10 * Math.PI * 2; p.px(4 + Math.cos(a) * 3, 3 + Math.sin(a) * 2.5, '#ffffff'); } p.px(4, 6, '#d62828'); });
     make(scene, 'off_canang', 9, 6, function (p) { p.rect(0, 3, 9, 3, '#b9c86a'); p.px(2, 2, '#d62828'); p.px(4, 1, '#f5c542'); p.px(6, 2, '#ffffff'); p.px(4, 3, '#5a5ad6'); });
     make(scene, 'off_food', 9, 5, function (p) { p.ell(4.5, 3.5, 4.5, 1.5, '#e9e4d8'); p.disc(4.5, 2, 2, '#ffffff'); p.px(6, 1, '#f4b93a'); });

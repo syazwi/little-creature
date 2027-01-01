@@ -55,6 +55,7 @@ window.LC = window.LC || {};
     p.line(41,hand-16,41,hand-18,white);
     p.line(27,hand+4,31,hand-3,ink,3);
     p.rect(26,hand+3,2,2,gold);
+    p.rect(26,hand,4,3,pal.r);
     p.line(28,hand-5,34,hand-2,ink,3);
     p.line(28,hand-5,34,hand-2,gold,2);
     p.str(['.xxx..','xffffx','xfffhx','xhhhhh','.xxxx.'],pal,28,hand-1);
@@ -72,15 +73,15 @@ window.LC = window.LC || {};
       'xx...xsssssmmmswwgsssss..xx',
       'xswxxssmmmswwwnngggnnnxxwsx',
       '.xmsswwwwwnnnnnnngnnnssmmx.',
-      '..xmmmmdddxxxhhhhhhhxxdmx..',
-      '...xmmddxbbbbfffffffxxddx..',
-      '....xxbbbbbffffxxxffxxdx...',
-      '.....xbbffbffffffxffxfx....',
-      '......xbfhbffffffxffxfx....',
-      '......xbbffffffffxffxfx....',
-      '.......xbbbbffffffffffx....',
-      '........xxbbbfbbbbbbbbx....',
-      '..........xbbbbbhffhbx.....',
+      '..xmmmmdddxxxhhhhhhhhhxdx..',
+      '...xmmddxbbbbffffffffffdx..',
+      '....xxbbbbbfffxxxhffxxfx...',
+      '.....xbbffbfffffxhffxffx...',
+      '......xbfhbfffffxhffxffx...',
+      '......xbbfffffffxhffxffx...',
+      '.......xbbbbffffffffffhx...',
+      '........xxbbbfbbbbbbbbbx...',
+      '..........xbbbbbffffbbx....',
       '...........xxbbbbbbbx......',
       '.............xxxxxxx.......'
     ],pal,6,y);
