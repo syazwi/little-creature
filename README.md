@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.117.1 · 5v5 hero turns.** Heroes face left or right immediately without narrowing as they turn. Their stride and lean stay the same.
+
 **v3.117.0 · Boss powers in 5v5.** Iron Panglima, Rune Weaver and Puaka Senja join the upper ring. Defeat any of the nine bosses to give each hero on your team **50 manik** and a **single cast within 45 seconds**. Tap the power or press **V**. Commanders can tap **Cancel** or press **Esc** while aiming Strike.
 
 **v3.116.1 · Choose your hero.** From Home, **Play 5v5** opens hero selection with your last choice highlighted. Pick a hero and press **Start Match** to play against bots.

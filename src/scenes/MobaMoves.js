@@ -1,11 +1,11 @@
 /* Lima Pendekar, on screen: the heroes are never stiff. Three different blows in turn, a body that draws back, lunges,
- * stretches in a dash, gives when it lands and when it is hit, leans into a run and turns on its heel, and cloth that
+ * stretches in a dash, gives when it lands and when it is hit, leans into a run, and cloth that
  * follows behind. moba-moves.js holds the pictures; this file moves them. All of it is worked out from the match as it is
  * shown, so a guest sees the same as the host. With reduced motion only the pictures and small steps stay. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
-  var D = LC.MobaData, S = LC.Moba, MV = LC.MobaMoves, STEP = D.step, TURN = 0.1, MOST = 0.33, REEL = 0.28;
+  var D = LC.MobaData, S = LC.Moba, MV = LC.MobaMoves, STEP = D.step, MOST = 0.33, REEL = 0.28;
   function part01(v) { return Math.max(0, Math.min(1, v)); }
   function kindOf(h) { return MV.look(h, h.actT); }   // whose pictures: Pelita may be a tiger just now
   function likeOf(h) { return MV.base(kindOf(h)); }   // the same without the look of your own hero: for the lists below
@@ -28,7 +28,7 @@ window.LC = window.LC || {};
     bualang: { c: 0x7fa8ea, d: 0x3c66b0, long: 22, wide: 4 }, kancil: { c: 0xc33a32, d: 0x7e2020, long: 11, wide: 3.4 }
   }, LINKS = 5;
 
-  function fresh() { return { l: 0, vl: 0, kx: 0, vkx: 0, ky: 0, vky: 0, r: 0, vr: 0, sx: 1, vsx: 0, sy: 1, vsy: 0, turn: 0, way: 0, air: false }; }
+  function fresh() { return { l: 0, vl: 0, kx: 0, vkx: 0, ky: 0, vky: 0, r: 0, vr: 0, sx: 1, vsx: 0, sy: 1, vsy: 0, air: false }; }
   function pull(b, k, v, to, hard, soft, dt) { b[v] += ((to - b[k]) * hard - b[v] * soft) * dt; b[k] += b[v] * dt; }
 
   Object.assign(LC.MobaScene.prototype, {
@@ -141,9 +141,6 @@ window.LC = window.LC || {};
     // Everything together, once for each picture on the screen
     move: function (g, o, v, y, lift, lean, dt) {
       var h = v.h, b = v.body || (v.body = fresh()), w = this.want || (this.want = {}), spr = v.spr, n, i, q, still = this.calm || this.finale || h.hp <= 0;
-      if (b.way === 0) b.way = v.flip ? -1 : 1;
-      if ((v.flip ? -1 : 1) !== b.way && b.turn <= 0) b.turn = still ? 0.01 : TURN;   // turning on the heel: thin, then wide again, the other way round
-      if (b.turn > 0) { b.turn -= dt; if (b.turn < TURN / 2) b.way = v.flip ? -1 : 1; }
       if (still) { b.r = b.vr = b.kx = b.ky = b.vkx = b.vky = b.vsx = b.vsy = 0; b.sx = b.sy = 1; b.up = 0; }
       else {
         this.stance(v, w); q = Math.min(0.05, dt); n = q > 0.018 ? 3 : 2;   // small steps, or the springs run wild on a slow phone
@@ -155,8 +152,8 @@ window.LC = window.LC || {};
         if (b.air && lift < 1.5) { b.vsy -= 9; b.vsx += 8; this.puffsAt(v.rx, y + 2, 4, 24, 6, 0.4, 0.45); }   // back on the ground
         b.air = lift > 6;
       }
-      q = b.turn > 0 ? Math.max(0.5, Math.abs(1 - 2 * (1 - b.turn / TURN))) : 1;
-      spr.setPosition(v.rx + h.fx * lean + b.kx, y + 2 - lift - (b.up || 0) + h.fy * lean * 0.6 + b.ky).setScale(b.sx * q, b.sy).setRotation(b.r).setFlipX(b.way < 0);
+      // Mirror the current pose immediately, keeping the stride and combat motion intact.
+      spr.setPosition(v.rx + h.fx * lean + b.kx, y + 2 - lift - (b.up || 0) + h.fy * lean * 0.6 + b.ky).setScale(b.sx, b.sy).setRotation(b.r).setFlipX(!!v.flip);
       v.over = (v.over || 0) + ((h.hp <= 0 ? 0 : RISES.test(v.key) ? 14 : lift > 4 ? lift + 7 : 0) - (v.over || 0)) * Math.min(1, dt * (lift > 4 ? 40 : 16));   // the health bar goes up with him
       this.airborne(v, dt);
       if (v.knockout) {

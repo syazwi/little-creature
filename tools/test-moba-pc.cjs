@@ -230,6 +230,13 @@ const { pathToFileURL } = require('node:url');
         w.m.heroes[0] = S.create({ seed: 1, heroes: [{ kind, team: 0 }, { kind: 'tuah', team: 1 }] }).heroes[0];
         ui.layout(); ui.drawButtons(w.m, 0.03, ui.time.now);
         check(ui.dockKeys.every(b => ui.textures.get('moba').has(b.art) && ui.dockAt(b.x, b.y) === b.id), kind + ' frames and hit areas');
+        // Reverse on consecutive frames at the same speed. Only the usual stride should affect width.
+        const v = { h: w.m.heroes[0], spr: w.heroViews[0].spr, rx: 0, ry: 0, my: 0, far: 0 };
+        for (const dir of [1, -1, 1, -1]) {
+          v.flip = dir < 0; v.mx = dir * 90; v.far += 1.5;
+          w.move(null, null, v, 0, 0, 0, 1 / 60);
+          check(v.spr.flipX === v.flip && Math.abs(v.spr.scaleX - 1) < 0.05, kind + ' turns immediately at walking width');
+        }
         if (kind === 'sekawan') {
           const mate = ui.dockKeys.find(b => b.id === 'mate0');
           click({ x: mate.x, y: mate.y }); check(ui.wantSwap, 'Sekawan friend switch');
