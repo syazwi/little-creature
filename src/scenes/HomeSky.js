@@ -41,6 +41,7 @@
         var water = cache(this, 'water' + j, () => land.water(j * 350));
         for (var cx of [808, 1610]) this.add.image(cx, j * 350, water).setOrigin(0.5, 0).setScale(2);
       }
+      this.river = LC.HomeWater ? LC.HomeWater.start(this, 2600, 1400, land.wet) : null;   // over the painted river, under the places
       for (var i = 0; i < 68; i++) {
         x = (113 + i * 347) % 2600; y = (31 + i * 287) % 1400;
         if (Math.abs(land.bank(y,0)-x)<96 || Math.abs(land.bank(y,1)-x)<96) continue;
@@ -60,7 +61,7 @@
     *paint(name) {
       var pos = points[name], root = this.add.container(pos[0], pos[1]).setDepth(1).setScale(S).setVisible(false);
       var p = this.places[name] = { name: name, root: root, lights: [], plants: [], ready: false, time: 0 };
-      root.add(this.add.image(0, 0, cache(this, 'floor_' + name, () => land.floor(this, name))));
+      root.add(this.add.image(0, 0, cache(this, 'floor_' + name + (this.river ? '_open' : ''), () => land.floor(this, name, !!this.river))));
       yield;
       if (name === 'story') this.farm(p);
       if (name === 'moba') yield* this.field(p);
@@ -368,6 +369,7 @@
       this.elapsed += dt;
       if (this.jobs.length) this.buildNext();
       this.cameraStep(dt);
+      if (this.river && !this.river.off) LC.HomeWater.run(this, this.river, this.elapsed / 1000, reduced());
       for (var p of Object.values(this.places)) {
         if (!p.ready) continue;
         var on = Math.abs(p.root.x-this.view.x) < 312 + this.scale.width/2/this.view.z && Math.abs(p.root.y-this.view.y) < 190 + this.scale.height/2/this.view.z;

@@ -399,6 +399,7 @@ window.LC = window.LC || {};
       var g = this.under, o = this.over, m = this.m, self = this, me = m && this.own(), flick = LC.Display.preset().flicker;
       g.clear(); o.clear(); this.auraN = 0;
       this.stepNight(g, time);
+      this.stepWater(time);
       this.fires.forEach(function (f, i) { if (flick) f.setAlpha(0.42 + self.dark * 0.25 + Math.sin(time / 90 + i * 2.1) * 0.06 + Math.sin(time / 37 + i) * 0.04); });
       if (!m) { this.auraRest(); return; }
       this.towerViews.forEach(function (v, i) { if (flick && v.state < 2) v.glow.setAlpha((v.state ? 0.22 : 0.4) + self.dark * 0.15 + Math.sin(time / 260 + i) * 0.06 + (v.state ? Math.sin(time / 47 + i) * 0.08 : 0)); });

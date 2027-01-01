@@ -345,7 +345,7 @@ window.LC = window.LC || {};
     if (scene.textures.exists('moba_ground')) return;
     var c = canvas(M.w, M.h), x = c.getContext('2d'), r = rng(20), C = M.court, i;
     var clay = tile(96, '#d8ad70', [['#c89c60', 300], ['#e9c388', 260], ['#bd8f56', 40, 3, 1]], 5), land = LC.MobaLand;   // the two worlds: moba-art-land.js
-    land.floor(x, r); yield 0.3;
+    land.floor(x, r, !!LC.ArenaWater && LC.ArenaWater.able(scene.game)); yield 0.3;
     // the two bases
     [0, 1].forEach(function (t) {
       var bx = t ? M.w - 128 : 128, fx = t ? M.w - 40 : 40, glow = t ? '255,146,118' : '121,230,218';
@@ -359,6 +359,7 @@ window.LC = window.LC || {};
     land.thicket(x);
     court(x, x.createPattern(clay, 'repeat'), r); yield 0.75;
     land.edges(x, r);
+    land.living(x, scene.textures); yield 0.85;
     landmarks(x); yield 0.9;
     // evening light: cool at the edges, warm round the fires
     var g = x.createLinearGradient(0, 0, 0, M.h); g.addColorStop(0, 'rgba(52,38,86,0.30)'); g.addColorStop(0.3, 'rgba(52,38,86,0.05)'); g.addColorStop(0.7, 'rgba(52,38,86,0.05)'); g.addColorStop(1, 'rgba(52,38,86,0.30)');
@@ -471,5 +472,5 @@ window.LC = window.LC || {};
     tips: {},   // weapon ends relative to the feet, recorded by the same brush that paints them
     quick: quick, ensure: function (scene) { ensure(scene); whole(ground(scene)); }, atlas: ensure, painting: { heroes: atlas, ground: ground }, whole: whole, anchor: ANCHOR, torches: TORCHES, banners: BANNERS, backs: BACKS.length, crown: CROWN, sway: SWAY, tufts: TUFTS,
     tools: { sheet: sheet, bend: bend, joint: joint, w: HW, h: HH, cx: CX, floor: FLOOR }, face: faceOf, add: more, height: HEIGHT,
-    release: function (scene) { ['moba_ground', 'moba_map'].forEach(function (k) { if (scene.textures.exists(k)) scene.textures.remove(k); }); } };
+    release: function (scene) { if (LC.ArenaWater) LC.ArenaWater.release(scene); ['moba_ground', 'moba_map'].forEach(function (k) { if (scene.textures.exists(k)) scene.textures.remove(k); }); } };
 })(window.LC);

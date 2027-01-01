@@ -2,12 +2,13 @@
  * mirror image of whatever stands on the bank, at the game's own pixel size and only for what the camera sees. Places
  * with such water also get soft shadows, light through leaves, sunbeams, spray and a colour grade for the time of day.
  * Only pictures: the tile map still decides where you can walk or fish. Without WebGL the old water tiles simply show.
- * Ponds, paddies, caves and the sea floor keep their own look. Mixed into LC.WorldScene. */
+ * The flooded padi field is still and muddy, and mirrors its rice. Ponds, caves and the sea floor keep their own look.
+ * Mixed into LC.WorldScene; LC.HomeWater lends the same water to the river of the home screen, and LC.ArenaWater to 5v5. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var W = LC.WorldScene.prototype, T = LC.TILE, MARGIN = 12, CELL = 4;   // CELL: game pixels per step of the shore map
-  var KINDS = { river: 1, shore: 1, sea: 1, shallow: 1 };
+  var KINDS = { river: 1, shore: 1, sea: 1, shallow: 1, paddy: 1 };
   var HARD = { j: 1, W: 1, H: 1, l: 1, n: 1, a: 1, A: 1 }, SAND = { s: 1, d: 1 };   // built edges stay straight; beaches are rounded
   var LEAFY = /tree|palm|beringin|tualang|bush|banana|mango|durian|rambutan|fern|nipa|bakau|akar|hibiscus|bougain|kelapa|pokok|pinang/;
   var NOT_STANDING = /^(px|cursor|mask|plot|shadow|fxs_|fxl_)|glow|emote/;
@@ -47,14 +48,14 @@ window.LC = window.LC || {};
   var HEAD = [
     'precision highp float;',
     'varying vec2 fragCoord; uniform vec2 resolution;',
-    'uniform float uT, uPx, uDay, uRain, uBeam; uniform vec2 uCam, uOrg, uWorld, uFlow; uniform vec3 uSun, uSunC, uZen, uHor;',
+    'uniform float uT, uPx, uDay, uRain, uBeam, uBare; uniform vec2 uCam, uOrg, uWorld, uFlow; uniform vec3 uSun, uSunC, uZen, uHor;',
     'uniform sampler2D iChannel0, iChannel1, iChannel2, iChannel3;',   // shore map, mirror, noise, tile kinds
     'float fbm(vec2 p){ return texture2D(iChannel2, p / 32.).r; }',
     'float hash(vec2 p){ return fract(sin(dot(p, vec2(12.99, 78.23))) * 437.5); }',
     'vec2 at(){ return (floor(vec2(fragCoord.x, resolution.y - fragCoord.y)) + .5) * uPx + uOrg; }', ''].join('\n');
   var WATER = HEAD + [
-    'vec3 waves(vec2 p){',   // height, and its slope to the right and down
-    '  vec2 flow = uFlow * uT;',
+    'vec3 waves(vec2 p, float still){',   // height, and its slope to the right and down
+    '  vec2 flow = mix(uFlow, vec2(.9, -.5), still) * uT;',
     '  vec2 q = (p + flow) * vec2(1. / 30., 1. / 11.);',
     '  vec2 w = texture2D(iChannel2, (q * .8 + uT * .11) / 32.).rg;',
     '  vec3 a = texture2D(iChannel2, (q + w * 1.3) / 32.).rgb, b = texture2D(iChannel2, ((p - flow * .6) * vec2(1. / 13., 1. / 5.) + w * 2.) / 32.).rgb;',
@@ -70,20 +71,23 @@ window.LC = window.LC || {};
     'void main(){',
     '  vec2 p = at(), uv = p / uWorld;',
     '  if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) discard;',
-    '  float kind = texture2D(iChannel3, uv).r;',   // 0 other ground, .33 sand, .67 built, 1 water
+    '  vec2 tile = texture2D(iChannel3, uv).rg; float kind = tile.r, still = tile.g;',   // still: a flooded field; 0 other ground, .33 sand, .67 built, 1 water
     '  if (kind < .2 || (kind > .5 && kind < .8)) discard;',
     '  vec4 f = texture2D(iChannel0, uv); f.rgb /= f.a;',
     '  float sea = f.b, sd = (f.r - .5) * 128.;',
-    '  float d = sd + (fbm(p * .11) - .5) * 5. + sin(uT * 1.3 + fbm(p * .02) * 9.) * 1.3 * mix(.5, 1.6, sea);',
+    '  float d = sd + (fbm(p * .11) - .5) * 5. + sin(uT * 1.3 + fbm(p * .02) * 9.) * 1.3 * mix(.5, 1.6, sea) * (1. - still);',
+    '  if (still > .5) d = max(sd, .5);',
+    '  if (uBare > 1.5) { if (kind < .9) discard; d = max(d, .6); }',   // (5v5: every pixel of open water is known)
+    '  if (d < 0. && uBare > .5) discard;',   // (the home screen has painted its own banks)
     '  if (d < 0.) {',   // wet sand, drying out away from the water
     '    float wet = smoothstep(-7., -.5, d);',
     '    if (kind < .5) { gl_FragColor = vec4(mix(vec3(.30, .20, .12), uHor * .5, .25) * wet * .42, wet * .42); return; }',
     '    gl_FragColor = vec4(mix(vec3(.87, .75, .54), vec3(.62, .49, .33), wet) * (.96 + .08 * hash(p)), 1.); return;',
     '  }',
-    '  vec3 hh = waves(p); float h = hh.x;',
+    '  vec3 hh = waves(p, still); float h = hh.x;',
     '  float rough = mix(.14, .5, smoothstep(.38, .66, fbm(p * vec2(.012, .03) + vec2(uT * .05, 0.))));',   // calm lanes and gusts
     '  rough = mix(rough, .5, uRain * .6);',
-    '  float k = mix(3.4, 6.4, rough * 1.4) * mix(.5, 1.15, sea) * 1.2;',
+    '  float k = mix(3.4, 6.4, rough * 1.4) * mix(.5, 1.15, sea) * 1.2 * (1. - still * .6);',
     '  vec2 slope = -hh.yz * k;',
     '  if (uRain > .01) {',   // rings where drops land
     '    vec2 cell = floor(p / 13.); float r0 = hash(cell), age = fract(uT * .9 + r0 * 7.); cell = (fract(p / 13.) - .5 - (vec2(r0, hash(cell + 3.)) - .5) * .5) * 13.;',
@@ -95,24 +99,27 @@ window.LC = window.LC || {};
     '  float deep = clamp(smoothstep(0., 34., d) * .55 + f.g * .75, 0., 1.);',
     '  vec3 shal = mix(vec3(.36, .55, .44), vec3(.34, .78, .72), sea), dp = mix(vec3(.10, .30, .31), vec3(.02, .20, .34), sea);',
     '  vec3 body = mix(shal * (.72 + .5 * fbm(p * .16 + n.xy * 3.)), dp, pow(deep, .7));',
+    '  if (still > .85) { body = mix(vec3(.43, .42, .24), vec3(.30, .41, .29), smoothstep(.3, .65, fbm(p * .09 + n.xy * 2.))); deep = .55; }',   // mud under a hand of water
+    '  else if (still > .5) { body = mix(vec3(.47, .58, .47), vec3(.36, .60, .57), smoothstep(.3, .65, fbm(p * .09 + n.xy * 2.))); deep = .3; }',   // clear, over sand
     '  float c1 = abs(fbm(p * vec2(.07, .11) + n.xy * 2. + uT * .11) - .5), c2 = abs(fbm(p * vec2(.08, .12) - n.xy * 2. - uT * .09 + 4.) - .5);',
     '  body += uSunC * pow(1. - min(c1 + c2, .25) * 4., 5.) * .34 * (1. - deep) * uDay;',   // light dancing on the bed
     '  body *= .35 + .65 * uDay;',
     '  body += mix(vec3(.05, .16, .10), vec3(.03, .24, .22), sea) * smoothstep(.5, .72, h) * (.4 + uDay * .6);',   // and through the crests
     '  vec2 off = n.xy * vec2(7., 11.) * smoothstep(0., 14., d);',
+    '  vec2 from = uBare > 1.5 ? vec2(0.) : uOrg, span = uBare > 1.5 ? uWorld : resolution;',   // (5v5 has one mirror for the whole land)
     '  vec4 m = vec4(0.); float bl = 1. + rough * 5.;',
-    '  for (int i = -1; i <= 1; i++) m += texture2D(iChannel1, (floor((p + off + vec2(0., float(i) * bl) - uOrg) / uPx) + .5) / resolution);',
-    '  m /= 3.;',
+    '  for (int i = -1; i <= 1; i++) m += texture2D(iChannel1, (floor((p + off + vec2(0., float(i) * bl) - from) / uPx) + .5) / span);',
+    '  m /= 3.; if (uBare > 1.5 && still > .5) m = vec4(0.);',   // (nothing tall stands in a pool)
     '  float fr = .24 + .76 * pow(1. - max(dot(n, V), 0.), 3.);',
-    '  vec3 refl = mix(sky(r), m.rgb / max(m.a, .01) * (.5 + .45 * uDay), m.a * .92);',
-    '  vec3 col = mix(body, refl, clamp(fr * (1.15 - rough * .5) + m.a * mix(.5, .34, sea) + (1. - sea) * .1, 0., .84) * smoothstep(0., 7., d));',
+    '  vec3 refl = mix(mix(sky(r), sky(r) * vec3(.95, .92, .72), still), m.rgb / max(m.a, .01) * (.5 + .45 * uDay), m.a * .92);',
+    '  vec3 col = mix(body, refl, clamp(fr * (1.15 - rough * .5) - still * .10 + m.a * mix(.5, .34, sea) + (1. - sea) * .1, 0., .84) * smoothstep(0., 7., d));',
     '  vec3 hv = normalize(V + uSun); float nh = max(dot(n, hv), 0.), a2 = pow(rough * .62, 4.) + .00002, den = nh * nh * (a2 - 1.) + 1.;',
-    '  col += uSunC * min(a2 / (3.14 * den * den) * mix(.05, .075, sea), mix(.6, 1.5, sea)) * (1. - m.a * .85) * smoothstep(1., 8., d);',
+    '  col += uSunC * min(a2 / (3.14 * den * den) * mix(.05, .075, sea), mix(.6, 1.5, sea)) * (1. - m.a * .85) * smoothstep(1., 8., d) * (1. - still * .65) * (uBare > 1.5 ? .7 - still * .7 : 1.);',   // (less glare in a fight)
     '  col *= f.a * (.72 + .28 * smoothstep(0., 9., d + 2.));',   // shade under jetties and banks
     '  float lace = fbm(p * .24 + vec2(uT * .35, -uT * .2));',
     '  float fo = smoothstep(3.2, .4, d) * smoothstep(.3, .5, lace);',
     '  fo += sea * smoothstep(.86, .97, fract(d / 20. + uT * .16 + fbm(p * .03) * .8)) * smoothstep(46., 6., d) * smoothstep(.42, .6, lace);',
-    '  col = mix(col, mix(vec3(.9, .97, .95), uSunC, .25) * (.35 + .65 * uDay), clamp(fo, 0., 1.) * .88);',
+    '  col = mix(col, mix(vec3(.9, .97, .95), uSunC, .25) * (.35 + .65 * uDay), clamp(fo, 0., 1.) * .88 * (1. - still));',
     '  gl_FragColor = vec4(col, 1.);',
     '}'].join('\n');
   var BEAMS = HEAD + [
@@ -135,7 +142,7 @@ window.LC = window.LC || {};
     '}'].join('\n');
 
   // ---------------------------------------------------------------- things that are made once and kept between places
-  var broken = false, gpu = null, look = { lift: [0, 0, 0], gain: [1, 1, 1], glow: 0, depth: 1 };   // depth: contrast and dark corners, eased off at night so you can still see
+  var broken = false, gpu = null, lands = {}, look = { lift: [0, 0, 0], gain: [1, 1, 1], glow: 0, depth: 1 };   // depth: contrast and dark corners, eased off at night so you can still see
   function able(game) {
     if (broken || game.renderer.type !== Phaser.WEBGL) return false;
     var gl = game.renderer.gl, hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
@@ -164,7 +171,7 @@ window.LC = window.LC || {};
   }
   function makeShader(scene, name, code, w, h) {
     var U = {};
-    ['uT', 'uPx', 'uDay', 'uRain', 'uBeam'].forEach(function (k) { U[k] = { type: '1f', value: 0 }; });
+    ['uT', 'uPx', 'uDay', 'uRain', 'uBeam', 'uBare'].forEach(function (k) { U[k] = { type: '1f', value: 0 }; });
     ['uCam', 'uOrg', 'uWorld', 'uFlow'].forEach(function (k) { U[k] = { type: '2f', value: { x: 0, y: 0 } }; });
     ['uSun', 'uSunC', 'uZen', 'uHor'].forEach(function (k) { U[k] = { type: '3f', value: { x: 0, y: 0, z: 0 } }; });
     var s = scene.add.shader(new Phaser.Display.BaseShader('fx_' + name, code, undefined, U), 0, 0, w, h);
@@ -173,13 +180,16 @@ window.LC = window.LC || {};
     return s;
   }
   function redraw(game, s) { var P = game.renderer.pipelines; P.clear(); s.load(); s.flush(); P.rebind(); }
-  function freeGpu(scene) {
-    if (!gpu) return;
+  function letGo(scene, shaders) {
     var gl = scene.game.renderer.gl, P = scene.game.renderer.pipelines;
     P.clear();
     for (var i = gl.getParameter(gl.MAX_VERTEX_ATTRIBS) - 1; i >= 0; i--) gl.disableVertexAttribArray(i);   // (let go of their buffers first)
-    [gpu.water, gpu.beams].forEach(function (s) { s.destroy(); });
+    shaders.forEach(function (s) { s.destroy(); });
     P.rebind();
+  }
+  function freeGpu(scene) {
+    if (!gpu) return;
+    letGo(scene, [gpu.water, gpu.beams]);
     ['fx_water', 'fx_beams', 'fx_mirror'].forEach(function (k) { if (scene.textures.exists(k)) scene.textures.remove(k); });
     gpu = null;
   }
@@ -229,6 +239,17 @@ window.LC = window.LC || {};
     if (tex.exists(key)) tex.remove(key);
     return tex.createCanvas(key, w, h);
   }
+  // Paints the shore map: R how far from the bank, G how deep, B how much of it is sea, A the shade under boards
+  function shoreMap(tex, key, w, h, cell, isWater, extra) {
+    var N = w * h, isLand = new Uint8Array(N), i;
+    for (i = 0; i < N; i++) isLand[i] = 1 - isWater[i];
+    var din = distance(isWater, w, h), dout = distance(isLand, w, h), ft = canvasOf(tex, key, w, h), fi = ft.context.createImageData(w, h);
+    for (i = 0; i < N; i++) {
+      var e = extra(i);
+      fi.data.set([Math.max(0, Math.min(255, 128 + (isWater[i] ? din[i] - 0.5 : 0.5 - dout[i]) * cell * 2)), e[0] * 255, e[1] * 255, e[2] * 255], i * 4);
+    }
+    ft.context.putImageData(fi, 0, 0); ft.refresh();
+  }
   // Reads the water from animTiles, which every part of the game keeps up to date (new jetties, cut canals, a friend's town)
   function mapWater(scene, fx) {
     var gw = scene.W, gh = scene.H, n = T / CELL, w = gw * n, h = gh * n, N = w * h, grid = scene.grid, tex = scene.textures;
@@ -240,11 +261,12 @@ window.LC = window.LC || {};
     var kt = canvasOf(tex, 'fx_kinds', gw, gh), ki = kt.context.createImageData(gw, gh);
     for (y = 0; y < gh; y++) for (x = 0; x < gw; x++) {
       var k = K(x, y), ch = grid[y][x], isHard = !k && !!HARD[ch], isSand = !k && !!SAND[ch], bank = k === 'shore' && !K(x, y - 1);   // (a southern bank is water to its top)
-      ki.data.set([k ? 255 : isHard ? 170 : isSand ? 85 : 0, 0, 0, 255], (y * gw + x) * 4);
+      ki.data.set([k ? 255 : isHard ? 170 : isSand ? 85 : 0, k === 'paddy' ? 255 : 0, 0, 255], (y * gw + x) * 4);
       if (k) {
         if (k === 'sea' || k === 'shallow') seaN++; else riverN++;
-        if (K(x + 1, y)) across++; if (K(x, y + 1)) down++;
-        if (!K(x - 1, y) || !K(x + 1, y) || !K(x, y - 1) || !K(x, y + 1)) edges.push({ x: x, y: y, sea: k === 'sea' || k === 'shallow', l: !K(x - 1, y), r: !K(x + 1, y), u: !K(x, y - 1) });
+        if (k !== 'paddy' && K(x + 1, y)) across++;
+        if (k !== 'paddy' && K(x, y + 1)) down++;
+        if (k !== 'paddy' && (!K(x - 1, y) || !K(x + 1, y) || !K(x, y - 1) || !K(x, y + 1))) edges.push({ x: x, y: y, sea: k === 'sea' || k === 'shallow', l: !K(x - 1, y), r: !K(x + 1, y), u: !K(x, y - 1) });
       }
       for (var b = 0; b < n; b++) for (var a = 0; a < n; a++) {
         i = (y * n + b) * w + x * n + a;
@@ -255,16 +277,14 @@ window.LC = window.LC || {};
     kt.context.putImageData(ki, 0, 0); kt.refresh();
     var round = blur(blur(land, w, h, 2), w, h, 2), beach = blur(sand, w, h, 3), jet = blur(hard, w, h, 1), wetB = blur(wet, w, h, 4);
     deep = blur(deep, w, h, 4); sea = blur(sea, w, h, 4);
-    var isWater = new Uint8Array(N), isLand = new Uint8Array(N);
+    var isWater = new Uint8Array(N);
     for (i = 0; i < N; i++) {
-      var r = Math.min(1, beach[i] * 5); isWater[i] = land[i] * (1 - r) + round[i] * r < 0.5 ? 1 : 0; isLand[i] = 1 - isWater[i];
+      var r = Math.min(1, beach[i] * 5); isWater[i] = land[i] * (1 - r) + round[i] * r < 0.5 ? 1 : 0;
     }
-    var din = distance(isWater, w, h), dout = distance(isLand, w, h), ft = canvasOf(tex, 'fx_shore', w, h), fi = ft.context.createImageData(w, h);
-    for (i = 0; i < N; i++) {
-      var s = (isWater[i] ? din[i] - 0.5 : 0.5 - dout[i]) * CELL, wb = Math.max(0.05, wetB[i]);
-      fi.data.set([Math.max(0, Math.min(255, 128 + s * 2)), Math.min(1, deep[i] / wb) * 255, Math.min(1, sea[i] / wb) * 255, 255 * (1 - Math.min(0.5, jet[i] * 0.9))], i * 4);
-    }
-    ft.context.putImageData(fi, 0, 0); ft.refresh();
+    shoreMap(tex, 'fx_shore', w, h, CELL, isWater, function (i) {
+      var wb = Math.max(0.05, wetB[i]);
+      return [Math.min(1, deep[i] / wb), Math.min(1, sea[i] / wb), 1 - Math.min(0.5, jet[i] * 0.9)];
+    });
     fx.sea = seaN > riverN;
     fx.flow = fx.sea ? [2.2, -3.4] : across >= down ? [-9, 0.8] : [0.8, -7];
     fx.bound = false;
@@ -461,6 +481,92 @@ window.LC = window.LC || {};
       if (fx && fx.img) { fx.img.setVisible(false); fx.beamImg.setVisible(false); if (fx.graded) this.cameras.main.removePostPipeline('StoryGrade'); }
       if (fx && fx.shown) fx.shown.forEach(function (s) { s.shade.setVisible(false); if (s.leaf) s.leaf.setVisible(false); });
       console.warn('Living water is off: ' + e.message);
+    }
+  };
+
+  // ---------------------------------------------------------------- the home screen: one wide river at dusk
+  // One step of this water is two units of that land, like the forest around it. rows(y) lists the wet stretches [left, right] at a height.
+  var DUSK = { sun: [-0.52, -0.66, 0.54], light: [1.15, 0.66, 0.34], zen: [0.07, 0.25, 0.50], hor: [0.30, 0.44, 0.70], day: 0.62 };
+  LC.HomeWater = {
+    able: able,
+    start: function (scene, W2, H2, rows) {
+      var tex = scene.textures, w = W2 / 2, h = H2 / 2, n = 2, mw = Math.ceil(w / n), mh = Math.ceil(h / n);
+      if (!able(scene.game)) return null;
+      try {
+        if (!tex.exists('fx_home_shore')) {
+          var wet = new Uint8Array(mw * mh);
+          for (var y = 0; y < mh; y++) rows((y + 0.5) * n * 2).forEach(function (r) {
+            for (var x = Math.max(0, Math.round(r[0] / 2 / n)); x < Math.min(mw, Math.round(r[1] / 2 / n)); x++) wet[y * mw + x] = 1;
+          });
+          shoreMap(tex, 'fx_home_shore', mw, mh, n, wet, function () { return [0.5, 0, 1]; });
+          var one = tex.createCanvas('fx_home_kind', 2, 2); one.context.fillStyle = '#ff0000'; one.context.fillRect(0, 0, 2, 2); one.refresh();
+          tex.createCanvas('fx_home_mirror', 2, 2).refresh();   // (clear: nothing tall stands close enough to this bank)
+        }
+        noiseTexture(tex);
+        return { w: w, h: h, last: -9, img: scene.add.image(0, 0, 'px').setOrigin(0).setFlipY(true).setScale(2).setDepth(0.5).setVisible(false) };
+      } catch (e) { broken = true; console.warn('Living water is off: ' + e.message); return null; }
+    },
+    run: function (scene, fx, seconds, still) {   // still: reduced motion, so only the camera redraws it
+      var cam = scene.cameras.main;
+      flowOver(scene, fx, seconds, still, { name: 'home', unit: 2, zoom: 1, bare: 1, look: DUSK, flow: [0.5, -6], aside: 320,   // (the low sun glitters on the river, to the right of the farm)
+        cx: cam.scrollX + cam.width / 2, cy: cam.scrollY + cam.height / 2 });
+    }
+  };
+  // Draws one of these lands. o: unit, how much land one step of water covers; zoom, the furthest the camera usually stands back; aside, where the sun glitters
+  function flowOver(scene, fx, seconds, still, o) {
+    var cam = scene.cameras.main, n = o.unit, vw = cam.width / cam.zoom / n, vh = cam.height / cam.zoom / n, cx = o.cx / n, cy = o.cy / n, x = cx - vw / 2, y = cy - vh / 2;
+    function size(v, full) { return Math.ceil((Math.max(v, full / o.zoom / n) + MARGIN * 2) / 32) * 32; }
+    var w = size(vw, cam.width), h = size(vh, cam.height), L = lands[o.name];
+    try {
+      if (!L || L.full !== cam.width + ',' + cam.height || L.w < w || L.h < h) {   // (it keeps the largest it has needed on this screen)
+        if (L) { letGo(scene, [L.water]); scene.textures.remove('fx_' + o.name); }
+        L = lands[o.name] = { w: w, h: h, full: cam.width + ',' + cam.height, water: makeShader(scene, o.name, WATER, w, h) };
+        bind(L.water, 0, 'fx_' + o.name + '_shore', true); bind(L.water, 1, 'fx_' + o.name + '_mirror'); bind(L.water, 2, 'fx_noise', true, true); bind(L.water, 3, 'fx_' + o.name + '_kind');
+        fx.ready = false;
+      }
+      if (!fx.ready) { fx.img.setTexture('fx_' + o.name); fx.ready = true; fx.last = -9; }
+      w = L.w; h = L.h;
+      var Q = LEVELS[LC.Display.quality] || LEVELS.medium, strayed = x < fx.x + 1 || y < fx.y + 1 || x + vw > fx.x + w - 1 || y + vh > fx.y + h - 1;
+      if (fx.last >= 0 && !strayed && (still || Math.abs(seconds - fx.last) < Q.water)) return;
+      fx.last = seconds; fx.x = Math.floor(x - (w - vw) / 2); fx.y = Math.floor(y - (h - vh) / 2);
+      var s = L.water, U = s.uniforms, K = o.look;
+      U.uT.value = (still ? 4 : seconds) % 7200; U.uPx.value = 1; U.uDay.value = K.day; U.uRain.value = U.uBeam.value = 0; U.uBare.value = o.bare;
+      setVec(s, 'uCam', [cx + (o.aside || 0), cy]); setVec(s, 'uOrg', [fx.x, fx.y]); setVec(s, 'uWorld', [fx.w, fx.h]); setVec(s, 'uFlow', o.flow);
+      setVec(s, 'uSun', K.sun); setVec(s, 'uSunC', K.light); setVec(s, 'uZen', K.zen); setVec(s, 'uHor', K.hor);
+      redraw(scene.game, s);
+      fx.img.setPosition(fx.x * n, fx.y * n).setVisible(true);
+    } catch (e) { broken = true; fx.img.setVisible(false); fx.off = true; console.warn('Living water is off: ' + e.message); }
+  }
+
+  // ---------------------------------------------------------------- 5v5: the river, the ponds and the pools on the left of the arena
+  // moba-art-land.js says which pixels of the painted ground are open water, and paints what stands in it upside down for the mirror.
+  var ARENA = { sun: [-0.45, -0.62, 0.64], light: [1, 0.84, 0.6], zen: [0.16, 0.38, 0.52], hor: [0.56, 0.66, 0.66], day: 0.78 };
+  LC.ArenaWater = {
+    able: able,
+    // open: 1 where water can be seen; all: the same with what stands in it; pool: 1 in the shallow pools. One value for every pixel
+    map: function (tex, w, h, open, all, pool, mirror) {
+      var n = 2, mw = w / n, mh = h / n, wet = new Uint8Array(mw * mh), i, kt = canvasOf(tex, 'fx_moba_kind', w, h), ki = kt.context.createImageData(w, h);
+      function at(i) { return (Math.floor(i / mw) * w + i % mw) * n; }
+      for (i = 0; i < wet.length; i++) wet[i] = all[at(i)];
+      shoreMap(tex, 'fx_moba_shore', mw, mh, n, wet, function (i) { return [pool[at(i)] ? 0.1 : 0.6, 0, 1]; });
+      for (i = 0; i < w * h; i++) { ki.data[i * 4] = open[i] * 255; ki.data[i * 4 + 1] = pool[i] * 178; ki.data[i * 4 + 3] = 255; }
+      kt.context.putImageData(ki, 0, 0); kt.refresh();
+      if (tex.exists('fx_moba_mirror')) tex.remove('fx_moba_mirror');
+      tex.addCanvas('fx_moba_mirror', mirror);
+    },
+    start: function (scene) {
+      if (!able(scene.game) || !scene.textures.exists('fx_moba_kind')) return null;
+      noiseTexture(scene.textures);
+      var src = scene.textures.get('fx_moba_kind').getSourceImage();
+      return { w: src.width, h: src.height, last: -9, img: scene.add.image(0, 0, 'px').setOrigin(0).setFlipY(true).setDepth(-9.5).setVisible(false) };
+    },
+    run: function (scene, fx, seconds, view) {
+      if (view.x > fx.w - 90) { fx.img.setVisible(false); fx.last = -9; return; }   // only forest in view
+      flowOver(scene, fx, seconds, false, { name: 'moba', unit: 1, zoom: 2.5, bare: 2, look: ARENA, flow: [7, 0.6], cx: view.x + view.w / 2, cy: view.y + view.h / 2 });
+    },
+    release: function (scene) {
+      if (lands.moba) { letGo(scene, [lands.moba.water]); delete lands.moba; }
+      ['fx_moba', 'fx_moba_kind', 'fx_moba_shore', 'fx_moba_mirror'].forEach(function (k) { if (scene.textures.exists(k)) scene.textures.remove(k); });
     }
   };
 })(window.LC);

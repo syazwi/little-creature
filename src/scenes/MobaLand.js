@@ -29,7 +29,15 @@ window.LC = window.LC || {};
   }
 
   Object.assign(LC.MobaScene.prototype, {
-    buildLand: function () { if (!glints) scatter(); this.wakes = []; this.fish = null; this.fishNext = 0; },
+    buildLand: function () { if (!glints) scatter(); this.wakes = []; this.fish = null; this.fishNext = 0; this.water = LC.ArenaWater ? LC.ArenaWater.start(this) : null; },
+    // the living water, over the painted one. It darkens with the ground at night
+    stepWater: function (time) {
+      var w = this.water;
+      if (!w || w.off || !this.view) return;
+      if (this.calm || !LC.Display.preset().flicker) { w.img.setVisible(false); w.last = -9; return; }
+      LC.ArenaWater.run(this, w, time / 1000, this.view);
+      if (w.img.tintTopLeft !== this.ground.tintTopLeft) w.img.tint = this.ground.tint;
+    },
     // a ring on the water, flat because we look from above and in front. The oldest makes room for the newest
     wake: function (x, y, r, life, a) { if (this.wakes.length > 40) this.wakes.shift(); this.wakes.push({ x: x, y: y, r: r, t: 0, life: life, a: a }); },
     drawLand: function (g, dt, time) {
@@ -37,7 +45,7 @@ window.LC = window.LC || {};
       if (this.calm || !P.flicker || !v) { this.wakes.length = 0; this.fish = null; return; }
       function near(x, y, pad) { return x > v.x - pad && x < v.x + v.w + pad && y > v.y - pad && y < v.y + v.h + pad; }
       if (v.x < 720) {
-        glints.forEach(function (q) { var a = Math.sin(s * q[4] + q[3]); if (a > 0.1 && near(q[0], q[1], 12)) g.fillStyle(night ? 0xffffff : 0xa7d8d2, a * 0.6).fillRect(q[0] + Math.sin(s * 0.5 + q[3]) * 4, q[1], q[2] * a, 1); });
+        if (!this.water || !this.water.img.visible) glints.forEach(function (q) { var a = Math.sin(s * q[4] + q[3]); if (a > 0.1 && near(q[0], q[1], 12)) g.fillStyle(night ? 0xffffff : 0xa7d8d2, a * 0.6).fillRect(q[0] + Math.sin(s * 0.5 + q[3]) * 4, q[1], q[2] * a, 1); });
         LC.MobaLand.pools.forEach(function (q, i) {
           if (!near(q[0], q[1], q[2])) return;
           k = (s / (3.6 + i % 3) + i * 0.37) % 1.6;   // a ring, then a pause

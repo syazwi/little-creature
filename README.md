@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.119.0 · Padi, home and 5v5 water.** The flooded padi field is now still, muddy water that mirrors your rice. On the home screen, the river flows past Nenek’s farm with a golden evening glint, and so does the stream behind the 5v5 card. In 5v5, the river, ponds and pools now ripple, and boats and mangroves are mirrored in them (Medium and High graphics).
+
 **v3.118.0 · Living water.** Story rivers and seas now ripple, shine and mirror the houses, trees, boats and people beside them. Foam rolls onto rounded beaches, and the light follows the time of day and the rain, with soft shadows and sunbeams. Graphics Low keeps the water and mirror and leaves out the heavier light effects.
 
 **v3.117.3 · Fireflies for Pelita.** Release a Firefly at Pelita’s little wooden house to add 20 glow and 4 bond. Watch it join the lights around the roof until morning. Existing Colok stacks become Fireflies. Iron Panglima wears new silver armour in the Bunian warrior trial and 5v5.

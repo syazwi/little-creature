@@ -41,11 +41,12 @@
     var bend = 102 * Math.sin(y * 0.0056 + 2.2) + 48 * Math.sin(y * 0.009 - 1);
     return (branch ? 1610 : 808) + Math.round(bend - 102 * Math.exp(-Math.pow((y - 900)/133,2)));
   }
+  function halfWidth(row) { return 29 + Math.round(6 * Math.sin(row * 0.034) + 4 * noise(row, 2)); }
   function water(start) {
     var c = B.canvas(232, 175), g = c.getContext('2d');
     for (var y = 0; y < c.height; y++) {
       var row = start + y * 2, x = 116 + bank(row, 0) / 2 - 404;
-      var w = 29 + Math.round(6 * Math.sin(row * 0.034) + 4 * noise(row, 2));
+      var w = halfWidth(row);
       ['#162839', '#416055', '#7e8465', '#423e48', '#255463', '#398591', '#397080', '#295679', '#27466b'].forEach(function (color, i) {
         var r = w + [10, 8, 5, 4, 2, 1, 0, -3, -8][i];
         rect(g, x - r, y, 2 * r, 1, color);
@@ -87,7 +88,23 @@
       rect(g, x + i * 8, y - 7, 2, 2, '#f5c582');
     }
   }
-  function farm(g, scene) {
+  // Where Nenek's bank meets the river: [the edge, how far the near water reaches], in village pixels
+  function shore(j) {
+    var centre = Math.round((bank(900 + j * 4/3, 0)-650)*0.75);
+    var edge = Math.max(0, (Math.abs(j)-44)/35);
+    var x = Math.round((99 + 6*Math.cos(j*0.08))*(1-edge) + (centre-44)*edge + 2*noise(1,j));
+    return [x, Math.max(7,centre-x-9+Math.floor(3*noise(j,4)))];
+  }
+  function streamAt(row) { return Math.round(row * 0.426 + 4*Math.sin(row*0.11)); }
+  // The wet stretches of the whole land at a height, for the living water (a little wider than the openings above it)
+  function wet(y) {
+    var out = [0, 1].map(function (b) { var c = bank(y, b), r = 2 * halfWidth(2 * Math.floor(y / 2)) - 2; return [c - r, c + r]; });
+    var j = Math.round((y - 900) * 0.75), row = Math.round((y - 480) * 0.75);
+    if (Math.abs(j) <= 79) { var s = shore(j); out.push([650 + (s[0] - 2) * 4/3, 650 + (s[0] + s[1] + 6) * 4/3]); }
+    if (row >= -79 && row <= 86) { var bx = streamAt(row); out.push([1300 + (bx - 19) * 4/3, 1300 + (bx + 19) * 4/3]); }
+    return out;
+  }
+  function farm(g, scene, living) {
     var TI = LC.Art.TI, src = scene.textures.get('tiles').getSourceImage();
     var map = ['gggpgggggggg', 'gggpgggggggg', 'gggppppppppp', 'gggggggttttg', 'gggggggttttg', 'gggggggggggg'];
     g.save();
@@ -99,12 +116,10 @@
     g.restore();
     // Stream and a timber landing at the end of the lane.
     for (var j = -79; j <= 79; j++) {
-      var centre = Math.round((bank(900 + j * 4/3, 0)-650)*0.75);
-      var edge = Math.max(0, (Math.abs(j)-44)/35);
-      var x = Math.round((99 + 6*Math.cos(j*0.08))*(1-edge) + (centre-44)*edge + 2*noise(1,j));
+      var near = shore(j), x = near[0], len = near[1];
       // Clip the garden to the main river, leaving only the near bank and its ripples.
       g.clearRect(x,j,220,1);
-      var len = Math.max(7,centre-x-9+Math.floor(3*noise(j,4)));
+      if (living) { rect(g,x,j,1,1,'#c4ab70'); rect(g,x+1,j,1,1,'#634f4a'); continue; }
       rect(g,x,j,len,1,'#27466b');
       ['#c4ab70','#634f4a','#66b2af','#34798d','#315a82'].forEach(function (color,n) {
         rect(g,x+n,j,n===4 ? 3 : 1,1,color);
@@ -134,20 +149,22 @@
     var h = dir * 58;
     return [[-153, 6], [-123, 6 + h * 0.64], [-89, 6 + h], [0, 6 + h], [89, 6 + h], [123, 6 + h * 0.64], [153, 6]];
   });
-  function field(g) {
+  function field(g, living) {
     [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function (p) {
       var x = p[0] * 66, y = p[1] * 29 + 6;
       oval(g, x, y, 44, 16, '#303b37'); oval(g, x, y - 3, 44, 14, '#2b534c');
       for (var i = 0; i < 4; i++) crown(g, x + (i - 1.5) * 17, y + (i % 2 ? 4 : -2), i);
     });
     B.polyline(g, [[-36,-86],[-16,-38],[16,36],[36,91]], 25, '#2f484d');
+    if (living) g.globalCompositeOperation = 'destination-out';   // cut the stream out of the land
     B.polyline(g, [[-36,-86],[-16,-38],[16,36],[36,91]], 19, '#37768b');
     for (var row=-79; row<=86; row++) {
-      var bx = Math.round(row * 0.426 + 4*Math.sin(row*0.11));
+      var bx = streamAt(row);
       rect(g,bx-9,row,18,1,'#34738a');
       rect(g,bx-9,row,2,1,'#529598');
       rect(g,bx-5+noise(row,9)*9,row,3,1,row%5?'#3f8493':'#85b8b4');
     }
+    g.globalCompositeOperation = 'source-over';
     for (var side of [-1,1]) {
       for (var k=0; k<5; k++) crown(g,side*(9+14*k),side*(87+Math.round(Math.cos(k)*4)),k);
       for (k=0; k<8; k++) {
@@ -243,11 +260,11 @@
     }
     return c;
   }
-  LC.HomeLand = { bank: bank, forest: forest, water: water, cloud: cloud, card: card, lanes: lanes,
-    floor: function (scene, mode) {
+  LC.HomeLand = { bank: bank, wet: wet, forest: forest, water: water, cloud: cloud, card: card, lanes: lanes,
+    floor: function (scene, mode, living) {
       var g = clearing(mode);
-      if (mode === 'story') farm(g, scene);
-      else if (mode === 'moba') field(g);
+      if (mode === 'story') farm(g, scene, living);
+      else if (mode === 'moba') field(g, living);
       else court(g);
       return g.canvas;
     } };

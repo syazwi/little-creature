@@ -18,7 +18,8 @@ window.LC = window.LC || {};
   function pick(r, list) { return list[Math.floor(r() * list.length)]; }
 
   // ------------------------------------------------------------------ the two floors and the lanes
-  function floor(x, r) {
+  function floor(x, r, living) {
+    plain = living ? T.canvas(W / 2, H).getContext('2d', { willReadFrequently: true }) : null; standing = [];
     var i, sand = T.tile(128, '#949768', [['#868b5d', 900], ['#a5a677', 620], ['#b9b083', 150, 2, 1], ['#7c8558', 90, 1, 2]], 31);
     var earth = T.tile(128, '#435c35', [['#38502e', 950], ['#507040', 420], ['#6d5a38', 230, 2, 1], ['#84643a', 90, 2, 1], ['#32462b', 110, 1, 2]], 32);
     x.fillStyle = x.createPattern(sand, 'repeat'); x.fillRect(0, 0, W, H);
@@ -75,6 +76,28 @@ window.LC = window.LC || {};
   function rock(x, a, b, s, moss) { oval(x, a, b + s * 0.35, s + 1, s * 0.7, '#26262f'); oval(x, a, b, s, s * 0.7, moss ? '#5d6353' : '#6c6874'); oval(x, a - s * 0.2, b - s * 0.2, s * 0.65, s * 0.38, moss ? '#7e9258' : '#a19da9'); dot(x, a - s * 0.4, b - s * 0.35, 2, 1, moss ? '#a9bd74' : '#cfccd6'); }
 
   // ------------------------------------------------------------------ water
+  // For the living water (LC.ArenaWater): `plain` keeps a copy of each stretch of water before anything is painted over it. Where the
+  // finished ground still looks like its copy, the water is open. `standing` lists what the water mirrors: [painter, its arguments, where it meets the water]
+  var plain = null, standing = [], flipped = false;
+  function open(x, path) { if (!plain) return; plain.save(); path(plain); plain.clip(); plain.drawImage(x.canvas, 0, 0); plain.restore(); }
+  function tide(x, a, b, rx, ry, k) { haze(x, a, b, rx, ry, '82,142,146', k); if (plain) { plain.save(); plain.globalCompositeOperation = 'source-atop'; haze(plain, a, b, rx, ry, '82,142,146', k); plain.restore(); } }
+  function stands(fn, args, foot) { if (plain && !flipped) standing.push([fn, args, foot]); }
+  function living(x, tex) {   // the ground is painted: tell the living water where it may flow
+    if (!plain) return;
+    var w = W / 2, now = x.getImageData(0, 0, w, H).data, was = plain.getImageData(0, 0, w, H).data, N = w * H, seen = new Uint8Array(N), all = new Uint8Array(N), pool = new Uint8Array(N), i, k;
+    for (i = 0; i < N; i++) {
+      k = i * 4; if (was[k + 3] < 200) continue;
+      all[i] = 1; seen[i] = Math.max(Math.abs(now[k] - was[k]), Math.abs(now[k + 1] - was[k + 1]), Math.abs(now[k + 2] - was[k + 2])) < 12 ? 1 : 0;
+    }
+    POOLS.forEach(function (q) {
+      for (var b = Math.max(0, Math.floor(q[1] - q[2] * 1.2)); b < Math.min(H, q[1] + q[2] * 1.2); b++) for (var a = Math.max(0, Math.floor(q[0] - q[2] * 1.5)); a < Math.min(w, q[0] + q[2] * 1.5); a++) pool[b * w + a] = all[b * w + a];
+    });
+    var c = T.canvas(w, H), y = c.getContext('2d');
+    flipped = true;
+    standing.sort(function (p, q) { return p[2] - q[2]; }).forEach(function (q) { y.save(); y.translate(0, q[2] * 2); y.scale(1, -1); q[0].apply(null, [y].concat(q[1])); y.restore(); });
+    flipped = false; plain = null; standing = [];
+    LC.ArenaWater.map(tex, w, H, seen, all, pool, c);
+  }
   var POOLS = [];   // [x, y, how wide], for the rings and splashes in scenes/MobaLand.js
   // Shallow pools: pale, half see-through, and never on a lane. Everybody walks through them as if they were sand
   function pools(x, r) {
@@ -87,8 +110,8 @@ window.LC = window.LC || {};
       if (done.some(function (q) { return Math.hypot(q[0] - px, (q[1] - py) * 1.5) < q[2] + R + 8; })) continue;
       done.push([px, py, R]); pool(x, r, px, py, R);
     }
-    for (i = 0; i < 40; i++) haze(x, 4 + r() * 16, EDGE + r() * (H - EDGE * 2), 44 + r() * 26, 40, '82,142,146', 0.34);   // the tide comes a little way in
-    for (i = 0; i < 76; i++) haze(x, r() * 650, i % 2 ? EDGE : H - EDGE, 46, 20 + r() * 8, '82,142,146', 0.42);
+    for (i = 0; i < 40; i++) tide(x, 4 + r() * 16, EDGE + r() * (H - EDGE * 2), 44 + r() * 26, 40, 0.34);   // the tide comes a little way in
+    for (i = 0; i < 76; i++) tide(x, r() * 650, i % 2 ? EDGE : H - EDGE, 46, 20 + r() * 8, 0.42);
   }
   function pool(x, r, px, py, R) {
     var blobs = [[0, 0, R, R * 0.6]], i, q;
@@ -98,6 +121,7 @@ window.LC = window.LC || {};
     blobs.forEach(function (b) { oval(x, px + b[0], py + b[1] + 1, b[2], b[3], '#5f8f90'); });
     blobs.forEach(function (b) { oval(x, px + b[0] * 0.8 - 2, py + b[1] * 0.8 - 1, b[2] * 0.72, b[3] * 0.66, '#6f9f9b'); });
     for (i = 0; i < R / 3; i++) { q = [px + (r() - 0.5) * R * 1.4, py + (r() - 0.5) * R * 0.7]; dot(x, q[0], q[1], 3 + r() * 6, 1, r() < 0.4 ? '#b5d6ca' : '#86b3ab'); }
+    open(x, function (y) { y.beginPath(); blobs.forEach(function (b) { y.moveTo(px + b[0] + b[2], py + b[1] + 1); y.ellipse(px + b[0], py + b[1] + 1, b[2], b[3], 0, 0, 6.2832); }); });
     for (i = r() * 4; i > 0; i--) lily(x, r, px + (r() - 0.5) * R * 1.2, py + (r() - 0.5) * R * 0.6);
     for (i = 0; i < 3; i++) { a = r() * 6.28; if (r() < 0.6) dot(x, px + Math.cos(a) * (R + 3), py + Math.sin(a) * (R * 0.62 + 3), 3, 2, '#8d8a80'); }
   }
@@ -111,16 +135,18 @@ window.LC = window.LC || {};
   }
   function mangrove(x, r, a, b, tone) {   // (a, b): where its roots stand. The crown is one of those the wind can move
     var i, k = kinds[tone];
+    stands(mangrove, [r, a, b, tone], b + 2);
     oval(x, a, b + 1, 17, 5, 'rgba(14,34,44,0.55)');
     for (i = -3; i <= 3; i++) { T.polyline(x, [[a + i * 1.2, b - 13], [a + i * 3.4, b - 7], [a + i * 4.6, b + 2 - Math.abs(i) * 0.6]], 2.6, '#2b1f1d'); T.polyline(x, [[a + i * 1.2, b - 13], [a + i * 3.4, b - 7], [a + i * 4.6, b + 1 - Math.abs(i) * 0.6]], 1.4, i % 2 ? '#8a6448' : '#6d4c39'); }
     var at = [Math.round(a - 19), Math.round(b - 39)];
     if (a < 0) return;
-    x.drawImage(k, at[0], at[1]); T.sway.push([at[0], at[1], tone, b < 70 || b > H - 70 ? 0 : 1, T.crown.h]);
+    x.drawImage(k, at[0], at[1]); if (!flipped) T.sway.push([at[0], at[1], tone, b < 70 || b > H - 70 ? 0 : 1, T.crown.h]);
   }
   function pond(x, r, w) {   // a wall on the river side
     var i, a, b;
     x.fillStyle = 'rgba(30,40,40,0.4)'; T.rounded(x, w[0] - 4, w[1] - 2, w[2] + 8, w[3] + 7, 12); x.fill(); x.fillStyle = '#8f8a62'; T.rounded(x, w[0] - 3, w[1] - 3, w[2] + 6, w[3] + 6, 11); x.fill();
     x.save(); T.rounded(x, w[0], w[1], w[2], w[3], 9); x.clip(); deep(x, r, w[0], w[1], w[2], w[3]); x.restore();
+    open(x, function (y) { T.rounded(y, w[0], w[1], w[2], w[3], 9); });
     x.strokeStyle = 'rgba(158,208,200,0.75)'; x.lineWidth = 1; T.rounded(x, w[0] + 1.5, w[1] + 1.5, w[2] - 3, w[3] - 3, 8); x.stroke();
     for (i = 0; i < (w[2] + w[3]) / 9; i++) { var side = r(), t = r(); if (side < 0.36) { a = w[0] + t * w[2]; b = w[1] + 1; } else if (side < 0.72) { a = w[0] + t * w[2]; b = w[1] + w[3] - 1; } else { a = w[0] + (side < 0.86 ? 1 : w[2] - 1); b = w[1] + t * w[3]; } rock(x, a, b, 3 + r() * 4, r() < 0.35); }
     for (i = 0; i < w[2] * w[3] / 620; i++) lily(x, r, w[0] + 10 + r() * (w[2] - 20), w[1] + 8 + r() * (w[3] - 14));
@@ -129,11 +155,13 @@ window.LC = window.LC || {};
   }
   function perahu(x, a, b, kind) {   // a small boat
     var c = [['#a5433a', '#e2b04f'], ['#2f6f7c', '#e8d3a0'], ['#4f7a48', '#e2b04f']][kind];
+    stands(perahu, [a, b, kind], b + 5);
     oval(x, a, b + 4, 21, 4, 'rgba(12,30,40,0.5)'); shape(x, [[a - 21, b - 4], [a + 22, b - 6], [a + 14, b + 5], [a - 13, b + 5]], '#1b1a24'); shape(x, [[a - 19, b - 3], [a + 19, b - 4], [a + 13, b + 4], [a - 12, b + 4]], c[0]); shape(x, [[a - 19, b - 3], [a + 19, b - 4], [a + 18, b - 2], [a - 18, b - 1]], c[1]);
     dot(x, a - 13, b - 3, 26, 2, '#3b2a26'); dot(x, a - 6, b - 3, 3, 2, '#b98757'); dot(x, a + 5, b - 3, 3, 2, '#b98757'); dot(x, a - 16, b + 7, 30, 1, 'rgba(167,216,210,0.5)');
   }
   function house(x, a, b, kind) {   // a house on stilts, as in Kampong Ayer. (a, b): the middle of its deck
     var c = [['#6f8f9a', '#8fb0b6'], ['#b98457', '#d6a673'], ['#8a6a8a', '#a98aa8']][kind], k;
+    stands(house, [a, b, kind], b + 16);
     oval(x, a, b + 15, 36, 5, 'rgba(12,30,40,0.5)');
     for (k = -28; k <= 28; k += 14) { dot(x, a + k - 2, b, 4, 16, '#1b1a24'); dot(x, a + k - 1, b, 2, 15, '#6a4a38'); }
     dot(x, a - 35, b - 2, 70, 6, '#1b1a24'); dot(x, a - 34, b - 1, 68, 3, '#b48659'); for (k = -32; k < 34; k += 6) dot(x, a + k, b - 1, 1, 3, '#7b583f');
@@ -240,6 +268,7 @@ window.LC = window.LC || {};
     var i;
     kinds = T.crowns(); T.sway.length = 0;
     deep(x, r, 0, 0, 694, EDGE - 3); deep(x, r, 0, H - EDGE + 3, 694, EDGE - 3); deep(x, r, 0, EDGE - 4, 9, H - EDGE * 2 + 8);
+    open(x, function (y) { y.beginPath(); y.rect(0, 0, 694, EDGE - 3); y.rect(0, H - EDGE + 3, 694, EDGE - 3); y.rect(0, EDGE - 4, 9, H - EDGE * 2 + 8); });
     for (i = 0; i < 700; i += 3) { dot(x, i, EDGE - 4 + Math.round(Math.sin(i * 0.09) * 1.5), 3, 2, '#9fcfc8'); dot(x, i, H - EDGE + 2 + Math.round(Math.sin(i * 0.11) * 1.5), 3, 2, '#9fcfc8'); }   // foam
     for (i = EDGE; i < H - EDGE; i += 3) dot(x, 8 + Math.round(Math.sin(i * 0.1) * 1.4), i, 2, 3, '#9fcfc8');
     [[96, 41, 1], [262, 38, 0], [470, 41, 2]].forEach(function (q) { house(x, q[0], q[1], q[2]); for (var y = q[1] + 4; y < EDGE + 7; y += 4) { dot(x, q[0] - 6, y, 13, 3, '#a47b50'); dot(x, q[0] - 6, y + 3, 13, 1, '#5b4232'); } });
@@ -299,5 +328,5 @@ window.LC = window.LC || {};
     fern0: [48, 28, function (p) { ferns(p, 48, 28, 57); }, false], fern1: [40, 28, function (p) { ferns(p, 40, 28, 211); }, false]
   } });
 
-  LC.MobaLand = { pools: POOLS, floor: floor, grow: grow, thicket: thicket, edges: edges, chart: chart, bush: function (b) { return (b[0] < W / 2 ? 'reed' : 'fern') + (b[2] > 36 ? 0 : 1); }, bushes: ['reed0', 'reed1', 'fern0', 'fern1'] };
+  LC.MobaLand = { pools: POOLS, floor: floor, living: living, grow: grow, thicket: thicket, edges: edges, chart: chart, bush: function (b) { return (b[0] < W / 2 ? 'reed' : 'fern') + (b[2] > 36 ? 0 : 1); }, bushes: ['reed0', 'reed1', 'fern0', 'fern1'] };
 })(window.LC);
