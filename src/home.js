@@ -57,7 +57,7 @@ window.LC = window.LC || {};
   LC.HOUSE_ZONE = { x0: 7, y0: 2, x1: 9, y1: 7 };   // kept free of grass tufts and bushes, for the new wing
   LC.AREAS.farmhouse = {
     name: 'Nenek’s House', sub: 'inside the farmhouse', lvl: 1, home: { x: 10, y: 11 },
-    amb: 'river', dim: 0.12, decor: { n: 0, types: [], on: 'W' }, exits: [], ride: {},
+    indoors: true, amb: 'room', dim: 0.12, decor: { n: 0, types: [], on: 'W' }, exits: [], ride: {},
     build: function () {
       return Array.from({ length: 15 }, function (_, y) {
         return Array.from({ length: 21 }, function (_, x) {

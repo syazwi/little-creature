@@ -182,6 +182,8 @@ window.LC = window.LC || {};
       var p = this.player, d = DIRV[this.dir], arcLimit = wp.arc === undefined ? 0.15 : wp.arc;
       LC.Audio.sfx('swing');
       var swing = LC.CombatArt.strike(this, p.x, p.y - 7, Math.atan2(d[1], d[0]), sl.id, wp);
+      var water = this.waterInReach(d, wp.reach);
+      if (water) this.hitShallowWater(water.x, water.y);
       var dmg = LC.State.weaponDamage(wp), hit = false;
       this.enemies.forEach(function (e) {
         if (e.dead || e.away) return;
@@ -230,6 +232,7 @@ window.LC = window.LC || {};
           continue;
         }
         shots.splice(i, 1);
+        this.hitShallowWater(shot.img.x, shot.img.y + 9);
         shot.img.destroy();
       }
     },

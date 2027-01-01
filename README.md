@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.119.3 · Rain and footsteps.** Walk through a puddle or the flooded padi field to kick up spray and ripples. Face the water with a hoe or melee weapon to splash it. Rain stays outside Nenek’s house and stops when you return to Home.
+
 **v3.119.2 · Updates that arrive.** In the browser, Update now rests the game while the new version downloads, then restarts on it. Before, a busy home screen could hold the download back.
 
 **v3.119.1 · Reflections in 5v5.** Heroes, soldiers, towers, bosses and flying shots are mirrored in the river, ponds and pools (Medium and High graphics). An enemy you cannot see has no reflection.

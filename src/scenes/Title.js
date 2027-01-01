@@ -8,6 +8,7 @@ LC.TitleScene = class extends Phaser.Scene {
     var cx = W/2, dy = Math.round((H-640)/2);
     this.starting = false; this.reflow = false; this.swipe = null;
     this.touch = LC.MOBILE || this.sys.game.device.input.touch;
+    LC.Audio.setArea('farm');
     LC.Audio.setNight(true);
     var G = this.lobbyGeo();
     this.newsBox = null; this.newsScroll = null;

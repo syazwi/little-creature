@@ -82,6 +82,7 @@ window.LC = window.LC || {};
       c.shadow.setPosition(s.x, s.y).setDepth(s.y - 1).setAlpha(1 - lift / 24);
       if (k >= 1) {
         c.fly = null; s.setOrigin(0.5, 1); c.shadow.setVisible(false);
+          this.hitShallowWater(s.x, s.y - 2);
         c.wait = 0.6 + Math.random() * 2; c.anim = '';
       }
     },

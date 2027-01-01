@@ -212,6 +212,7 @@ window.LC = window.LC || {};
   };
   // each place has its own nature bed: river, rainforest, sea waves, mountain/dune wind (v1.3)
   var AREA_SOUND = {
+    room: { g: 0, bp: 520, lp: 1400, lfo: 0.13, depth: 0 },
     river: { g: 0.32, bp: 520, lp: 1400, lfo: 0.13, depth: 0.1, birds: 1 },
     forest: { g: 0.12, bp: 700, lp: 1800, lfo: 0.2, depth: 0.05, birds: 2.4 },
     sea: { g: 0.5, bp: 360, lp: 900, lfo: 0.09, depth: 0.32, birds: 0.5 },
@@ -226,8 +227,8 @@ window.LC = window.LC || {};
     var c = A.ctx, t = c.currentTime;
     if (!A.rainOn) {
       if (A.rain) {
-        A.rain.g.gain.setTargetAtTime(0, t, 0.2);
-        A.rain.source.stop(t + 1);
+        A.rain.g.gain.setTargetAtTime(0, t, 0.015);
+        A.rain.source.stop(t + 0.08);
         A.rain = null;
       }
       return;
@@ -260,8 +261,9 @@ window.LC = window.LC || {};
   A.applyArea = function () {
     if (!A.ctx || !A.riv) return;
     var t = A.ctx.currentTime, q = A.areaSound, r = A.riv;
-    r.g.gain.setTargetAtTime(q.g, t, 0.8); r.bp.frequency.setTargetAtTime(q.bp, t, 0.8); r.lp.frequency.setTargetAtTime(q.lp, t, 0.8);
-    r.lfo.frequency.setTargetAtTime(q.lfo, t, 0.8); r.lfoG.gain.setTargetAtTime(q.depth, t, 0.8);
+    var fade = q === AREA_SOUND.room ? 0.025 : 0.8;
+    r.g.gain.setTargetAtTime(q.g, t, fade); r.bp.frequency.setTargetAtTime(q.bp, t, 0.8); r.lp.frequency.setTargetAtTime(q.lp, t, 0.8);
+    r.lfo.frequency.setTargetAtTime(q.lfo, t, 0.8); r.lfoG.gain.setTargetAtTime(q.depth, t, fade);
     if (A.musicLP) A.musicLP.frequency.setTargetAtTime(q.muffle ? 700 : 20000, t, 0.6);   // the music sounds far away under the sea
     if (A.rainOn && !A.rain) A.setRain(true);
   };
@@ -324,7 +326,7 @@ window.LC = window.LC || {};
       var bs = 60 / BATTLE.bpm / 2;
       while (A.bNext < now + 0.3) { A.battleStep(A.bStep, A.bNext, bs); A.bNext += bs; A.bStep++; }
     }
-    if (A.ambienceOn && A.vol.amb > 0) {
+    if (A.ambienceOn && A.vol.amb > 0 && A.areaSound !== AREA_SOUND.room) {
       if (!A.night && now >= A.nextBird) { A.bird(now + 0.05); A.nextBird = now + rnd(2.5, 7) / A.areaSound.birds; }
       if (A.night && now >= A.nextCricket) { A.cricket(now + 0.05); A.nextCricket = now + rnd(0.5, 1.4); }
       if (A.night && now >= A.nextFrog && !A.areaSound.drips) { A.frog(now + 0.05); A.nextFrog = now + rnd(3, 8); }
@@ -458,6 +460,7 @@ window.LC = window.LC || {};
     if (!A.ctx || A.ctx.state !== 'running' || !A.vol.sfx) return;
     var t = A.ctx.currentTime + 0.01, i;
     switch (name) {
+      case 'footWater': A.noise(t, 0.12, 0.16, 'bandpass', 1700, 620); A.noise(t + 0.03, 0.08, 0.08, 'highpass', 3200); break;
       case 'footGrass': A.noise(t, 0.09, 0.19, 'bandpass', 2250, 1150); break;   // (footsteps sit just under the music, so a phone speaker still carries them)
       case 'footWood': A.tone(t, 'triangle', 175, 77, 0.085, 0.1); A.noise(t, 0.045, 0.26, 'bandpass', 1300, 800); break;
       case 'till': A.noise(t, 0.12, 0.3, 'lowpass', 700); A.tone(t, 'sine', 110, 55, 0.12, 0.25); break;

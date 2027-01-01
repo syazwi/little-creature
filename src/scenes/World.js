@@ -798,6 +798,7 @@ window.LC = window.LC || {};
     // by: the player who did it (their picture is in this.remote when they are in this place)
     remoteFx(op, a, taste, by) {
       var gp = this.ghostPos(), t;
+      if (op === 'plant' || op === 'harvest') this.hitShallowWater(a.x * T + 8, a.y * T + 8);
       switch (op) {
         case 'till': if (this.area === 'farm') this.fx.dirt.explode(7, a.x * T + 8, a.y * T + 10); break;
         case 'water': if (this.area === 'farm') this.fx.drop.explode(9, a.x * T + 8, a.y * T + 6); break;
@@ -961,7 +962,7 @@ window.LC = window.LC || {};
         if (this.ghostHere) col = lerpColor(col, LC.pelitaSun && LC.pelitaSun() ? 0x8a82a0 : 0x5a5270, 0.3 + 0.7 * Phaser.Math.Clamp(S.ghost.glow / 100, 0, 1));
       }
       this.nightF = n;
-      var tint = col, sea = LC.State.season().id, outdoors = !A.cave && !A.underwater;
+      var tint = col, sea = LC.State.season().id, outdoors = !A.indoors && !A.cave && !A.underwater;
       if (A.dim) tint = mulColor(tint, A.underwater ? 0xb8c8d8 : 0xd2e2d0);   // shade under the canopy (or inside the wreck)
       if (A.warm || (sea === 'kemarau' && outdoors)) tint = mulColor(tint, 0xfff0dc);   // the dunes (and the dry season) glow warm
       if (A.fog) tint = mulColor(tint, 0xe8eef2);
@@ -1137,6 +1138,9 @@ window.LC = window.LC || {};
 
       var ta = it ? this.toolAction(sl, it, ch, t, tx, ty) : null;
       if (ta && ta.label) return ta;
+      if (wp && !wp.ranged && !S.riding && this.waterInReach(DIRV[this.dir], wp.reach)) {
+        return { label: 'Splash water', swing: true, fn: function () { self.attack(); } };
+      }
       var comp = this.companionNear();   // your spirit companion wants to play (once a day)
       if (comp) return { label: 'Play with the ' + LC.SPIRITS[comp].name, fn: function () { self.playSpirit(comp); } };
       if (this.ghostNear && S.ghost.full < 97 && LC.cravingReady()) return { label: 'Feed Pelita its craving: ' + LC.ITEMS[S.ghost.craving].name, fn: function () { self.feedCraving(); } };
@@ -1293,6 +1297,7 @@ window.LC = window.LC || {};
     }
     plant(tx, ty, seedId) {
       var self = this;
+      this.hitShallowWater(tx * T + 8, ty * T + 8);
       LC.State.remove(seedId, 1);
       this.fx.leaf.explode(3, tx * T + 8, ty * T + 10);
       LC.Audio.sfx('plant'); this.bump('doing'); this.S.flags.planted = true;
@@ -1306,6 +1311,7 @@ window.LC = window.LC || {};
       var self = this, t = LC.State.tile(tx, ty), def = LC.CROPS[t.crop.id];
       if (!LC.State.canAdd(def.item)) { this.toast('Your bag is full!'); LC.Audio.sfx('error'); return; }
       this.fx.leaf.explode(8, tx * T + 8, ty * T + 8);
+      this.hitShallowWater(tx * T + 8, ty * T + 8);
       LC.Audio.sfx('harvest'); this.bump('doing');
       this.doShared('harvest', { x: tx, y: ty }, function (res) {
         if (!res || !res.item) { self.toast('Too slow! A friend already harvested that one.'); return; }
