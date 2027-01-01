@@ -103,7 +103,7 @@ Welcome to Little Creature on Google Play!
 • No ads, no in-app purchases, and it plays offline
 ```
 
-## Release notes for v3.119.1 (500 characters max)
+## Release notes for v3.119.2 (500 characters max)
 
 ```
 The water has come alive!

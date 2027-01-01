@@ -90,7 +90,14 @@
     function restart() { if (!done) { done = true; location.reload(); } }
     if (!sw || !sw.getRegistration) { restart(); return; }
     sw.addEventListener('controllerchange', restart);   // the new copy is complete and in charge
-    setTimeout(restart, 30000);                         // a very slow connection: try again from the restart
+    // The browser puts the download off for as long as the game is busy drawing, so the game rests until it restarts (after the message is on screen)
+    setTimeout(function () { if (!done && LC.game && LC.game.loop) LC.game.loop.sleep(); }, 400);
+    var began = Date.now(), watch = setInterval(function () {   // a very slow connection: try again from the restart
+      if (done) { clearInterval(watch); return; }
+      var late = Date.now() - began;
+      if (late < 30000) return;
+      sw.getRegistration().then(function (reg) { if (late > 120000 || !reg || !reg.installing) restart(); }, restart);   // still downloading: give it time
+    }, 5000);
     sw.getRegistration().then(function (reg) {
       if (!reg) { restart(); return; }
       return reg.update().then(function () {
