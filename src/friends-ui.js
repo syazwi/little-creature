@@ -193,10 +193,12 @@ LC.FriendsUI = (function (LC) {
       '  <label class="check"><input type="checkbox" id="fr-online"><span>Show me online to friends</span></label>' +
       '  <p class="tiny" id="fr-net"></p>' +
       '  <p class="tiny">Friends see when your game is open, your look and your 5v5 badges, and can invite you. There is no chat. Needs internet.</p>' +
+      '  <button id="fr-farm-door" style="min-height:48px">Share or join a farm</button>' +
       '  <button id="fr-close" class="alt">Close</button>' +
       '</div>';
     document.body.appendChild(el);
     $('fr-close').onclick = close;
+    $('fr-farm-door').onclick = function () { var t = title(); if (t) { close(); t.openLobby(); } };
     $('fr-badges').onclick = function () { var n = LC.Net.cleanName($('fr-name').value); if (n) LC.Net.saveName(n); LC.Profile.open(); };
     $('fr-send').onclick = sendRequest;
     $('fr-add').addEventListener('input', function () {
@@ -306,6 +308,7 @@ LC.FriendsUI = (function (LC) {
   function open() {
     if (!el) build();
     isOpen = true;
+    $('fr-farm-door').style.display = title() ? '' : 'none';
     $('fr-name').value = LC.Net.savedName();
     $('fr-add').value = '';
     status('');

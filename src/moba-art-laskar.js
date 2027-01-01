@@ -97,7 +97,7 @@ window.LC = window.LC || {};
 
   var KINDS = ['spear', 'pipe', 'panah'];
   LC.MobaLaskar = {
-    kinds: KINDS, count: 74, picture: picture, strong: strong,
+    kinds: KINDS, count: 74, picture: picture, moves: moves, strong: strong,
     paint: function* (add) {
       var team, kind, M, act, i, c;
       for (team = 0; team < 2; team++) {

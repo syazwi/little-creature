@@ -241,7 +241,7 @@
       render: { powerPreference: LC.MOBILE ? 'low-power' : 'default' },
       input: { activePointers: 3 },
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-      scene: [LC.BootScene, LC.TitleScene, LC.WorldScene, LC.UIScene, LC.ArenaScene, LC.MobaScene, LC.MobaUIScene]
+      scene: [LC.BootScene, LC.HomeSkyScene, LC.TitleScene, LC.WorldScene, LC.UIScene, LC.ArenaScene, LC.MobaScene, LC.MobaUIScene]
     });
     LC.game.scale.on('resize', snapCanvas);
     setTimeout(snapCanvas, 500);

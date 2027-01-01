@@ -1,29 +1,20 @@
-/* Little Creature - the main menu (v3.45)
- * The title screen is now a home screen laid out like a mobile game's lobby, drawn with the game's own art:
- *   top:     your profile (look, level and XP), kepeng and places, and round buttons for music, fullscreen and updates
- *   left:    the story so far (the Season 1 chapter you are on) and Pelita (stage, level and bond)
- *   centre:  Nenek's farm on a floating island at dusk, Pelita over it, and the big mode button under it:
- *            ‹ STORY · GELANGGANG RIMBA · PLAY WITH FRIENDS ›
- *   right:   your farms (the save slots): pick the one Story plays
- *   bottom:  tabs for Character, New Farm, Load Farm and What's New
- * Keys: ← → mode · ↑ ↓ farm · Enter play · C character · N new farm · L load · M music · F fullscreen · U update
- * Loaded after every other file with a note of its own, so it also holds the What's New note (LC.NEWS).
- */
-window.LC = window.LC || {};
+/* Home controls and chapter cards over HomeSky. The release notes below are read last. */
 (function (LC) {
   'use strict';
   var GOLD = 0xffd694, EDGE = 0xa47a62, INNER = 0x6b4c5a, PANEL = 0x211a2c, ROW = 0x2d2339, ROW_ON = 0x55394b;
-  var MODE_KEY = 'littleCreature.menuMode';
-  var MODES = [
-    { key: 'story', label: 'STORY', icon: 'ic_chap' },
-    { key: 'arena', label: 'GELANGGANG RIMBA', icon: 'i_parang' },
-    { key: 'friends', label: 'PLAY WITH FRIENDS', icon: 'ic_joy' }
-  ];
-
+  var MODE_KEY = 'littleCreature.homeMode', MODES = ['story','moba','duel'];
+  function saveMode(mode) { try { localStorage.setItem(MODE_KEY,mode); } catch (e) { /* session only */ } }
+  function readMode() {
+    try {
+      var saved=localStorage.getItem(MODE_KEY);
+      if (MODES.includes(saved)) return saved;
+      var mode=localStorage.getItem('littleCreature.menuMode')==='1' ?
+        (localStorage.getItem('littleCreature.arenaMode')==='moba' ? 'moba' : 'duel') : 'story';
+      saveMode(mode); return mode;
+    } catch (e) { return 'story'; }
+  }
   function clamp01(v) { return Math.max(0, Math.min(1, v || 0)); }
-  function comma(n) { return typeof n !== 'number' ? String(n) : String(Math.floor(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
-  function hash(x, y) { var n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return n - Math.floor(n); }
-  function readMode() { try { var m = parseInt(localStorage.getItem(MODE_KEY), 10); return m >= 0 && m < MODES.length ? m : 0; } catch (e) { return 0; } }
+  function comma(n) { return Math.floor(n || 0).toLocaleString('en-US'); }
   function newsSeen() { try { return localStorage.getItem('littleCreature.newsSeen') === LC.NEWS.id; } catch (e) { return true; } }
   function readNews() { try { localStorage.setItem('littleCreature.newsSeen', LC.NEWS.id); } catch (e) { /* storage blocked */ } }
 
@@ -60,6 +51,7 @@ window.LC = window.LC || {};
   Object.assign(LC.TitleScene.prototype, {
     // ------------------------------------------------------------------ small pieces
     lobText: function (x, y, s, size, color, ox, oy) {
+      if (this.touch) size = Math.max(22,size);
       return this.add.text(x, y, s, { fontFamily: LC.FONT, fontSize: size + 'px', color: color || '#f9e7d0', stroke: '#1a1220', strokeThickness: 3 })
         .setOrigin(ox === undefined ? 0.5 : ox, oy === undefined ? 0.5 : oy);
     },
@@ -81,14 +73,14 @@ window.LC = window.LC || {};
       return im.setScale(Math.max(1, Math.round(px / Math.max(im.width, im.height))));
     },
     lobFit: function (t, maxW) {   // a line too long for its place: smaller, then cut short
-      if (t.width > maxW) t.setFontSize(11);
+      if (t.width > maxW && !this.touch) t.setFontSize(16);
       var s = t.text;
       while (t.width > maxW && s.length > 4) { s = s.slice(0, -1); t.setText(s.replace(/[s·]+$/, '') + '…'); }
       return t;
     },
     lobZone: function (box, x, y, w, h, fn, over) {
-      var z = this.add.zone(x, y, w, h).setOrigin(0).setInteractive({ useHandCursor: true });
-      z.on('pointerdown', function () { LC.Audio.init(); fn(); });
+      var self = this, z = this.add.zone(x, y, w, h).setOrigin(0).setInteractive({ useHandCursor: true });
+      z.on('pointerdown', function () { if (!self.starting) { LC.Audio.init(); fn(); } });
       if (over) { z.on('pointerover', function () { over(true); }); z.on('pointerout', function () { over(false); }); }
       box.add(z);
       return z;
@@ -96,329 +88,299 @@ window.LC = window.LC || {};
 
     // ------------------------------------------------------------------ the layout
     lobbyGeo: function () {
-      var W = this.scale.width, H = this.scale.height, sa = LC.safeArea();
-      var G = this.geo = { W: W, H: H, L: 12 + sa.l, R: W - 12 - sa.r, T: 10 + sa.t, B: H - 8 - sa.b };
-      G.lw = Math.round(Math.min(260, Math.max(196, W * 0.2)));
-      G.rw = Math.round(Math.min(280, Math.max(208, W * 0.215)));
-      G.top = G.T + 64; G.tabY = G.B - 48; G.bot = G.tabY - 10;
-      G.c0 = G.L + G.lw + 14; G.c1 = G.R - G.rw - 14; G.cx = Math.round((G.c0 + G.c1) / 2);
-      G.btnY = G.bot - 31; G.capY = G.btnY - 45;
+      var W = this.scale.width, H = this.scale.height, sa = LC.safeArea(), canvas = this.game.canvas.getBoundingClientRect();
+      var k = Math.min(canvas.width/W, canvas.height/H) || 1;
+      var G = this.geo = { W: W, H: H, L: sa.l+14, R: W-sa.r-14, T: sa.t+10, B: H-sa.b-10 };
+      G.hit = this.touch ? Math.ceil(48/k)+1 : 44;
+      G.head = Math.max(60,G.hit); G.top = G.T+G.head+10;
+      G.tabY = G.B-Math.max(G.hit,52); G.cardH = Math.max(this.touch ? 100 : 86,G.hit);
+      G.cards = G.tabY-10-G.cardH;
+      G.lw = this.touch ? 0 : Math.min(242,Math.round(W*0.198));
+      G.rw = Math.min(248,Math.max(196,Math.round(W*0.205)));
+      G.cx = Math.round((G.L+G.lw+G.R-G.rw)/2);
       return G;
     },
-
     buildLobby: function (o) {
-      o = o || {};
-      var G = this.lobbyGeo();
-      this.touch = this.sys.game.device.input.touch || LC.PLATFORM === 'android';
-      this.menuMode = o.mode >= 0 && o.mode < MODES.length ? o.mode : readMode();
-      this.farm = o.farm >= 1 && o.farm <= LC.SAVE_SLOTS ? o.farm : LC.State.lastSlot();
-      var lob = this.lobby = this.add.container(0, 0).setDepth(5);
-      this.buildIsland(lob);
-      var frames = this.add.graphics();
-      this.lobPanel(frames, G.L, G.top, G.lw, G.bot - G.top);
-      this.lobPanel(frames, G.R - G.rw, G.top, G.rw, G.bot - G.top);
-      lob.add(frames);
-      this.buildCarousel(lob);
-      this.buildTabs(lob);
-      this.lobInfo = null;
-      this.refreshLobby();
+      this.menuMode = o && MODES.includes(o.mode) ? o.mode : readMode();
+      this.farm = o && o.farm || LC.State.lastSlot();
+      this.lobby = this.add.container(0,0).setDepth(5);
+      this.lobInfo = null; this.panels = null; this.buttons = null;
+      this.modeZones = {};
+      // Phaser registers a new zone on its next input pass. Keep these alive across rapid choices.
+      this.modeZone('withFriends', 0, 0, 1, 1, () => this.playMode(true));
     },
-
-    // everything that depends on the farm picked: rebuilt when you pick another one
     refreshLobby: function () {
-      if (!this.lobby) return;
+      if (!this.lobby || !this.lobby.active) return;
       if (this.lobInfo) this.lobInfo.destroy();
-      var box = this.lobInfo = this.add.container(0, 0);
+      var box = this.lobInfo = this.add.container(0,0);
       this.lobby.add(box);
       this.card = LC.slotCard(this.farm);
-      var left = this.lobbyProfile(box, this.card), right = this.lobbyTopRight(box, this.card);
-      this.lobbyLogo(box, left, right);
-      this.lobbyLeft(box, this.card);
-      this.lobbyRight(box);
-      this.renderMode();
-      if (this.islandPelita) this.islandPelita.setTexture(this.pelitaTex(this.card ? this.card.pelita.stage : 2));
-      if (this.newsDot) this.newsDot.setVisible(!newsSeen());
+      var p = this.sky?.places?.story;
+      if (p?.pelita?.active) p.pelita.setTexture(this.pelitaTex(this.card ? this.card.pelita.stage : 2));
+      this.header(box);
+      this.panels = []; this.storyPanels(box);
+      this.buildTabs(box);
+      this.buttons = null;
+      this.renderMode(false);
     },
     pelitaTex: function (stage) {
       var k = LC.ghostTex ? LC.ghostTex(stage, 'happy') : 'ghost_' + stage + '_happy';
       return this.textures.exists(k) ? k : 'ghost_2_happy';
     },
-
-    // top left: you
-    lobbyProfile: function (box, card) {
-      var G = this.geo, x = G.L, y = G.T, self = this, g = this.add.graphics();
-      g.fillStyle(0x120c1a, 0.35).fillRoundedRect(x + 2, y + 4, 56, 56, 9);
-      g.fillStyle(PANEL, 0.96).fillRoundedRect(x, y, 56, 56, 9);
-      g.fillStyle(0x3a2b48, 1).fillRoundedRect(x + 4, y + 4, 48, 48, 6);
-      g.lineStyle(2, GOLD, 1).strokeRoundedRect(x, y, 56, 56, 9);
-      var me = this.avatar = this.add.image(x + 28, y + 48, 'pl_down_0').setOrigin(0.5, 1).setScale(1.5);   // on the level's badge, feet and all
-      this.showAvatar(me, LC.Avatar.saved());
-      var lv = this.lobText(x + 28, y + 56, 'Lv ' + (card ? card.me.level : 1), 12, '#2a1a12', 0.5, 0.5).setStroke('#ffd694', 0);
-      g.fillStyle(GOLD, 1).fillRoundedRect(x + 28 - lv.width / 2 - 6, y + 48, lv.width + 12, 16, 8);
-      var name = this.lobText(x + 66, y + 13, card ? card.me.title : 'New farmer', 18, '#ffe6a2', 0, 0.5);
-      var sub = this.lobText(x + 66, y + 33, card ? 'Slot ' + card.n + '  ·  Day ' + card.day : 'Start your first farm', 14, '#dcc6d2', 0, 0.5);
-      var bw = Math.max(140, Math.min(190, name.width, sub.width));
-      this.lobBar(g, x + 66, y + 46, bw, 6, card ? card.me.part : 0, 0xb48cff);
-      box.add([g, me, lv, name, sub]);
-      var w = 66 + Math.max(bw, name.width, sub.width);
-      this.lobZone(box, x, y, w, 64, function () { self.openCharacter(); });
-      // v3.86: your MVP medal from the 5v5, beside your name. Tap it for your badges
-      var my = LC.MobaBadges.card(), mx = x + w + 12, n;
-      box.add(this.add.image(mx + 19, y + 25, LC.MobaBadgeArt.tex(this, 'rank' + LC.MobaBadges.rank(my.n))));
-      box.add(n = this.lobText(mx + 19, y + 54, my.n ? 'MVP ' + my.n : 'MVP', 12, my.n ? '#ffe6a2' : '#a891a6'));
-      this.lobZone(box, mx - 5, y - 4, 48, 70, function () { self.openBadges(); });
-      return mx + 40;
-    },
-
-    // top right: kepeng and places, then the round buttons (right to left)
-    lobbyTopRight: function (box, card) {
-      var G = this.geo, self = this, x = G.R, y = G.T + 24;
-      function round(key, on, fn, dot) {
-        var cx = x - 19, g = self.add.graphics();
-        g.fillStyle(0x120c1a, 0.35).fillCircle(cx + 1, y + 3, 19);
-        g.fillStyle(PANEL, 0.96).fillCircle(cx, y, 19);
-        g.lineStyle(2, EDGE, 1).strokeCircle(cx, y, 19);
-        var ic = self.lobIcon(cx, y, key, 24).setAlpha(on ? 1 : 0.45);
-        box.add([g, ic]);
-        if (!on) box.add(self.add.graphics().lineStyle(3, 0xe0483e, 1).lineBetween(cx - 11, y + 11, cx + 11, y - 11));
-        if (dot) box.add(self.add.circle(cx + 13, y - 13, 5, 0xe0483e).setStrokeStyle(1, 0x1a1220));
-        self.lobZone(box, cx - 20, y - 20, 40, 40, fn);
-        x -= 46;
-      }
-      function pill(key, text) {
-        var t = self.lobText(0, y, text, 16, '#fbecc8', 0, 0.5), w = t.width + 46, g = self.add.graphics();
-        x -= w;
-        g.fillStyle(0x120c1a, 0.85).fillRoundedRect(x, y - 15, w, 30, 15);
-        g.lineStyle(1, EDGE, 1).strokeRoundedRect(x, y - 15, w, 30, 15);
-        t.setX(x + 34);
-        box.add([g, self.lobIcon(x + 17, y, key, 24), t]);
+    header: function (box) {
+      var G = this.geo, c = this.card, touch = this.touch, g = this.add.graphics(), x = G.L, y = G.T, h = G.head;
+      box.add(g);
+      var w = touch ? 280 : Math.min(228,Math.round(G.W*0.20)), badge = Math.max(60,G.hit);
+      this.lobPanel(g,x,y,w,h);
+      var face = this.avatar = this.add.image(x+h/2,y+h-6,'pl_down_0').setOrigin(0.5,1).setScale(Math.floor((h-8)/25));
+      this.showAvatar(face, LC.Avatar.saved());
+      var text = c ? c.me.title : 'New farmer';
+      var name = this.lobText(x+h,y+h*0.29,text,19,'#ffe5a7',0);
+      var sub = this.lobText(x+h,y+h*0.65,c ? 'Lv '+c.me.level+'   ·   Day '+c.day : 'Level 1',15,'#e6ced0',0);
+      box.add([face,this.lobFit(name,w-h-6),this.lobFit(sub,w-h-6)]);
+      this.lobBar(g,x+h,y+h-9,w-h-14,4,c ? c.me.part : 0,0xb997fc);
+      this.lobZone(box,x,y,w,h,() => this.openCharacter()).name = 'profile';
+      x += w+8;
+      var my = LC.MobaBadges.card();
+      this.lobPanel(g,x,y,badge,h);
+      box.add([this.add.image(x+badge/2,y+h*0.34,LC.MobaBadgeArt.tex(this,'rank'+LC.MobaBadges.rank(my.n))),
+        this.lobText(x+badge/2,y+h*0.78,my.n ? String(my.n) : 'MVP',14,'#ffe6a2')]);
+      this.lobZone(box,x,y,badge,h,() => this.openBadges()).name = 'badges';
+      var left = x + badge + 10, self = this, cy = y+h/2;
+      x = G.R;
+      function round(id,key,fn,on) {
+        var r = G.hit/2, cx = x-r; x -= 2*r;
+        g.fillStyle(PANEL,0.96).fillCircle(cx,cy,r-1);
+        g.lineStyle(2,EDGE,1).strokeCircle(cx,cy,r-1);
+        box.add(self.lobIcon(cx,cy,key,2*r*0.54).setAlpha(on === false ? 0.5 : 1));
+        if (on === false) g.lineStyle(3,0xff7758,1).lineBetween(cx-r/2,cy+r/2,cx+r/2,cy-r/2);
+        self.lobZone(box,x,cy-r,2*r,2*r,fn).name = id;
         x -= 8;
       }
-      if (LC.Update.newer()) round('ic_update', true, function () { self.getUpdate(); }, true);
-      if (LC.canFullscreen()) round('ic_fullscr', true, function () { LC.toggleFullscreen(); });
-      round('ic_sound', LC.Audio.musicOn !== false, function () { self.toggleMusic(); });
-      if (card) { x -= 4; pill('ic_map', String(card.places)); pill('ic_coin', comma(card.kepeng)); }
-      return x;
+      if (LC.Update.newer()) round('update','ic_update',() => this.getUpdate());
+      if (LC.canFullscreen()) round('fullscreen','ic_fullscr',() => LC.toggleFullscreen());
+      round('sound','ic_sound',() => this.toggleMusic(),LC.Audio.musicOn !== false);
+      var count = (key,value) => {
+        var t = this.lobText(0,cy,value,18,'#fce6c0',0), w = t.width + 46;
+        x -= w;
+        g.fillStyle(PANEL,0.93).fillRoundedRect(x,cy-19,w,38,14);
+        g.lineStyle(1,EDGE).strokeRoundedRect(x,cy-19,w,38,14);
+        box.add([this.lobIcon(x+18,cy,key,23),t.setX(x+34)]); x -= 6;
+      };
+      count('ic_map',c ? String(c.places) : '0'); count('ic_coin',c ? comma(c.kepeng) : '0');
+      var title = this.add.text(0,cy,'Little Creature',{fontFamily:LC.FONT,fontSize:'37px',fontStyle:'700',color:'#ffdb91',stroke:'#231929',strokeThickness:6}).setOrigin(0.5);
+      title.setShadow(0,3,'#281526',0,true,true);
+      if (title.width > x-left-16) title.setFontSize(24);
+      if (title.width > x-left-12) title.setVisible(false);
+      title.setX(Math.min(x-title.width/2-6, Math.max(left+title.width/2+6, G.W/2)));
+      box.add(title);
     },
     openBadges: function () { if (!this.starting && !this.editor) LC.Profile.open(); },
     toggleMusic: function () {
-      LC.Audio.init();
-      if (LC.Audio.toggleMusic) LC.Audio.toggleMusic();
-      LC.Audio.tap();
-      this.refreshLobby();
+      LC.Audio.init(); LC.Audio.toggleMusic(); LC.Audio.tap(); this.refreshLobby();
     },
-
-    // the name of the game, between you and the buttons (smaller, or left out, when there is no room)
-    lobbyLogo: function (box, left, right) {
-      var G = this.geo, room = Math.min(G.cx - left, right - G.cx) * 2 - 24;
-      var logo = this.add.text(G.cx, G.T + 26, 'Little Creature', { fontFamily: LC.FONT, fontSize: '32px', fontStyle: '700',
-        color: '#ffdb91', stroke: '#231929', strokeThickness: 6 }).setOrigin(0.5);
-      logo.setShadow(0, 3, '#281526', 0, true, true);
-      if (logo.width > room) logo.setFontSize(24);
-      if (logo.width > room) logo.setVisible(false);
-      box.add(logo);
-    },
-
-    // left: the story so far, Pelita, and the version
-    lobbyLeft: function (box, card) {
-      var G = this.geo, self = this, x = G.L + 14, w = G.lw - 28, y = G.top + 16, g = this.add.graphics(), s = card && card.story;
-      box.add(g);
-      var head = this.lobText(x + w / 2, y, 'SEASON 1  ·  STORY', 13, '#e9b98a');
-      g.lineStyle(1, EDGE, 0.8).lineBetween(x, y, x + w / 2 - head.width / 2 - 8, y).lineBetween(x + w / 2 + head.width / 2 + 8, y, x + w, y);
-      y += 20;
-      var big, small;
-      if (!s) { big = 'Chapter 1'; small = 'Little Creature'; }
-      else if (s.n) { big = 'Chapter ' + s.n; small = s.name; }
-      else { big = 'Season 1 complete'; small = 'Tamat. The farm is yours.'; }
-      box.add([head, this.lobIcon(x + 16, y + 18, 'ic_chap', 32)]);
-      var t1 = this.lobText(x + 40, y + 8, big, s && !s.n ? 16 : 20, '#ffe6a2', 0, 0.5);
-      var t2 = this.lobText(x + 40, y + 21, small, 14, '#f2dcc8', 0, 0);
-      if (t2.width > w - 40) t2.setFontSize(12).setWordWrapWidth(w - 40).setLineSpacing(1).setMaxLines(2);
-      box.add([t1, t2]);
-      y += Math.max(48, 27 + t2.height);
-      this.lobBar(g, x, y, w, 8, s ? s.pct / 100 : 0, s && !s.n ? GOLD : 0xf0b85a);
-      y += 18;
-      box.add([this.lobFit(this.lobText(x, y, s ? (s.n ? s.done + ' of ' + s.total + ' chapters done' : 'All ' + s.total + ' chapters done') : 'Start a farm to begin', 13, '#cdb7c3', 0, 0.5), w - 42),
-        this.lobText(x + w, y, s ? s.pct + '%' : '', 13, '#ffd694', 1, 0.5)]);
-      y += 18;
-      g.lineStyle(1, INNER, 0.9).lineBetween(x, y, x + w, y);
-      y += 14;
-
-      // Pelita
-      var p = card ? card.pelita : { level: 1, stage: 0, part: 0 };
-      box.add(this.add.image(x + 22, y + 24, 'glow').setScale(0.9).setTint(0xb8a8ff).setAlpha(0.5).setBlendMode(Phaser.BlendModes.ADD));
-      var ghost = this.add.image(x + 22, y + 24, this.pelitaTex(p.stage)).setScale(2);
-      this.tweens.add({ targets: ghost, y: ghost.y - 3, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      box.add([ghost, this.lobText(x + 50, y + 12, 'Pelita', 18, '#ffe6a2', 0, 0.5),
-        this.lobText(x + 50, y + 32, LC.STAGES[p.stage] ? LC.STAGES[p.stage].short : '', 13, '#dcc6d2', 0, 0.5)]);
-      y += 54;
-      box.add(this.lobText(x, y, 'Lv ' + p.level, 14, '#fbecc8', 0, 0.5));
-      this.lobBar(g, x + 44, y - 4, w - 44, 8, p.part, 0xb48cff);
-      y += 22;
-
-      // what's new, when the panel has room for it
-      var foot = G.bot - 38;
-      if (foot - y > 86 && LC.NEWS && LC.NEWS.lines.length && !newsSeen()) {   // read or skipped: it goes, and the tab below still opens it
-        g.lineStyle(1, INNER, 0.9).lineBetween(x, y, x + w, y);
-        y += 16;
-        box.add(this.lobText(x, y, "What's new", 15, '#ffe6a2', 0, 0.5));
-        var lines = Math.max(1, Math.floor((foot - y - 18) / 16));
-        var body = this.lobText(x, y + 14, LC.NEWS.lines[0].text || String(LC.NEWS.lines[0]), 12, '#dcc6d2', 0, 0)
-          .setWordWrapWidth(w).setLineSpacing(2).setMaxLines(Math.min(lines, 6));
-        box.add(body);
-        this.lobZone(box, x, y - 10, w, body.height + 26, function () { self.openNews(); });
-        // v3.84: close every notice at once, without reading. The key for it is Esc
-        var sw = 76, skip = this.lobText(x + w - sw / 2, y - 1, 'Skip all', 13, '#fbecc8', 0.5, 0.5), pill = this.add.graphics();
-        function paint(on) { pill.clear().fillStyle(on ? 0x7a553f : 0x4a3340, 1).fillRoundedRect(x + w - sw, y - 13, sw, 24, 7).lineStyle(1, on ? 0xffd694 : EDGE, 1).strokeRoundedRect(x + w - sw, y - 13, sw, 24, 7); }
-        paint(false);
-        box.add([pill, skip]);
-        this.lobZone(box, x + w - sw - 10, y - 26, sw + 22, 48, function () { self.skipNotices(); }, paint);
+    storyPanels: function (box) {
+      var G=this.geo, card=this.card, s=card?.story, w=G.lw, x=G.L, y=G.top+(this.touch ? 2 : 9);
+      var side = (x, direction) => {
+        var panel = this.add.container(x,y);
+        this.panels.push({panel:panel,x:x,dir:direction}); box.add(panel);
+        return panel;
+      };
+      if (!this.touch) {
+        var left = side(x,-1), g=this.add.graphics(), pad=15, inside=w-2*pad;
+        left.add(g);
+        var chapter = s && !s.n ? 'Season 1 complete' : 'Chapter '+(s ? s.n : 1);
+        var name = this.lobText(pad,65,s ? s.name : 'Little Creature',16,'#fbead6',0,0).setWordWrapWidth(inside);
+        var base=73+name.height;
+        this.lobPanel(g,0,0,w,base+107);
+        left.add([this.lobText(pad,19,'SEASON 1',14,'#eab582',0),this.lobFit(this.lobText(pad,45,chapter,23,'#ffe3a0',0),inside), name]);
+        this.lobBar(g,pad,base,inside,6,s ? s.pct/100 : 0,0xffc261);
+        left.add(this.lobText(pad,base+21,s ? s.pct+'% complete' : 'Start a farm to begin',14,'#dbc6ce',0));
+        g.lineStyle(1,INNER).lineBetween(pad,base+38,w-pad,base+38);
+        var pel=card ? card.pelita : {stage:0,level:1,part:0};
+        left.add([this.add.image(35,base+71,this.pelitaTex(pel.stage)).setScale(1.65),
+          this.lobText(61,base+62,'Pelita   Lv '+pel.level,16,'#ffe5a7',0)]);
+        this.lobBar(g,61,base+77,w-76,6,pel.part,0xad8fe2);
+        left.add(this.lobText(6,base+125,'v'+LC.Update.current().name,14,'#ddd2c2',0));
       }
-      box.add(this.lobText(x, G.bot - 12, LC.Update.versionLine(), 11, '#9d8aa8', 0, 1).setWordWrapWidth(w));
-    },
-
-    // right: your farms
-    lobbyRight: function (box) {
-      var G = this.geo, self = this, x = G.R - G.rw + 12, w = G.rw - 24, y = G.top + 16, n = LC.SAVE_SLOTS, last = LC.State.lastSlot();
-      box.add([this.lobText(x + 2, y, 'Your farms', 18, '#ffdb91', 0, 0.5), this.lobText(x + w - 2, y, n + ' slots', 13, '#b9a3b3', 1, 0.5)]);
-      y += 20;
-      var rowH = 62, gap = 7, room = G.bot - 34 - y, fit = Math.max(1, Math.floor((room + gap) / (rowH + gap)));
-      var show = n <= fit ? n : fit - 1, start = Math.max(0, Math.min(this.farm - show, n - show));
-      for (var k = 1; k <= show; k++) (function (slot) {
-        var c = LC.slotCard(slot), on = slot === self.farm, g = self.add.graphics(), top = y;
-        g.fillStyle(on ? ROW_ON : ROW, 1).fillRoundedRect(x, top, w, rowH, 8);
-        g.lineStyle(on ? 2 : 1, on ? GOLD : 0x584458, 1).strokeRoundedRect(x, top, w, rowH, 8);
-        box.add(g);
-        var ghost = self.add.image(x + 24, top + rowH / 2 + 1, c ? self.pelitaTex(c.pelita.stage) : 'ghost_0_sleepy').setScale(2);
-        if (!c) ghost.setAlpha(0.35);
-        box.add(ghost);
-        box.add(self.lobText(x + 50, top + 14, 'Slot ' + slot, 17, on ? '#ffe6a2' : '#f4ddc4', 0, 0.5));
-        if (c) {
-          box.add(self.lobText(x + w - 10, top + 14, 'Day ' + c.day, 13, '#e9b98a', 1, 0.5));
-          var ch = c.story.n ? 'Chapter ' + c.story.n : 'Season 1 done';
-          box.add(self.lobFit(self.lobText(x + 50, top + 32, ch + '  ·  Lv ' + c.me.level, 13, '#e6d2dc', 0, 0.5), w - 58));
-          box.add(self.lobFit(self.lobText(x + 50, top + 48, comma(c.kepeng) + ' kepeng' + (slot === last ? '  ·  last played' : ''), 12, '#a891a6', 0, 0.5), w - 58));
-        } else {
-          box.add(self.lobText(x + 50, top + 32, 'Empty', 13, '#a891a6', 0, 0.5));
-          box.add(self.lobFit(self.lobText(x + 50, top + 48, 'Start a farm here', 12, '#8c7790', 0, 0.5), w - 58));
-        }
-        self.lobZone(box, x, top, w, rowH, function () { self.pickFarm(slot); });
-        y += rowH + gap;
-      })(start + k);
-      if (show < n) {
-        var g = this.add.graphics();
-        g.fillStyle(ROW, 1).fillRoundedRect(x, y, w, 34, 8).lineStyle(1, 0x584458, 1).strokeRoundedRect(x, y, w, 34, 8);
-        box.add([g, this.lobText(x + w / 2, y + 17, 'All ' + n + ' farms…', 15, '#f4ddc4')]);
-        this.lobZone(box, x, y, w, 34, function () { self.slotMenu('load'); });
+      w=G.rw;
+      var right=side(G.R-w,1), bg=this.add.graphics(), h=Math.max(58,G.hit), gap=this.touch ? 3 : 5;
+      var show=Math.min(LC.SAVE_SLOTS,Math.floor((G.cards-y-49)/(h+gap)));
+      this.lobPanel(bg,0,0,w,49+show*(h+gap));
+      right.add([bg,this.lobText(15,21,'Your farms',20,'#ffe3a0',0)]);
+      for (let n=1; n<=show; n++) {
+        var slot=LC.slotCard(n), on=n===this.farm, ty=41+(n-1)*(gap+h), col=on ? GOLD : 0x664c59;
+        bg.fillStyle(on?ROW_ON:ROW).fillRoundedRect(9,ty,w-18,h,7);
+        bg.lineStyle(on ? 2 : 1,col).strokeRoundedRect(9,ty,w-18,h,7);
+        var st=slot ? slot.pelita.stage : 0;
+        var im=this.add.image(35,ty+h/2,slot ? this.pelitaTex(st) : 'ghost_0_sleepy').setScale(slot ? 1.5 : 2).setAlpha(slot ? 1 : 0.6);
+        var day=slot ? '  ·  Day '+slot.day : '';
+        var line=slot ? (slot.story.n ? 'Chapter '+slot.story.n : 'Complete') : 'Empty';
+        right.add([im,this.lobFit(this.lobText(59,ty+h*0.32,'Slot '+n+day,17,on?'#ffdf93':'#fce9cd',0),w-73),
+          this.lobText(59,ty+h*0.68,line,15,'#d2bdcf',0)]);
+        this.lobZone(right,9,ty,w-18,h,() => this.pickFarm(n)).name = 'farm'+n;
       }
-      box.add(this.lobText(x + w / 2, G.bot - 18, this.touch ? 'Tap a farm, then Story' : '↑ ↓ pick a farm  ·  Enter play', 12, '#a891a6'));
     },
     pickFarm: function (n) {
-      n = ((n - 1 + LC.SAVE_SLOTS) % LC.SAVE_SLOTS) + 1;
-      if (n === this.farm) { if (this.menuMode === 0) this.playMode(); return; }   // a second tap plays it
-      this.farm = n;
-      LC.Audio.tap();
-      this.refreshLobby();
+      if (this.menuMode !== 'story') return;
+      if (n === this.farm) { this.playMode(); return; }
+      this.farm = n; LC.Audio.tap(); this.refreshLobby();
     },
-
-    // ------------------------------------------------------------------ the big mode button
-    buildCarousel: function (lob) {
-      var G = this.geo, self = this, w = Math.min(330, G.c1 - G.c0 - 110), h = 56, y = G.btnY, cx = G.cx;
-      var glow = this.add.image(cx, y, 'glow').setScale(w / 40, 1.5).setTint(0xffc46b).setAlpha(0.3).setBlendMode(Phaser.BlendModes.ADD);
-      this.tweens.add({ targets: glow, alpha: 0.12, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      var g = this.add.graphics(), bx = cx - w / 2, by = y - h / 2;
-      g.fillStyle(0x120c1a, 0.5).fillRoundedRect(bx + 3, by + 6, w, h, 12);
-      g.fillStyle(0x6a4632, 1).fillRoundedRect(bx, by, w, h, 12);
-      g.fillStyle(0x8a5c3e, 1).fillRoundedRect(bx + 3, by + 3, w - 6, h / 2 - 3, { tl: 9, tr: 9, bl: 2, br: 2 });
-      g.lineStyle(3, GOLD, 1).strokeRoundedRect(bx, by, w, h, 12);
-      g.lineStyle(1, 0xffefc4, 0.55).strokeRoundedRect(bx + 6, by + 6, w - 12, h - 12, 8);
-      this.modeIcon = this.add.image(bx + 32, y, 'ic_chap');
-      this.modeLabel = this.add.text(cx + 14, y, '', { fontFamily: LC.FONT, fontSize: '26px', fontStyle: '700', color: '#ffe6a2', stroke: '#2a1a12', strokeThickness: 5 }).setOrigin(0.5);
-      this.modeCap = this.lobText(cx, G.capY, '', 15, '#f2dcc8');
-      this.modeW = w;
-      lob.add([glow, g, this.modeIcon, this.modeLabel, this.modeCap]);
-      this.lobZone(lob, bx, by, w, h, function () { self.playMode(); }, function (on) { g.setAlpha(on ? 0.88 : 1); });
-      [-1, 1].forEach(function (dir) {
-        var ax = cx + dir * (w / 2 + 30), a = self.add.graphics();
-        a.fillStyle(0x120c1a, 0.35).fillCircle(ax + 1, y + 3, 21);
-        a.fillStyle(PANEL, 0.96).fillCircle(ax, y, 21);
-        a.lineStyle(2, GOLD, 1).strokeCircle(ax, y, 21);
-        a.fillStyle(GOLD, 1).fillTriangle(ax + dir * 8, y, ax - dir * 5, y - 10, ax - dir * 5, y + 10);
-        lob.add(a);
-        self.lobZone(lob, ax - 22, y - 22, 44, 44, function () { self.turnMode(dir); });
-      });
-    },
-    renderMode: function () {
-      if (!this.modeLabel) return;
-      var m = MODES[this.menuMode], c = this.card, cap;
-      this.modeIcon.setTexture(m.icon).setScale(Math.max(1, Math.round(28 / Math.max(this.modeIcon.width, this.modeIcon.height))));
-      this.modeLabel.setText(m.label).setFontSize(26);
-      if (this.modeLabel.width > this.modeW - 84) this.modeLabel.setFontSize(21);
-      if (m.key === 'story') cap = c ? 'Continue Slot ' + c.n + (c.story.n ? '  ·  Chapter ' + c.story.n : '  ·  Season 1 complete') : 'Start a new farm in Slot ' + this.farm;
-      else if (m.key === 'arena') cap = 'Duel 1v1, or play 5v5 with bots';
-      else cap = 'Share your farm with friends, or join theirs';
-      this.modeCap.setText(cap);
-    },
-    turnMode: function (dir) {
-      this.menuMode = (this.menuMode + dir + MODES.length) % MODES.length;
-      try { localStorage.setItem(MODE_KEY, String(this.menuMode)); } catch (e) { /* storage blocked */ }
-      LC.Audio.tap();
-      this.renderMode();
-      this.modeLabel.setScale(1, 0.6);
-      this.tweens.add({ targets: this.modeLabel, scaleY: 1, duration: 160, ease: 'Back.Out' });
-    },
-    playMode: function () {
-      if (this.starting || this.editor || this.newsBox || this.inSlots) return;
-      var m = MODES[this.menuMode].key;
-      if (m === 'story') { if (this.card) this.begin(this.farm); else this.begin(this.farm, true); }
-      else if (m === 'arena') { LC.Audio.tap('go'); LC.ArenaLobby.open(); }
-      else { LC.Audio.tap('go'); this.openLobby(); }
-    },
-
-    // ------------------------------------------------------------------ the tabs along the bottom
-    buildTabs: function (lob) {
-      var G = this.geo, self = this, x = G.L, w = G.R - G.L, y = G.tabY, h = G.B - G.tabY, g = this.add.graphics();
-      g.fillStyle(0x120c1a, 0.35).fillRoundedRect(x + 3, y + 5, w, h, 12);
-      g.fillStyle(PANEL, 0.95).fillRoundedRect(x, y, w, h, 12);
-      g.lineStyle(2, EDGE, 0.9).strokeRoundedRect(x, y, w, h, 12);
-      var hl = this.add.graphics();
-      lob.add([g, hl]);
-      var has = LC.State.hasSave();
-      var tabs = [
-        { icon: 'ic_comp', label: 'Character', key: 'C', fn: function () { self.openCharacter(); } },
-        { icon: 'ic_sun', label: 'New Farm', key: 'N', fn: function () { LC.Audio.tap(); self.slotMenu('new'); } },
-        { icon: 'ic_load', label: 'Load Farm', key: 'L', off: !has, fn: function () { if (has) { LC.Audio.tap(); self.slotMenu('load'); } else LC.Audio.tap('error'); } },
-        { icon: 'ic_joy', label: 'Friends', key: 'K', friends: true, fn: function () { self.openFriends(); } },   // v3.46 (K: kawan)
-        { icon: 'ic_note', label: "What's New", key: '', news: true, fn: function () { self.openNews(); } }
-      ];
-      var tw = w / tabs.length;
-      tabs.forEach(function (t, i) {
-        var tx = x + tw * i, mid = tx + tw / 2, cy = y + h / 2;
-        if (i) g.lineStyle(1, 0x4a3a50, 1).lineBetween(tx, y + 10, tx, y + h - 10);
-        var ic = self.lobIcon(0, cy, t.icon, 24), lb = self.lobText(0, cy, t.label, 17, t.off ? '#8c7790' : '#f4ddc4', 0, 0.5);
-        var key = !self.touch && t.key ? self.lobText(0, cy, t.key, 12, '#a891a6', 0, 0.5) : null;
-        var total = 30 + lb.width + (key ? 10 + key.width + 8 : 0), sx = mid - total / 2;
-        ic.setX(sx + 12).setAlpha(t.off ? 0.5 : 1); lb.setX(sx + 30);
-        lob.add([ic, lb]);
-        if (key) {
-          key.setX(sx + 30 + lb.width + 14);
-          g.lineStyle(1, 0x6b5470, 1).strokeRoundedRect(key.x - 5, cy - 9, key.width + 10, 18, 4);
-          lob.add(key);
-        }
-        if (t.news) { self.newsDot = self.add.circle(sx + 22, cy - 11, 5, 0xe0483e).setStrokeStyle(1, 0x1a1220).setVisible(!newsSeen()); lob.add(self.newsDot); }
-        if (t.friends) {   // how many friends are online
-          self.friendDot = self.add.circle(sx + 22, cy - 11, 8, 0x4cc46a).setStrokeStyle(1, 0x1a1220).setVisible(false);
-          self.friendNum = self.lobText(sx + 22, cy - 11, '', 11, '#ffffff').setStroke('#1a1220', 2).setVisible(false);
-          self.friendShown = -1;
-          lob.add([self.friendDot, self.friendNum]);
-        }
-        self.lobZone(lob, tx, y, tw, h, t.fn, function (on) {
-          hl.clear();
-          if (on && !t.off) hl.fillStyle(0x3a2b48, 1).fillRoundedRect(tx + 4, y + 4, tw - 8, h - 8, 8);
+    modeZone: function (id, x, y, w, h, fn, base) {
+      var z = this.modeZones[id];
+      if (!z) {
+        z = this.modeZones[id] = this.lobZone(this.lobby, x, y, w, h, fn, over => {
+          if (z.base?.active) z.base.setAlpha(over ? 0.86 : 1);
         });
+        z.name = id;
+      }
+      z.setPosition(x,y).setSize(w,h);
+      z.base = base;
+      return z;
+    },
+    renderMode: function (animate) {
+      var G=this.geo, W=G.R-G.L, mode=this.menuMode, touch=this.touch, friend=mode==='moba';
+      var box=this.buttons;
+      if (box) box.destroy();
+      box=this.buttons=this.add.container(0,0); this.lobInfo.add(box);
+      var calm=LC.HitFeel.reducedMotion();
+      this.panels.forEach(({panel,x,dir}) => {
+        var visible=mode==='story', end=visible?x:x+dir*290;
+        this.tweens.killTweensOf(panel);
+        if (!animate || calm) panel.x=end;
+        else this.tweens.add({targets:panel,x:end,duration:280,ease:'Sine.easeInOut'});
+      });
+      var w = Math.floor(Math.min(touch ? 275 : 235, W*(touch ? 0.202 : 0.196))), y=G.cards, h=G.cardH;
+      MODES.forEach((key,i) => {
+        var x=G.L+i*(w+9), on=key===mode, g=this.add.graphics(), cy=y+h/2;
+        g.fillStyle(0x130f21,0.65).fillRoundedRect(x,y+4,w,h,10);
+        g.fillStyle(on?0x583840:0x241c33,0.97).fillRoundedRect(x,y,w,h,10);
+        g.lineStyle(on?3:1.5,on?0xffd172:0xa17b71).strokeRoundedRect(x,y,w,h,10);
+        g.lineStyle(1,on?0xd49754:0x554259).strokeRoundedRect(x+5,y+5,w-10,h-10,7);
+        if (on) g.fillStyle(0xffd172).fillTriangle(x+w/2-8,y,x+w/2+8,y,x+w/2,y-7);
+        var tex='sky_card_'+key;
+        if (!this.textures.exists(tex)) this.textures.addCanvas(tex,LC.HomeLand.card(this,key));
+        var size = w>=204 ? 2 : 1.5, ic=this.add.image(x+10,cy,tex).setOrigin(0,0.5).setScale(size);
+        var tx=ic.x+38*size+9, room=x+w-tx-9;
+        var label=['Story','5v5','Duel'][i], line=['Nenek’s farm','Lima Pendekar','Gelanggang Rimba'][i];
+        var head=this.lobText(tx,cy-12,label,27,on?'#ffdc8d':'#fff1d0',0);
+        var desc=this.lobText(tx,cy+14,line,15,on?'#ffe6ce':'#d6c3c9',0);
+        if (desc.width>room) {
+          desc.setText(line.replace(' ','\n')).setY(cy+15).setLineSpacing(-4); head.setY(cy-21);
+        }
+        box.add([g,ic,head,desc]);
+        this.modeZone(key,x,y,w,h,() => this.chooseMode(key),g);
+      });
+      var edge=G.L+3*(w+9), remain=G.R-edge, playW=Math.floor(Math.min(470,friend ? remain*0.58 : remain)), x=G.R-playW;
+      this.modeZones.withFriends.setVisible(friend);
+      if (friend) {
+        var fw=Math.min(226,remain-playW-8), fx=x-8-fw;
+        box.add(this.lobPanel(this.add.graphics(),fx,y,fw,h));
+        var f=this.lobText(fx+fw/2,y+h/2,'With friends',22,'#94ecde');
+        if (f.width>fw-12) f.setText('With\nfriends').setAlign('center');
+        box.add(f);
+        this.modeZone('withFriends',fx,y,fw,h,() => this.playMode(true));
+      }
+      var g=this.add.graphics(), c=this.card, s=c?.story;
+      var title=mode==='story' ? (c?'CONTINUE':'START') : friend?'PLAY 5v5':'DUEL';
+      var desc=mode==='story' ? (!s?'A new farm in Slot '+this.farm:s.n?'Chapter '+s.n+': '+s.name:'Season 1 complete') :
+        friend ? (LC.MobaStore.load().role==='lead' ? 'You command five bots' : 'You and nine bots') : 'Against a friend or AI';
+      g.fillStyle(0x2c1829).fillRoundedRect(x-2,y-2,playW+4,h+8,12);
+      g.fillStyle(0xb55c32).fillRoundedRect(x,y+4,playW,h,10);
+      g.fillStyle(0xffb447).fillRoundedRect(x,y,playW,h,10);
+      g.fillStyle(0xffcf6f).fillRoundedRect(x+3,y+2,playW-6,h/2,8);
+      g.lineStyle(2,0xffe6a0).strokeRoundedRect(x+1,y+1,playW-2,h-2,9);
+      var tx=x+playW/2, line=this.lobText(tx,y+h-21,desc,16,'#482a29').setStroke('#402035',0).setAlign('center').setWordWrapWidth(playW-15).setLineSpacing(-3);
+      line.setY(y+h-9-line.height/2);
+      var label=this.lobText(tx+9,y+(h-line.height-7)/2,title,playW<245?25:31,'#391c25').setStroke('#481f1c',0);
+      var ax=label.x-label.width/2-20, ay=label.y;
+      g.fillStyle(0x582828).fillTriangle(ax-5,ay-9,ax+8,ay,ax-5,ay+9);
+      this.beam=this.add.graphics(); this.flash=this.add.graphics();
+      box.add([g,this.beam,label,line,this.flash]);
+      this.playZone=this.modeZone('play',x,y,playW,h,() => this.playMode(),g);
+    },
+    playLight: function (time) {
+      if (!this.lobby.visible || !this.beam?.active) return;
+      var z=this.playZone, g=this.beam.clear(), sparks=this.flash.clear();
+      if (LC.HitFeel.reducedMotion()) return;
+      var t=time%4700/850;
+      if (t<1 && !this.starting) {
+        var x=z.x+11+t*(z.width-22);
+        for (var i=-2;i<=2;i++) {
+          var a=x+6*i;
+          if (a>z.x+20 && a<z.x+z.width-20)
+            g.lineStyle(6,0xfff9d0,0.1*(3-Math.abs(i))).lineBetween(a+10,z.y+4,a-10,z.y+z.height-4);
+        }
+      }
+      var k=(time-this.burstAt)/430;
+      if (k>=0 && k<1) for (var j=0;j<LC.Display.effectCount(22);j++) {
+        var r=j*2.4;
+        sparks.fillStyle(0xffefa5,1-k).fillCircle(z.x+z.width*(0.5+Math.cos(r)*(0.35+k*0.23)),z.y+z.height/2+Math.sin(r)*(z.height/2+55*k),2+j%3);
+      }
+    },
+    sparkPlay: function () { this.burstAt=this.time.now; },
+    chooseMode: function (mode) {
+      if (this.starting || this.editor || this.newsBox || this.inSlots || mode===this.menuMode) return;
+      var slide=this.menuMode==='story' || mode==='story';
+      this.menuMode=mode; saveMode(mode); LC.Audio.tap(); this.sky.flyTo(mode);
+      this.renderMode(slide);
+    },
+    turnMode: function (dir) { this.chooseMode(MODES[(MODES.indexOf(this.menuMode)+dir+3)%3]); },
+    playMode: function (friends) {
+      if (this.starting || this.editor || this.newsBox || this.inSlots || LC.Loading.isOpen) return;
+      var mode=this.menuMode;
+      if (mode==='story') { this.begin(this.farm,!this.card); return; }
+      if (LC.Net.role || LC.ArenaLobby.active) { LC.Audio.tap('error'); return; }
+      this.starting=true; this.sparkPlay(); LC.Audio.tap('go');
+      // Full screen needs the original user gesture. Painting the match waits for the dive.
+      if (LC.canFullscreen()) LC.setFullscreen(true);
+      this.sky.dive(mode,() => {
+        if (!LC.ArenaLobby.fromHome(this,mode,friends)) {
+          this.starting=false; this.sky.climb(mode);
+        }
       });
     },
-
+    landInput: function () {
+      var free=() => this.lobby.visible && !this.editor && !this.newsBox && !this.starting && !this.inSlots &&
+        !LC.Lobby.isOpen && !LC.FriendsUI.isOpen && !LC.ArenaLobby.active;
+      this.input.on('pointerdown',(p,hits) => {
+        this.swipe=null;
+        if (!free() || hits.length || p.y<this.geo.top || p.y>=this.geo.cards) return;
+        this.swipe={x:p.x,y:p.y,id:p.id};
+      });
+      this.input.on('pointerup',p => {
+        var a=this.swipe; this.swipe=null;
+        if (!a || a.id!==p.id || !free()) return;
+        var x=p.x-a.x, y=p.y-a.y;
+        if (Math.abs(x)>65 && Math.abs(x)>Math.abs(y)*1.5) this.turnMode(x<0?1:-1);
+        else if (Math.hypot(x,y)<18) this.sky.tap(p);
+      });
+    },
+    buildTabs: function (box) {
+      var G=this.geo, w=(G.R-G.L)/5, y=G.tabY, h=G.B-y, cy=y+h/2;
+      box.add(this.lobPanel(this.add.graphics(),G.L,y,w*5,h,10));
+      this.friendShown=-1;
+      ['Character','New Farm','Load Farm','Friends',"What's New"].forEach((label,i) => {
+        var x=G.L+i*w, cx=x+w/2, off=i===2&&!LC.State.hasSave(), g=this.add.graphics();
+        if (i) g.lineStyle(1,INNER).lineBetween(x,y+9,x,y+h-9);
+        var high=this.add.graphics().fillStyle(0x896547,0.32).fillRoundedRect(x+5,y+4,w-10,h-8,6).setVisible(false);
+        var t=this.lobText(cx,cy,label,19,off?'#99888e':'#fce5c7');
+        var icon=this.lobIcon(cx,cy,['ic_comp','ic_sun','ic_load','ic_joy','ic_note'][i],this.touch?36:25).setAlpha(off?0.55:1);
+        t.x+=icon.displayWidth/2+4; icon.x=cx-t.width/2-4;
+        box.add([g,high,icon,t]);
+        var right=x+w-16;
+        if (i===3) {
+          this.friendDot=this.add.circle(right,cy-10,12,0x36755f);
+          this.friendNum=this.lobText(right,cy-10,'',14);
+          box.add([this.friendDot,this.friendNum]); this.updateFriendBadge();
+        }
+        if (i===4 && !newsSeen()) box.add(this.add.circle(right,cy-10,5,0xff7052));
+        this.lobZone(box,x,y,w,h,() => {
+          if (i===4) this.openNews();
+          else this.lobbyKey({code:['KeyC','KeyN','KeyL','KeyK'][i]});
+        },on => high.setVisible(on&&!off)).name=['character','new','load','friends','news'][i];
+      });
+    },
     openFriends: function () {
       if (this.starting || this.editor || this.newsBox || this.inSlots || !LC.FriendsUI) return;
       LC.FriendsUI.open();
@@ -471,7 +433,7 @@ window.LC = window.LC || {};
       var g = this.add.graphics();
       this.menuFrame(g, -bw / 2, -bh / 2, bw, bh);
       m.add([g, this.add.zone(0, 0, bw, bh).setInteractive(), this.menuText(0, -bh / 2 + 38, "What's New", 30, '#ffdb91')]);
-      var vx = -bw / 2 + 34, vy = -bh / 2 + 70, vw = bw - 68, vh = bh - 140, list = this.add.container(0, 0), y = 0;
+      var vx = -bw / 2 + 34, vy = -bh / 2 + 70, vw = bw - 68, vh = bh - (this.touch ? 100+this.geo.hit : 140), list = this.add.container(0, 0), y = 0;
       (LC.NEWS.lines || []).forEach(function (l, i) {
         var t = self.lobText(vx + 18, vy + y, l.text || String(l), 15, i ? '#e6d2dc' : '#fbecc8', 0, 0).setWordWrapWidth(vw - 24).setLineSpacing(3);
         list.add([self.add.circle(vx + 6, vy + y + 9, 3, i ? 0xa47a62 : 0xffd694), t]);
@@ -482,9 +444,9 @@ window.LC = window.LC || {};
       shape.fillStyle(0xffffff).fillRect(W / 2 + vx, H / 2 + vy, vw, vh);
       list.setMask(shape.createGeometryMask());
       this.newsScroll = { list: list, max: Math.max(0, y - vh), shape: shape };
-      this.editorButton(m, 0, bh / 2 - 38, 170, many ? 'Close all' : 'Close', function () { self.closeNews(); }, true);
+      this.editorButton(m, 0, bh / 2 - (this.touch ? this.geo.hit/2+10 : 38), 170, many ? 'Close all' : 'Close', function () { self.closeNews(); }, true);
       this.cross(g, bw / 2 - 40, -bh / 2 + 40, 8, 0xfbecc8);
-      m.add(this.add.zone(bw / 2 - 40, -bh / 2 + 40, 56, 56).setInteractive({ useHandCursor: true }).on('pointerdown', function () { self.closeNews(); }));
+      m.add(this.add.zone(bw / 2 - 40, -bh / 2 + 40, Math.max(56,this.geo.hit), Math.max(56,this.geo.hit)).setInteractive({ useHandCursor: true }).on('pointerdown', function () { self.closeNews(); }));
       var drag = null;
       this.input.on('wheel', this.newsWheel = function (p, o, dx, dy) { self.scrollNews(dy * 0.6); });
       this.input.on('pointermove', this.newsMove = function (p) {
@@ -507,166 +469,20 @@ window.LC = window.LC || {};
       LC.Audio.tap();
     },
 
-    // ------------------------------------------------------------------ Nenek's farm on a floating island
-    // Drawn at 1:1 (16 px tiles) and zoomed as a whole, so it keeps the game's pixel look.
-    buildIsland: function (lob) {
-      var G = this.geo, self = this, top = G.top - 6, bottom = G.capY - 20;
-      var k = Math.min((G.c1 - G.c0) / 270, (bottom - top) / 272);
-      k = Math.max(1, Math.min(3.5, Math.floor(k * 4) / 4));
-      var isl = this.island = this.add.container(G.cx, Math.round((top + bottom) / 2 - 14 * k)).setScale(k);
-      lob.add(isl);
-      this.tweens.add({ targets: isl, y: isl.y - 4, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      this.islandTexture();
-      var things = [];
-      function put(key, x, y, o) {
-        if (!self.textures.exists(key)) return null;
-        var im = (o && o.sprite ? self.add.sprite(x, y, key) : self.add.image(x, y, key)).setOrigin(0.5, 1);
-        if (o && o.flip) im.setFlipX(true);
-        things.push(im);
-        return im;
-      }
-      // floating rocks beside it
-      [[-140, 62, 0], [138, 104, 900], [-118, 132, 400]].forEach(function (r) {
-        var rock = self.add.image(r[0], r[1], 'rock');
-        self.tweens.add({ targets: rock, y: r[1] - 5, duration: 1900, yoyo: true, repeat: -1, delay: r[2], ease: 'Sine.easeInOut' });
-        isl.add(rock);
-      });
-      isl.add(this.add.image(-124, -80, 'lobby_island').setOrigin(0));
-      // the waterfall off the east edge
-      var fall = this.add.graphics();
-      fall.fillStyle(0x6fb2e0, 0.75).fillRect(112, -25, 5, 50);
-      fall.fillStyle(0x9fd8ff, 0.5).fillRect(113, 25, 3, 90);
-      fall.fillStyle(0xd9f2ff, 0.8).fillRect(113, -25, 1, 44);
-      isl.add(fall);
-      for (var i = 0; i < 7; i++) {
-        var drop = this.add.rectangle(113 + (i % 3), -22, 1 + (i % 2), 4 + (i % 3) * 2, i % 2 ? 0xd9f2ff : 0x9fd8ff, 0.9);
-        this.tweens.add({ targets: drop, y: 150, alpha: 0, duration: 1100 + i * 90, repeat: -1, delay: i * 160, ease: 'Quad.easeIn' });
-        isl.add(drop);
-      }
-      // the farm
-      put('palm_f', -100, -6, { flip: true });
-      put('house', -48, -26);
-      put('well', -94, 22);
-      put('spirit_house', 20, -22);
-      put('torch_on', 36, -18);
-      put('palm', 92, 32);
-      put('banana', -70, 52);
-      put('bush', 64, 50); put('bush', -10, 66); put('bush', 96, 8);
-      put('rock', -30, 62); put('rock', 76, 44);
-      var crops = ['crop_padi_3', 'crop_jagung_3', 'crop_cili_3', 'crop_tembikai_3'];
-      for (var c = 0; c < 4; c++) for (var r = 0; r < 2; r++) put(crops[c], 16 * c, 25 + 16 * r);
-      var me = this.islandMe = put('pl_down_0', -24, 34);
-      this.showAvatar(me, LC.Avatar.saved());
-      this.lobChicks = [];
-      [[14, 56], [40, 50]].forEach(function (p) {
-        var ch = put('chicken_0', p[0], p[1], { sprite: true });
-        if (!ch) return;
-        if (self.anims.exists('chicken_peck')) ch.play({ key: 'chicken_peck', startFrame: Math.floor(Math.random() * 3) });
-        self.lobChicks.push({ img: ch, tx: p[0], ty: p[1], wait: Math.random() * 2 });
-      });
-      things.sort(function (a, b) { return a.y - b.y; });
-      isl.add(things);
-      // Pelita over the farm
-      var shadow = this.add.ellipse(6, -2, 16, 5, 0x120c1a, 0.25);
-      var glow = this.add.image(6, -96, 'glow').setScale(1.6).setTint(0xb8a8ff).setAlpha(0.55).setBlendMode(Phaser.BlendModes.ADD);
-      var pel = this.islandPelita = this.add.image(6, -88, this.pelitaTex(2)).setOrigin(0.5, 1);
-      isl.add([shadow, glow, pel]);
-      this.tweens.add({ targets: [pel, glow], y: '-=6', duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      this.tweens.add({ targets: shadow, scaleX: 0.8, alpha: 0.15, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      var hop = this.add.zone(-6, -116, 24, 30).setOrigin(0).setInteractive({ useHandCursor: true });
-      hop.on('pointerdown', function () {
-        LC.Audio.init(); LC.Audio.sfx('chime');
-        self.tweens.add({ targets: pel, angle: 360, duration: 500, ease: 'Back.Out', onComplete: function () { pel.setAngle(0); } });
-      });
-      isl.add(hop);
-    },
-    // the lawn (tiles cut to an oval), the cliff and the rock under it, the pond and the stream: one canvas
-    islandTexture: function () {
-      var key = 'lobby_island', W = 248, H = 250, CX = 124, CY = 80, A = 120, BV = 70, TI = LC.Art.TI;
-      if (this.textures.exists(key)) this.textures.remove(key);
-      var tex = this.textures.createCanvas(key, W, H), ctx = tex.getContext(), src = this.textures.get('tiles').getSourceImage();
-      var MAP = ['ggggggggggggggg', 'ggggggggggggggg', 'ggggggggggggggg', 'ggggpgggggggggg', 'ggggpgggggggggg',
-        'ggggpggttttgggg', 'ggggpggttttgggg', 'ggggpgggggggggg', 'ggggpgggggggggg'];
-      for (var r = 0; r < MAP.length; r++) for (var c = 0; c < 15; c++) {
-        var ch = MAP[r][c], idx = ch === 'p' ? TI.PATH : ch === 't' ? TI.TILLED : TI['G' + Math.floor(hash(c, r) * 4)];
-        ctx.drawImage(src, idx * 16, 0, 16, 16, 4 + c * 16, 10 + r * 16, 16, 16);
-      }
-      var img = ctx.getImageData(0, 0, W, H), d = img.data;
-      function set(x, y, hex, a) {
-        if (x < 0 || y < 0 || x >= W || y >= H) return;
-        var i = (y * W + x) * 4, n = parseInt(hex.slice(1), 16);
-        d[i] = n >> 16; d[i + 1] = (n >> 8) & 255; d[i + 2] = n & 255; d[i + 3] = a === undefined ? 255 : a;
-      }
-      function inside(x, y) { var dx = (x + 0.5 - CX) / A, dy = (y + 0.5 - CY) / BV; return dx * dx + dy * dy <= 1; }
-      var x, y;
-      for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
-        if (!inside(x, y)) { d[(y * W + x) * 4 + 3] = 0; continue; }
-        if (!inside(x, y - 1) || !inside(x, y - 2)) set(x, y, '#9bd567');   // a bright rim along the top
-      }
-      // the pond and the stream that runs off the east edge
-      for (y = 16; y < 58; y++) for (x = 150; x < 216; x++) {
-        var px = (x - 184) / 26, py = (y - 36) / 14, e = px * px + py * py;
-        if (e <= 1) set(x, y, e > 0.72 ? '#2c5b85' : (y + (x >> 2)) % 7 === 0 ? '#7cc0ea' : '#3f7fb5');
-        else if (e <= 1.22) set(x, y, '#b8a27a');
-      }
-      for (x = 206; x < 248; x++) {
-        var sy = Math.round(40 + (x - 206) * 0.4);
-        for (y = sy - 2; y <= sy + 2; y++) if (inside(x, y)) set(x, y, y === sy - 2 ? '#7cc0ea' : '#3f7fb5');
-        if (inside(x, sy + 3)) set(x, sy + 3, '#b8a27a');
-      }
-      // the cliff and the rock, one column of pixels at a time (lit from the left)
-      for (x = 0; x < W; x++) {
-        var dx = (x + 0.5 - CX) / A;
-        if (Math.abs(dx) >= 1) continue;
-        var y0 = Math.floor(CY + BV * Math.sqrt(1 - dx * dx));
-        var depth = Math.round(14 + 66 * Math.pow(1 - Math.pow(Math.abs(dx), 1.5), 1.3) + Math.sin(x * 0.9) * 1.5 + Math.sin(x * 0.31) * 3 + (hash(x, 3) < 0.12 ? 5 : 0));
-        var shade = dx > 0.45 ? 2 : dx > -0.25 ? 1 : 0;
-        for (y = y0; y < y0 + depth && y < H; y++) {
-          var t = y - y0, col;
-          if (t < 2) col = hash(x, y) < 0.5 ? '#4f8a38' : '#35602a';
-          else if (t < 12) col = (t + (x >> 3)) % 5 === 0 ? ['#7a4c32', '#6c432c', '#5c3826'][shade] : ['#9a6844', '#8a5a3a', '#74492f'][shade];
-          else if (y >= y0 + depth - 2) col = '#241a28';
-          else if (hash(x, y) < 0.06) col = '#6d5868';
-          else if (hash(y, x) < 0.05) col = '#2c2032';
-          else col = t > depth * 0.62 ? ['#45334a', '#3a2b3f', '#2f2335'][shade] : ['#5a4458', '#4c394c', '#3f2f41'][shade];
-          set(x, y, col);
-        }
-        if (hash(x, 9) < 0.05 && Math.abs(dx) < 0.8) for (var k = 0; k < 3 + Math.floor(hash(x, 7) * 8); k++) set(x, y0 + depth + k, '#5e4630');
-        if (hash(x, 11) < 0.25) set(x, y0 + 2 + Math.floor(hash(x, 13) * 3), '#4f8a38');   // grass hanging over the edge
-      }
-      ctx.putImageData(img, 0, 0);
-      tex.refresh();
-    },
-    // the hens on the island wander about and peck
-    updateChicks: function (dt) {
-      (this.lobChicks || []).forEach(function (c) {
-        var im = c.img;
-        if (!im.active) return;
-        var dx = c.tx - im.x, dy = c.ty - im.y, dist = Math.hypot(dx, dy);
-        if (dist < 0.5) {
-          c.wait -= dt;
-          if (c.wait > 0) return;
-          c.tx = Math.random() * 50; c.ty = 48 + Math.random() * 12; c.wait = 1 + Math.random() * 3;
-          im.setFlipX(c.tx < im.x);
-          if (im.play && im.scene.anims.exists('chicken_walk')) im.play('chicken_walk');
-          return;
-        }
-        var step = Math.min(dist, 14 * dt);
-        im.x += dx / dist * step; im.y += dy / dist * step;
-        if (Math.hypot(c.tx - im.x, c.ty - im.y) < 0.5 && im.play && im.scene.anims.exists('chicken_peck')) im.play('chicken_peck');
-      });
-    }
   });
 
   // What's new (this file loads after hit-feel.js, so its note comes first)
-  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi', 'v3.82-story-art', 'v3.83-pusaran', 'v3.84-own-hero', 'v3.85-this-is-you', 'v3.86-mvp-badges', 'v3.87-replay', 'v3.88-commander-strikes', 'v3.91-painted-heroes', 'v3.91.1-pixel-heroes', 'v3.92-balance', 'v3.93-deadly-blows', 'v3.94-rainbow-sekawan', 'v3.95-loading', 'v3.98-tanggang', 'v3.99-story-people', 'v3.100-laskar', 'v3.102-no-time-limit', 'v3.105-run-bonus', 'v3.109-kedai', 'v3.110-fair-mvp', 'v3.111-attack-order', 'v3.112-across-the-map', 'v3.113-ketupat-serbu', 'v3.114-crowd-calls', 'v3.114.1-semaun'], seen;   // oldest first
+  var old = LC.NEWS, prev = 'v3.45-home-screen', NOTES = ['v3.46-friends', 'v3.51-meal', 'v3.53-lima-pendekar', 'v3.54-combat-feel', 'v3.55-tower-powers', 'v3.56-towers-fall', 'v3.57-two-worlds', 'v3.58-songs', 'v3.59-mvp', 'v3.60-sang-murai', 'v3.61-item-levels', 'v3.62-flowing-fighters', 'v3.63-stand-together', 'v3.64-commanders', 'v3.65-commanders-friends', 'v3.66-murai-commanders', 'v3.67-harimau-cahaya', 'v3.68-kraken', 'v3.69-day-and-night', 'v3.69.1-harder-hits', 'v3.70-budak-kampung', 'v3.71-badang-leaps', 'v3.72-over-the-trees', 'v3.73-healing-tower', 'v3.74-tower-heals-itself', 'v3.75-tap-attack', 'v3.76-bangkit', 'v3.77-lightning-crown', 'v3.78-armour', 'v3.78.1-stronger-armour', 'v3.79-aura-guide', 'v3.80-rebah-dua', 'v3.81-titian-pelangi', 'v3.82-story-art', 'v3.83-pusaran', 'v3.84-own-hero', 'v3.85-this-is-you', 'v3.86-mvp-badges', 'v3.87-replay', 'v3.88-commander-strikes', 'v3.91-painted-heroes', 'v3.91.1-pixel-heroes', 'v3.92-balance', 'v3.93-deadly-blows', 'v3.94-rainbow-sekawan', 'v3.95-loading', 'v3.98-tanggang', 'v3.99-story-people', 'v3.100-laskar', 'v3.102-no-time-limit', 'v3.105-run-bonus', 'v3.109-kedai', 'v3.110-fair-mvp', 'v3.111-attack-order', 'v3.112-across-the-map', 'v3.113-ketupat-serbu', 'v3.114-crowd-calls', 'v3.114.1-semaun', 'v3.115-eagle'], seen;   // oldest first
   try { seen = localStorage.getItem('littleCreature.newsSeen'); } catch (e) { /* storage blocked */ }
   var at = NOTES.indexOf(seen), caughtUp = at >= 0;
   function read(id) { return at >= NOTES.indexOf(id); }   // this note, or a later one, has been read
   LC.NEWS = { id: NOTES[NOTES.length - 1], newest: 2, lines: [
+    { text: 'Fly over Nenek’s farm, the 5v5 battlefield and Gelanggang Rimba. Pick a card, swipe across the land or use the arrow keys.' },
+    { text: 'Play 5v5 starts a bot match with your last hero. Choose With friends for a room. To share or join a farm, open Friends.' }
+  ].concat(read('v3.114.1-semaun') ? [] : [
     { text: 'Awang Semaun is tougher in Lima Pendekar: about 5% more health, so all twenty heroes are closer in strength again.' },
     { text: 'Playing with friends? Everyone in the room needs this update.' }
-  ].concat(read('v3.114-crowd-calls') ? [] : [   // newest: how many lines are about this version
+  ]).concat(read('v3.114-crowd-calls') ? [] : [   // newest: how many lines are about this version
     { text: '✦ The crowd knows your name! ✦  In Lima Pendekar the people in the stands call a hurt hero every 2 and a half minutes: "Hang Tuah, come closer!" Follow the arrows to their stand, and they throw you a Ketupat that heals.' },
     { text: 'Playing with friends? Everyone in the room needs this update.' }
   ]).concat(read('v3.113-ketupat-serbu') ? [] : [

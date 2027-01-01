@@ -8,6 +8,10 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.115.0 · An eagle’s view of the kampung.** Fly between Nenek’s farm, Lima Pendekar and Gelanggang Rimba. Choose a card, press ← or →, or swipe across open land. Tap your hero for a move. Pick **5v5** and **Play 5v5** for a bot match, or **With friends** to open the room page. Home remembers your last choice.
+
+[Watch the flight on PC](docs/previews/home-eagle-pc-3.115.gif) · [Watch on a phone](docs/previews/home-eagle-phone-3.115.gif)
+
 **v3.114.1 · Awang Semaun is tougher.** He had become a little weak in Lima Pendekar, and now has about 5% more health. Everyone in a room needs this version.
 
 **v3.114.0 · The crowd calls your name.** In Lima Pendekar the people in the stands talk. Every two and a half minutes (2:30, 5:00, 7:30 and on) each side's crowd calls its most hurt hero: ["Hang Tuah, mari dekat! Hang Tuah, come closer!"](docs/previews/5v5-crowd-calls-3.114.png) Follow the green arrows to their stand within 15 seconds and a villager throws you a Ketupat, which gives back 15% of your health. It costs nothing, and an enemy who steals it gets only 3%. When nobody is hurt they cheer for one of you instead. Everyone in a room needs this version.
@@ -110,9 +114,9 @@ Apple does not let iPhones install an app file the way Android installs an APK, 
 > - Co-op works between iPhones, Android phones and computers, as long as everyone has the same version.
 
 ### Updates
-From v1.7.1 the game checks GitHub for a newer version whenever it starts with internet. The title screen shows your version and the date and time it was made (bottom-left).
+From v1.7.1 the game checks GitHub for a newer version whenever it starts with internet. On PC, the installed version appears below the Story panel.
 - **When a newer version is out,** the title screen shows **"New version … is ready! (updated …)"** with that version's date and time, you get one reminder in the game, and **Pause → Updates** offers the download. Pause → Updates can also check again at any time.
-- **No time to read? (v3.84)** **Skip all** beside *What's new* on the title screen (or `Esc`) closes every notice at once: the note, its red dot and the news of a newer version. The × on the banner closes only the banner, and it stays closed until there is an even newer version. The What's New window has a × and **Close all**. Nothing is lost: **What's New** in the bottom row still opens the notes, and the round update button stays while a newer version is waiting.
+- Press **Esc** on the home screen to clear all notices, or close **What's New** after reading. The × on the update banner dismisses just that banner. The update button stays available while a newer version is waiting.
 - **On Android,** tapping it downloads the new APK in your browser. Open it and tap **Install**: it installs over the old app and keeps your farm. (Android always asks you to confirm an install, so updates can't happen completely by themselves.)
 - **On an iPhone** (the Home Screen app), the new version downloads by itself in the background and is used from the next start. If the title screen says one is ready, tap it: the game restarts on the new version, and your farm is kept.
 - **On a computer,** it opens the new HTML file's GitHub page. Download it and put it in place of the old file (same name, same folder) so your saves carry over.
@@ -133,8 +137,8 @@ Before the first upload, in the Play Console:
 ### With friends (co-op, up to 4 players)
 PC browsers and Android phones can all play together.
 
-1. **One player hosts.** On the title screen choose **Play with Friends**, type your name, **pick which of your saved farms to open** (slot 1, 2 or 3, or a new farm), and press **Open my farm**. You can also pick **Invite friends** in the pause menu while you're playing. You get a **5-letter code**. It's also shown at the top of the screen and in the pause menu.
-2. **Friends join.** Each friend chooses **Play with Friends**, types their name and **your code**, and presses **Join farm**.
+1. **One player hosts.** On the title screen choose **Friends → Share or join a farm**, type your name, **pick which of your saved farms to open** (slot 1, 2 or 3, or a new farm), and press **Open my farm**. You can also pick **Invite friends** in the pause menu while you're playing. You get a **5-letter code**. It's also shown at the top of the screen and in the pause menu.
+2. **Friends join.** Each friend chooses **Friends → Share or join a farm**, types their name and **your code**, and presses **Join farm**.
 3. Everyone walks around the same farm in a different-coloured outfit, with name tags.
 
 | Shared by everyone | Your own (kept on your device) |
@@ -457,7 +461,7 @@ Both parts close Season 1. Chapter 21 will open Season 2. See [Story seasons](do
 
 ### Lima Pendekar 5v5 (v3.53, Beta)
 
-Two teams of five heroes, three lanes, and one goal: bring down the enemy's Tiang Seri. A match takes about ten minutes. Open **Gelanggang Rimba** and choose **Lima Pendekar 5v5**.
+Two teams of five heroes, three lanes, and one goal: bring down the enemy's Tiang Seri. A match takes about ten minutes. On the home screen pick **5v5**, then **Play 5v5** to start with your last hero and settings. To change your lineup, open **With friends → Play with bots** for the full selection screen.
 
 - **Heroes:** Badang, Sang Belalang, Nek Lampai, Awang Semaun, Pelita, Sang Kancil, Kesuma and Sang Bualang. Each has two skills and an ultimate. Your hero grows from level 1 to 10 in each match, and nothing is carried over: your farm is never touched.
   - **Awang Semaun**, Fighter. **Janji Pendekar** marks a visible foe below 35% health. After 1.5 seconds he leaps to their last known position. Stun him to interrupt it. With nobody to mark he gains faster attacks and healing on his hits.
@@ -543,7 +547,7 @@ The rules, numbers and design are in [docs/gelanggang-moba.md](docs/gelanggang-m
 
 **Customize Character** on the title screen changes your hairstyle, outfit, and skin tone. Save your look to use it across Story saves, co-op farms, and Gelanggang Rimba on this device.
 
-Choose **Gelanggang Rimba** on the title screen or at Nenek's jetty after the Season 1 epilogue. After choosing **Host duel**, you can walk around the arena and share the five-character invite code shown above the ring. Once connected, both fighters can take their time choosing a weapon, one companion, and up to two story abilities. The duel begins when both press **Start Now**. Both fighters can borrow a practice sword or bow.
+Choose **Duel** on the home screen or visit **Gelanggang Rimba** at Nenek's jetty after the Season 1 epilogue. After choosing **Host duel**, you can walk around the arena and share the five-character invite code shown above the ring. Once connected, both fighters can take their time choosing a weapon, one companion, and up to two story abilities. The duel begins when both press **Start Now**. Both fighters can borrow a practice sword or bow.
 
 Choose **Fight AI** at the arena entrance or while waiting for a friend. Press **Start Now** when ready. Pendekar fights with the loadout you choose.
 
@@ -717,7 +721,7 @@ Ever since the cockfight of Barunai, **Mak Lampai**, a black-magic witch, has be
 - No gore, no religion: Si Kelam is an original creature, the witch is chased off rather than hurt, and the admiral is freed, not punished. Mak Lampai (*lampai*: tall and slender) is the game's own witch, with her own look, words and story.
 
 ### Saving and loading
-- There are **three save slots**. On the title screen, **Continue** opens the farm you played last, **Load Game** lets you pick a slot, and **New Game** asks which slot to start in (a slot that already has a farm asks twice before it is overwritten).
+- There are **three save slots**. On the title screen, **Continue** opens the farm selected on the right. **Start** begins a new farm in a selected empty slot. **Load Farm** lets you pick a slot, and **New Farm** asks which slot to start in (a slot that already has a farm asks twice before it is overwritten).
 - While playing, pause (Esc or **II**) and choose **Save game** to save into any slot, or **Load game** to go back to a saved farm.
 - The game also saves by itself every night when you sleep, and whenever you leave the game (switch apps, close the tab), into the slot you are playing.
 - Playing with friends: the host picks which farm to open, and friends keep their own bags (see [With friends](#with-friends-co-op-up-to-4-players)).

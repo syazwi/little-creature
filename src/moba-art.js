@@ -466,6 +466,7 @@ window.LC = window.LC || {};
       }
       return list(POSES[kind]).map(function (q) { return drawHero(kind, q); });
     },
+    drawTower: drawTower,
     brush: { canvas: canvas, tile: tile, polyline: polyline, light: light, rounded: rounded, ellipse: ellipse, crowns: crowns, crown: CROWN, sway: SWAY, onRoad: onRoad },   // for moba-art-land.js
     tips: {},   // weapon ends relative to the feet, recorded by the same brush that paints them
     quick: quick, ensure: function (scene) { ensure(scene); whole(ground(scene)); }, atlas: ensure, painting: { heroes: atlas, ground: ground }, whole: whole, anchor: ANCHOR, torches: TORCHES, banners: BANNERS, backs: BACKS.length, crown: CROWN, sway: SWAY, tufts: TUFTS,

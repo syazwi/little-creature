@@ -1,48 +1,25 @@
-/* Title screen: dusk over the river, fireflies, and the main menu over it (v3.45: TitleLobby.js draws the menu). */
+/* Fixed menus over the travelling camera in HomeSky. */
 window.LC = window.LC || {};
 LC.TitleScene = class extends Phaser.Scene {
   constructor() { super('Title'); }
 
   create(data) {
-    // The dusk sky and the river fill the screen; the menu (TitleLobby.js) sits over them.
     var W = this.scale.width, H = this.scale.height, self = this;
-    var cx = W / 2, dy = Math.round((H - 640) / 2), sx = W / 960, hz = 430 + dy;
-    LC.Audio.setNight(true);   // dusk on the title screen: slow music, crickets and frogs
+    var cx = W/2, dy = Math.round((H-640)/2);
+    this.starting = false; this.reflow = false; this.swipe = null;
+    this.touch = LC.MOBILE || this.sys.game.device.input.touch;
+    LC.Audio.setNight(true);
     var G = this.lobbyGeo();
     this.newsBox = null; this.newsScroll = null;
-    var g = this.add.graphics();
-    g.fillGradientStyle(0x1f1840, 0x1f1840, 0xd9805a, 0xd9805a, 1); g.fillRect(0, 0, W, hz);
-    for (var i = 0, stars = LC.Display.effectCount(Math.round(70 * sx)); i < stars; i++) {
-      var s = this.add.image(Math.random() * W, Math.random() * (250 + dy), 'px').setScale(0.25 + Math.random() * 0.35).setAlpha(0.3 + Math.random() * 0.7);
-      this.tweens.add({ targets: s, alpha: 0.1, duration: 900 + Math.random() * 1800, yoyo: true, repeat: -1, delay: Math.random() * 1500 });
-    }
-    var moonX = G.c1 - 50, moonY = G.top + 54;
-    this.add.image(moonX, moonY, 'glow').setScale(4).setTint(0xffe8b0).setAlpha(0.45).setBlendMode(Phaser.BlendModes.ADD);
-    this.add.circle(moonX, moonY, 30, 0xfff1d0);
-    // distant hills
-    function hills(pts) { return [{ x: 0, y: hz }].concat(pts.map(function (p) { return { x: p[0] * sx, y: p[1] + dy }; }), [{ x: W, y: hz }]); }
-    var h = this.add.graphics();
-    h.fillStyle(0x3a2a55, 1); h.fillPoints(hills([[0, 330], [140, 290], [300, 350], [470, 300], [640, 360], [820, 310], [960, 350]]), true);
-    h.fillStyle(0x2a1f42, 1); h.fillPoints(hills([[0, 380], [200, 360], [380, 395], [560, 370], [760, 400], [960, 375]]), true);
-    // river
-    var r = this.add.graphics();
-    r.fillGradientStyle(0x3b3266, 0x3b3266, 0x16122a, 0x16122a, 1); r.fillRect(0, hz, W, H - hz);
-    for (i = 0; i < LC.Display.effectCount(Math.round(26 * sx)); i++) {
-      var ln = this.add.rectangle(Math.random() * W, hz + 10 + Math.random() * (H - hz - 20), 20 + Math.random() * 60, 2, 0xffc890, 0.25 + Math.random() * 0.25);
-      this.tweens.add({ targets: ln, x: ln.x + 30, alpha: 0.05, duration: 2000 + Math.random() * 2000, yoyo: true, repeat: -1 });
-    }
-    // fireflies
-    this.flies = [];
-    for (i = 0; i < LC.Display.effectCount(Math.round(30 * sx)); i++) {
-      var f = this.add.image(Math.random() * W, 120 + dy + Math.random() * 400, 'firefly').setScale(2).setBlendMode(Phaser.BlendModes.ADD).setDepth(6);
-      this.flies.push({ img: f, bx: f.x, by: f.y, ph: Math.random() * 10, sp: 0.5 + Math.random() });
-    }
+    this.sky = this.scene.get('HomeSky');
     this.cx = cx; this.menuX = cx; this.dy = dy; this.optButtons = []; this.editor = null;
     this.noticeY = G.top + 2;
     this.buildLobby(data && data.lobby);
+    if (!this.scene.isActive('HomeSky')) this.scene.launch('HomeSky', { title: this });
+    this.landInput();
     this.menuPanel = this.add.graphics().setDepth(20);
     this.heading = this.menuText(cx, 186 + dy, '', 29, '#ffe0a0').setDepth(21);
-    var touch = this.sys.game.device.input.touch || LC.PLATFORM === 'android';
+    var touch = this.touch;
     this.hint = this.menuText(cx, 592 + dy, touch ? '' : '↑ ↓ Select   ·   Enter Confirm   ·   Esc Back', 18, '#dbc6bd').setDepth(21);
     if (data && data.menu === 'slots') this.slotMenu(data.mode, data.sel, data.page); else this.mainMenu();
     if (data?.wardrobe) this.openCharacter(data.wardrobe);
@@ -52,8 +29,12 @@ LC.TitleScene = class extends Phaser.Scene {
     if (LC.Update.newer()) this.showUpdate();
     else LC.Update.check(function () { if (self.sys && self.sys.isActive()) self.showUpdate(); });
 
+    // Phaser can replay its input queue if several DOM keys arrive between two rendered frames.
+    var handled = new WeakSet();
     this.input.keyboard.on('keydown', function (ev) {
-      if (LC.Lobby.isOpen || (LC.ArenaLobby && LC.ArenaLobby.isOpen)) return;
+      if (handled.has(ev)) return;
+      handled.add(ev);
+      if (self.starting || LC.Lobby.isOpen || (LC.ArenaLobby && LC.ArenaLobby.isOpen)) return;
       if (self.editor) { self.characterKey(ev); return; }
       LC.Audio.init();
       if (self.newsBox) {
@@ -71,18 +52,36 @@ LC.TitleScene = class extends Phaser.Scene {
     });
     this.input.on('pointerdown', function () { LC.Audio.init(); });
     if (!(data && data.quiet)) this.cameras.main.fadeIn(500);
-    this.starting = false;
 
     // Redraw for the new shape when the window is resized, rotated or goes fullscreen.
     var w0 = W, h0 = H;
     function onResize() {
       if (self.starting || self.scene.isPaused() || (self.scale.width === w0 && self.scale.height === h0)) return;
+      self.reflow = true;
       self.scene.restart({ quiet: true, sel: self.sel, menu: self.inSlots ? 'slots' : 'main', mode: self.slotMode, page: self.slotPage,
         wardrobe: self.editor ? self.editor.draft : null, lobby: { mode: self.menuMode, farm: self.farm } });
     }
     this.scale.on('resize', onResize);
-    this.events.on('resume', onResize);
-    this.events.once('shutdown', function () { self.scale.off('resize', onResize); self.events.off('resume', onResize); });
+    function pauseHome() {
+      self.swipe = null;
+      self.sky.releaseFighter();
+      self.scene.manager.sleep('HomeSky');
+    }
+    function resumeHome() {
+      self.starting = false;
+      self.scene.manager.wake('HomeSky');
+      self.sky.climb(self.menuMode);
+      self.refreshLobby();
+      onResize();
+    }
+    this.events.on('pause', pauseHome);
+    this.events.on('resume', resumeHome);
+    this.events.once('shutdown', function () {
+      self.scale.off('resize', onResize);
+      self.events.off('pause', pauseHome);
+      self.events.off('resume', resumeHome);
+      if (!self.reflow) self.scene.stop('HomeSky');
+    });
   }
 
   menuText(x, y, text, size, color) {
@@ -102,7 +101,7 @@ LC.TitleScene = class extends Phaser.Scene {
   }
 
   setOptions(options, sel, size, gap, y0) {
-    var self = this, w = 548, h = gap - 7, center = this.cx;
+    var self = this, w = this.touch ? 680 : 548, h = gap - 7, center = this.cx;
     var padTop = 82, frameY = y0 + this.dy - h / 2 - padTop;
     this.menuPanel.clear();
     this.menuFrame(this.menuPanel, center - w / 2 - 28, frameY, w + 56, h + gap * (options.length - 1) + padTop + 24);
@@ -146,7 +145,7 @@ LC.TitleScene = class extends Phaser.Scene {
     if (page === undefined) page = Math.floor(last / size);
     this.inSlots = true; this.slotMode = mode; this.slotPage = page;
     this.lobby.setVisible(false);
-    this.heading.setPosition(this.cx, 216 + this.dy).setText(mode === 'load' ? 'Load which farm?' : 'Start a new farm in which slot?');
+    this.heading.setPosition(this.cx, (this.touch ? 121 : 216) + this.dy).setText(mode === 'load' ? 'Load which farm?' : 'Start a new farm in which slot?');
     if (this.hint) this.hint.setVisible(false);
     for (var n = page * size + 1; n <= Math.min(LC.SAVE_SLOTS, (page + 1) * size); n++) (function (n) {
       var info = LC.State.slotInfo(n);
@@ -161,7 +160,7 @@ LC.TitleScene = class extends Phaser.Scene {
     if (pages > 1) opts.push({ label: 'Next slots (' + (page + 1) + ' / ' + pages + ')', fn: function () { self.slotMenu(mode, 0, (page + 1) % pages); } });
     opts.push({ label: 'Back', fn: function () { LC.Audio.tap(); self.mainMenu(); } });
     this.armed = 0;
-    this.setOptions(opts, sel === undefined ? last % size : sel, 23, 50, 276);
+    this.setOptions(opts, sel === undefined ? last % size : sel, 23, this.touch ? this.geo.hit + 7 : 50, this.touch ? 205 : 276);
   }
 
   renderOpts() {
@@ -198,16 +197,17 @@ LC.TitleScene = class extends Phaser.Scene {
     art.lineStyle(1, 0x8c696c).strokeRoundedRect(-276, -116, 158, 232, 9);
     art.fillStyle(0x211b2e).fillEllipse(-197, 66, 101, 28);
     var preview = this.add.image(-197, 54, 'pl_down_0').setOrigin(0.5, 1).setScale(6.2);
-    modal.add([panel, art, this.menuText(0, -161, 'Customize Character', 37, '#ffdb91'), preview]);
+    modal.add([panel, art, this.menuText(0, this.touch ? -180 : -161, 'Customize Character', this.touch ? 30 : 37, '#ffdb91'), preview]);
     var e = this.editor = { modal: modal, draft: draft || LC.Avatar.decode(LC.Avatar.saved()), row: 0, values: [], cursor: this.add.graphics(), preview: preview };
     modal.add(e.cursor);
     ['Hairstyle', 'Outfit', 'Skin tone'].forEach((label, i) => {
-      var y = -82 + i * 72;
-      var name = this.menuText(-76, y - 18, label, 18, '#d3b4b6').setOrigin(0, 0.5);
+      var y = this.touch ? -111 + i * (this.geo.hit + 5) : -82 + i * 72;
+      var name = this.menuText(this.touch ? 92 : -76, y - 18, label, this.touch ? 22 : 18, '#d3b4b6').setOrigin(0, 0.5);
+      if (this.touch) name.setOrigin(0.5);
       var value = this.menuText(92, y + 11, '', 23, '#fff0d2');
       e.values.push(value); modal.add([name, value]);
-      this.editorButton(modal, -51, y + 11, 47, '‹', () => this.changeLook(i, -1));
-      this.editorButton(modal, 235, y + 11, 47, '›', () => this.changeLook(i, 1));
+      this.editorButton(modal, -51, y + (this.touch ? 0 : 11), 47, '‹', () => this.changeLook(i, -1));
+      this.editorButton(modal, 235, y + (this.touch ? 0 : 11), 47, '›', () => this.changeLook(i, 1));
     });
     this.editorButton(modal, -88, 164, 144, 'Cancel', () => this.closeCharacter(false));
     this.editorButton(modal, 93, 164, 168, 'Save Look', () => this.closeCharacter(true), true);
@@ -215,23 +215,28 @@ LC.TitleScene = class extends Phaser.Scene {
   }
 
   editorButton(parent, x, y, w, caption, press, primary) {
-    var g = this.add.graphics().setPosition(x, y);
-    g.fillStyle(primary ? 0x654534 : 0x3d2a3a).fillRoundedRect(-w / 2, -22, w, 44, 6);
-    g.lineStyle(1, primary ? 0xffd091 : 0x87616b).strokeRoundedRect(-w / 2, -22, w, 44, 6);
-    var zone = this.add.zone(x, y, w, 44).setInteractive({ useHandCursor: true }).on('pointerdown', press);
+    var g = this.add.graphics().setPosition(x, y), h = this.touch ? this.geo.hit : 44;
+    w = Math.max(w, h);
+    g.fillStyle(primary ? 0x654534 : 0x3d2a3a).fillRoundedRect(-w / 2, -h / 2, w, h, 6);
+    g.lineStyle(1, primary ? 0xffd091 : 0x87616b).strokeRoundedRect(-w / 2, -h / 2, w, h, 6);
+    var zone = this.add.zone(x, y, w, h).setInteractive({ useHandCursor: true }).on('pointerdown', press);
     parent.add([g, this.menuText(x, y, caption, caption.length === 1 ? 28 : 23), zone]);
   }
 
   updateLook() {
     var e = this.editor;
     e.values.forEach(function (text, i) { text.setText(LC.Avatar.labels[i][e.draft[i]]); });
-    e.cursor.clear().fillStyle(0x56384a, 0.72).fillRoundedRect(-94, -117 + e.row * 72, 365, 67, 8);
+    e.cursor.clear().fillStyle(0x56384a, 0.72).fillRoundedRect(-94, this.touch ? -111 - this.geo.hit/2 + e.row * (this.geo.hit+5) : -117 + e.row * 72, 373, this.touch ? this.geo.hit : 67, 8);
     this.showAvatar(e.preview, LC.Avatar.encode(e.draft));
   }
 
   wear(id) {   // the pictures of you on this screen. Also called by the 5v5, where the look can be changed too
     if (this.avatar && this.avatar.active) this.showAvatar(this.avatar, id);
-    if (this.islandMe && this.islandMe.active) this.showAvatar(this.islandMe, id);
+    if (this.sky && this.sky.places) {
+      this.sky.wear(id);
+      var field = this.sky.places.moba, store = LC.MobaStore.load();
+      if (field?.actor && store.role === 'own' && store.lookSame) this.sky.fighter(field);
+    }
   }
 
   changeLook(row, by) {
@@ -267,9 +272,9 @@ LC.TitleScene = class extends Phaser.Scene {
   // v2.4.2: on an iPhone or iPad in Safari, how to put the game on the Home Screen (where it plays like an app)
   showInstall() {
     var st = function (size, color) { return { fontFamily: LC.FONT, fontSize: size + 'px', color: color, stroke: '#1a120c', strokeThickness: 3 }; };
-    var t1 = this.add.text(0, 6, 'Play it like an app: put it on your Home Screen', st(19, '#ffd166')).setOrigin(0.5, 0);
-    var t2 = this.add.text(0, 31, 'In Safari, tap Share (or the ... button first), then Add to Home Screen, and open it from there', st(16, '#9be15d')).setOrigin(0.5, 0);
-    var w = Math.max(t1.width, t2.width) + 32, h = 56, bg = this.add.graphics();
+    var t1 = this.add.text(0, 6, 'Play it like an app: put it on your Home Screen', st(22, '#ffd166')).setOrigin(0.5, 0);
+    var t2 = this.add.text(0, 36, 'In Safari, tap Share, then Add to Home Screen and open it there.', st(22, '#9be15d')).setOrigin(0.5, 0);
+    var w = Math.max(t1.width, t2.width) + 32, h = 74, bg = this.add.graphics();
     bg.fillStyle(0x1e1510, 0.88); bg.fillRoundedRect(-w / 2, 0, w, h, 8);
     bg.lineStyle(2, 0x9be15d, 1); bg.strokeRoundedRect(-w / 2, 0, w, h, 8);
     this.iosBox = this.add.container(this.cx, this.noticeY, [bg, t1, t2]).setDepth(49).setAlpha(0);
@@ -282,9 +287,9 @@ LC.TitleScene = class extends Phaser.Scene {
     if (this.iosBox) { this.iosBox.destroy(); this.iosBox = null; }   // (the update news takes its place)
     var self = this, v = LC.Update.info, cx = this.cx, y = this.noticeY, touch = this.sys.game.device.input.touch || LC.PLATFORM === 'android';
     var st = function (size, color) { return { fontFamily: LC.FONT, fontSize: size + 'px', color: color, stroke: '#1a120c', strokeThickness: 3 }; };
-    var t1 = this.add.text(0, 6, 'New version ' + v.name + ' is ready!  (updated ' + LC.Update.when(v.built) + ')', st(17, '#ffd166')).setOrigin(0.5, 0);
-    var t2 = this.add.text(0, 28, (touch ? 'Tap here' : 'Click here or press U') + ' to ' + LC.Update.verb() + ' it  ·  you have ' + LC.Update.current().name, st(14, '#9be15d')).setOrigin(0.5, 0);
-    var shut = 48, w = Math.max(t1.width, t2.width) + 32 + shut, h = 50, bx = w / 2 - shut / 2;   // shut: the x that closes it
+    var t1 = this.add.text(0, 6, 'New version ' + v.name + ' is ready!  (updated ' + LC.Update.when(v.built) + ')', st(touch ? 22 : 17, '#ffd166')).setOrigin(0.5, 0);
+    var t2 = this.add.text(0, touch ? 40 : 28, (touch ? 'Tap here' : 'Click here or press U') + ' to ' + LC.Update.verb() + ' it  ·  you have ' + LC.Update.current().name, st(touch ? 22 : 14, '#9be15d')).setOrigin(0.5, 0);
+    var shut = Math.max(48,this.geo.hit), w = Math.max(t1.width, t2.width) + 32 + shut, h = Math.max(50,this.geo.hit), bx = w / 2 - shut / 2;   // shut: the x that closes it
     t1.x = t2.x = -shut / 2;
     var bg = this.add.graphics();
     bg.fillStyle(0x1e1510, 0.88); bg.fillRoundedRect(-w / 2, 0, w, h, 8);
@@ -312,7 +317,7 @@ LC.TitleScene = class extends Phaser.Scene {
     LC.Audio.init(); LC.Audio.tap();
     if (!LC.Update.download()) return;
     if (this.updHint) this.updHint.destroy();
-    var t = this.updHint = this.add.text(this.cx, 384 + this.dy, LC.Update.howTo(), { fontFamily: LC.FONT, fontSize: '15px', color: '#fbecc8', stroke: '#1a120c', strokeThickness: 4, align: 'center', wordWrap: { width: 720 } }).setOrigin(0.5).setDepth(50);
+    var t = this.updHint = this.add.text(this.cx, 384 + this.dy, LC.Update.howTo(), { fontFamily: LC.FONT, fontSize: this.touch ? '22px' : '15px', color: '#fbecc8', stroke: '#1a120c', strokeThickness: 4, align: 'center', wordWrap: { width: 720 } }).setOrigin(0.5).setDepth(50);
     this.tweens.add({ targets: t, alpha: 0, delay: 9000, duration: 800, onComplete: function () { t.destroy(); } });
   }
 
@@ -323,7 +328,10 @@ LC.TitleScene = class extends Phaser.Scene {
     this.go();
   }
   go() {
+    if (this.starting) return;
     var self = this;
+    this.sky.dive('story');
+    this.sparkPlay();
     this.starting = true;
     LC.Audio.init(); LC.Audio.tap('go'); LC.Audio.sfx('chime');
     this.cameras.main.fadeOut(600, 0, 0, 0);
@@ -341,12 +349,7 @@ LC.TitleScene = class extends Phaser.Scene {
   }
 
   update(time, delta) {
-    this.updateChicks(Math.min(delta || 16, 50) / 1000);
-    if (this.updateFriendBadge) this.updateFriendBadge();   // v3.46: friends online, on the Friends tab
-    this.flies.forEach(function (f) {
-      f.img.x = f.bx + Math.sin(time / 1000 * f.sp + f.ph) * 22;
-      f.img.y = f.by + Math.cos(time / 1300 * f.sp + f.ph * 1.3) * 14;
-      f.img.setAlpha(0.35 + 0.65 * Math.abs(Math.sin(time / 500 * f.sp + f.ph)));
-    });
+    this.updateFriendBadge();
+    this.playLight(time);
   }
 };

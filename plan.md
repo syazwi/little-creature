@@ -5,6 +5,19 @@
 
 ---
 
+## The eagle-eye home screen (v3.115.0)
+
+Story, 5v5 and Duel occupy one landscape. The fixed menu in `Title` frames the camera in `HomeSky`. Nenek's farm is a shared illustration. Individual crops, house upgrades and changes in the time of day are left for a future update.
+
+- A card, the left and right arrows or a swipe on the land selects a place. Each new choice redirects the current flight. The home screen remembers the mode under `littleCreature.homeMode` and migrates the original numbered selection once.
+- Play dives into the chosen location. Story keeps its existing fade. A bot match uses the saved 5v5 setup and the same loading steps as the arena. With friends opens the 5v5 room page. Friends also includes Share or join a farm at home.
+- HomeSky sleeps while Title is paused, stays alive when the menu rebuilds for a resize, and stops on entry to Story. On return it reads the player's appearance again. Reduced motion replaces camera travel with a short fade. Low leaves out flicker and cloud shadows.
+- The canopy repeats, and the river uses short stretches. Only the current location animates. Individual hero and tower drawings avoid preparing the entire 5v5 atlas at startup. The first three places and their default actor textures used about 2.4 MB.
+- Run `node tools/test-home.cjs` with Playwright on NODE_PATH. Set HOME_WEBGL to 1 to exercise WebGL. The co-op checks simulate hosting, joining and sending invitations at the network boundary.
+- On this PC, five launches in headless Edge at 1366 × 768 gave a median 2.05 seconds before and 2.03 seconds after, from navigation until the first home render. A WebGL sample with the browser frame limiter disabled and the game's 60 FPS cap in place measured 59.9 FPS at rest and 31.1 FPS at fourfold CPU slowdown. These are browser measurements. Physical phone performance remains unverified.
+
+[PC flight](docs/previews/home-eagle-pc-3.115.gif) · [Phone flight](docs/previews/home-eagle-phone-3.115.gif)
+
 ## Astra improvement roadmap for v3.46.1
 
 > **Where it stands (v3.54):** the meal, the watered soil and the farm at night shipped in v3.51, and the weight of combat in v3.54. The tests with five people and on a real Android phone have not been done. A separate low sound for a heavy strike is still open.

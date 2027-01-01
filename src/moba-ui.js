@@ -1111,15 +1111,15 @@ window.LC = window.LC || {};
       this.numbers.forEach(function (n) { n.life = 0; n.t.setVisible(false); }); this.hideSay(); this.hideHint();
     }
     // v3.95: the pictures of everybody in the match, one hero at a time behind the loading screen. Then go() starts it
-    raise(sub, heroes, least, go) {
+    raise(sub, heroes, least, go, fail) {
       var W = this.world, A = LC.MobaArt.wira;
-      LC.Loading.run({ title: 'Lima Pendekar 5v5', sub: sub, tips: LC.MobaTips, least: least, steps: [
+      LC.Loading.run({ title: 'Lima Pendekar 5v5', sub: sub, tips: LC.MobaTips, least: least, fail: fail, steps: [
         { say: 'Calling the ten heroes…', share: 65, work: function () { return A.keeping(W, 'next', LC.MobaMoves.kinds(heroes)); } },
         { say: 'Raising the towers…', share: 35, late: true, work: function* () { go(); A.keep(W, 'next', []); yield; } }
       ] });
     }
-    startMatch() {
-      if (LC.Loading.isOpen) return;
+    startMatch(homeFailure) {
+      if (LC.Loading.isOpen && !homeFailure) return;
       var self = this;
       this.store.hero = this.kind; this.store.job = this.job; this.store.spell = this.spell; LC.MobaStore.save(this.store);
       var lead = this.store.role === 'lead' ? this.store.lead === 'panglima' ? 1 : 0 : -1, mix = this.mix, heroes = lead < 0 ? LC.MobaBots.lineup(this.kind, this.job, this.seed, mix) : LC.MobaBots.roster([], this.seed), seed = this.seed;   // a Commander has five bots, and so have the others
@@ -1130,7 +1130,7 @@ window.LC = window.LC || {};
         self.prepare(); if (lead < 0) LC.MobaBadges.begin();
         self.world.startMatch(heroes, seed, self.store.bots, null, [0, 1].map(function (t) { return { bot: t !== lead }; }), lead);
         self.layout();
-      });
+      }, homeFailure);
     }
 
     // ------------------------------------------------------------------ the scoreboard. The match goes on behind it

@@ -454,7 +454,7 @@ window.LC = window.LC || {};
   };
 
   // ------------------------------------------------------------- sound effects (soft and short)
-  A.sfx = function (name) {
+  A.sfx = function (name, gain) {
     if (!A.ctx || A.ctx.state !== 'running' || !A.vol.sfx) return;
     var t = A.ctx.currentTime + 0.01, i;
     switch (name) {
@@ -519,7 +519,7 @@ window.LC = window.LC || {};
       case 'hurt': A.tone(t, 'sawtooth', 300, 140, 0.22, 0.07); A.noise(t, 0.1, 0.2, 'lowpass', 800); break;
       case 'poof': A.noise(t, 0.4, 0.22, 'bandpass', 600, 300); A.tone(t, 'sine', 400, 900, 0.3, 0.06); break;
       case 'mine': A.tone(t, 'triangle', 1600, 1500, 0.06, 0.1); A.noise(t, 0.08, 0.2, 'highpass', 3000); A.tone(t + 0.12, 'triangle', 1400, 1300, 0.05, 0.06); break;
-      case 'wind': A.noise(t, 0.9, 0.18, 'bandpass', 900, 400); break;
+      case 'wind': A.noise(t, 0.9, 0.18 * (gain === undefined ? 1 : gain), 'bandpass', 900, 400); break;
       case 'spin': for (i = 0; i < 6; i++) A.tone(t + i * 0.05, 'triangle', 500 + i * 40, 520 + i * 40, 0.04, 0.04); break;
       case 'crow': A.tone(t, 'sawtooth', 600, 900, 0.12, 0.04); A.tone(t + 0.14, 'sawtooth', 900, 700, 0.18, 0.04); A.tone(t + 0.34, 'sawtooth', 700, 500, 0.3, 0.035); break;
       case 'quack': A.tone(t, 'sawtooth', 400, 300, 0.08, 0.05); A.tone(t + 0.12, 'sawtooth', 380, 280, 0.08, 0.05); break;

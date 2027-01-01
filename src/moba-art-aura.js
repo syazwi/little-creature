@@ -190,6 +190,7 @@ window.LC = window.LC || {};
     ims.forEach(function (im) { if (im && im.active) im.setTexture('moba', 'dart').setVisible(false); });
     Object.keys(scene.textures.list).forEach(function (k) { if (k.indexOf('moba_aura_') === 0) scene.textures.remove(k); });
   };
+  LC.MobaArt.lightning = { crown: crown, bolt: bolt, inks: inksOf };
   LC.MobaArt.auraLoop = { frames: FRAMES, seconds: LOOPS, foot: TOP / (TOP + FOOT) };
 
   // the crown, the bolts and the small pictures of the Rainbow aura: its own sheet, made the first time somebody wins it

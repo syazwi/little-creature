@@ -333,7 +333,7 @@ window.LC = window.LC || {};
       pic.put(ctx, x, y); spots.push([o[0], x, y, W, H]); A.anchor[o[0]] = FLOOR / H; x += W + 1;
     });
     if (x + 25 > wide) { x = 1; y += H + 1; }
-    if (L) { face(L).put(ctx, x, y); spots.push([kind + '_face', x, y, 24, 24]); A.height[kind] = 34; }
+    if (L) { face(L).put(ctx, x, y); spots.push([kind + '_face', x, y, 24, 24]); A.height[kind] = A.height.wira; }
     page.kind = kind; page.at = ++tick; page.names = spots.map(function (o) { return o[0]; });
     tex.source[page.n].update();
     spots.forEach(function (o) { tex.add(o[0], page.n, o[1], o[2], o[3], o[4]); });
@@ -359,7 +359,7 @@ window.LC = window.LC || {};
   ICONS.w_near = function (p) { GEAR.parang(p, [7, 16], [0.62, -0.78], {}); p.line(4, 5, 9, 3, '#ffe08a', 2); p.line(3, 10, 5, 8, '#ffe08a'); };
   ICONS.w_far = ICONS.w_panah;
 
-  A.add({ poses: {}, draw: null, portrait: null, props: PROPS, icons: ICONS, height: {} });
+  A.add({ poses: {}, draw: null, portrait: null, props: PROPS, icons: ICONS, height: { wira: 34 } });
   A.pen = { sheet: sheet, picture: picture, lighter: lighter, kit: kit, shots: shots, steps: steps, GEAR: GEAR, POSES: POSES, at: at, seg: seg, dot: dot, arc: arc, W: W, H: H, CX: CX, FLOOR: FLOOR, ST: ST, W1: W1, W2: W2 };   // for moba-art-cast.js
   A.wira = {
     part: part, ensure: ensure, whose: whose, weapons: Object.keys(POSES),
