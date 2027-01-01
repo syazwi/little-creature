@@ -1,5 +1,5 @@
-/* Lima Pendekar: after a match, the best player of each team, before the table with everyone. Who that is comes from
- * mvp() in moba-sim.js, and is worked out on every screen from the same numbers. */
+/* Lima Pendekar: after a match, the best player of each team, then all ten in order, before the table with everyone. Who that is comes from
+ * ranking() in moba-sim.js, and is worked out on every screen from the same numbers. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
@@ -24,15 +24,58 @@ window.LC = window.LC || {};
     lasts: function (h) { return 'Finished ' + many(h.lasts, 'laskar', 'laskar'); }
   };
 
+  var PLACE = ['MVP', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th'], MEDAL = [[0xffd166, '#3b2433'], [0xcfd8e3, '#2b2f3f'], [0xd99a62, '#3b2010'], [0x4a3d58, '#fbecc8']];   // gold, silver, bronze, and the others
+
   Object.assign(LC.MobaUIScene.prototype, {
     showMvp: function () {
       this.focus = 0; this.mvpAt = this.time.now; this.panel = this.drawMvp; this.drawMvp(); this.appear();
       LC.MobaSound.play('janji', 0.8, 0, false);
     },
-    mvpMark: function (x, y) {   // the small sign on a portrait in the table
+    plate: function (g, x, y, w, h, place, word) {   // a place in the order: gold, silver, bronze, or plain
+      var c = MEDAL[Math.min(3, place)];
+      g.fillStyle(0x181425, 1).fillRoundedRect(x - w / 2 - 2, y - h / 2 - 2, w + 4, h + 4, 7); g.fillStyle(c[0], 1).fillRoundedRect(x - w / 2, y - h / 2, w, h, 5);
+      this.label(x, y, word || PLACE[place], 22, c[1], { ox: 0.5 });
+    },
+    // all ten in order: the super MVP on a stage, the other nine beside it
+    toRanking: function () { this.focus = 0; this.rankAt = this.time.now; this.panel = this.drawRanking; this.drawRanking(); this.appear(); LC.MobaSound.play('janji', 0.8, 0, false); },
+    drawRanking: function () {
+      var self = this, m = this.world.m, s = this.safe, all = S.ranking(m).all, me = this.hero(), chief = this.world.chief, focus = this.focus, rows = all.length - 1;
+      var w = Math.min(980, this.W - s.l - s.r - 24), rh = 44, body = Math.max(396, rows * rh), h = 76 + body + 12, x = Math.round((this.W + s.l - s.r - w) / 2), y = Math.round(s.t + Math.max(6, (this.H - s.t - s.b - h - 72) / 2)), top = y + 76, cw = Math.round(w * 0.33);
+      this.clearScreen(); this.focus = focus;
       var g = LC.MobaArt.quick(this.add.graphics()); this.screen.add(g);
-      g.fillStyle(0x181425, 1).fillRoundedRect(x - 24, y - 10, 48, 20, 7); g.fillStyle(0xffd166, 1).fillRoundedRect(x - 22, y - 8, 44, 16, 5);
-      this.label(x, y, 'MVP', 22, '#3b2433', { ox: 0.5 });
+      g.fillStyle(0x0f0b16, 0.74).fillRect(0, 0, this.W, this.H); this.frame(g, { x: x, y: y, w: w, h: h }, 0x211a2c, 0xffd694);
+      function isMe(q) { return !chief && me && q.id === me.id; }
+      var at = all.findIndex(isMe);
+      this.label(x + 22, y + 38, 'Best of the match', 34, '#ffd166');
+      if (at >= 0) this.label(x + w - 22, y + 38, at ? 'You came ' + PLACE[at] + ' of ' + all.length : 'You are the super MVP!', 26, TXT, { ox: 1 });
+      // the first
+      var q = all[0], o = S.find(m, q.id), X = x + 14, mid = X + cw / 2, floor = top + 206;
+      g.fillStyle(0x2c2338, 1).fillRoundedRect(X, top, cw, body, 10); g.fillStyle(STAGE[o.team], 1).fillRoundedRect(X, top, cw, 236, 10);
+      var rays = LC.MobaArt.quick(this.add.graphics()); this.screen.add(rays);
+      var st = LC.MobaArt.quick(this.add.graphics()); this.screen.add(st);
+      st.fillStyle(0x6d5a5e, 1).fillEllipse(mid, floor + 6, 176, 36); st.fillStyle(0x93808a, 1).fillEllipse(mid, floor, 176, 34); st.lineStyle(2, 0xffd694, 0.8).strokeEllipse(mid, floor, 150, 25);
+      var spr = this.pic(mid, floor + 4, o.kind + '_stand0', 4); spr.setOrigin(0.5, LC.MobaArt.anchor[o.kind + '_stand0']);
+      var r = LC.MobaArt.quick(this.add.graphics()); this.screen.add(r); this.plate(r, mid, top + 240, 150, 32, 0, 'SUPER MVP');
+      this.label(mid, top + 276, o.name, 30, isMe(q) ? '#ffd166' : '#fff2d2', { ox: 0.5 });
+      var tn = this.label(mid + 12, top + 302, D.teams[o.team].name, 22, D.teams[o.team].css, { ox: 0.5 }); this.mark(r, o.team, mid - tn.width / 2 - 4, top + 302, 8);
+      this.label(mid, top + 331, o.kos + ' / ' + o.falls + ' / ' + o.helps, 28, TXT, { ox: 0.5 });
+      if (q.why.length) this.label(mid, top + 368, WHY[q.why[0].what](o, q.why[0]), 22, QUIET, { ox: 0.5, wrap: cw - 20 }).setAlign('center');
+      // the others
+      var L = X + cw + 12, lw = x + w - 14 - L;
+      all.slice(1).forEach(function (q, i) {
+        var o = S.find(m, q.id), ry = top + i * rh, cy = ry + (rh - 4) / 2, mine = isMe(q);
+        g.fillStyle(mine ? 0x5a4432 : 0x2c2338, 1).fillRoundedRect(L, ry, lw, rh - 4, 8); if (mine) g.lineStyle(2, 0xffd694, 1).strokeRoundedRect(L + 1, ry + 1, lw - 2, rh - 6, 8);
+        self.plate(g, L + 56, cy, 96, 26, i + 1, PLACE[i + 1] + ' MVP');
+        self.pic(L + 130, cy, o.kind + '_face', 1.5); self.mark(g, o.team, L + 164, cy, 8);
+        self.label(L + 182, cy, o.name, 24, mine ? '#ffd166' : TXT);
+        self.label(L + lw * 0.745, cy, o.kos + ' / ' + o.falls + ' / ' + o.helps, 22, TXT, { ox: 0.5 }); self.label(L + lw - 12, cy, thousands(o.earned || o.manik), 22, '#ffd166', { ox: 1 });
+      });
+      this.button(g, this.W / 2 - 140, y + h + 10, 280, 54, 'Next', function () { self.toTable(); }, { main: 1, size: 28, next: 1 });
+      this.panelKeys = function (c) { if (c === 'Escape') { self.toTable(); return true; } return false; };
+      var v = { spr: spr, rays: rays, kind: o.kind, x: mid, y: top + 118, w: cw / 2, t: o.team, up: 118 };
+      this.screenTick = function (time) { self.moveMvp(v, (time - self.rankAt) / 1000); };
+      this.screenTick(this.time.now);
+      this.drawFocus();
     },
     drawMvp: function () {
       var self = this, W = this.W, m = this.world.m, s = this.safe, best = S.mvp(m), won = m.winner === this.world.side, focus = this.focus, me = this.hero(), mine = best[me.team].id === me.id;
@@ -68,19 +111,19 @@ window.LC = window.LC || {};
         if (best[t].why.length) self.label(mid, y + 400, WHY[best[t].why[0].what](h, best[t].why[0]), 24, TXT, { ox: 0.5 });
         views.push({ spr: spr, rays: rays, kind: h.kind, x: mid, y: y + 148, w: cw / 2 - 12, t: t });
       });
-      this.button(g, W / 2 - 60, y + CARD + 16, 280, 58, 'Next', function () { self.toTable(); }, { main: 1, size: 28, next: 1 });
+      this.button(g, W / 2 - 60, y + CARD + 16, 280, 58, 'Next', function () { self.toRanking(); }, { main: 1, size: 28, next: 1 });
       this.button(g, W / 2 - 220, y + CARD + 16, 150, 58, 'My badges', function () { self.openBadges(); }, { size: 22, badges: 1 });
       if (this.reelList()) this.button(g, W / 2 + 230, y + CARD + 16, 150, 58, 'Replay', function () { self.openReel(); }, { size: 22, reel: 1 });   // moba-ui-replay.js
-      this.panelKeys = function (c) { if (c === 'Escape') { self.toTable(); return true; } return false; };
+      this.panelKeys = function (c) { if (c === 'Escape') { self.toRanking(); return true; } return false; };
       this.screenTick = function (time) { views.forEach(function (v) { self.moveMvp(v, (time - self.mvpAt) / 1000 - v.t * 0.35); }); };
       this.screenTick(this.time.now);
       this.drawFocus();
     },
     // the light behind, and the hero: stands, then shows what it can do
     moveMvp: function (v, t) {
-      var g = v.rays.clear(), calm = this.world.calm, turn = calm ? 0.2 : t * 0.16, i, a, b, c = LIGHT[v.t], top = v.y - 102, left = v.x - v.w, far = Math.hypot(v.w, 102), box = v.w;
+      var g = v.rays.clear(), calm = this.world.calm, turn = calm ? 0.2 : t * 0.16, i, a, b, c = LIGHT[v.t], up = v.up || 102, top = v.y - up, left = v.x - v.w, far = Math.hypot(v.w, up), box = v.w;
       function edge(q) {   // where a line from the middle leaves the stage
-        var x = Math.cos(q), y = Math.sin(q), k = Math.min(box / Math.max(1e-6, Math.abs(x)), 102 / Math.max(1e-6, Math.abs(y)));
+        var x = Math.cos(q), y = Math.sin(q), k = Math.min(box / Math.max(1e-6, Math.abs(x)), up / Math.max(1e-6, Math.abs(y)));
         return [v.x + x * k, v.y + y * k];
       }
       g.fillStyle(c, 0.75);

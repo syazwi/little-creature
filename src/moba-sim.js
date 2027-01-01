@@ -1535,27 +1535,37 @@ window.LC = window.LC || {};
   // some heroes collect more of this than others in every match, so most of that (seven tenths) is expected of them; all of it
   // would name a hero with a poor score too often (420 matches of bots; tools/sim-moba.mjs: mvp)
   var USUAL = { bongsu: 13, maya: 11.3, sekawan: 13, kelam: 7.5, sejinjang: 7.8, ledang: 11.2, naga: 12.2, tanggang: 16.7, tuah: 7, taruna: 4.6, damit: 11.5, santubong: 10.7, badang: 6.3, pelita: 8.8, bualang: 9.2, belalang: 10.4, kancil: 10.1, lampai: 10.6, kesuma: 8.2, semaun: 10.4 };
-  function mvp(m) {
-    return [0, 1].map(function (team) {
-      var list = m.heroes.filter(function (h) { return h.team === team; }), best = null;
-      function got(h, k) { return Math.round((h[k] || 0) * 100) / 100; }   // as a room sends it, so that every screen names the same one
-      var all = WORK.map(function (w) { return list.reduce(function (n, h) { return n + got(h, w[0]); }, 0); });
+  // Everyone in order: { teams: [[the best of the team, .. the fifth], [..]], all: [the best of both teams, .. the tenth] }, each { id, sum, why }.
+  // Over both teams, the team that did more of the work, and the one that won, lifts all of its heroes by the same. So the two lists never
+  // disagree about two heroes of one team, and the best of a losing team can still be first.
+  var LIFT = 0.4, WON = 5;
+  function ranking(m) {
+    function got(h, k) { return Math.round((h[k] || 0) * 100) / 100; }   // as a room sends it, so that every screen names the same one
+    function order(a, b) { return Math.abs(b.sum - a.sum) > 1e-9 ? b.sum - a.sum : a.id - b.id; }
+    var work = [], teams = [0, 1].map(function (team) {
+      var list = m.heroes.filter(function (h) { return h.team === team; });
+      var all = work[team] = WORK.map(function (w) { return list.reduce(function (n, h) { return n + got(h, w[0]); }, 0); });
       var falls = Math.max(5, list.reduce(function (n, h) { return n + h.falls; }, 0));
-      list.forEach(function (h) {
+      return list.map(function (h) {
         var parts = WORK.map(function (w, i) { return { what: w[0], share: all[i] ? got(h, w[0]) / all[i] : 0, points: w[1] * got(h, w[0]) / Math.max(w[2], all[i]) }; });
         var sum = parts.reduce(function (n, p) { return n + p.points; }, 0) - FALLS * h.falls / falls - (h.mix ? D.own.weapons[h.mix.weapon].usual : USUAL[h.kind] || 10);
-        if (!best || sum > best.sum + 1e-9) best = { id: h.id, sum: sum, why: parts };
-      });
-      best.why = best.why.filter(function (p) { return p.points > 0; }).sort(function (a, b) { return b.points - a.points; });
-      return best;
+        return { id: h.id, sum: sum, why: parts.filter(function (p) { return p.points > 0; }).sort(function (a, b) { return b.points - a.points; }) };
+      }).sort(order);
     });
+    var all = [];
+    teams.forEach(function (list, team) {
+      var lift = WORK.reduce(function (n, w, i) { var mine = work[team][i], both = mine + work[1 - team][i]; return n + w[1] * (mine - both / 2) / Math.max(w[2], both); }, 0) * LIFT + (m.winner === team ? WON : 0);
+      list.forEach(function (q) { all.push({ id: q.id, sum: q.sum + lift, why: q.why }); });
+    });
+    return { teams: teams, all: all.sort(order) };
   }
+  function mvp(m) { return ranking(m).teams.map(function (list) { return list[0]; }); }
 
   Rise.wire({ emit: emit, random: random, refit: refit });
   C.wire({ emit: emit, near: near, mend: mend, effect: effect, afflict: afflict, zone: zone, shoot: shoot, ping: ping });
   Crowd.wire({ emit: emit, effect: effect });
   Night.wire({ emit: emit, near: near, find: find, effect: effect, dist: dist, hurt: hurt, gain: gain, walk: walk });
-  LC.Moba = { create: create, spec: spec, mates: mates, canSwap: canSwap, songOf: songOf, life: life, kos: kos, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill, drift: drift,
+  LC.Moba = { ranking: ranking, create: create, spec: spec, mates: mates, canSwap: canSwap, songOf: songOf, life: life, kos: kos, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill, drift: drift,
     globalTarget: globalTarget,
     guarded: guarded, led: led, unled: unled, standing: standing, targetable: targetable, maxOf: maxOf, power: powerOf, defence: defenceOf, damage: damage, speed: speedOf,
     skill: skillOf, kept: keptSkill, castOf: castOf, tiger: tigerOf, range: rangeOf, boon: boonOf, become: become, awardBoss: awardBoss, bossPower: bossPower, powerTargets: powerTargets, opened: opened, bound: bound, effect: effect, form: form, inZone: inZone, sight: sight, rate: rateOf, tempo: tempoOf, reach: reach, blow: function (h) { return blowOf(h) * lightness(h); }, mend: mend, heavy: heavy, landing: landing, dist: dist, clean: clean, hurt: hurt, gain: gain, random: random,

@@ -806,6 +806,20 @@ test('the best player: knockouts, helps, falls and manik earned decide it', () =
   for (const [what, good] of [['kos', 7], ['helps', 7], ['earned', 5200], ['falls', 1]]) for (const [h, other] of [[a, b], [b, a]]) { Object.assign(h, even, { [what]: good }); Object.assign(other, even); assert.equal(best(), h.id, `more by ${what}`); }
   Object.assign(a, even, { kos: 9, helps: 8, falls: 2, earned: 5500, dealt: 7000, taken: 6000 }); Object.assign(b, even, { kos: 3, helps: 4, falls: 6, earned: 4000, dealt: 14000, taken: 14000 }); assert.equal(best(), a.id, 'twice the damage does not make up for a poor score');
 });
+test('everyone in order: five in each team, and all ten', () => {
+  const m = match(D.order.filter((k) => D.heroes[k].hp).slice(0, 10).map((k, i) => [k, i < 5 ? 0 : 1])), ids = (l) => Array.from(l, (q) => q.id);
+  for (let n = 0; n < 300; n++) {
+    m.heroes.forEach((h, i) => { ['kos', 'helps', 'falls', 'razed', 'camps'].forEach((k, j) => { h[k] = (n * 7 + i * 13 + j * 5 + n * i) % 11; }); h.earned = 1500 + (n * 977 + i * 1733) % 4000; h.dealt = (n * 3571 + i * 2113) % 15000; h.taken = (n * 1201 + i * 4177) % 15000; });
+    m.winner = n % 3 - 1;
+    const r = S.ranking(m); assert.deepEqual(ids(r.teams[0]).sort(), ids(m.heroes.slice(0, 5)).sort()); assert.equal(new Set(ids(r.all)).size, 10);
+    for (const t of [0, 1]) assert.deepEqual(ids(r.all).filter((id) => S.find(m, id).team === t), ids(r.teams[t]), 'both lists agree');
+    assert.deepEqual(ids(S.mvp(m)), [r.teams[0][0].id, r.teams[1][0].id]); for (const l of [...r.teams, r.all]) l.forEach((q, i) => assert.ok(!i || l[i - 1].sum >= q.sum - 1e-6));
+  }
+  const clean = () => m.heroes.forEach((h) => { h.kos = h.helps = h.falls = h.razed = h.camps = h.earned = h.dealt = h.taken = 0; });
+  clean(); m.winner = 0; Object.assign(m.heroes[7], { kos: 15, helps: 6, earned: 7000, dealt: 20000, taken: 9000 }); m.heroes.slice(0, 5).forEach((h) => Object.assign(h, { kos: 4, helps: 4, falls: 3, earned: 4000, dealt: 6000, taken: 6000 }));
+  assert.equal(S.ranking(m).all[0].id, m.heroes[7].id, 'the best of a losing team can be the best of all');
+  clean(); assert.equal(S.ranking(m).all.length, 10, 'nothing happened, and still everyone has a place');
+});
 test('manik earned: all of it, spent or not, and a sale gives none', () => {
   const m = match([['badang', 0], ['lampai', 1]]), h = m.heroes[0], had = h.manik; assert.equal(h.earned, 0); S.gain(m, h, 0, 500); assert.equal(h.earned, 500); assert.equal(h.manik, had + 500);
   h.manik -= 400; assert.equal(h.earned, 500, 'spending takes nothing away'); m.t = D.times.income + 1; const was = h.earned, left = h.manik; S.step(m, [], dt); assert.ok(h.earned > was && Math.abs((h.earned - was) - (h.manik - left)) < 1e-9, 'the income of every second counts');

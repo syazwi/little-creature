@@ -50,7 +50,7 @@ window.LC = window.LC || {};
     talkMode: function () { var s = this.store; s.talk = MODES[(MODES.indexOf(s.talk) + 1) % 3]; if (s.talk === 'off') { this.newMurai(); this.hideMurai(); } },
     hideMurai: function () { this.murG.clear(); this.murai.setVisible(false); this.murT.forEach(function (t) { t.setVisible(false); }); this.murAt = ''; },
     updateMurai: function (dt, time) {
-      var W = this.world, m = W.m, F = W.finale, s = this.store, away = s.talk === 'off' || !m || this.panel === this.drawResult || this.panel === this.drawMvp;
+      var W = this.world, m = W.m, F = W.finale, s = this.store, away = s.talk === 'off' || !m || this.panel === this.drawResult || this.panel === this.drawMvp || this.panel === this.drawRanking;
       if (away) { if (this.murai.visible) this.hideMurai(); return; }
       if (!W.paused || W.online) {
         if (W.mode === 'play') { var item = !W.chief && S.nextItem(this.hero()); this.talk.watch(m, this.hero(), W.chief ? W.chief.bekal >= 300 : item && S.canBuy(this.hero(), item)); }

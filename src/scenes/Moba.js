@@ -665,7 +665,7 @@ window.LC = window.LC || {};
       if (this.leaving) return '';
       if (this.mode === 'pick' || !m) return 'start';
       if (this.replay) return 'final';
-      if (this.mode === 'done') return this.ui.panel === this.ui.drawResult || this.ui.panel === this.ui.drawMvp ? 'start' : '';   // the Tiang Seri comes down without music, then the results are quiet
+      if (this.mode === 'done') return this.ui.panel === this.ui.drawResult || this.ui.panel === this.ui.drawMvp || this.ui.panel === this.ui.drawRanking ? 'start' : '';   // the Tiang Seri comes down without music, then the results are quiet
       if (m.t >= D.camps.gergasi.first || m.towers.some(function (t) { return t.hp <= 0; })) n = 1;   // the giant is here, or the first tower is down
       if (m.t >= D.times.dusk || m.towers.some(function (t) { return t.tier === 'core' && !S.guarded(m, t); })) n = 2;   // last dusk, or a Tiang Seri can be hit
       this.stage = Math.max(this.stage || 0, n);
