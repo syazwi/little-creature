@@ -31,6 +31,7 @@ window.LC = window.LC || {};
     enemy: blade('#ff443d', '<path fill="#ff5a4e" stroke="#181425" stroke-width="2" d="M1 21L8 24L15 21L8 33Z"/>'),
     aim: reticle('#6afdeb'), attack: reticle('#ff6259')
   };
+  LC.PC_CURSORS = cursors;   // story fights use the same pointers (UIFight.js)
   function friendly(u, h) { return u.team === h.team || u.home === h.team; }
   function visible(u, h) {
     return u && u.hp > 0 && (friendly(u, h) || u.type !== 'hero' || u.seen);

@@ -226,7 +226,7 @@ window.LC = window.LC || {};
     dash: function () {
       if (!LC.hasLangkah() || this.sleeping || this.leaving || this.cutscene || this.reuniting || this.S.riding || (this.ui && this.ui.isBlocking())) return;
       if (this.dashLeft() > 0) return;
-      var self = this, p = this.player, d = DIRV[this.dir] || DIRV.down, tx = p.x, ty = p.y, dist = 0;
+      var self = this, p = this.player, d = this.dashTo || DIRV[this.dir] || DIRV.down, tx = p.x, ty = p.y, dist = 0;
       while (dist < LC.LANGKAH.dist) { var nx = tx + d[0] * 4, ny = ty + d[1] * 4; if (this.blockedAt(nx, ny)) break; tx = nx; ty = ny; dist += 4; }
       if (dist < 12) { LC.Audio.sfx('error'); return; }
       LC.dashReadyAt = Date.now() + LC.LANGKAH.cd * 1000;

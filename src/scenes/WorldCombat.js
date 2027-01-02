@@ -180,6 +180,7 @@ window.LC = window.LC || {};
       this.swingCd = wp.cd;
       if (wp.ranged) { this.fireWeapon(wp, aim, sl.id); return; }
       var p = this.player, d = DIRV[this.dir], arcLimit = wp.arc === undefined ? 0.15 : wp.arc;
+      if (aim) { var ax = aim.x - p.x, ay = aim.y - (p.y - 8), al = Math.hypot(ax, ay); if (al > 1) d = [ax / al, ay / al]; }   // straight at the enemy you attack (WorldFight.js)
       LC.Audio.sfx('swing');
       var swing = LC.CombatArt.strike(this, p.x, p.y - 7, Math.atan2(d[1], d[0]), sl.id, wp);
       var water = this.waterInReach(d, wp.reach);

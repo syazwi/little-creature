@@ -529,7 +529,7 @@ window.LC = window.LC || {};
       var dayStr = 'Day ' + S.day + ' · ' + LC.State.weekday();
       if (dayStr !== this.lastDayStr) { this.tDay.setText(dayStr).setColor(hgn ? '#ff8a7a' : '#fbecc8'); this.lastDayStr = dayStr; }
       this.tCoin.setText(S.kepeng === Infinity ? '∞' : String(S.kepeng));
-      var combat = !!(this.touchOn && this.world.battleT > 0 && !this.modal && !this.world.cutscene && !this.world.sleeping && !this.world.leaving);
+      var combat = !!(this.touchOn && (this.world.battleT > 0 || this.world.fight && this.world.fight.on) && !this.modal && !this.world.cutscene && !this.world.sleeping && !this.world.leaving);
       if (combat !== this.combatHud) {
         this.combatHud = combat;
         if (combat) this.healthValue.setFontFamily(LC.digits(LC.FONT));   // clear digits (moba-font.js): in the pixel font 54 reads as 84
@@ -1359,7 +1359,8 @@ window.LC = window.LC || {};
             LC.pauseExtraRow3 ? LC.pauseExtraRow3.call(self) : null,   // v2.7.1: the guide arrow on or off
             LC.pauseExtraRow4 ? LC.pauseExtraRow4.call(self) : null,   // (v2.7.4-v3.45: the prayer-time reminders; now unused)
             LC.pauseExtraRow5 ? LC.pauseExtraRow5.call(self) : null,   // v3.9: tap to use on or off
-            { icon: 'i_hoe', label: 'Controls', sub: self.touchOn ? 'Drag the left side to walk · USE to interact (and swing a weapon) · your abilities ring USE, and the arrow above it swaps weapons · drag hotbar or bag items to swap them · tap Pelita\'s card to fold it · MAP · II pauses' : 'WASD/Arrows move · E use/swing · V stone curse · 1-9/wheel select · Q tool · X eat · R ride · G glasses · Tab bag · J journal · M map · N music · F fullscreen' },
+            LC.pauseExtraRow6 ? LC.pauseExtraRow6.call(self) : null,   // v3.123: the fight controls (UIFight.js)
+            { icon: 'i_hoe', label: 'Controls', sub: self.touchOn ? 'Drag the left side to walk · USE to interact · in a fight, tap the big button to attack the nearest enemy, with your abilities round it · drag hotbar or bag items to swap them · tap Pelita\'s card to fold it · MAP · II pauses' : 'WASD/Arrows move · E use · in a fight: right-click walks and attacks, A attacks the nearest, Q W R abilities (Pause > Fight controls) · V stone curse · 1-9/wheel select · Q tool · X eat · R ride · G glasses · Tab bag · J journal · M map · N music · F fullscreen' },
             { icon: 'ic_moon', label: 'Quit to title', sub: LC.Net.role ? 'Also ends the co-op session.' : 'Anything since your last sleep (or save) is lost.', action: function () { self.quitToTitle(); } }
           ]).filter(Boolean).map(gridIcon);
         } }]

@@ -293,7 +293,7 @@ window.LC = window.LC || {};
     }
     cursor() {
       var p = this.mouse, over = this.panel || this.world.mode !== 'play' || this.buttonAt(p.x, p.y) || this.hintHit(p.x, p.y) || this.choiceAt(p.x, p.y);
-      if (this.world.chief && this.playing() && !over) over = this.cancelAt(p.x, p.y) || this.cMode !== 'strike' && this.onHud(p.x, p.y);
+      if (this.world.chief && this.playing() && !over) over = this.cancelAt(p.x, p.y) || !this.aims() && this.onHud(p.x, p.y);
       if (!over && this.powerAt(p.x, p.y)) over = true;
       var want = this.device === 'keys' && !over ? this.world.chief && this.cMode !== 'strike' ? '' : CURSOR : this.panel && this.hover >= 0 || over && !this.panel ? 'pointer' : '';
       if (!over && this.clickMode() && this.playing() && !this.dead) want = this.pcCursor(p);

@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.123.0 · Story fights that play like the 5v5.** When an enemy comes near, the farm buttons step aside for the [5v5's layout](docs/previews/story-fight-phone-3.123.png), and come back 3 seconds after the fight. **Tap Attack and you hit whoever is nearest**, whichever way you face: a far weapon shoots from where you stand, a close one walks up and strikes. Hold it to keep attacking, or tap an enemy to stay on that one. Your three main abilities sit right beside Attack; choose them in **Pause > Fight controls**. On a computer, [right-click walks and attacks](docs/previews/story-fight-pc-3.123.png), **A** attacks the nearest, and **Q, W, R** are your main abilities. Prefer WASD? Switch in the same place, or click **Walk** above the buttons. Damage, enemies and bosses are as before. And for Commanders in 5v5, the **Food** order now has a red **Cancel** button, like Strike.
+
 **v3.122.0 · A cheer for the super MVP.** The best player of a 5v5 match now jumps for joy on the stage, arms up, under fireworks and falling paper. The screens after a match are written in a plain font that is easier to read.
 
 **v3.121.0 · Who was best?** After a 5v5 match, see all ten players in order, from the super MVP to the 10th, whichever team they were on. The table at the end now lists each team from its MVP to 5th place.
@@ -227,8 +229,13 @@ Open **Friends** from the home screen (or press **K**), or from the pause menu w
 | Ride / get off (bicycle) | R | Select it in the hotbar and press **USE** |
 | Ride Naga Kecil (after Chapter 8): under the sea, and anywhere a bicycle can go | R (under the sea, or holding the Seruling Naga) | Select the Seruling Naga and press **USE** |
 | Put on / take off the Bunian glasses | G | Select them and press **USE** |
-| Swing a weapon (wherever enemies roam); with the Sumpit (after Chapter 10), shoot a dart the way you face | E | **USE** |
-| Change to your next weapon (wherever enemies roam) | 1 – 9 | The round-arrow button above **USE** (it shows the weapon you will get) |
+| **In a fight:** attack the nearest enemy (hold to keep attacking) | A (walking with WASD: Space) | The big **Attack** button |
+| In a fight: attack one enemy until it falls | Right-click it | Tap it |
+| In a fight: walk | Right-click the ground, or the arrow keys (or WASD: Pause > **Fight controls**) | The joystick |
+| In a fight: your three main abilities | Q, W, R | The three buttons beside Attack (drag Langkah Semaun to aim it) |
+| In a fight: stop | S | Let go |
+| In a fight: eat the first food in your hotbar, weapon still in hand | X | The food button |
+| Change to your next weapon | 1 – 9 | The round-arrow button above Attack (it shows the weapon you will get) |
 | Fold Pelita's card into a small bubble, or open it | Click the card | Tap the card |
 | Steer the vinta at sea (Chapter 11): it turns towards where you point | WASD / Arrow keys | Drag on the left side |
 | Stone curse (Sumpahan Batu, once you have it) | V | Tap the stone in the ring round **USE** |
@@ -243,6 +250,8 @@ Open **Friends** from the home screen (or press **K**), or from the pause menu w
 | Harimau Cahaya: Pelita becomes a tiger of light and fights beside you, once a day (after Chapter 20) | T | Tap the tiger in the ring round **USE** |
 | Ride Anak Putih across water (after Chapter 20, when it is grown) | Hold the brass bell + E beside water; R to get off | Select the bell, then USE |
 | Sing back the Ulek Mayang (Chapter 9) | 1 2 3 4 5 | Tap the lamps |
+
+**Fights like the 5v5 (v3.123).** While something hunts you, the story uses the 5v5's controls, and the farm's come back 3 seconds after the last enemy lets go. You never have to face an enemy: each tap of Attack goes to the nearest one your weapon can reach. A far weapon steps a little closer if it must, and never shoots at somebody behind a wall. A close weapon walks up and strikes. Tap an enemy (or right-click it) and your attacks stay on that one until it falls or gets away. **Pause > Fight controls** is where you choose the three abilities beside Attack and, on a computer, whether the mouse or WASD walks. Ships and the crocodile rides keep their own controls.
 
 **The battle pad (v3.30).** On a phone or tablet your abilities sit in a ring around the **USE** button, like the skill buttons around the attack button in phone battle games, so your right thumb reaches every one without leaving the corner. They take their places in the order you earn them, so a button you know never moves. A cooldown sweeps round its button like a clock with the seconds in the middle, and a ready ability glows. Where there is something to fight, the round-arrow button above USE changes to the next weapon in your hotbar, and Restu Ibu is a small badge on USE. Pelita's card (top right) folds into a small bubble when you tap it (it starts folded on phones and tablets) and opens again with another tap; both turn see-through when you walk underneath. On a computer, with touch controls off, the abilities stay in their rows beside the hotbar, with their keys.
 

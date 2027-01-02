@@ -79,34 +79,41 @@ async function test(browser, touch) {
   await p.evaluate(() => {
     w.takeCommand(0); ui.setKeys(); ui.layout(); w.chief.strikeCd = 0; w.sync(); w.moveCamera(0.1, 0);
   });
-  const strike = await p.evaluate(() => point(ui.cBtns[1].x, ui.cBtns[1].y));
-  await press(strike);
-  await p.waitForFunction(() => ui.cMode === 'strike' && ui.cBtns[1].name.text === 'Cancel');
-  await shot('strike');
-  await press(strike);
-  const canceled = () => p.evaluate(() => !ui.cMode && !ui.cFingers.size && !ui.cQueue.length && !w.chief.strikeCd &&
-    !m.zones.some(z => z.kind === LC.MobaData.command.strike.id) && ui.cBtns[1].name.text === 'Strike');
-  assert.ok(await canceled(), 'cancel without firing');
-  if (!touch) {
-    await press(strike); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
-    assert.ok(await canceled(), 'Escape cancels Strike');
-  }
-  await press(strike);
-  const center = await p.evaluate(() => point(ui.W / 2, ui.H / 2));
-  if (touch) {
-    const cdp = await p.context().newCDPSession(p);
-    for (const [type, pos] of [['touchStart', center], ['touchMove', strike], ['touchEnd', null]]) {
-      await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pos ? [{ x: pos[0], y: pos[1] }] : [] });
+  // Strike and Food aim the same way, and both turn into Cancel
+  for (const [id, n, name, wait] of [['strike', 1, 'Strike', 'strikeCd'], ['feed', 5, 'Food', 'feedCd']]) {
+    await p.evaluate(wait => { w.chief[wait] = 0; w.chief.bekal = 300; }, wait);
+    const button = await p.evaluate(n => point(ui.cBtns[n].x, ui.cBtns[n].y), n);
+    const ready = () => p.evaluate(([n, name, wait]) => !ui.cMode && !ui.cFingers.size && !ui.cQueue.length && !w.chief[wait] &&
+      (n !== 1 || !m.zones.some(z => z.kind === LC.MobaData.command.strike.id)) && ui.cBtns[n].name.text === name && ui.cBtns[n].icon.frame.name !== 'ic_cancel', [n, name, wait]);
+    await p.waitForFunction(([n, name]) => ui.cBtns[n].name.text === name, [n, name]);
+    await press(button);
+    await p.waitForFunction(([id, n]) => ui.cMode === id && ui.cBtns[n].name.text === 'Cancel' && ui.cBtns[n].icon.frame.name === 'ic_cancel', [id, n]);
+    await shot(id);
+    await press(button); await p.waitForTimeout(120);
+    assert.ok(await ready(), name + ': cancel without an order');
+    if (!touch) {
+      await press(button); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+      assert.ok(await ready(), 'Escape cancels ' + name);
+      await press(button); await p.mouse.move(700, 300); await p.mouse.down({ button: 'right' }); await p.mouse.up({ button: 'right' }); await p.waitForTimeout(200);
+      assert.ok(await ready(), 'a right-click cancels ' + name);
     }
-  } else {
-    await p.mouse.move(...center); await p.mouse.down(); await p.mouse.move(...strike); await p.mouse.up();
+    await press(button);
+    const center = await p.evaluate(() => point(ui.W / 2, ui.H / 2));
+    if (touch) {
+      const cdp = await p.context().newCDPSession(p);
+      for (const [type, pos] of [['touchStart', center], ['touchMove', button], ['touchEnd', null]]) {
+        await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pos ? [{ x: pos[0], y: pos[1] }] : [] });
+      }
+    } else {
+      await p.mouse.move(...center); await p.mouse.down(); await p.mouse.move(...button); await p.mouse.up();
+    }
+    await p.waitForTimeout(250);
+    assert.ok(await ready(), name + ': drag to cancel');
+    await press(button); await press(center);
+    await p.waitForFunction(wait => w.chief[wait] > 0 && !ui.cMode, wait);
   }
-  await p.waitForTimeout(250);
-  assert.ok(await canceled(), 'drag to cancel');
-  await press(strike); await press(center);
-  await p.waitForFunction(() => w.chief.strikeCd > 0 && !ui.cMode);
   assert.deepEqual(errors, []);
-  console.log((touch ? 'Touch' : 'Desktop') + ' bosses, powers, cancel and strike passed.');
+  console.log((touch ? 'Touch' : 'Desktop') + ' bosses, powers, Strike, Food and their Cancel passed.');
   await p.close();
 }
 (async () => {
