@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.124.1 · Tong Bedil explodes.** Pak Damit’s [barrel blast](docs/previews/tong-bedil.gif) throws out wood and iron, then fades into smoke and embers. Stacked barrels erupt together with a single shockwave.
+
 **v3.124.0 · Pak Damit stacks his barrels.** In the 5v5, Pak Damit can lay up to five Tong Bedil, each for 30 seconds. They blow up when an enemy hero comes near, when he clicks or taps one, or all at once when he presses the skill while it recharges. Barrels that touch go up together and their damage adds up.
 
 **v3.123.0 · Story fights that play like the 5v5.** When an enemy comes near, the farm buttons step aside for the [5v5's layout](docs/previews/story-fight-phone-3.123.png), and come back 3 seconds after the fight. **Tap Attack and you hit whoever is nearest**, whichever way you face: a far weapon shoots from where you stand, a close one walks up and strikes. Hold it to keep attacking, or tap an enemy to stay on that one. Your three main abilities sit right beside Attack; choose them in **Pause > Fight controls**. On a computer, [right-click walks and attacks](docs/previews/story-fight-pc-3.123.png), **A** attacks the nearest, and **Q, W, R** are your main abilities. Prefer WASD? Switch in the same place, or click **Walk** above the buttons. Damage, enemies and bosses are as before. And for Commanders in 5v5, the **Food** order now has a red **Cancel** button, like Strike.
