@@ -157,6 +157,87 @@ window.LC = window.LC || {};
     draw: K.human(santubong), face: K.portrait(santubong), stride: 40, shot: 'benang', trail: [18, 2.4, 0xffd24a], blow: 'zap', color: 0xffd24a, light: [0xffd24a, 0xfffbe0], like: 'pelita'
   });
 
+  // Tong Bedil. The blast starts at the fuse, pushes out at ground level, then rolls up into smoke.
+  // One sheet for every barrel, including a whole chain going off in the same frame.
+  K.powderSheet = function (scene) {
+    var key = 'tong_bedil_blast', size = 96;
+    if (scene.textures.exists(key)) return key;
+    var sheet = scene.textures.createCanvas(key, size * 4, size * 4), ctx = sheet.context;
+    var pen = new LC.Art.Painter(ctx, size, size);
+    for (var i = 0; i < 16; i++) {
+      var x = i % 4 * size, y = Math.floor(i / 4) * size;
+      ctx.save(); ctx.translate(x + 48, y + 68);
+      powder(pen, i);
+      ctx.restore();
+      sheet.add('blast' + i, 0, x, y, size, size);
+    }
+    sheet.refresh();
+    return key;
+  };
+  function powder(p, f) {
+    var cream = '#ffffde', gold = '#ffda47', orange = '#ff761d', red = '#d7341c', edge = '#712038';
+    var spread = [0.18, 0.5, 0.8, 0.96, 1][Math.min(f, 4)], lift = Math.max(0, f - 3);
+    var i, a, x, y, r, dx, dy;
+    // A scalloped silhouette, with a charcoal rim on the outside and hot light below.
+    var clouds = [[-22,-6,9], [21,-5,10], [-15,-17,11], [15,-19,12], [-3,-25,12],
+      [4,-14,14], [-7,-9,12], [12,-4,9], [-16,-2,8], [0,-2,10]];
+    if (f >= 2) clouds.forEach(function (c, j) {
+      var age = f + (j * 3 % 5) - 2, cool = age > 6, rise = Math.max(0, age - 5);
+      var u = c[0] * spread + Math.sin(j * 5) * lift * 0.6;
+      var v = c[1] * spread - lift * (1.4 + (j % 3) * 0.35);
+      var s = c[2] * spread + 1 - Math.max(0, age - 9) * 1.45;
+      if (s < 1) return;
+      p.disc(u, v, s + 1, cool ? '#362434' : edge);
+      p.disc(u, v, s, cool ? '#594052' : red);
+      p.disc(u - s * 0.15, v - s * 0.23, s * 0.77, cool ? '#84606a' : orange);
+      p.disc(u - s * 0.35, v - s * 0.45, s * 0.43, cool ? '#ab8080' : gold);
+      if (rise < 6) p.ell(u, v + s * 0.42, s * 0.8, s * 0.46, cool ? red : gold);
+    });
+    if (f < 7) {
+      // Uneven jets of powder, brightest for the first two frames.
+      var power = [0.48, 0.89, 1, 0.94, 0.74, 0.5, 0.25][f];
+      [red, orange, gold, cream].forEach(function (color, layer) {
+        var pts = [];
+        for (var j = 0; j < 26; j++) {
+          var theta = j * Math.PI / 13 + 0.13;
+          var len = (j % 2 ? 12 : 32 + j * 7 % 13) * power * (1 - layer * 0.18);
+          pts.push([Math.cos(theta) * len, -7 + Math.sin(theta) * len * (j > 13 ? 1.18 : 0.57)]);
+        }
+        p.poly(pts, f === 0 ? cream : color);
+      });
+    }
+    if (f > 0 && f < 10) {
+      r = [0, 8, 13, 17, 18, 16, 13, 10, 6, 3][f];
+      for (i = 0; i < 7; i++) {
+        a = i * 2.4;
+        x = Math.sin(a) * r * 0.7; y = -6 - Math.abs(Math.cos(a)) * r * 0.8 - lift;
+        p.disc(x, y, r * 0.62, f < 6 ? gold : orange);
+        p.disc(x * 0.82, y + 1, r * 0.47, f < 5 ? cream : gold);
+      }
+      p.ell(0, -7 - lift, r * 0.74, r * 0.67, f < 6 ? cream : gold);
+    }
+    // Splintered staves and iron hoops tumble in ballistic arcs. Embers climb after the smoke.
+    for (i = 0; i < 8 && f > 0 && f < 13; i++) {
+      a = i * 2.3 + f * (i % 2 ? 0.66 : -0.53);
+      x = (i % 2 ? -1 : 1) * (5 + f * (1.1 + i % 4 * 0.67));
+      y = -7 - f * (4.6 + i * 3 % 5) + f * f * 0.53;
+      if (y > 12) continue;
+      dx = Math.cos(a) * 3; dy = Math.sin(a) * 3;
+      p.line(x - dx, y - dy, x + dx, y + dy, '#391f2c', 3);
+      p.line(x - dx, y - dy, x + dx, y + dy, i % 3 ? '#c97b39' : '#9c96ab', 2);
+      p.px(x + dx, y + dy, cream);
+    }
+    for (i = 0; i < 26 && f > 0; i++) {
+      var t = f - i % 4;
+      if (t < 1 || t > 8 + i % 7) continue;
+      a = i * 2.4;
+      r = (26 + i * 5 % 19) * (1 - Math.exp(-t * 0.36));
+      x = Math.cos(a) * r; y = Math.sin(a) * r * 0.57 - 5 - t * 2.3;
+      p.rect(x, y, 1, 2, t < 6 ? gold : orange);
+      if (t < 9) p.px(x, y + 2, cream);
+    }
+  }
+
   // ------------------------------------------------------------------ what they throw
   Object.assign(K.props, {
     peluru: [11, 11, function (p) { p.ell(5.5, 5.5, 4, 4, '#4a4656'); p.ell(4.6, 4.4, 2, 1.8, '#8d8a9a'); p.px(4, 4, '#ffffff'); }],

@@ -54,13 +54,29 @@ window.LC = window.LC || {};
     berantai: { fly: 'rantai2', spin: 13, gun: true, land: 'crash', cast: function (e, who, quiet) { this.muzzle(e, 1, quiet); } },
     dentum: { fly: 'peluru_besar', gun: true, land: 'hempas', cast: function (e, who, quiet, mine) { this.muzzle(e, 2.4, quiet); this.ring(e.x, e.y - 6, 8, 44, 0.4, 0xffe27a, 5, 0.35); if (mine) this.shake(7, 300); else if (this.sees(e.x, e.y, 0)) this.shake(3, 200); } },
     tong: { land: 'letup', cast: function (e) {   // it flies there in a high curve
+      K.powderSheet(this);
       var self = this, im = this.add.image(e.x, e.y - 24, 'moba', 'tong').setDepth(1500);
       this.movers.push({ im: im, t: 0, life: 0.4, step: function (k) { im.setPosition(ease(e.x, e.tx, k), ease(e.y, e.ty, k) - 10 - Math.sin(k * Math.PI) * 46 - 12 * (1 - k)).setRotation(k * 6.28 * (e.ax < 0 ? -1 : 1)); if (Math.random() < 0.5) self.part(im.x, im.y - 8, 0, -20, 0, 0.3, 0xffc46a, 1); } });
     }, burst: function (e, near) {
-      var i; this.say('ledak', near ? 1 : 3, e.x, e.y); this.ring(e.x, e.y - 6, 8, e.r + 6, 0.36, 0xff9a3c, 8, 0.6); this.ring(e.x, e.y - 6, 4, e.r * 0.7, 0.28, 0xffffff, 5, 0.6); this.burst(e.x, e.y - 10, 30, [0xffe27a, 0xff8a2e, 0xd8403a, 0x4a4250], 150);
-      this.puffsAt(e.x, e.y - 4, 7, 44, 13, 0.9, 0.75); this.puffsAt(e.x, e.y - 22, 4, 26, 12, 1.1, 0.6); this.crack(e.x, e.y, 24);
-      for (i = 0; i < 7; i++) this.part(e.x, e.y - 8, some(-120, 120), some(-190, -90), 420, 0.6, i % 2 ? 0x8a5a38 : 0x6a4029, 3);
-      if (near) this.shake(5, 240);
+      var calm = LC.HitFeel.reducedMotion(), key = K.powderSheet(this);
+      // A stack fans out from a single impact. Keep one shockwave and one camera kick.
+      var stack = 0;
+      this.movers.forEach(function (m) {
+        if (m.powder && m.t === 0 && Math.hypot(m.powder.x - e.x, m.powder.y - e.y) < 12) stack++;
+      });
+      if (calm && stack) return;
+      var side = stack % 2 ? -1 : 1, offset = stack ? (stack < 3 ? 10 : 5) * side : 0;
+      var fire = this.add.image(e.x + offset, e.y, key, calm ? 'blast4' : 'blast0').setOrigin(0.5, 68 / 96).setDepth(1500);
+      fire.setFlipX(side < 0).setScale(stack ? 0.8 : 1, stack ? 1 + 0.09 * stack : 1);
+      this.movers.push({ im: fire, powder: e, t: 0, life: calm ? 0.32 : 0.72, step: function (k) {
+        if (!calm) fire.setFrame('blast' + Math.min(15, Math.floor(k * 16)));
+        fire.setAlpha(calm ? 0.78 * (1 - k) : Math.min(1, (1 - k) * 1.7));
+      } });
+      if (stack) return;
+      this.say('ledak', near ? 1 : 3, e.x, e.y);
+      this.ring(e.x, e.y, 6, e.r, 0.3, 0xffb43d, 3, 0.12);
+      this.crack(e.x, e.y, 24);
+      if (near && !calm) this.shake(5, 240);
     }, decal: function (d, z) { d.ims.push(this.add.image(z.x, z.y, 'moba', 'tong').setOrigin(0.5, 0.86).setVisible(false)); },
     draw: function (d, x, y, k, time) {
       var z = d.z, im = d.ims[0], on = z.trap && z.wait <= 0 && this.sees(x, y, 30), blink = Math.floor(time / 160) % 2;
