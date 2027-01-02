@@ -647,7 +647,7 @@ window.LC = window.LC || {};
         case 'cast': if (!who || who.type !== 'hero' || !(e.slot >= 0 && e.slot <= 2) || e.as !== undefined && !(S.mates(who) && [0, 1, 2].indexOf(e.as) >= 0)) return; break;
         case 'swap': if (!who || who.type !== 'hero' || !S.mates(who) || [0, 1, 2].indexOf(e.to) < 0 || !Number.isFinite(e.x + e.y)) return; who.who = e.to; who.whoN = this.f - late; break;
         case 'wave': m.waves = 1; break;
-        case 'spell': if (!D.spells[e.spell]) return; break;
+        case 'spell': if (!D.spells[e.spell] || e.tx !== undefined && !Number.isFinite(e.tx + e.ty)) return; break;
         case 'whirled': if (!who || !who.effects || !(e.last > 0 && e.last < 3) || !Number.isFinite(e.x + e.y)) return; break;
         case 'tied': case 'parried': case 'gift': case 'bloom': case 'dazed': case 'spooked': case 'rescued': if (!who || who.type !== 'hero' || !Number.isFinite(e.x + e.y)) return; break;
         case 'finisher': case 'rose': if (!who || who.type !== 'hero') return; break;

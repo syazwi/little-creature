@@ -377,6 +377,7 @@ window.LC = window.LC || {};
           if (e.spell === 'langkah') for (var j = 0; j < 14; j++) this.part(e.x - e.ax * j * 1.5 + (Math.random() - 0.5) * 12, e.y - 4 - Math.random() * 20, -e.ax * 60, -e.ay * 60, 0, 0.35, j % 2 ? 0xffd694 : 0xffffff, j % 3 ? 1 : 2);
           else if (e.spell === 'penawar') { this.ring(e.x, e.y - 12, 6, 30, 0.45, 0x8fe388, 4, 0.35); this.burst(e.x, e.y - 12, 14, [0x8fe388, 0xd9ffc4], 60); }
           else this.ring(e.x, e.y, 10, 32, 0.35, 0xffe08a, 3);
+          if (e.tx !== undefined) this.overTrees(e, mine);
           break;
         case 'guard': if (this.sees(e.x, e.y, 40)) { this.say('tangkis', mine ? 0 : 3, e.x, e.y); this.say('besi', mine ? 0 : 3, e.x, e.y); this.ring(e.x, e.y - 14, 8, 32, 0.45, 0xffd166, 5, 0.3); this.burst(e.x, e.y - 14, 14, [0xffd166, 0xfff2c8], 70); } if (mine) ui.number('guard', e.x, e.y - 48, 'Loket Fajar!', 'gold'); break;
         case 'sky': this.skyTurns(e); break;

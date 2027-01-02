@@ -200,7 +200,7 @@ window.LC = window.LC || {};
     var base = M.mirror(M.spots.fountain, h.team), best = null, score = 25;
     if (!foes.length || M.clear(h.x - 60, h.y - 60, h.x + 60, h.y + 60, 8) && M.clear(h.x - 60, h.y + 60, h.x + 60, h.y - 60, 8) && M.clear(h.x - 60, h.y, h.x + 60, h.y, 8) && M.clear(h.x, h.y - 60, h.x, h.y + 60, 8)) return null;
     for (var i = 0; i < 16; i++) {
-      var a = i * Math.PI / 8, ux = Math.cos(a) * (h.team ? -1 : 1), uy = Math.sin(a), to = S.landing(h, ux, uy, sk.range), near = 999;
+      var a = i * Math.PI / 8, ux = Math.cos(a) * (h.team ? -1 : 1), uy = Math.sin(a), to = S.landing(h, ux, uy, sk.range || sk.dash), near = 999;
       if (!to.over || Math.hypot(to.x - base.x, to.y - base.y) > S.dist(h, base) + 30 || enemyTower(m, { team: h.team, x: to.x, y: to.y }, 6)) continue;
       foes.forEach(function (f) { near = Math.min(near, Math.hypot(to.x - f.x, to.y - f.y) - S.dist(h, f)); });
       near += (S.dist(h, base) - Math.hypot(to.x - base.x, to.y - base.y)) * 0.5;
@@ -355,14 +355,15 @@ window.LC = window.LC || {};
     return best === h.who ? 0 : best + 1;
   }
 
-  // the battle spell, when running away or chasing. go: where it is walking
+  // the battle spell, when running away or chasing. go: where it is walking. Or the way to dash: over the trees, where nobody follows
   function trick(m, h, ai, L, flee, foes, target, go) {
     if (h.spellCd > 0 || chance(ai) > L.spell) return false;
     var hp = h.hp / h.max, sp = D.spells[h.spell], d = target ? S.dist(target, h) : 999, range = S.range(h), walks = !!(go && (go.x || go.y));
     if (sp.heal) return hp < (flee ? 0.4 : 0.45) && m.t - h.hurtT < 2;
-    if (flee) return walks && foes.some(function (f) { return S.dist(f, h) < (sp.dash ? 95 : 130); });
+    if (flee) return walks && foes.some(function (f) { return S.dist(f, h) < (sp.dash ? 95 : 130); }) && (sp.dash && overTrees(m, h, sp, foes) || true);
     return walks && range < 50 && hp > 0.35 && d > range + 14 && d < range + (sp.dash ? 62 : 110) && target.hp < target.max * (sp.dash ? 0.4 : 0.6);
   }
+  function useTrick(out, way) { out.spell = !!way; if (way && way !== true) { out.x = way.x; out.y = way.y; } }
   // A teammate's ping this bot should answer. Who comes is decided once, by whoever sees it first: the nearest who are well enough
   function called(m, h, view) {
     for (var i = m.pings.length - 1; i >= 0; i--) {
@@ -645,7 +646,7 @@ window.LC = window.LC || {};
       if (quiet && S.dist(h, to) > limit) { out.recall = true; return out; }
       var flee = toward(h, to.x, to.y);
       out.x = flee.x; out.y = flee.y;
-      if (chased) { out.cast = support(m, h) || choose(m, h, ai, L, 'flee', foes, null, flee); out.spell = !out.cast && trick(m, h, ai, L, true, foes, null, flee); }
+      if (chased) { out.cast = support(m, h) || choose(m, h, ai, L, 'flee', foes, null, flee); useTrick(out, !out.cast && trick(m, h, ai, L, true, foes, null, flee)); }
       return out;
     }
     if (zone && ai.dodge) {
@@ -718,7 +719,7 @@ window.LC = window.LC || {};
         brave = weak && !!cover;
         go = careful(m, h, go, brave);
         out.x = go.x; out.y = go.y;
-        out.spell = !out.cast && trick(m, h, ai, L, false, foes, target, go);
+        useTrick(out, !out.cast && trick(m, h, ai, L, false, foes, target, go));
         return out;
       }
       if (ratio < L.nerve * (urgent ? 0.55 : met ? 0.72 : 1) && d < 150) {   // not now: fall back toward cover, still throwing what reaches
@@ -726,7 +727,7 @@ window.LC = window.LC || {};
         out.x = fall.x; out.y = fall.y;
         if (d < range && (ratio > 0.55 || urgent)) { out.attack = true; out.target = target.id; }
         if (d < 120) out.cast = support(m, h) || choose(m, h, ai, L, ratio < 0.55 ? 'flee' : 'fight', foes, target, fall);
-        out.spell = !out.cast && ratio < 0.7 && trick(m, h, ai, L, true, foes, target, fall);
+        useTrick(out, !out.cast && ratio < 0.7 && trick(m, h, ai, L, true, foes, target, fall));
         return out;
       }
     }

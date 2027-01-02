@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.125.0 · Langkah goes over everything.** In 5v5, the battle spell **Langkah** now carries you [over trees](docs/previews/5v5-langkah-trees-3.125.png), pillars and even [the crowd in the stands](docs/previews/5v5-langkah-crowd-3.125.png), who cheer as you fly by. Nothing can hit you until you land on the other side. Bots know the trick too: a hurt one may leave you standing in front of the trees.
+
 **v3.124.1 · Tong Bedil explodes.** Pak Damit’s [barrel blast](docs/previews/tong-bedil.gif) throws out wood and iron, then fades into smoke and embers. Stacked barrels erupt together with a single shockwave.
 
 **v3.124.0 · Pak Damit stacks his barrels.** In the 5v5, Pak Damit can lay up to five Tong Bedil, each for 30 seconds. They blow up when an enemy hero comes near, when he clicks or taps one, or all at once when he presses the skill while it recharges. Barrels that touch go up together and their damage adds up.

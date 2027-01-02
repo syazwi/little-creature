@@ -275,10 +275,14 @@ window.LC = window.LC || {};
     if (sp.heal && h.hp >= h.max) { emit(m, 'none', { who: h.id, slot: 3 }); return; }   // nothing to heal: not spent
     var x = input.x || input.y ? input.x : h.fx, y = input.x || input.y ? input.y : h.fy, d = Math.hypot(x, y) || 1;
     h.spellCd = sp.cd; h.recall = 0;
-    emit(m, 'spell', { who: h.id, spell: h.spell, x: Math.round(h.x), y: Math.round(h.y), ax: x / d, ay: y / d });
+    var e = emit(m, 'spell', { who: h.id, spell: h.spell, x: Math.round(h.x), y: Math.round(h.y), ax: x / d, ay: y / d });
     if (sp.heal) mend(m, h, at(sp.heal, h.level), null);
     if (sp.fast) afflict(m, h, 'run', sp.last, sp.fast);
-    if (sp.dash) { h.wind = 0; h.fx = x / d; h.fy = y / d; h.dash = { x: x / d * sp.dash / sp.time, y: y / d * sp.dash / sp.time, left: sp.time }; }
+    if (sp.dash) {
+      h.wind = 0; h.fx = x / d; h.fy = y / d;
+      if (vault(m, h, sp, undefined, undefined, h.fx, h.fy)) { e.tx = Math.round(h.dash.tx); e.ty = Math.round(h.dash.ty); }   // trees, a stand or a pillar in the way: over them
+      else h.dash = { x: h.fx * sp.dash / sp.time, y: h.fy * sp.dash / sp.time, left: sp.time };
+    }
   }
 
   function home(h) {
@@ -637,10 +641,10 @@ window.LC = window.LC || {};
     for (d = far - 45; d > 0; d -= 5) if (!M.blocked(h.x + ux * d, h.y + uy * d, HR)) return { x: h.x + ux * d, y: h.y + uy * d };
     return { x: h.x, y: h.y };
   }
-  // a hop or a flying kick that meets trees goes over them, and nothing hits him meanwhile. False: the way is open, or it is not that kind of move
+  // a hop, a flying kick or the spell Langkah that meets trees goes over them, and nothing hits him meanwhile. False: the way is open, or it is not that kind of move
   function vault(m, h, sk, slot, part, ux, uy) {
     if (!sk.over) return false;
-    var to = landing(h, ux, uy, sk.range), t = D.jump.time;
+    var to = landing(h, ux, uy, sk.range || sk.dash), t = D.jump.time;
     if (!to.over) return false;
     h.dash = { x: (to.x - h.x) / t, y: (to.y - h.y) / t, left: t, slot: slot, part: part, ux: ux, uy: uy, hit: [], over: true, tx: to.x, ty: to.y };
     afflict(m, h, 'aloft', t + 0.02);

@@ -709,10 +709,29 @@ test('bots follow the suggestion: items, then better ones, until there is nothin
 });
 
 // ------------------------------------------------------------------ battle spells and pings
-test('Langkah: 60 px, never through a wall, 90 s', () => {
+test('Langkah: 60 px, 90 s, and over trees, the stands and pillars', () => {
   const m = match([['badang', 0, 800, 480]]), h = m.heroes[0]; h.spell = 'langkah'; once(m, 0, { x: 1, spell: true }); run(m, 0.3); near(h.x, 860, 3); near(h.spellCd, 90 - 0.3, 0.1);
   once(m, 0, { x: 1, spell: true }); run(m, 0.3); assert.ok(h.x < 865, 'not again so soon');
-  const n = match([['badang', 0, 640 - 12, 232]]), w = n.heroes[0]; w.spell = 'langkah'; once(n, 0, { x: 1, spell: true }); run(n, 0.3); assert.ok(w.x <= 632.1, 'the stand stops it');
+  const n = match([['badang', 0, 640 - 12, 232]]), w = n.heroes[0]; w.spell = 'langkah'; n.camps.length = 0; once(n, 0, { x: 0, y: 1, spell: true }); run(n, 0.3); near(w.x, 628, 1, 'along the stand it is a plain dash');
+  // [from x, y, which way, what]: he lands on open ground behind it, and nothing hits him on the way
+  for (const [x, y, dx, dy, what] of [[290, 238, 0, 1, 'the thick trees'], [290, 330, 0, -1, 'and back'], [500, 214, 0, 1, 'thin trees'], [628, 272, 1, 0, 'a stand'], [684, 206, 0, 1, 'the upper stand'], [730, 386, 0, 1, 'a pillar'], [1310, 238, 0, 1, 'the other half']]) {
+    const q = match([['badang', 0, x, y], ['badang', 1, 1400, 480]]), a = q.heroes[0]; q.camps.length = 0; a.spell = 'langkah'; assert.ok(!M.blocked(x, y, 8), what + ': a start on open ground');
+    once(q, 0, { x: dx, y: dy, spell: true }); const e = q.events.find((v) => v.type === 'spell'), hp = a.hp; assert.ok(a.dash.over && S.effect(a, 'aloft'), what); S.hurt(q, a, 500, q.heroes[1], 'attack'); assert.equal(a.hp, hp, what + ': out of reach');
+    run(q, 0.4); assert.ok(!a.dash && !S.effect(a, 'aloft') && !M.blocked(a.x, a.y, 8), what); near(a.x, e.tx, 1); near(a.y, e.ty, 1);
+    const far = (a.x - x) * dx + (a.y - y) * dy; assert.ok(far >= 59 && far <= D.jump.reach && !M.clear(x, y, a.x, a.y, 8), what + ' ' + far);
+  }
+  // the edge of the field stops him, and so do trees that go on for too long
+  for (const [x, y, dx, dy] of [[800, 74, 0, -1], [414, 240, 1, 0]]) { const q = match([['badang', 0, x, y]]), a = q.heroes[0]; q.camps.length = 0; a.spell = 'langkah'; once(q, 0, { x: dx, y: dy, spell: true }); assert.ok(!a.dash || !a.dash.over); run(q, 0.4); assert.ok(!M.blocked(a.x, a.y, 8) && Math.hypot(a.x - x, a.y - y) < 62); }
+  // a hurt bot who is chased beside the trees goes over them, on both sides of the field
+  for (const team of [0, 1]) {
+    let used = 0, over = 0; const X = (v) => team ? 1600 - v : v;
+    for (let seed = 1; seed <= 12; seed++) {
+      const c = match([['badang', team, X(290), 238], ['kesuma', 1 - team, X(310), 204], ['tuah', 1 - team, X(280), 200]], { seed }), b = c.heroes[0], inputs = []; b.spell = 'langkah'; b.bot = true; b.hp = b.max * 0.2;
+      for (let i = 0; i < 45 && b.spellCd <= 0; i++) { b.cds = [9, 9, 9]; MobaBots.fill(c, inputs, 'hard'); S.step(c, inputs, dt); }
+      if (b.spellCd > 0) { used++; if (b.dash && b.dash.over && b.dash.ty > 326) over++; }
+    }
+    assert.ok(used >= 8 && over >= used * 0.75, `team ${team}: ${over} of ${used} over the trees`);
+  }
 });
 test('Penawar heals 90 + 25 a level and is not spent on a healthy hero; Lari is 35% for 6 s', () => {
   const m = match([['badang', 0, 800, 480]]), h = m.heroes[0]; h.spell = 'penawar'; once(m, 0, { spell: true }); assert.equal(h.spellCd, 0);

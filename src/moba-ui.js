@@ -80,6 +80,8 @@ window.LC = window.LC || {};
       when: function (m, h) { return m.zones.some(function (z) { return z.team !== h.team && z.wait > 0 && (z.kind === 'manjanik' || z.kind === 'sinar') && Math.hypot(z.x - h.x, z.y - h.y) < 130; }); } },
     { id: 'jump', touch: 'Your leap can cross trees! Aim it straight at them', keys: 'Your leap can cross trees! Aim it straight at them', last: 7,
       when: function (m, h, s) { return s.skill0 && [0, 1, 2].some(function (n) { var sk = S.skill(h, n); return S.opened(h, n) && h.cds[n] <= 0 && (sk.shape === 'leap' || sk.over) && S.landing(h, h.fx * (sk.shape === 'hop' ? -1 : 1), h.fy * (sk.shape === 'hop' ? -1 : 1), sk.range).over; }); } },
+    { id: 'over', touch: 'Langkah clears trees and the crowd! Walk at them and tap it', keys: 'Langkah clears trees and the crowd! Aim at them and press {spell}', last: 7,
+      when: function (m, h, s) { var sp = D.spells[h.spell]; return s.skill0 && !!sp && sp.over && h.spellCd <= 0 && S.landing(h, h.fx, h.fy, sp.dash).over; } },
     { id: 'night', touch: 'At night, spirits guard the enemy\'s side. Yours are friendly', keys: 'At night, spirits guard the enemy\'s side. Yours are friendly', last: 7, when: function (m) { return LC.MobaNight.at(m.t).on; } },
     { id: 'gun', touch: 'Their Rentaka fires while someone heals there. Step away!', keys: 'Their Rentaka fires while someone heals there. Step away!', last: 6,
       when: function (m, h) { return m.shots.some(function (s) { return s.target === h.id && s.kind === D.command.guard.id; }); } },

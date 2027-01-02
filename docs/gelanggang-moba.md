@@ -182,7 +182,7 @@ World size **1600 x 960** pixels (100 x 60 tiles of 16). Origin at the top left.
 
 Mirrored top to bottom means `y` becomes `960 - y - h`. Walls stop walking and dashes. Shots and skills pass over them, unless a skill says otherwise.
 
-**Jumping over them (v3.72).** Whoever leaps or jumps clears trees, stands and pillars: Badang (*Angkat Bumi*), Sang Kancil (*Lompat*), Awang Semaun (his third move), Pelita as the tiger (*Sergap*), Belalang (*Undur*, the way he hops) and Kesuma (his flying kick). Aimed more than 14 px into the trees, he flies on to the first open ground behind them, up to 150 px from where he stood, and nothing can hit him on the way. Aimed less deep, or with no open ground within reach, he comes down in front. The circle of the aim shows where. Dashes (*Langkah Semaun*'s two cuts, the spell *Langkah*) still stop at the trees, and nobody can leave the field. Numbers: `jump` in `moba-data.js`; rule: `landing` and `vault` in `moba-sim.js`.
+**Jumping over them (v3.72).** Whoever leaps or jumps clears trees, stands and pillars: Badang (*Angkat Bumi*), Sang Kancil (*Lompat*), Awang Semaun (his third move), Pelita as the tiger (*Sergap*), Belalang (*Undur*, the way he hops) and Kesuma (his flying kick). Aimed more than 14 px into the trees, he flies on to the first open ground behind them, up to 150 px from where he stood, and nothing can hit him on the way. Aimed less deep, or with no open ground within reach, he comes down in front. The circle of the aim shows where. The battle spell *Langkah* does the same since v3.125. Dashes that are skills (*Langkah Semaun*'s two cuts) still stop at the trees, and nobody can leave the field. Numbers: `jump` in `moba-data.js`; rule: `landing` and `vault` in `moba-sim.js`.
 
 **Bushes, also used four times each:** `[592,216,40,24]`, `[592,392,40,24]`, `[592,296,32,64]`
 
@@ -445,7 +445,7 @@ The owner's idea: whoever is almost beaten gets a chance to come back stronger, 
 
 Choose one before the match:
 
-- **Langkah:** a 60 px dash that cannot pass through walls. 90 s.
+- **Langkah:** a 60 px dash. Trees, pillars and the crowd's stands in the way: you go over them to the first open ground, at most 150 px from where you stood, and nothing can hit you on the way (v3.125). 90 s.
 - **Penawar:** heal 90 + 25 per level. 75 s. Not spent at full health.
 - **Lari:** 35% faster for 6 s. 70 s.
 

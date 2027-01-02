@@ -118,7 +118,7 @@ window.LC = window.LC || {};
     sellBack: 0.6,
     // Battle spells: one, chosen before the match
     spells: {
-      langkah: { name: 'Langkah', text: 'A quick dash the way you walk.', cd: 90, dash: 60, time: 0.16 },
+      langkah: { name: 'Langkah', text: 'A quick dash the way you walk. It clears trees and the crowd.', cd: 90, dash: 60, time: 0.16, over: true },
       penawar: { name: 'Penawar', text: 'Heals you at once.', cd: 75, heal: [90, 25] },
       lari: { name: 'Lari', text: 'Run 35% faster for 6 seconds.', cd: 70, fast: 0.35, last: 6 }
     },
