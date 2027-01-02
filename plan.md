@@ -400,6 +400,22 @@ The owner asked for a MOBA in the gelanggang, 5v5, equal on phone and computer. 
 - Rooms use the PeerJS prefix `littlecreature-moba-` with their own version number (`src/moba-net.js`). Raise `VERSION` there whenever the packets, the rules or the numbers in `moba-data.js` change, so that two versions of the game never share a room.
 - Friends invites have the kind `moba`. `hi` carries `can: ['moba']`, so the button knows when a friend's version is too old.
 
+### The game never stands still, and costs less (v3.127)
+The owner: "please audit the current game app, there is cases the screen frozen and stuck. fix it. ensure the game is smooth and lightweight fast".
+- **Why it froze:** Phaser asks for the next picture only when this one went well. One error anywhere stopped the game for good. Found with a player that presses anything, in all places with the finished story, at every step of every chapter, and in whole 5v5 matches:
+  - 5v5: "Hang Tuah protects you!" and "Semaun is leaping to you!" gave the word `ally` or `foe` where two faces belong (`playCast` in `Moba.js`, since v3.112).
+  - 5v5: a Commander on a computer without the HUD dock, when an enemy stood behind the row of buttons (`mates` in `moba-sim.js`).
+  - Story: home screen and back. The farm's screen kept labels and pictures that were gone: the Sulu compass wrote on one (stop), and on a phone the joystick, the day and the season were missing.
+  - Any place: waiting for a fade to black that another fade had cut short.
+- **`src/guard.js` (`LC.Guard`)** is the net under everything: each scene steps and is drawn on its own; an object that fails twice is taken away; a place that can not open sends you home, a 5v5 or arena that can not open to the home screen; a place that fails 90 frames in a row opens again once; cut fades finish; nobody stays locked while leaving or sleeping; the farm's screen starts as new. Errors still reach the console, and `LC.Guard.report()` shows the last ten on this device (nothing is sent).
+- **`src/light.js` (`LC.Light`)** keeps the triangles of shapes that have not changed, and paints words again only when they change. The picture is the same to the last pixel (`tools/test-smooth.cjs`). The game's own work for one picture on a PC, phone size: home 5.2 to 0.8 ms, farm 4.4 to 1.5, forest 4.8 to 1.7, Merbau 4.8 to 1.8. 5v5 stays at about 3.5: there everything moves. Start to home screen 4.9 to 4.5 s.
+- **`src/moba-early.js`:** bosses, the powder blast, Balik's rainbow and auras were painted when they first appeared, in mid-fight: 0.1 to 2.3 s each on a processor slowed four times. Now a piece at a time while you choose a hero, the rest behind the loading page (2.5 s at the most), and the next aura of each hero one picture at a time. A boss the page had no time for is painted piece by piece in its ten seconds of warning, as before.
+- **Graphics: Automatic** (new default, `keepPace` in `main.js`): three stretches of 4 s below 70% of the wanted rate, and it goes to Low; if that does not help, it comes back. Somebody's own choice is never changed.
+- **Android:** when the phone closes the page behind the game to save memory, the app opens it again instead of closing (`onRenderProcessGone`).
+- **Even widths:** `LC.viewSize` gives the canvas an even width and height. On odd ones (844 x 390 made one) thin dark lines showed between the ground's tiles.
+- **Memory** was fine: about 20 MB of pictures in the story after 25 places, 84 MB in the 5v5, and no growth from match to match.
+- **Tested:** `tools/test-never-freeze.cjs` and `tools/test-smooth.cjs`. Rooms: the rules are the same, `VERSION` stays 39. Real phones are untested.
+
 ### Lima Pendekar: Langkah over trees and the crowd (v3.125)
 The owner: "battle spell langkah, should can go through trees and crowd in 5v5". The crowd sits in the stands, which were solid for it, like the trees. Laskar and heroes never stopped a dash.
 - **Rule:** the spell has `over: true`, so `useSpell` in `src/moba-sim.js` asks `vault` first: the same rule, reach and safety in the air as every leap since v3.72. Nothing solid in the way, or no open ground within reach: the plain 60 px dash as before. The `spell` event then carries `tx, ty`, so everybody sees leaves fall or the crowd cheer (`overTrees`).

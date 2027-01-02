@@ -172,21 +172,32 @@ window.LC = window.LC || {};
     }
   }
   // the sheet for one look, one category (or 'rainbow'), n wins and one body: its key, or the key of the one that is there already. Frames: back0, back1 ..., front0, front1 ...
+  var jobs = [];   // v3.127: sheets that are painted one picture at a time, for an aura that somebody may win next
+  function keyOf(a) { return 'moba_aura_' + a.join('_'); }
   LC.MobaArt.auraSheet = function (scene, style, kind, n, tall, more, hx) {
-    var w = (HALF + more) * 2, h = TOP + FOOT, key = 'moba_aura_' + [style, kind, n, tall, more, hx].join('_'), count = FRAMES[style], tex = scene.textures, bow = kind === 'rainbow', c, g, d, f, E, inks;
-    if (tex.exists(key)) return key;
+    var a = [style, kind, n, tall, more, hx], key = keyOf(a), i, job;
+    if (scene.textures.exists(key)) return key;
+    i = jobs.findIndex(function (q) { return q.key === key; }); job = i < 0 ? loops(scene, key, a) : jobs.splice(i, 1)[0].run;
+    while (!job.next().done);
+    return key;
+  };
+  LC.MobaArt.auraSoon = function (scene, a) { var key = keyOf(a); if (!scene.textures.exists(key) && !jobs.some(function (q) { return q.key === key; })) jobs.push({ key: key, run: loops(scene, key, a) }); };
+  LC.MobaArt.auraMore = function () { if (!jobs.length) return false; if (jobs[0].run.next().done) jobs.shift(); return true; };   // one picture. False: nothing to do
+  function* loops(scene, key, a) {
+    var style = a[0], kind = a[1], n = a[2], tall = a[3], more = a[4], hx = a[5], w = (HALF + more) * 2, h = TOP + FOOT, count = FRAMES[style], tex = scene.textures, bow = kind === 'rainbow', c, g, d, f, E, inks;
     c = document.createElement('canvas'); c.width = w * count; c.height = h * 2; g = c.getContext('2d'); d = g.createImageData(c.width, c.height); inks = bow ? null : inksOf(kind);
     function hueAt(u) { return bow ? function (x, y) { return HUE[style](x, y, u, tall, hx); } : null; }
     for (f = 0; f < count; f++) {
       E = easel(w, tall); LOOK[style](E, n, tall, more, f / count, hx);
       ink(d.data, [200, 215, 235], E.back, w, h, f * w, 0, c.width, inks, hueAt(f / count)); ink(d.data, [200, 215, 245], E.front, w, h, f * w, h, c.width, inks, hueAt(f / count));
+      if (f < count - 1) yield;
     }
     g.putImageData(d, 0, 0); tex = tex.addCanvas(key, c);
     for (f = 0; f < count; f++) { tex.add('back' + f, 0, f * w, 0, w, h); tex.add('front' + f, 0, f * w, h, w, h); }
-    return key;
-  };
+  }
   // a new match: the sheets of the last one go. ims: pictures that may still show one of them
   LC.MobaArt.auraClear = function (scene, ims) {
+    jobs = [];
     ims.forEach(function (im) { if (im && im.active) im.setTexture('moba', 'dart').setVisible(false); });
     Object.keys(scene.textures.list).forEach(function (k) { if (k.indexOf('moba_aura_') === 0) scene.textures.remove(k); });
   };

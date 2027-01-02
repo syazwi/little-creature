@@ -8,6 +8,8 @@ As Pelita levels up, its light opens the way to the wider land: a riverside vill
 
 ## Play it
 
+**v3.127.0 · Smoother, and no more frozen screens.** The whole game was checked for what could stop the picture, and that is fixed: two kinds of news in a 5v5 match, going to the home screen and back on a phone, and places that could not open. If something does go wrong, the game now carries on without it. The home screen and the farm need about a third or less of the work they did, 5v5 no longer pauses to paint a boss, and **Pause > Graphics > Automatic** makes things lighter by itself on a slow device.
+
 **v3.126.0 · Stories in the Balai.** Once Barunai is founded, follow the path uphill from camp and enter the [great hall](docs/previews/balai-barunai.png). Tok Jali tells three tales of the fourteen brothers, day or night. Look for the crossed swords and the gold jewel over the shops on the river.
 
 **v3.125.0 · Langkah goes over everything.** In 5v5, the battle spell **Langkah** now carries you [over trees](docs/previews/5v5-langkah-trees-3.125.png), pillars and even [the crowd in the stands](docs/previews/5v5-langkah-crowd-3.125.png), who cheer as you fly by. Nothing can hit you until you land on the other side. Bots know the trick too: a hurt one may leave you standing in front of the trees.

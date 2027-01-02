@@ -189,11 +189,12 @@ window.LC = window.LC || {};
         title: 'Graphics', footer: 'Changes are saved on this device. Actual FPS depends on your screen and device.',
         tabs: [
           { label: 'Quality', rows: function () {
-            return Object.keys(display.presets).map(function (quality) {
+            return [{ icon: 'ic_glow', label: 'Automatic', sub: display.auto && display.quality === 'low' ? 'On Low now, so that the game runs smoothly here.' : 'Medium, or Low by itself when this device is slow.', right: display.auto ? 'Selected' : '',
+              action: function () { display.setAuto(); LC.Audio.sfx('click'); } }].concat(Object.keys(display.presets).map(function (quality) {
               var choice = display.presets[quality];
-              return { icon: 'ic_fullscr', label: choice.label, sub: choice.desc, right: display.quality === quality ? 'Selected' : '',
+              return { icon: 'ic_fullscr', label: choice.label, sub: choice.desc, right: !display.auto && display.quality === quality ? 'Selected' : '',
                 action: function () { display.setQuality(quality); LC.Audio.sfx('click'); } };
-            }).concat(back());
+            })).concat(back());
           } },
           { label: 'Frame rate', rows: function () {
             return display.rates.map(function (fps) {

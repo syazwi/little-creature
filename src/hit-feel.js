@@ -23,8 +23,9 @@
       if (heavy) return { pixels: 7, ms: 190, sparks: 12 };
       return melee ? { pixels: 3.5, ms: 130, sparks: 7 } : { pixels: 1.75, ms: 95, sparks: 4 };
     },
-    reducedMotion: function () {
-      return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    reducedMotion: function () {   // asked many times a frame: the question is put to the browser once, and the answer stays up to date by itself
+      if (!H.still && window.matchMedia) H.still = window.matchMedia('(prefers-reduced-motion: reduce)');
+      return !!(H.still && H.still.matches);
     },
 
     // A blow from you lands on monster e at (x, y). o: { dx, dy: which way the blow travels, melee: a close blow }

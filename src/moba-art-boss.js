@@ -218,19 +218,21 @@ window.LC = window.LC || {};
     if (!DRAW[kind] || scene.textures.exists('moba_boss_' + kind) || busy && busy.kind === kind) return;
     if (busy) more(scene, 999);
     var list = LC.MobaMoves.frames(kind, POSES[kind]).concat(LOOSE[kind] || []), c = document.createElement('canvas'); c.width = WIDE * W; c.height = Math.ceil(list.length / WIDE) * H;
-    busy = { kind: kind, list: list, n: 0, c: c, x: c.getContext('2d') };
+    busy = { kind: kind, list: list, n: 0, c: c, x: c.getContext('2d', { willReadFrequently: true }) };
   }
   var beat = 0;
   function more(scene, count, slowly) {   // slowly: every third time
     if (!busy || slowly && ++beat % 3) return;
     for (var q = busy; q && count > 0; count--) {
-      q.x.drawImage(DRAW[q.kind](q.list[q.n][1]), q.n % WIDE * W, Math.floor(q.n / WIDE) * H); q.n++;
+      q.x.drawImage(DRAW[q.kind](q.list[q.n][1]), q.n % WIDE * W, Math.floor(q.n / WIDE) * H); q.x.getImageData(0, 0, 1, 1); q.n++;   // (read: so that it is painted now, and not all of them at once with the last one)
       if (q.n < q.list.length) continue;
       var t = scene.textures.addCanvas('moba_boss_' + q.kind, q.c); q.list.forEach(function (f, i) { t.add(f[0], 0, i % WIDE * W, Math.floor(i / WIDE) * H, W, H); });
       busy = q = null;
     }
   }
   function ready(scene, kind) { if (!scene.textures.exists('moba_boss_' + kind)) { begin(scene, kind); more(scene, 999); } }   // at once, for someone who comes back in the middle of a match
+  function* steps(scene, kind) { while (!scene.textures.exists('moba_boss_' + kind)) { begin(scene, kind); more(scene, 1); yield; } }   // v3.127: before the match, moba-early.js
+  function size(kind) { return LC.MobaMoves.frames(kind, POSES[kind]).length + (LOOSE[kind] || []).length; }
   // which picture when. wait: how long this blow warns before it lands
   function frame(kind, act, t, wait, far) {
     if (act === 'walk' && POSES[kind].walk) { var n = LC.MobaMoves.turns(far / 52 * 8, 8); return kind + '_walk' + (n >> 1) + (n % 2 ? 'm' : ''); }
@@ -264,5 +266,5 @@ window.LC = window.LC || {};
   };
   ICONS.kraken = function (p) { [[4, 17, 1, 10, 3, 6], [18, 17, 21, 10, 19, 6], [6, 18, 2, 20, 1, 17], [16, 18, 20, 20, 21, 17], [9, 18, 8, 21, 6, 20], [13, 18, 14, 21, 16, 20]].forEach(function (o, i) { p.line(o[0], o[1], o[2], o[3], i < 2 ? K.teal : K.jade, 2); p.line(o[2], o[3], o[4], o[5], i < 2 ? K.teal : K.jade, 2); }); p.ell(11, 8, 7, 6.5, K.teal); p.ell(11, 13, 7.5, 5, K.teal); p.ell(10, 6, 5, 4, K.jade); p.ell(8, 5, 2.4, 2, K.mint); [7, 15].forEach(function (x) { p.ell(x, 12, 3, 2.6, K.ink); p.ell(x, 12, 2.2, 1.8, '#f5be63'); p.rect(x, 10, 1, 4, K.ink); }); p.ell(11, 16.5, 2.4, 1.4, '#533950'); p.px(11, 16, '#e9cf9a'); };
   LC.MobaArt.add({ poses: {}, draw: null, portrait: null, props: {}, icons: ICONS, height: {} });
-  LC.MobaBossArt = { begin: begin, more: more, ready: ready, frame: frame, poses: POSES, w: W, h: H, foot: FLOOR / H, middle: CX / W };
+  LC.MobaBossArt = { painted: Object.keys(DRAW), steps: steps, size: size, begin: begin, more: more, ready: ready, frame: frame, poses: POSES, w: W, h: H, foot: FLOOR / H, middle: CX / W };
 })(window.LC);

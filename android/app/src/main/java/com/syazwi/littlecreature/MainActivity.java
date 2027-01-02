@@ -12,12 +12,14 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.view.DisplayCutout;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -93,6 +95,20 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 pushSafeArea();
             }
+
+            // v3.127: a phone that is short of memory can close the page behind the game. Without an answer here Android
+            // closes the whole app: open a fresh page instead. The farm was saved when it was last put away or slept in.
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                if (view == web) {
+                    web = null;
+                    ViewGroup parent = (ViewGroup) view.getParent();
+                    if (parent != null) parent.removeView(view);
+                    view.destroy();
+                    recreate();
+                }
+                return true;
+            }
         });
 
         // v3.17: the microphone, only for Chapter 17's spoken mantera (and only after the player agrees). Nothing else
@@ -140,8 +156,7 @@ public class MainActivity extends Activity {
             backCallback = this::handleBack;
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
         }
-        if (state != null) web.restoreState(state);
-        else web.loadUrl(START_URL);
+        if (state == null || web.restoreState(state) == null) web.loadUrl(START_URL);   // v3.127: nothing was kept: start the game, never an empty page
     }
 
     /** Tells the game how far the camera cutout reaches into each edge, in CSS px (= dp). */
@@ -290,22 +305,24 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
-        web.evaluateJavascript("window.LC && LC.autoSave && LC.autoSave()", null);
-        web.onPause();
+        if (web != null) {
+            web.evaluateJavascript("window.LC && LC.autoSave && LC.autoSave()", null);
+            web.onPause();
+        }
         super.onPause();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        web.onResume();
+        if (web != null) web.onResume();
         hideSystemBars();
     }
 
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        web.saveState(out);
+        if (web != null) web.saveState(out);
     }
 
     @Override

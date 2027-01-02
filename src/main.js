@@ -14,19 +14,47 @@
   var qualityNames = Object.keys(presets);
   var display = LC.Display = {
     quality: 'medium', fps: 60, presets: presets, rates: rates,
+    auto: true,   // v3.127: it may go to Low by itself on a slow device (see keepPace)
     preset: function () { return presets[this.quality]; },
     effectCount: function (count) { return count > 0 ? Math.max(1, Math.round(count * this.preset().density)) : count; },
-    setQuality: function (quality) { if (qualityNames.includes(quality)) { this.quality = quality; saveDisplay(); } },
+    setQuality: function (quality) { if (qualityNames.includes(quality)) { this.quality = quality; this.auto = false; saveDisplay(); } },
+    setAuto: function () { this.auto = true; this.quality = 'medium'; pace = newPace(); saveDisplay(); },
     setFps: function (fps) { if (rates.includes(fps)) { this.fps = fps; saveDisplay(); } }
   };
   try {
     var savedDisplay = JSON.parse(localStorage.getItem(DISPLAY_KEY));
-    if (savedDisplay && qualityNames.includes(savedDisplay.quality)) display.quality = savedDisplay.quality;
+    if (savedDisplay && qualityNames.includes(savedDisplay.quality)) {
+      display.quality = savedDisplay.quality;
+      display.auto = savedDisplay.auto === undefined ? savedDisplay.quality === 'medium' : !!savedDisplay.auto;   // (Low and High were always somebody's own choice)
+    }
     if (savedDisplay && rates.includes(savedDisplay.fps)) display.fps = savedDisplay.fps;
   } catch (e) { /* use the defaults when storage is unavailable */ }
   function saveDisplay() {
-    try { localStorage.setItem(DISPLAY_KEY, JSON.stringify({ quality: display.quality, fps: display.fps })); } catch (e) { /* this session only */ }
+    try { localStorage.setItem(DISPLAY_KEY, JSON.stringify({ quality: display.quality, fps: display.fps, auto: display.auto })); } catch (e) { /* this session only */ }
   }
+
+  // ---- v3.127: Automatic graphics. Three slow stretches of four seconds one after the other, and the graphics go to Low. If that
+  // makes no difference (a phone that saves its battery shows 30 pictures a second whatever they are) they come back, and stay.
+  // (Not in a test browser: it has no graphics card, so it would always look slow. tools/test-never-freeze.cjs turns it on.)
+  function newPace() { return { n: 0, ms: 0, slow: 0, was: 0, tries: 0, off: false }; }
+  var pace = newPace();
+  display.watch = !navigator.webdriver;
+  function keepPace(ms) {   // ms: since the last picture
+    if (!display.watch || !display.auto || pace.off) return;
+    if (ms > 250 || document.hidden || LC.Loading && LC.Loading.isOpen) { pace.n = pace.ms = 0; return; }   // it was loading, or nobody was looking
+    pace.n++; pace.ms += ms;
+    if (pace.ms < 4000) return;
+    var fps = pace.n / pace.ms * 1000; pace.n = pace.ms = 0;
+    if (pace.was) {   // Low is on trial. Its first stretch does not count
+      if (++pace.tries < 2) return;
+      if (fps < pace.was * 1.1) { display.quality = 'medium'; pace.off = true; } else saveDisplay();
+      pace.was = 0; return;
+    }
+    if (display.quality === 'low') return;
+    pace.slow = fps < Math.min(60, display.fps) * 0.7 ? pace.slow + 1 : 0;
+    if (pace.slow >= 3) { pace.was = fps; pace.slow = pace.tries = 0; display.quality = 'low'; }
+  }
+  display.keepPace = keepPace;
 
   class DisplayGame extends Phaser.Game {
     step(time, delta) {
@@ -42,7 +70,9 @@
       this.nextFrameAt += periods * interval;
       var elapsed = this.frameDelta;
       this.frameDelta = 0;
-      super.step(time, elapsed);
+      keepPace(elapsed);
+      try { super.step(time, elapsed); }
+      catch (e) { this.scene.isProcessing = false; LC.Guard.note(e, 'frame'); }   // v3.127: the next picture comes, whatever happened in this one
     }
   }
 
@@ -136,8 +166,9 @@
     var w = (el && el.clientWidth) || window.innerWidth, h = (el && el.clientHeight) || window.innerHeight;
     var a = w > 0 && h > 0 ? w / h : BASE_W / BASE_H;
     a = Math.max(1, Math.min(2.6, a));   // beyond this (portrait windows, super-ultrawide), letterbox
-    if (a >= BASE_W / BASE_H) return { w: Math.round(BASE_H * a), h: BASE_H };
-    return { w: BASE_W, h: Math.round(BASE_W / a) };
+    // (always even: on an odd one the middle of the picture is half a dot off, and dark lines show between the tiles of the ground)
+    if (a >= BASE_W / BASE_H) return { w: Math.round(BASE_H * a / 2) * 2, h: BASE_H };
+    return { w: BASE_W, h: Math.round(BASE_W / a / 2) * 2 };
   };
   function refit() {
     var g = LC.game;
@@ -236,6 +267,8 @@
 
   window.addEventListener('load', function () {
     var v = LC.viewSize();
+    LC.Guard.arm();   // v3.127: one error can not freeze the game
+    LC.Light.arm();   // and every frame costs less
     LC.game = new DisplayGame({
       type: Phaser.AUTO,
       parent: 'game',

@@ -17,7 +17,13 @@ window.LC = window.LC || {};
   LC.MobaRise.sheet = function (scene, style, kind, n, look, t, still) {
     if (LC.MobaRise.rainbow(n)) { kind = 'rainbow'; n = BIG; }
     var L = LC.MobaArt.auraLoop, count = L.frames[style], f = still ? 0 : Math.floor(t / 1000 / L.seconds[style] * count / (style === 'rings' ? 1 / (n + 1) : style === 'ribbon' && n > 1 ? 0.5 : 1)) % count;
-    return { key: LC.MobaArt.auraSheet(scene, style, kind, n, LC.MobaArt.height[look], look === 'rimau' ? 13 : 0, Math.round(headOf(look)[0] * 0.7)), f: f, foot: L.foot };
+    return { key: LC.MobaArt.auraSheet.apply(null, [scene].concat(wants(style, kind, n, look))), f: f, foot: L.foot };
+  };
+  function wants(style, kind, n, look) { return [style, kind, n, LC.MobaArt.height[look], look === 'rimau' ? 13 : 0, Math.round(headOf(look)[0] * 0.7)]; }
+  // v3.127: the aura h gets with the next win, painted little by little before it is won
+  LC.MobaRise.soon = function (scene, h) {
+    var n = (h.rises || 0) + 1, bow = LC.MobaRise.rainbow(n);
+    LC.MobaArt.auraSoon(scene, wants(h.look, bow ? 'rainbow' : LC.MobaRise.cat(h), bow ? BIG : n, LC.MobaMoves.look(h, h.actT)));
   };
 
   Object.assign(LC.MobaScene.prototype, {

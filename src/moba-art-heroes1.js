@@ -159,21 +159,24 @@ window.LC = window.LC || {};
 
   // Tong Bedil. The blast starts at the fuse, pushes out at ground level, then rolls up into smoke.
   // One sheet for every barrel, including a whole chain going off in the same frame.
-  K.powderSheet = function (scene) {
-    var key = 'tong_bedil_blast', size = 96;
-    if (scene.textures.exists(key)) return key;
-    var sheet = scene.textures.createCanvas(key, size * 4, size * 4), ctx = sheet.context;
+  // v3.127: its sixteen pictures can also be painted one by one, before the match (moba-early.js)
+  var KEG = 'tong_bedil_blast', keg = null;
+  K.powderSheet = function (scene) { if (!scene.textures.exists(KEG)) { keg = keg || kegs(scene); while (!keg.next().done); } return KEG; };
+  K.powderSteps = function* (scene) { while (!scene.textures.exists(KEG)) { keg = keg || kegs(scene); keg.next(); yield; } };
+  function* kegs(scene) {
+    var size = 96, c = document.createElement('canvas'), ctx, sheet;
+    c.width = c.height = size * 4; ctx = c.getContext('2d', { willReadFrequently: true });
     var pen = new LC.Art.Painter(ctx, size, size);
     for (var i = 0; i < 16; i++) {
       var x = i % 4 * size, y = Math.floor(i / 4) * size;
       ctx.save(); ctx.translate(x + 48, y + 68);
       powder(pen, i);
-      ctx.restore();
-      sheet.add('blast' + i, 0, x, y, size, size);
+      ctx.restore(); ctx.getImageData(x, y, 1, 1);   // (painted now, not all at once at the end)
+      if (i < 15) yield;
     }
-    sheet.refresh();
-    return key;
-  };
+    sheet = scene.textures.addCanvas(KEG, c); keg = null;
+    for (i = 0; i < 16; i++) sheet.add('blast' + i, 0, i % 4 * size, Math.floor(i / 4) * size, size, size);
+  }
   function powder(p, f) {
     var cream = '#ffffde', gold = '#ffda47', orange = '#ff761d', red = '#d7341c', edge = '#712038';
     var spread = [0.18, 0.5, 0.8, 0.96, 1][Math.min(f, 4)], lift = Math.max(0, f - 3);

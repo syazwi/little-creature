@@ -22,7 +22,7 @@ window.LC = window.LC || {};
     return e;
   }
   function at(pair, level) { return pair[0] + pair[1] * (level - 1); }
-  function mates(h) { return h.mix ? null : D.heroes[h.kind].friends || null; }   // Sekawan: the three of whom one is on the field, h.who
+  function mates(h) { var H = h.mix ? null : D.heroes[h.kind]; return H && H.friends || null; }   // Sekawan: the three of whom one is on the field, h.who
   function spec(h) { var F; return h.mix ? LC.MobaOwn.spec(h.mix) : (F = D.heroes[h.kind].friends) ? F[h.who | 0] : D.heroes[h.kind]; }   // a hero of your own has numbers of its own
   function powerOf(e) { return e.type === 'hero' ? (at(spec(e).power, e.level) + e.gear.power) * (1 + Rise.up(e, 'power')) * brave(e) * (e.dark ? 1 + e.dark : 1) : e.power; }
   function brave(h) { var p = spec(h).passive.brave; return p && h.max ? 1 + p * (1 - clamp(h.hp / h.max, 0, 1)) : 1; }   // Hang Tuah hits harder the less health he has

@@ -241,6 +241,7 @@ window.LC = window.LC || {};
       for (var i = 0; i < D.tiers.length; i++) { g.fillStyle(0x181425, 1).fillCircle(x + (i - 1) * r * 2.9, y, r + 1.6); g.fillStyle(i < tier ? TIER[tier] : 0x8b7280, 1).fillCircle(x + (i - 1) * r * 2.9, y, r); }
     },
     drawShop: function () {
+      this.shopFresh = true;   // v3.127: a page that was just opened is not drawn a second time by the next frame
       var self = this, s = this.safe, h = this.hero(), keys = this.device === 'keys', tab = this.shopTab, all = tab === 2;
       // In the middle of the screen. The house and the stall of the PC HUD stay in view beside it, and so do the main fight buttons on touch.
       var dock = this.box.dock, side = dock ? Math.max(this.W - dock.shop, 2 * dock.x + dock.w - dock.shop) : (keys ? 240 : 306) + Math.max(s.l, s.r);
@@ -367,7 +368,7 @@ window.LC = window.LC || {};
       var pts = []; for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; pts.push({ x: x + Math.cos(a) * q, y: y + Math.sin(a) * q }); }
       g.fillStyle(0xffd166, 1).fillPoints(pts, true);
     },
-    bought: function () { this.shopPick = ''; this.shopWas = this.quickWas = ''; },   // on to the next suggestion
+    bought: function () { this.shopPick = ''; this.shopWas = this.quickWas = ''; this.shopFresh = false; },   // on to the next suggestion
 
     // ------------------------------------------------------------------ every frame
     updateChoices: function (m, time) {
@@ -398,7 +399,8 @@ window.LC = window.LC || {};
           if (this.shopTab === 1) m.heroes.forEach(function (e) {
             if (e.team !== h.team) now += '|' + [e.who, e.level, e.rises, e.items.join(), e.tiers.join()].join('/');
           });
-          if (now !== this.shopWas) { this.shopWas = now; this.drawShop(); } else if (this.tShop) { this.put(this.tShop, Math.floor(h.manik) + ' manik'); this.tickShopNote(); }
+          if (now !== this.shopWas && !(this.shopFresh && this.shopWas === '')) { this.shopWas = now; this.drawShop(); } else if (this.tShop) { this.put(this.tShop, Math.floor(h.manik) + ' manik'); this.tickShopNote(); }
+          this.shopWas = now; this.shopFresh = false;
         }
       }
       if (h.items.length) this.did('buy');

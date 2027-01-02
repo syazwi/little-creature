@@ -839,8 +839,8 @@ window.LC = window.LC || {};
           if (this.sees(target.x, target.y, 50)) this.motif('suria', target.x, target.y, 36, 1, 0xffd166);
         }
         if (e.on === this.myId && !this.replay && !this.chief) {
-          if (sk.stand) this.ui.announce(mine ? 'Sumpah Setia protects you!' : S.spec(who).short + ' protects you!', 'ally');
-          else { this.say('warn', 0, 0, 0, true); this.ui.announce(S.spec(who).short + ' is leaping to you!', 'foe'); }
+          if (sk.stand) this.ui.announce(mine ? 'Sumpah Setia protects you!' : S.spec(who).short + ' protects you!', null, who.team);
+          else { this.say('warn', 0, 0, 0, true); this.ui.announce(S.spec(who).short + ' is leaping to you!', null, who.team); }
         }
       }
       this.say(sk.id === 'bumi' ? 'terbang' : sk.id + (e.part ? e.part + 1 : ''), mine ? 0 : who.team !== this.side ? 2 : 3, e.x, e.y);

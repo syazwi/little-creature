@@ -124,7 +124,7 @@ async function phone(browser, size) {
   await finger('touchStart', [d]); await finger('touchMove', [{ x: d.x - 30, y: d.y - 30 }]);
   check(await ev(() => { step(1); return !!W.fight.aim && U.fb.by.cancel.icon.visible; }), name + 'dragging aims the leap, with a cancel button');
   await finger('touchEnd', []);
-  r = await ev(() => { step(20); return [W.player.x - from.x, W.player.y - from.y]; });
+  r = await ev(async () => { for (let i = 0; i < 20; i++) { step(1); await new Promise(f => setTimeout(f, 17)); } return [W.player.x - from.x, W.player.y - from.y]; });   // (a leap runs by the real clock, and since v3.127 twenty steps are over long before it)
   check(r[0] < -25 && r[1] < -25, name + 'the leap goes where you dragged: ' + r);
   await ev(() => { LC.dashReadyAt = 0; window.from = { x: W.player.x, y: W.player.y }; });
   const c = await at('cancel');
@@ -187,7 +187,7 @@ async function computer(browser, size) {
   q = await spot(-60, -60); await page.mouse.move(q.x, q.y);
   await ev(() => { window.from = { x: W.player.x, y: W.player.y }; });
   await page.keyboard.press('w');
-  r = await ev(() => { step(20); return [W.player.x - from.x, W.player.y - from.y]; });
+  r = await ev(async () => { for (let i = 0; i < 20; i++) { step(1); await new Promise(f => setTimeout(f, 17)); } return [W.player.x - from.x, W.player.y - from.y]; });   // (a leap runs by the real clock, and since v3.127 twenty steps are over long before it)
   check(r[0] < -25 && r[1] < -25, name + 'W leaps towards the mouse: ' + r);
   await page.keyboard.press('r');
   check(await ev(() => { step(5); return W.laguLeft() > 0 && !LC.State.s.riding; }), name + 'R');

@@ -599,7 +599,8 @@ window.LC = window.LC || {};
       var dt = Math.min(0.1, delta / 1000), W = this.world, m = W.m;
       this.drawPC(time);
       if (this.screenTick) this.screenTick(time);
-      if (!m || W.mode === 'pick') return;
+      if (!m || W.mode === 'pick') { LC.MobaEarly.idle(W, this.input.activePointer.isDown); return; }
+      if (W.mode === 'play' && !W.replay) LC.MobaEarly.auras(W);
       if (W.replay) { this.tickReel(dt, time); return; }   // moba-ui-replay.js
       if (W.finale) { if (this.shouts[0] || this.shouts[1]) this.hideShouts(); this.tickFinale(dt); this.updateMurai(dt, time); return; }
       if (!W.chief) this.updateAim();
@@ -931,7 +932,7 @@ window.LC = window.LC || {};
     }
 
     // ------------------------------------------------------------------ announcements wait in line
-    announce(text, faces, tone) { if (this.says.length < 4 && !this.world.replay) this.says.push({ text: text, faces: faces, tone: tone === undefined ? 2 : tone }); }
+    announce(text, faces, tone) { if (this.says.length < 4 && !this.world.replay) this.says.push({ text: text, faces: Array.isArray(faces) ? faces : null, tone: tone === undefined ? 2 : tone }); }
     announceKo(e, who, by) {
       if (this.world.replay) return;
       var me = this.hero(), s, other = BLAME[e.what] || BLAME.tower;
@@ -954,7 +955,7 @@ window.LC = window.LC || {};
       var n = this.says.shift();
       if (!n) return;
       n.left = this.says.length > 1 ? 1.1 : 1.6; this.saying = n;
-      var b = this.box.say, g = this.sayG.clear().setVisible(true), color = n.tone === 2 ? C.gold : D.teams[n.tone].color;
+      var b = this.box.say, g = this.sayG.clear().setVisible(true), color = D.teams[n.tone] ? D.teams[n.tone].color : C.gold;
       this.put(this.sayT, n.text).setPosition(b.x + b.w / 2, b.y + b.h / 2).setVisible(true).setFontSize(26);
       if (this.sayT.width > b.w - (n.faces ? 100 : 24)) this.sayT.setFontSize(22);
       var wide = Math.min(this.W - 12, Math.ceil(this.sayT.width) + (n.faces ? 104 : 36)); if (wide > b.w) b = { x: Math.round(b.x + b.w / 2 - wide / 2), y: b.y, w: wide, h: b.h };   // long words get a wider box
@@ -1189,6 +1190,7 @@ window.LC = window.LC || {};
       var W = this.world, A = LC.MobaArt.wira;
       LC.Loading.run({ title: 'Lima Pendekar 5v5', sub: sub, tips: LC.MobaTips, least: least, steps: [
         { say: 'Calling the ten heroes…', share: 65, work: function () { return A.keeping(W, 'next', LC.MobaMoves.kinds(heroes)); } },
+        { say: 'Waking the spirits of the field…', share: LC.MobaEarly.done() ? 1 : 60, work: function () { return LC.MobaEarly.rest(W); } },   // v3.127: what the match would otherwise stop for
         { say: 'Raising the towers…', share: 35, late: true, work: function* () { go(); A.keep(W, 'next', []); yield; } }
       ] });
     }

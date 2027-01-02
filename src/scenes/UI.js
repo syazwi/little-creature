@@ -221,7 +221,7 @@ window.LC = window.LC || {};
       var self = this, imgs = [], n = 0;
       function put(key, x, y, color, alpha) {
         var im = imgs[n++];
-        if (!im) { im = self.add.image(0, 0, key).setDepth(depth); imgs.push(im); }
+        if (!im || !im.scene) { im = imgs[n - 1] = self.add.image(0, 0, key).setDepth(depth); }   // (v3.127: or one that went with an earlier screen)
         if (im.texture.key !== key) im.setTexture(key);
         return im.setPosition(Math.round(x), Math.round(y)).setTint(color).setAlpha(alpha).setVisible(true);
       }
