@@ -36,7 +36,7 @@ Rebuild Kampong Ayer, the water village. Meet Badang the strong man, cross sword
 ADVENTURE AND BATTLES
 • Fight shadow creatures with a parang, a keris, a sumpit and the spells you learn along the way
 • Call on friends like Badang, Nek Lampai and Sang Bualang, and unlock Harimau Cahaya, a tiger made of light
-• Touch controls made for phones, with your abilities arranged around the USE button
+• Touch controls made for phones: tap Attack to hit the nearest enemy, with your three main abilities beside it
 
 LIMA PENDEKAR: 5V5 BATTLES
 • Two teams of five, three lanes, towers to bring down and a boss in the middle
@@ -44,7 +44,7 @@ LIMA PENDEKAR: 5V5 BATTLES
 • Make your own hero, or lead your team as its Commander
 • Hear the crowd call your hero by name, and catch the food they throw to heal
 • Play with bots at any time, even offline, or with friends in a private room
-• Win glowing auras and MVP badges, and watch the replay of the best moments
+• Win glowing auras and MVP badges, see how all ten players ranked, and watch the best moments again
 
 PLAY WITH FRIENDS
 • Add friends with a friend code, see who is online, and invite them with one tap
@@ -75,12 +75,12 @@ Pixel art: Sunnyside World by Daniel Diggle, plus the game's own additions.
 |---|---|
 | Icon | Pelita, a small white spirit holding a lantern, against an evening sky. |
 | Feature graphic | The Little Creature logo beside Nenek's farm on a floating island under the moon. |
-| 01-lima-pendekar | A 5v5 battle in Lima Pendekar: Pelita, Badang and their team fight the other side in the arena. |
-| 02-farm | Picking pandan in a field of chilli, marigolds and jasmine on Nenek's farm, with Pelita, a small lantern spirit, floating nearby. |
+| 01-lima-pendekar | A 5v5 battle in Lima Pendekar: Hang Tuah and Pak Damit fight the other team and a giant beside their tower. |
+| 02-farm | Watering a field of chilli, pandan, marigolds and jasmine on Nenek's farm, with Pelita, a small lantern spirit, floating nearby and its little house behind. |
 | 03-heroes | Choosing one of twenty heroes for a 5v5 battle, with Hang Tuah and his skills shown. |
 | 04-kampong-ayer | Walking the boardwalks of Kampong Ayer, the water village, with the stilt houses mirrored in the water in the late afternoon. |
 | 05-kampung-tepian | The riverside at Kampung Tepian on a sunny day, with kites in the sky and a fishing hut mirrored in the river. |
-| 06-nenek | Nenek chats about her friend Nek Lampai on the farm. |
+| 06-nenek | Nenek chats about her friend Nek Lampai on the farm at dusk. |
 | 07-home | The home screen: the kampung seen from high above, with cards for the story, 5v5 battles and duels. |
 | 08-night | Nenek's farm at night, lit by torches and Pelita's glow. |
 
@@ -101,6 +101,19 @@ Welcome to Little Creature on Google Play!
 • Farm, cook, fish and raise Pelita, your little spirit
 • Add friends, see who is online, and invite them to your farm or to a duel in Gelanggang Rimba
 • No ads, no in-app purchases, and it plays offline
+```
+
+## Release notes for v3.127.0 (500 characters max)
+
+```
+Smoother, and freezes fixed!
+• Fixed freezes in 5v5 matches and in the story
+• Home and the farm run much lighter, and Graphics has a new Automatic setting
+• Story fights now play like the 5v5: tap Attack to hit the nearest enemy
+• 5v5: see all ten players ranked after a match
+• 5v5: Langkah leaps over trees and the crowd, and Pak Damit stacks his barrels
+• New tales from Tok Jali in Barunai's great hall
+Playing with friends? Everyone needs this update.
 ```
 
 ## Release notes for v3.119.2 (500 characters max)

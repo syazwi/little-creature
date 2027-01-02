@@ -1,11 +1,11 @@
 # Little Creature: Play Console answers
 
-These are the answers for **Play Console → Policy and programs → App content**, plus the steps to get from the first upload to a public release. They describe the game as of v3.119.2 (checked on 2027-01-01). They are a careful reading of Google's rules, not legal advice. If Google asks something different, answer from the facts in the privacy policy (`privacy.html`).
+These are the answers for **Play Console → Policy and programs → App content**, plus the steps to get from the first upload to a public release. They describe the game as of v3.127.0 (checked on 2027-01-02). They are a careful reading of Google's rules, not legal advice. If Google asks something different, answer from the facts in the privacy policy (`privacy.html`).
 
 ## Facts behind every answer
 
 - No account, no ads, no analytics, no in-app purchases. No third-party SDKs: Phaser and PeerJS are bundled in the app.
-- Saves stay in the app's storage on the phone.
+- Saves stay in the app's storage on the phone. So does a short list of the last ten errors (since v3.127), which the game never sends anywhere.
 - **Microphone** (`RECORD_AUDIO`): only in Chapter 17, after the player agrees. The game measures loudness on the phone and never records, stores or sends audio. Tapping the words works without it.
 - **Internet:** only for co-op (Play with Friends), Gelanggang Rimba duels and Lima Pendekar rooms (5v5 with friends). The public PeerJS server introduces players who share a room code. Game data then goes peer-to-peer, encrypted end to end by WebRTC (DTLS), or through PeerJS's relay, which can't read it either. What is sent: the player's nickname, character look, positions, shared-farm actions and gifts. There is no text chat. The developer receives nothing.
 - **Friends (v3.46):** each device makes a random friend code, not tied to a name, phone or account. The friends list (names, codes, and a secret per friendship) stays on the phone. While the game is open, if "Show me online to friends" is on and the player has friends (or the Friends screen is open, or they're playing online), the game registers its friend code with the PeerJS server so friends can find it. The server holds the code only while connected. Requests need the other player's yes. There is no chat, and players can remove or block anyone. Since v3.86 friends and people in the same 5v5 room also see each other's look, MVP badges and match counts, sent directly between the games, never to a server of ours.
