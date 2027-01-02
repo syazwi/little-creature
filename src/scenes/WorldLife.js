@@ -340,7 +340,7 @@ window.LC = window.LC || {};
     updateFolk: function (time, dt) {
       var self = this, S = this.S, awake = present(S), p = this.player;
       Object.keys(this.npcs).forEach(function (vid) {
-        var n = self.npcs[vid], here = n.ghost || awake || (vid === 'badang' && LC.badangWatch());   // ghosts (and Badang, on his night watch) stay up all night
+        var n = self.npcs[vid], here = n.ghost || awake || LC.VILLAGERS[vid].nightOwl || (vid === 'badang' && LC.badangWatch());
         if (here && self.jerebuAway && self.jerebuAway(vid)) here = false;
         if (n.here !== here) {
           n.here = here; n.spr.setVisible(here);

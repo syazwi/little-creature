@@ -79,6 +79,7 @@ window.LC = window.LC || {};
 
     // ================================================================ villagers
     openVillager: function (vid) {
+      if (LC.VILLAGERS[vid].tales) return this.openStoryteller(vid);
       var self = this, S = this.S, W = this.world, v = LC.villager(vid), f = LC.State.folk(vid), por = 'npc_' + LC.villagerKey(vid) + '_0';
       if (!f.met) {
         f.met = true;

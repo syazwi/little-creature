@@ -183,7 +183,7 @@ window.LC = window.LC || {};
   };
   // Read each roof once. The first opaque pixel in each column follows ridges, sloping tiles and eaves.
   var roofLines = new WeakMap();
-  var ROOF = /^(house|wing_|spirit_house|rumah|warung2?_back|reban|kandang|wakaf|bengkel|pondok|kedai|gerai|balai|masjid|istana|pendopo|sekolah|pasar|pavilion|khemah)/;
+  var ROOF = /^(house|wing_|spirit_house|rumah|warung2?_back|reban|kandang|wakaf|bengkel|pondok|kedai|ayer_weapon_shop|gerai|balai|masjid|istana|pendopo|sekolah|pasar|pavilion|khemah)/;
   function roofLine(o) {
     var image = o.texture.getSourceImage(), line = roofLines.get(image);
     if (line) return line;

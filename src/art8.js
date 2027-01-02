@@ -41,6 +41,85 @@ window.LC = window.LC || {};
     p.rect(37, 0, 6, 2, '#e9c46a'); p.line(18, 11, 2, 23, '#e9c46a'); p.line(62, 11, 78, 23, '#e9c46a');   // golden trims
     p.rect(8, 34, 64, 1, '#c8323a');
   }
+  // The hall and the traders share carved eaves, turquoise shingles and brass fittings.
+  var ink = '#291c30', beam = '#633034', cedar = '#ab5535', honey = '#e88b45', gold = '#ffc85a', shine = '#fff2ad';
+  function roof(p, cx, y, half, ridge, h, red) {
+    var shades = red ? ['#672334', '#a83639', '#c9513b', '#ee7946'] : ['#153044', '#14505b', '#20706d', '#469487'];
+    for (var i = 0; i < h; i++) {
+      var w = ridge + Math.round((half - ridge) * Math.pow(i / (h - 1), 1.32));
+      p.rect(cx - w, y + i, w * 2, 1, shades[i % 4 === 3 ? 0 : i % 4 === 0 ? 2 : 1]);
+      for (var x = -w + 2; x < w - 1; x++) {
+        if ((x + 100 + 2 * Math.floor(i / 4)) % 5 === 0) p.px(cx + x, y + i, shades[i % 4 === 0 ? 3 : 0]);
+      }
+      p.px(cx - w, y + i, gold); p.px(cx + w - 1, y + i, honey);
+    }
+    p.rect(cx - ridge, y - 1, ridge * 2, 2, honey);
+    p.rect(cx - ridge, y - 1, ridge * 2, 1, gold);
+    p.rect(cx - half, y + h, half * 2, 3, beam);
+    p.rect(cx - half, y + h, half * 2, 1, gold);
+    for (var j = -half + 2; j < half; j += 4) p.rect(cx + j, y + h + 1, 1, 2, honey);
+    [-1, 1].forEach(function (d) {
+      [[ridge, y], [half - 3, y + h]].forEach(function (edge) {
+        var a = cx + d * edge[0] - (d > 0 ? 1 : 0), b = edge[1];
+        p.line(a, b, a + d * 3, b - 3, honey, 2);
+        p.line(a, b - 1, a + d * 3, b - 4, gold);
+        p.px(a + d * 3, b - 5, shine);
+      });
+    });
+  }
+  function lamp(p, x, y) {
+    p.rect(x - 1, y - 3, 2, 13, ink);
+    p.rect(x - 2, y, 4, 8, '#c64428'); p.rect(x - 3, y + 1, 6, 5, honey);
+    p.rect(x - 2, y + 1, 4, 5, gold); p.rect(x - 1, y + 1, 2, 4, shine);
+    p.rect(x - 2, y - 1, 4, 1, gold); p.rect(x - 2, y + 7, 4, 1, gold);
+  }
+  Art.barunaiRoof = roof;
+  Art.barunaiLamp = lamp;
+  function drawGreatHall(p) {
+    p.ell(46, 66, 41, 4, '#463039');
+    [10, 23, 33, 56, 66, 79].forEach(function (x) {
+      p.rect(x, 54, 4, 13, beam); p.rect(x, 57, 1, 9, cedar);
+      p.line(x + 1, 63, x + (x < 46 ? 6 : -4), 57, cedar, 2);
+    });
+    p.rect(9, 31, 74, 24, beam);
+    for (var x = 10; x < 82; x += 4) p.rect(x, 34, 3, 19, cedar);
+    p.rect(7, 53, 78, 5, beam); p.rect(7, 53, 78, 2, honey);
+    [15, 59].forEach(function (a) {
+      p.rect(a, 38, 18, 11, ink);
+      for (var i = 1; i < 18; i += 3) p.rect(a + i, 39, 2, 8, i % 2 ? '#ffa648' : '#ffd681');
+      p.rect(a, 42, 18, 1, beam); p.rect(a - 1, 48, 20, 1, honey);
+    });
+    [10, 34, 55, 79].forEach(function (a) {
+      p.rect(a, 35, 3, 18, beam); p.rect(a, 38, 1, 15, honey);
+      [38, 49].forEach(function (y) { p.rect(a - 1, y, 5, 2, gold); });
+    });
+    p.rect(37, 35, 18, 18, ink); p.rect(39, 38, 14, 15, '#422239');
+    [37, 51].forEach(function (a) {
+      p.rect(a, 36, 4, 17, '#a12639'); p.rect(a, 46, 4, 2, gold);
+    });
+    for (var y = 0; y < 6; y++) {
+      p.rect(37 - y, 53 + y * 3, 18 + y * 2, 3, beam);
+      p.rect(37 - y, 53 + y * 3, 18 + y * 2, 1, honey);
+      p.rect(41, 53 + y * 3, 10, 3, '#a32d39'); p.rect(41, 53 + y * 3, 10, 1, '#ef6348');
+    }
+    [7, 61].forEach(function (a) {
+      for (var j = 0; j < 24; j += 3) p.rect(a + j, 49, 2, 5, beam);
+      p.rect(a, 49, 24, 1, gold);
+    });
+    roof(p, 46, 19, 44, 21, 15);
+    p.rect(23, 15, 46, 5, beam);
+    for (var k = 25; k < 68; k += 4) p.rect(k, 16, 2, 3, gold);
+    roof(p, 46, 6, 28, 10, 9);
+    p.poly([[26, 35], [46, 16], [66, 35]], ink);
+    p.poly([[30, 34], [46, 20], [62, 34]], '#9f2734');
+    for (var s = -1; s <= 1; s += 2) {
+      p.line(46, 17, 46 + s * 19, 34, gold, 2);
+      p.line(46, 21, 46 + s * 13, 33, honey);
+      p.line(46, 32, 46 + s * 7, 30, gold);
+    }
+    p.poly([[42, 29], [46, 23], [50, 29], [46, 33]], gold); p.disc(46, 28, 1.6, shine);
+    lamp(p, 13, 38); lamp(p, 79, 38);
+  }
   function drawKhemah(p) {   // 48x32 the brothers' camp: a nipah lean-to and the fire
     p.poly([[2, 28], [6, 6], [30, 2], [34, 26]], '#7a8a3a'); p.poly([[6, 26], [9, 9], [28, 5], [31, 24]], '#8a9a4a');
     for (var y = 6; y < 26; y += 3) p.line(8, y + 1, 30, y - 2, '#5a6a2a');
@@ -100,11 +179,118 @@ window.LC = window.LC || {};
     }
   };
 
+  function drawRoom(p) {
+    p.rect(0, 0, 336, 240, '#211729');
+    // Warm belian planks, interlocking joints and the low rail around the room.
+    for (var y = 64; y < 208; y += 8) {
+      for (var x = 32 - (y % 16 ? 24 : 0); x < 304; x += 48) {
+        p.rect(x, y, 48, 8, '#613034');
+        p.rect(x, y, 47, 7, ['#a35338', '#ab5a3b', '#b05f3d'][p.ri(3)]);
+        p.rect(x, y, 46, 1, '#ca7346');
+        p.rect(x + p.ri(18), y + 2, 8 + p.ri(20), 1, '#954232');
+        p.rect(x + 24 + p.ri(10), y + 5, 10, 1, '#c46b43'); p.px(x + 44, y + 3, beam);
+      }
+    }
+    p.rect(0, 64, 32, 144, '#211729'); p.rect(304, 64, 32, 144, '#211729');
+    p.rect(22, 7, 292, 57, beam);
+    for (var i = 26; i < 310; i += 6) p.rect(i, 12, 5, 48, i % 4 ? '#8d4236' : '#934735');
+    [22, 304].forEach(function (a) {
+      p.rect(a, 12, 10, 198, beam); p.rect(a + 2, 12, 3, 198, cedar); p.rect(a + 8, 12, 1, 198, honey);
+      for (var j = 56; j < 209; j += 48) { p.rect(a - 2, j, 14, 9, ink); p.rect(a - 1, j + 1, 12, 5, honey); }
+    });
+    [42, 236].forEach(function (a) {
+      p.rect(a, 20, 58, 36, ink);
+      p.rect(a + 3, 22, 52, 27, '#feaa50');
+      p.rect(a + 3, 24, 52, 16, '#ffdc80');
+      for (var j = 6; j < 54; j += 6) p.rect(a + j, 22, 2, 28, beam);
+      [30, 42, 47].forEach(function (b) { p.rect(a + 2, b, 54, 2, beam); });
+      p.rect(a - 2, 51, 62, 2, honey);
+      for (var i = 0; i < 2; i++) {
+        var edge = a + i * 58, sign = i ? -1 : 1;
+        p.poly([[edge, 18], [edge + 18 * sign, 18], [edge + 11 * sign, 28], [edge + 4 * sign, 36], [edge + 9 * sign, 50], [edge, 50]], '#8b203a');
+        p.line(edge + sign * 14, 18, edge + sign * 3, 34, '#cf3d43', 2);
+        p.rect(edge - (i ? 6 : 0), 35, 7, 2, gold);
+      }
+    });
+    [9, 57, 208].forEach(function (b) {
+      p.rect(21, b, 294, 8, ink); p.rect(22, b, 292, 5, cedar); p.rect(22, b, 292, 1, honey);
+      for (var j = 26; j < 314; j += 8) p.rect(j, b + 2, 2, 2, gold);
+    });
+    // Woven river scene. A perahu rounds the headland at sunset.
+    p.rect(116, 10, 104, 56, ink); p.rect(118, 11, 100, 53, gold);
+    p.rect(120, 13, 96, 49, '#ca5360'); p.rect(120, 22, 96, 21, '#ff9756');
+    p.disc(172, 31, 11, shine);
+    p.poly([[120, 33], [141, 21], [174, 42], [195, 25], [216, 35], [216, 46], [120, 46]], '#4e5261');
+    p.rect(120, 40, 96, 22, '#328888');
+    p.poly([[120, 29], [159, 41], [142, 46], [120, 46]], '#183d49');
+    p.poly([[216, 30], [183, 44], [203, 49], [216, 50]], '#183d49');
+    for (var k = 0; k < 18; k++) p.rect(163 + p.ri(16), 41 + p.ri(20), 2 + p.ri(6), 1, '#ffce69');
+    p.poly([[137, 50], [151, 53], [163, 49], [157, 56], [143, 56]], ink);
+    p.rect(150, 37, 1, 16, ink); p.poly([[149, 37], [149, 50], [139, 48]], shine);
+    [102, 224].forEach(function (a) {
+      p.rect(a, 8, 10, 59, beam); p.rect(a + 2, 9, 5, 55, '#ab2d39');
+      p.rect(a, 56, 10, 3, gold); lamp(p, a + 5, 39);
+    });
+    // Paired woven sitting mats flank the central carpet.
+    [53, 247].forEach(function (a) {
+      [113, 140, 167].forEach(function (b) {
+        p.rect(a, b + 2, 36, 18, '#803d33'); p.rect(a, b, 36, 18, '#f1ab54');
+        p.rect(a + 2, b + 2, 32, 14, '#bd6834');
+        for (var u = 3; u <= 32; u += 3) p.rect(a + u, b + 3, 2, 12, '#e69c4a');
+        [4, 29].forEach(function (u) { p.rect(a + u, b, 3, 18, '#226366'); });
+      });
+    });
+    // Seven flowers down each edge, one for each brother.
+    p.rect(105, 76, 126, 109, beam); p.rect(106, 75, 124, 106, gold);
+    p.rect(108, 77, 120, 102, '#183845'); p.rect(120, 79, 96, 98, '#db803a');
+    p.rect(122, 81, 92, 94, '#842138');
+    for (var row = 0; row < 7; row++) {
+      [114, 222].forEach(function (a) {
+        var b = 86 + row * 14;
+        p.rect(a - 4, b - 1, 9, 3, gold); p.rect(a - 1, b - 4, 3, 9, gold);
+        p.rect(a - 1, b - 1, 3, 3, '#e35438'); p.px(a, b, shine);
+      });
+      for (var col = 0; col < 6; col++) {
+        var u = 133 + col * 14, v = 86 + row * 14;
+        p.poly([[u, v - 5], [u + 6, v], [u, v + 5], [u - 6, v]], '#a0313e');
+        p.rect(u - 1, v - 1, 2, 2, '#d35b45');
+      }
+    }
+    for (var f = 107; f < 230; f += 3) p.rect(f, 181, 1, 3, '#ffe293');
+  }
+  function hallFurnishings(make, scene) {
+    make(scene, 'hall_steps', 44, 20, function (p) {
+      p.rect(1, 1, 42, 19, ink);
+      for (var y = 2; y <= 18; y += 4) {
+        p.rect(5, y, 34, 3, cedar); p.rect(5, y, 34, 1, honey);
+        p.rect(15, y, 14, 3, '#9e2b39');
+      }
+      p.line(17, 8, 22, 13, gold, 2); p.line(22, 13, 27, 8, gold, 2);
+      lamp(p, 4, 5); lamp(p, 40, 5);
+    });
+    make(scene, 'hall_gong', 36, 34, function (p) {
+      p.rect(2, 2, 32, 3, cedar); p.rect(1, 1, 34, 1, gold);
+      [4, 29].forEach(function (x) { p.rect(x, 4, 3, 27, beam); p.rect(x - 2, 30, 7, 2, honey); });
+      p.disc(18, 17, 12, '#8d492b'); p.disc(18, 16, 11, gold); p.disc(18, 16, 9, '#c47a2d');
+      for (var i = 0; i < 14; i++) p.px(18 + 7 * Math.cos(i * Math.PI / 7), 16 + 7 * Math.sin(i * Math.PI / 7), beam);
+      p.disc(18, 16, 4, gold); p.disc(17, 15, 1.8, shine);
+    }, ink);
+    make(scene, 'hall_books', 36, 28, function (p) {
+      p.rect(2, 8, 32, 17, beam); p.rect(1, 7, 34, 3, honey);
+      [4, 29].forEach(function (x) { p.rect(x, 10, 3, 17, cedar); p.rect(x, 22, 3, 2, gold); });
+      for (var i = 0; i < 6; i++) p.rect(8 + i * 3, 13, 2, 8, [gold, '#389b93', '#d34d3c'][i % 3]);
+      p.rect(6, 4, 17, 9, shine); p.line(9, 5, 16, 9, '#3e9797', 2); p.line(16, 9, 20, 8, '#3e9797');
+      p.rect(5, 3, 2, 11, gold); p.rect(22, 3, 2, 11, gold); p.disc(29, 5, 3, '#438887');
+    }, ink);
+  }
   Art.generate8 = function (scene) {
     var make = Art.make;
     make(scene, 'rumah_air', 48, 48, function (p) { drawRumahAir(p, false); }, true);
     make(scene, 'rumah_air2', 48, 48, function (p) { drawRumahAir(p, true); }, true);
     make(scene, 'balai', 80, 48, drawBalai, true);
+    make(scene, 'balai_barunai', 92, 72, drawGreatHall, ink);
+    make(scene, 'hall_room', 336, 240, drawRoom);
+    hallFurnishings(make, scene);
     make(scene, 'khemah', 48, 32, drawKhemah, true);
     make(scene, 'jejak', 16, 14, drawJejak);
     make(scene, 'bulu', 15, 14, drawBulu, '#273745');

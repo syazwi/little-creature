@@ -14,6 +14,11 @@ window.LC = window.LC || {};
     createBarunai: function () {
       this.ch2 = { marker: null, temb: null, bird: null, ship: null, vase: null, letterCheck: 2 };
       if (this.area === 'barunai') this.refreshBarunai();
+      if (this.area === 'balai') {
+        this.add.image(0, 0, 'hall_room').setOrigin(0).setDepth(-2);
+        this.addLight(107, 44, 0xffbc61, 0.68, false);
+        this.addLight(229, 44, 0xffbc61, 0.68, false);
+      }
     },
     updateBarunai: function (time, dt, blocked) {
       var c = this.ch2, S = this.S;
@@ -101,6 +106,13 @@ window.LC = window.LC || {};
     barunaiObjAction: function (o) {
       var self = this, q = Q(), CH = LC.CH2, T2 = LC.CH2TEXT;
       switch (o.type) {
+        case 'balai': return { label: 'Enter Balai Barunai', fn: function () {
+          LC.Audio.sfx('creak11');
+          self.goArea('balai', undefined, 'up');
+        } };
+        case 'balai_exit': return { label: 'Return to Barunai', fn: function () {
+          self.goArea('barunai', self.tilePx({ x: 22, y: 6 }), 'down');
+        } };
         case 'jejak': return { label: 'Follow the hoofprints', fn: function () {
           var clue = LC.barunaiClue(self.S);
           if (clue?.trail?.sign !== 'jejak' || clue.thing !== 'marker' || self.ch2.marker?.o !== o) return;

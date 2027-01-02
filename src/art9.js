@@ -19,27 +19,48 @@ window.LC = window.LC || {};
   }
   function door(p) { p.rect(28, 16, 9, 12, '#5a3720'); p.rect(29, 17, 7, 11, '#7a4b28'); }
   function win(p, x) { p.rect(x, 17, 8, 7, '#5a3720'); p.rect(x + 1, 18, 6, 5, '#2a1a10'); }
-  function drawWeaponShop(p) {
-    var ink = '#181425';
-    p.ell(20, 39, 17, 3, '#396566');
-    p.rect(5, 27, 4, 13, '#584038'); p.rect(31, 26, 4, 13, '#584038');
-    p.rect(6, 29, 1, 8, '#b28053'); p.rect(32, 28, 1, 9, '#b28053');
-    p.rect(4, 14, 32, 19, '#ad7752');
-    for (var x = 5; x < 34; x += 4) p.line(x, 16, x, 31, '#855739');
-    p.poly([[1, 15], [18, 3], [23, 3], [39, 15], [36, 18], [3, 18]], '#235854');
-    p.poly([[5, 14], [19, 5], [22, 5], [35, 14]], '#458278');
-    p.line(6, 14, 19, 6, '#a2bc8a'); p.line(23, 7, 33, 14, '#72a18b');
-    p.rect(4, 16, 32, 2, '#c89a65'); p.rect(15, 13, 11, 5, '#643b31');
-    p.line(17, 16, 22, 14, '#e0b978'); p.line(19, 14, 22, 16, '#efe3bf'); p.px(23, 14, '#f6e6aa');
-    p.rect(8, 19, 23, 12, ink); p.rect(9, 20, 21, 8, '#64464b');
-    p.line(11, 26, 17, 21, '#cad9c4', 2); p.px(12, 26, '#efbc63');
-    p.line(24, 21, 27, 22, '#e9b26c'); p.line(27, 22, 27, 25, '#e9b26c'); p.line(27, 25, 24, 27, '#e9b26c');
-    p.line(24, 21, 24, 27, '#d2d3b4');
-    p.rect(7, 27, 25, 3, '#bd8756'); p.line(7, 27, 31, 27, '#e8b777');
-    p.rect(2, 31, 36, 4, '#73503a'); p.line(3, 31, 37, 31, '#c78d57');
-    p.line(14, 34, 25, 34, '#b67a50'); p.rect(13, 36, 13, 2, '#80573c');
-    p.rect(34, 20, 3, 5, '#ffcf7c'); p.px(35, 21, '#fff0bf');
-    p.line(2, 41, 14, 41, '#83b8af'); p.line(28, 40, 38, 39, '#5d9b98');
+  function drawShop(p, smith) {
+    var ink = '#22192b', cedar = '#874134', gold = '#ffc556', glint = '#fff8c6', cx = 24;
+    p.ell(cx, 53, 21, 2, '#295660');
+    [7, 37].forEach(function (x) {
+      p.rect(x, 40, 4, 13, '#542a30'); p.rect(x, 43, 1, 9, '#b46941');
+      p.line(x - 4, 52, x + 3, 52, '#90cec1');
+    });
+    p.rect(5, 18, 38, 23, cedar);
+    p.rect(9, 22, 30, 15, ink); p.rect(10, 23, 28, 12, '#402538');
+    [5, 40].forEach(function (x) {
+      p.rect(x, 21, 3, 17, '#c46b3a'); p.rect(x, 33, 3, 2, gold);
+    });
+    Art.barunaiRoof(p, cx, 6, 22, 6, 13, !smith);
+    p.rect(16, 10, 16, 14, gold); p.rect(17, 11, 14, 12, ink);
+    if (smith) {
+      p.poly([[18, 16], [21, 13], [27, 13], [30, 16], [24, 21]], gold);
+      p.line(21, 15, 24, 20, glint); p.line(20, 16, 28, 16, glint);
+      [14, 24, 34].forEach(function (x) {
+        p.ell(x, 32, 4, 3, '#bf702b'); p.ell(x, 31, 4, 2, gold); p.ell(x - 1, 30, 2, 1, glint);
+        p.rect(x - 2, 26, 4, 3, gold); p.rect(x - 1, 25, 2, 1, glint);
+      });
+    } else {
+      [-1, 1].forEach(function (d) {
+        p.line(cx - d * 4, 21, cx + d * 4, 13, '#bae2df', 2);
+        p.line(cx - d * 4, 17, cx, 21, gold);
+        p.px(cx + d * 5, 12, glint);
+      });
+      [11, 17].forEach(function (x) {
+        p.line(x, 34, x + 9, 25, '#74a9bf', 2); p.line(x + 2, 31, x + 9, 24, '#dcffff');
+        p.line(x + 1, 30, x + 5, 34, gold);
+      });
+      p.line(30, 24, 30, 34, glint);
+      p.line(30, 24, 35, 28, gold, 2); p.line(35, 29, 30, 34, gold, 2);
+    }
+    p.rect(6, 35, 36, 6, '#1c5557'); p.rect(5, 35, 38, 2, '#efa653');
+    for (var i = 9; i < 41; i += 5) p.px(i, 38, gold);
+    p.rect(3, 41, 42, 4, '#663035'); p.rect(3, 41, 42, 1, '#f7b36a');
+    for (var j = 0; j < 3; j++) {
+      p.rect(16 - j, 44 + j * 3, 16 + j * 2, 3, cedar);
+      p.rect(16 - j, 44 + j * 3, 16 + j * 2, 1, '#e99853');
+    }
+    Art.barunaiLamp(p, 6, 24); Art.barunaiLamp(p, 42, 24);
   }
   var WORK = {
     bengkel_besi: function (p) {   // forge and anvil
@@ -67,11 +88,7 @@ window.LC = window.LC || {};
       p.poly([[8, 21], [40, 21], [35, 26], [13, 26]], '#a8743e'); p.rect(10, 21, 28, 1, '#c99a5e'); p.line(14, 22, 14, 25, '#7a4f2b'); p.line(24, 22, 24, 26, '#7a4f2b'); p.line(34, 22, 34, 25, '#7a4f2b');
       [12, 36].forEach(function (x) { p.line(x - 2, 27, x, 25, WOOD2); p.line(x + 2, 27, x, 25, WOOD2); });
     },
-    kedai_emas: function (p) {   // the goldsmith, with a golden roof ridge
-      house(p, '#d6a77a', '#b8834a', '#8b6b3d', '#6d522c'); door(p); win(p, 9);
-      p.rect(22, 0, 4, 2, '#e9c46a'); p.line(24, 1, 1, 15, '#e9c46a'); p.line(24, 1, 47, 15, '#e9c46a');
-      p.disc(13, 20, 1.4, '#ffd166'); p.px(16, 22, '#fff4c0'); p.px(11, 23, '#fff4c0');
-    },
+    kedai_emas: function (p) { drawShop(p, true); },
     rumah_air3: function (p) { house(p, '#5a7aa8', '#46628a', '#8b6b3d', '#6d522c'); door(p); win(p, 9); win(p, 16); p.rect(1, 24, 3, 6, '#7a4f2b'); },
     tiang_kosong: function (p) {   // empty pilings, waiting for a house
       [5, 13, 21, 29, 37, 43].forEach(function (x, i) { var t = 22 + (i % 3) * 2; p.rect(x, t, 3, 48 - t, WOOD); p.rect(x + 2, t, 1, 48 - t, WOOD2); p.rect(x, t, 3, 1, '#8a5a2b'); });
@@ -163,9 +180,9 @@ window.LC = window.LC || {};
 
   Art.generate9 = function (scene) {
     var make = Art.make;
-    Object.keys(WORK).forEach(function (k) { make(scene, k, 48, 48, WORK[k], true); });
+    Object.keys(WORK).forEach(function (k) { make(scene, k, 48, k === 'kedai_emas' ? 56 : 48, WORK[k], true); });
     Object.keys(WEAPON_ICONS).forEach(function (id) { make(scene, 'i_' + id, 20, 20, WEAPON_ICONS[id], '#181425'); });
-    make(scene, 'ayer_weapon_shop', 40, 43, drawWeaponShop, '#181425');
+    make(scene, 'ayer_weapon_shop', 48, 56, function (p) { drawShop(p, false); }, '#181425');
     make(scene, 'arrow_ayer', 16, 7, function (p) {
       p.line(3, 3, 12, 3, '#c99b65'); p.poly([[11, 1], [15, 3], [11, 6]], '#c6dade');
       p.line(1, 1, 5, 3, '#82c8b4'); p.line(1, 5, 5, 3, '#39887b');

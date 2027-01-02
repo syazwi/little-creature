@@ -49,7 +49,7 @@ window.LC = window.LC || {};
   var OBJ = [
     { id: 'b_perahu', type: 'sampan', x: 7, y: 19, w: 2, h: 1, to: 'farm' },
     { id: 'b_khemah', type: 'bldg', x: 21, y: 11, w: 3, h: 2, tex: 'khemah', keep: true, text: 'The brothers\' camp: a lean-to of nipah fronds, a few mats, and a fire that is never allowed to go out.' },
-    { id: 'b_balai', type: 'bldg', x: 20, y: 3, w: 5, h: 3, tex: 'balai', keep: true, shared: true, when: founded, text: 'The Balai, the great hall of Barunai, where the fourteen brothers meet. Its carved roof can be seen from the river mouth.' },
+    { id: 'b_balai', type: 'balai', x: 20, y: 3, w: 5, h: 3, tex: 'balai_barunai', keep: true, shared: true, when: founded, light: 0xffbc60 },
     { type: 'torch', x: 4, y: 11 }, { type: 'torch', x: 19, y: 8 }, { type: 'torch', x: 26, y: 8 }, { type: 'torch', x: 41, y: 11 },
     // v2.7.1: the brothers' guest house on the hill, where you can sleep and wake up in Barunai
     { id: 'b_tamu', type: 'tamu2', x: 13, y: 5, w: 3, h: 2, tex: 'rumah_air', keep: true, light: 0xffc070 }
@@ -65,6 +65,22 @@ window.LC = window.LC || {};
     trees: { n: 14, on: 'g', tex: ['jtree', 'jtree2'], text: 'A tall rainforest tree on the hills above Barunai.' }
   };
   LC.AREA_ORDER.push('barunai');
+  LC.AREAS.balai = {
+    name: 'Balai Barunai', sub: 'Hall of the fourteen brothers', lvl: 20, home: { x: 10, y: 10 },
+    indoors: true, amb: 'room', dim: 0.08, decor: { n: 0, types: [], on: 'W' }, exits: [], ride: {},
+    build: function () {
+      return Array.from({ length: 15 }, function (_, y) {
+        return Array.from({ length: 21 }, function (_, x) {
+          return x < 2 || x > 18 || y < 4 || y > 12 ? 'H' : 'W';
+        });
+      });
+    },
+    objects: [
+      { id: 'balai_exit', type: 'balai_exit', x: 10, y: 12, tex: 'hall_steps' },
+      { id: 'balai_gong', type: 'bldg', x: 3, y: 5, w: 2, tex: 'hall_gong', text: 'Fourteen little dents circle the brass boss. Each brother took a turn sounding the first call to the Balai.' },
+      { id: 'balai_books', type: 'bldg', x: 16, y: 5, w: 2, tex: 'hall_books', text: 'A river chart lies open. A child has drawn four white socks on the tembadau in the margin.' }
+    ]
+  };
   LC.AREA_HOWTO.barunai = 'Take the perahu from the farm jetty (Pelita Lv 20).';
   LC.MAP_POS.barunai = [3.5, 3.4];
   LC.MAP_LINKS.push(['farm', 'barunai', 1]);
@@ -130,6 +146,7 @@ window.LC = window.LC || {};
   LC.AREAS.barunai.clear = trailSpots.concat([LC.CH2.home]).map(function (p) { return { x: p.x, y: p.y, r: 1 }; });
   var chestSpotOk = LC.chestSpotOk;
   LC.chestSpotOk = function (area, x, y) {
+    if (area === 'balai' || (area === 'barunai' && x === 22 && y === 6)) return false;
     if (area === 'barunai' && trailSpots.some(function (p) { return p.x === x && p.y === y; })) return false;
     return chestSpotOk.apply(this, arguments);
   };
@@ -171,6 +188,29 @@ window.LC = window.LC || {};
     };
   });
   Object.assign(LC.VILLAGERS, {
+    tokjali: {
+      name: 'Tok Jali', role: 'Storyteller of Barunai', area: 'balai', post: { x: 10, y: 5 }, nightOwl: true,
+      tasks: POOL, taskText: 'for his listeners', gifts: GIFTS,
+      look: look('#247675', 'tanjak_gold', { beard: '#e9dcca', hair: '#d6c8bb', gear: 'book', long: 1, trim: '#ffcf68', samping: '#982f44' }),
+      intro: ['Come sit by the river cloth. I am Tok Jali, keeper of the stories of Barunai. Which shall I tell?'],
+      tales: [
+        { title: 'One fire', lines: [
+          'Count the flowers along the edges of this mat. Seven on each side. My grandmother wove one for each son of I-Pai Samaring.',
+          'Awang Alak Betatar and Awang Semaun kept a fire on the bank. Each time a brother came home, they made the circle a little wider.',
+          'By the time the last brother sat down, the first two had their heels in the river! Still, nobody wanted to move away from that fire.'
+        ] },
+        { title: 'White stockings', lines: [
+          'See that bend in the woven river? A tembadau led the brothers there. Black coat, four white stockings, and a nose as wet as a fish.',
+          'A little light hummed to the wild ox. Pelita knew the tune. Down went that great head, and off went four white feet towards the water.',
+          'My grandchildren always ask me to hum it. Last time I tried, only the chickens followed me home.'
+        ] },
+        { title: 'Baru nah!', lines: [
+          'Pateh Berbai looked up at the hills. Shelter from storms, he said. He looked down into the river. Deep enough for ships, and full of fish!',
+          'Awang Alak Betatar spread his arms. Fourteen voices rang out together. “Baru nah!” Now we have found it!',
+          'Say it softly and hear how it rolls into Barunai. When the tide taps the stilts beneath our houses, I still hear the brothers answering one another.'
+        ] }
+      ]
+    },
     alak: {
       name: 'Awang Alak Betatar', role: 'The brother who gathers the brothers', area: 'barunai', post: { x: 19, y: 12 }, chapter2: true,
       look: look('#2f5a8a', 'tanjak_gold', { bottom: '#c8a040', bottom2: '#a07a28' }),
@@ -249,6 +289,7 @@ window.LC = window.LC || {};
     founded: [
       { text: 'And from that day, the place was called Barunai. Houses rise on stilts above the water, joined by long wooden walkways, and the river fills with boats.' },
       { who: 'alak', text: 'Thank you, friend. Without you, we would still be fourteen lonely men in fourteen villages. Barunai will always be your home too.' },
+      { who: 'alak', text: 'See the gold roof above the camp? Follow the path uphill to the Balai. Tok Jali is already telling the tale of how we came here.' },
       { text: '✦ The water village of Barunai is founded! (+1000 kepeng) The brothers have shops and tasks now. Talk to Awang Semaun: he has a voyage in mind. ✦' }
     ],
     voyage: [

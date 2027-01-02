@@ -5,6 +5,15 @@ window.LC = window.LC || {};
 (function (LC) {
   'use strict';
   var FOUND_AREA = { barunai: 'here in Barunai', kampung: 'in Kampung Tepian', forest: 'in Hutan Rimba', island: 'on Pulau Mutiara', mountain: 'on Gunung Kabus', desert: 'in Bukit Pasir', farm: 'on your own farm' };
+  LC.UIScene.prototype.openStoryteller = function (vid) {
+    var ui = this, teller = LC.VILLAGERS[vid];
+    function line(text) { return { name: teller.name, portrait: 'npc_' + vid + '_0', text: text }; }
+    var choices = teller.tales.map(function (tale) {
+      return { label: tale.title, fn: function () { ui.say(tale.lines.map(line)); } };
+    });
+    choices.push({ label: 'Goodbye' });
+    this.say(teller.intro.map(line), { choices: choices });
+  };
   function q() { return LC.State.s.quests; }
   function foundCount() { var f = q().ch2found || {}; return LC.BROTHERS.filter(function (v) { return f[v]; }).length; }
   function dishes() { var n = 0; LC.State.s.inv.forEach(function (sl) { if (sl && LC.ITEMS[sl.id].kind === 'dish') n += sl.n; }); return n; }
