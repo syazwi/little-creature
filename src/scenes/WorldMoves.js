@@ -1,8 +1,4 @@
-/* World (v3.26): you move like the Sunnyside World farmer. You always face left or right (the target square still
- * shows where you will act, up or down too), breathe while you stand, lift the item you hold over your head, and dig,
- * water, mine, pick, fish, swing and flinch with the pack's own animations (folk-moves.js, made into the textures
- * `<pl>_m_<move>_<i>` and anims `<pl>_m_<move>` by art-folk.js). Co-op friends walk and stand the same way.
- * Mixed into LC.WorldScene. Loaded after every other World file, so its wrappers are the outermost. */
+/* Story movement and actions. Local and co-op farmers share the four directions drawn in story-you.js. */
 window.LC = window.LC || {};
 (function (LC) {
   'use strict';
@@ -15,11 +11,12 @@ window.LC = window.LC || {};
   var create = W.create;
   W.create = function () { this.acting = null; this.heldSpr = null; return create.apply(this, arguments); };
 
-  // the way your picture faces: your last step left or right
+  // Tools, fishing and combat still use the last horizontal direction.
   W.faceDir = function () {
     if (this.dir === 'left' || this.dir === 'right') this.face = this.dir;
     return this.face || 'right';
   };
+  function directionSuffix(dir) { return dir === 'up' || dir === 'down' ? '_' + dir : ''; }
   // what you lift over your head: the selected item, unless it is a tool, a weapon or seeds (and not on a ride or a boat)
   W.heldItem = function () {
     if (this.S.riding || this.A.underwater || this.A.sailing || this.A.voyage20 || this.fishing) return null;
@@ -45,8 +42,10 @@ window.LC = window.LC || {};
     if (!a) {
       var held = this.heldItem(), key;
       if (this.fishing) key = this.fishing.bite ? 'reel' : 'wait';
-      else if (this.moving) key = held ? 'carry' : 'walk';
-      else key = held ? 'hold' : 'idle';
+      else {
+        face = this.dir;
+        key = (this.moving ? (held ? 'carry' : 'walk') : (held ? 'hold' : 'idle')) + directionSuffix(face);
+      }
       p.play(this.plKey + '_m_' + key, true);
       this.showHeld(p, held, face);
     } else this.showHeld(p, null, face);
@@ -59,7 +58,7 @@ window.LC = window.LC || {};
     var icon = it.icon || 'i_' + it.id;
     if (!this.textures.exists(icon)) { if (s && s.scene) s.setVisible(false); return; }
     if (!s || !s.scene) s = this.heldSpr = this.add.image(0, 0, icon).setOrigin(0.5, 1);   // (the scene restarts on travel)
-    var info = LC.Art.MOVES.carry, f = this.moving && p.anims.currentFrame ? p.anims.currentFrame.index - 1 : 0, h = (info && info.hold[f]) || [0, -10];
+    var info = LC.Art.MOVES['carry' + directionSuffix(face)], f = this.moving && p.anims.currentFrame ? p.anims.currentFrame.index - 1 : 0, h = (info && info.hold[f]) || [0, -10];
     s.setTexture(icon).setVisible(true).setFlipX(face === 'left')
       .setPosition(Math.round(p.x + (face === 'left' ? -h[0] : h[0])), Math.round(p.y + h[1] - 1)).setDepth(p.y + 0.4);
   };
@@ -128,8 +127,8 @@ window.LC = window.LC || {};
   W.animRemote = function (s, o, r) {
     var pk = LC.Art.plKey(r.look);
     if (!this.anims.exists(pk + '_m_idle')) return animRemote.apply(this, arguments);
-    if (o.dir === 'left' || o.dir === 'right') r.face = o.dir;
-    s.play(pk + '_m_' + (o.mv ? 'walk' : 'idle'), true);
-    s.setFlipX(r.face === 'left');
+    var dir = o.dir || 'down';
+    s.play(pk + '_m_' + (o.mv ? 'walk' : 'idle') + directionSuffix(dir), true);
+    s.setFlipX(dir === 'left');
   };
 })(window.LC);

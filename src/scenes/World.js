@@ -432,11 +432,16 @@ window.LC = window.LC || {};
       this.placeGlasses(p);
     }
     placeGlasses(p) {   // the glasses and the diving mask, over your eyes
-      var fd = this.S.riding ? this.dir : this.faceDir(), busy = !!this.acting, up = this.S.riding ? p.height * (p.originY - 1) : 0;   // up: how high a ride lifts you. (v3.26: you face left or right, except on a ride)
-      if (this.specs) this.specs.setVisible(LC.State.wearing('glasses') && fd !== 'up' && !busy && !this.A.underwater).setPosition(Math.round(p.x + (p.flipX ? -2 : 2)), Math.round(p.y - 16 - up)).setFlipX(p.flipX).setDepth(p.y + 0.3);
-      if (this.A.underwater) this.mask.setVisible(fd !== 'up' && !busy).setPosition(Math.round(p.x + (p.flipX ? -2 : 2)), Math.round(p.y - 16 - up)).setFlipX(p.flipX).setDepth(p.y + 0.2);
+      var fd = this.fishing ? this.faceDir() : this.dir, busy = !!this.acting, up = this.S.riding ? p.height * (p.originY - 1) : 0;
+      var x = Math.round(p.x + (fd === 'down' ? -1 : p.flipX ? -2 : 2)), y = Math.round(p.y - 16 - up);
+      if (fd === 'down' && !busy && !this.S.riding) {
+        var eyes = p.texture.getSourceImage().mirrorEyes;
+        if (eyes && eyes.length) y = Math.round(p.y - p.height + eyes[0][1] + 1);
+      }
+      if (this.specs) this.specs.setVisible(LC.State.wearing('glasses') && fd !== 'up' && !busy && !this.A.underwater).setPosition(x, y).setFlipX(p.flipX).setDepth(p.y + 0.3);
+      if (this.A.underwater) this.mask.setVisible(fd !== 'up' && !busy).setPosition(x, y).setFlipX(p.flipX).setDepth(p.y + 0.2);
     }
-    faceDir() { return this.dir; }   // the way your picture faces (WorldMoves.js: always left or right)
+    faceDir() { return this.dir; }   // WorldMoves remembers which way to turn for side-view actions.
     // which picture you are: walking or standing, facing your way (WorldMoves.js plays the Sunnyside farmer's moves instead)
     animPlayer(p) {
       var key = this.dir === 'left' || this.dir === 'right' ? 'side' : this.dir;

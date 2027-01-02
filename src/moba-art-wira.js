@@ -238,6 +238,14 @@ window.LC = window.LC || {};
       [[-6, -6, -9 - k, -6], [-4, -8, -6 - k, -11], [0, -9, -1 - k, -13], [4, -8, 4 - k, -11]].forEach(function (o) { p.line(x + o[0], y + o[1], x + o[2], y + o[3], H.b, 2); }); p.line(x - 3, y - 7, x + 2, y - 7, H.c); p.line(x + 3, y - 6, x + 5, y - 5, H.c); p.line(x - 1, y - 9, x - 1 - k, y - 12, H.c);
     }
     if (q.front) {
+      // Frame both cheeks evenly under the fringe when looking straight ahead.
+      p.rect(x - 7, y - 4, 15, 7, H.a);
+      p.rect(x - 5, y - 2, 11, 7, L.skin);
+      p.rect(x - 4, y + 5, 9, 1, L.skin);
+      p.rect(x - 3, y + 6, 7, 1, L.dark);
+      p.rect(x - 7, y + 1, 2, 2, L.skin); p.rect(x + 6, y + 1, 2, 2, L.skin);
+      p.line(x - 5, y - 2, x - 2, y - 3, H.a);
+      p.line(x + 5, y - 2, x + 2, y - 3, H.a);
       p.px(x - 4, y + 3, '#ee8f72'); p.px(x + 5, y + 3, '#ee8f72');
       p.rect(x - 1, y + 4, 3, 2, '#8a3a34');
       return;
@@ -257,6 +265,55 @@ window.LC = window.LC || {};
       p.px(px, py, c); if (k > 0.35) p.px(px - Math.cos(a), py - Math.sin(a), c); if (k > 0.75) p.px(px - Math.cos(a) * 2, py - Math.sin(a) * 2, '#ffe9a8');
     }
   }
+  // Facing the camera or walking away. The straps cross on the back of the overalls.
+  function overalls(p, L, x, y, back) {
+    p.rect(x - 5, y, 11, 9, L.shirt);
+    p.rect(x - 5, y + 6, 11, 4, L.leg);
+    p.rect(x - 5, y + 9, 11, 1, L.legD);
+    [-1, 1].forEach(function (side) {
+      p.line(x + side * 3, y, x + side * (back ? -3 : 3), y + 6, L.leg, 2);
+    });
+    if (!back) {
+      p.rect(x - 3, y + 3, 7, 4, L.leg);
+      p.rect(x - 1, y + 5, 3, 1, L.legL);
+      p.px(x - 3, y + 3, '#ffd98a'); p.px(x + 3, y + 3, '#ffd98a');
+    }
+  }
+  // The planted foot stays on the baseline while the other knee rises and passes it.
+  function walker(L, q) {
+    var s = sheet(W, H), x = CX, ground = FLOOR - 1, y = ground - 16 - q.rise;
+    var swing = q.swing;
+    if (q.front) s.eyes = [[x - 4, y - 6], [x + 2, y - 6]];
+    function arm(p, side) {
+      var forward = side * swing, u = x + side * (q.carry ? 12 : 7);
+      var hand = y + (q.carry ? -16 : 10 - Math.round(Math.abs(forward) * 3));
+      var elbow = y + (q.carry ? -7 : 6 - Math.round(Math.abs(forward) * 2));
+      p.line(x + side * 4, y + 1, u, elbow, forward < 0 ? L.shirtD : L.shirt, 4);
+      var hx = q.carry ? x + side * 8 : u - side * Math.round(forward * 2);
+      p.line(u, elbow, hx, hand, forward < 0 ? L.dark : L.skin, 3);
+      p.rect(hx - 1, hand - 1, 3, 3, forward < 0 ? L.skin : L.light);
+    }
+    s.layer(function (p) {
+      [-1, 1].forEach(function (side) {
+        var lift = side < 0 ? q.left : q.right, foot = ground - lift;
+        var u = x + side * 3, knee = u + (lift >= 3 ? side : 0);
+        p.line(u, y + 8, knee, foot - 4, lift ? L.legD : L.leg, 4);
+        p.line(knee, foot - 4, u, foot - 2, L.legD, 3);
+        p.rect(u - 2, foot - 2, 5, 3, BOOT);
+        p.rect(u - 2, foot, 5, 1, BOOT2);
+        if (q.back && lift > 1) p.rect(u - 1, foot - 1, 3, 1, '#946144');
+        else if (q.front) p.rect(u - 1, foot - 2, 2, 1, '#b98252');
+        if (q.carry || side * swing < 0) arm(p, side);
+      });
+      overalls(p, L, x, y, q.back);
+    });
+    s.layer(function (p) { head(p, L, x, y - 6, q); });
+    if (!q.carry) s.layer(function (p) {
+      if (swing <= 0) arm(p, -1);
+      if (swing >= 0) arm(p, 1);
+    });
+    return s;
+  }
   // Looking along the bicycle frame. Both wrists stay on the grips as the knees alternate.
   function cyclist(L, q) {
     var s = sheet(W, H), x = CX, y = FLOOR - 17, back = q.back;
@@ -272,22 +329,13 @@ window.LC = window.LC || {};
         p.line(x + side * 9, y + 4, x + side * 8, y + 7, L.skin, 3);
         p.rect(x + side * 8 - 1, y + 6, 3, 3, L.light);
       });
-      p.rect(x - 5, y, 11, 9, L.shirt);
-      p.rect(x - 5, y + 6, 11, 4, L.leg);
-      p.rect(x - 5, y + 9, 11, 1, L.legD);
-      [-1, 1].forEach(function (side) {
-        p.line(x + side * 3, y, x + side * (back ? -3 : 3), y + 6, L.leg, 2);
-      });
-      if (!back) {
-        p.rect(x - 3, y + 3, 7, 4, L.leg);
-        p.rect(x - 1, y + 5, 3, 1, L.legL);
-        p.px(x - 3, y + 3, '#ffd98a'); p.px(x + 3, y + 3, '#ffd98a');
-      }
+      overalls(p, L, x, y, q.back);
     });
     s.layer(function (p) { head(p, L, x, y - 6, q); });
     return s;
   }
   function draw(weapon, L, q) {
+    if (q.onFoot) return walker(L, q);
     if (q.pedal) return cyclist(L, q);
     var s = sheet(W, H), b = q.b || 0, l = q.l || 0, g = FLOOR - 1 - (q.y || 0), hip = g - 8 + Math.min(b, 6), sy = hip - 8 + Math.max(0, b - 6), x = CX + Math.round(l / 2), sx = CX + l, nod = q.nod || [b > 7 ? 1 : 0, b > 7 ? 1 : 0], i;
     var bow = weapon === 'panah' || weapon === 'lastik', held = (q.tool || weapon !== 'silat') && Array.isArray(q.w), len = held ? Math.hypot(q.w[0], q.w[1]) || 1 : 1, d = held ? [q.w[0] / len, q.w[1] / len] : [1, 0];

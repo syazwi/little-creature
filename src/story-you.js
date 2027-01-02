@@ -68,6 +68,24 @@ window.LC = window.LC || {};
     attack: { sec: 0.357, list: R.poses.silat.attack.map(function (q) { return pose(q); }) },
     hurt: { sec: 0.4, list: [pose({ l: -4, b: 1, f: [[-7, 0], [6, 3]], e: 1, hs: -3, n: [6, 5], r: [-10, -3] }), pose({ l: -2, b: 2, f: W1, e: 1, hs: -1, n: [5, 7], r: [-7, 3] })], order: [0, 0, 1] }
   };
+  // Left and right boot height, arm swing and rise through contact, passing and push-off.
+  var STEPS = [[0, 2, 1, 0], [0, 4, 0.7, 0], [0, 5, 0, 3], [0, 2, -0.7, 3],
+    [2, 0, -1, 0], [4, 0, -0.7, 0], [5, 0, 0, 3], [2, 0, 0.7, 3]];
+  ['up', 'down'].forEach(function (dir) {
+    function frame(step, carry, shut) {
+      return { onFoot: true, front: dir === 'down', back: dir === 'up', carry: carry, shut: shut,
+        left: step[0], right: step[1], swing: carry ? 0 : step[2], rise: step[3] };
+    }
+    var rest = [0, 0, 0, 0], breath = [0, 0, 0, -1];
+    MOVES['idle_' + dir] = { sec: MOVES.idle.sec, loop: 1, order: MOVES.idle.order,
+      list: [frame(rest), frame(breath), frame(rest, false, true)] };
+    MOVES['hold_' + dir] = { sec: 1, loop: 1, list: [frame(rest, true)] };
+    ['walk', 'carry'].forEach(function (name) {
+      MOVES[name + '_' + dir] = { sec: MOVES[name].sec, loop: 1, list: STEPS.map(function (step) {
+        return frame(step, name === 'carry');
+      }) };
+    });
+  });
   Object.keys(MOVES).forEach(function (k) { var m = MOVES[k]; if (!m.order) m.order = m.list.map(function (_, i) { return i; }); });
 
   // ------------------------------------------------------------------ paint
@@ -82,6 +100,7 @@ window.LC = window.LC || {};
     m.order.forEach(function (i, at) {
       var q = m.list[i];
       if (q.tool === TOOL.rod) info.tip[at] = tipOf(q);
+      if (q.onFoot && q.carry) info.hold[at] = [0, -Math.round((33 + q.rise) * K)];
       if (name === 'carry') info.hold[at] = [Math.round((2 + (q.l || 0)) * K), Math.round(-(17 + 16 + (q.y || 0) - (q.b || 0)) * K)];
     });
   });
