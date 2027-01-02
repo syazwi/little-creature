@@ -830,12 +830,17 @@ window.LC = window.LC || {};
     if (r && m.t - r.t > R.ready + R.last) out.rise = { game: r.id, marks: LC.MobaRise.play(LC.MobaRise.script(LC.MobaRise.cat(h), r.seed, r.stage), chance(ai) < (LEVELS[level] || LEVELS.normal).rise) };
     return out;
   }
+  // barrels: an enemy hero stands at the edge of one, and would walk past it
+  function fuse(m, h) {
+    var all = S.barrels(m, h, true), z = all.length && all.find(function (q) { return m.heroes.some(function (f) { return S.targetable(m, f, h.team) && S.dist(f, q) < q.r; }); });
+    return z ? { slot: S.FUSE, ax: 0, ay: 0, target: S.mark(z) } : null;
+  }
   function plan(m, i, level) {
     var h = m.heroes[i], ai = h.ai || (h.ai = notes(m, i)), L = LEVELS[level] || LEVELS.normal, last = ai.input;
     var item = S.nextItem(h), buy = item && S.canBuy(h, item) ? item : '';
     if (h.hp <= 0) { ai.home = false; ai.want = -1; ai.stuck = 0; ai.input = still(); ai.input.buy = buy; return ai.input; }
     if ((m.n + i * 3) % EVERY) { last.cast = null; last.recall = last.spell = last.bossPower = false; last.buy = ''; last.swap = 0; return last; }
-    var out = decide(m, h, ai, L), want = out.cast = globalCast(m, h, ai, L) || out.cast;
+    var out = decide(m, h, ai, L), want = out.cast = globalCast(m, h, ai, L) || fuse(m, h) || out.cast;
     out.buy = buy; out.swap = turn(m, h, ai, L);
     // people need a moment to react
     if (want) {

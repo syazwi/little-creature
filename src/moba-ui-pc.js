@@ -137,6 +137,7 @@ window.LC = window.LC || {};
     pcCursor: function (p) {
       if (this.attackMove) return cursors.attack;
       if (this.aimKey >= 0) return cursors.aim;
+      if (this.barrelAt(p.x, p.y, 28)) return cursors.attack;   // a click sets it off
       var u = this.unitPC(p);
       return !u ? cursors.move : friendly(u, this.hero()) ? cursors.ally : cursors.enemy;
     },

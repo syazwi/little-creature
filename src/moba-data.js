@@ -282,7 +282,7 @@ window.LC = window.LC || {};
     //   cannot be seen, enemies in it are slowed. fast: how much quicker friends are on it. stone: nobody can attack him while it waits. rest: [the share of his full health that comes back meanwhile, in so many steps]. petrify: those it stuns look like stone.
     //   fear, charm: seconds they run from whoever cast it, or walk to them. mute: no skills in it. sip: this part of the harm to heroes comes back as health. follow: it goes where
     //   whoever cast it goes. hide, fast, ambush: unseen for so long, quicker, and the next blow does so much more.
-    //   away: for getting out, not in (the bots). veil: a shield for the friend who needs it most. trap: it lies there until an enemy hero comes near. lay: after it has landed it stays, and `mend` heals friends in it.
+    //   away: for getting out, not in (the bots). veil: a shield for the friend who needs it most. trap: it lies there until an enemy hero comes near. stack: so many of them at once; its owner can set them off, and those that touch go up together. lay: after it has landed it stays, and `mend` heals friends in it.
     // parts: a skill of three moves, each on its own press. `again` seconds to press again, `gap` seconds between two. The cooldown counts
     //   from the first, and after each the next attack comes at once, so blows and moves run into each other.
     heroes: {
@@ -417,8 +417,8 @@ window.LC = window.LC || {};
         skills: [
           { id: 'berantai', name: 'Peluru Berantai', text: 'Two balls on a chain. They slow whoever they catch.', cd: 9, shape: 'bolt', range: 118, width: 13, speed: 380,
             dmg: [75, 11, 0.7], slow: 0.4, slowFor: 1.5 },
-          { id: 'tong', name: 'Tong Bedil', text: 'A barrel of powder. It blows up when an enemy hero comes near.', cd: 15.5, shape: 'lob', trap: true, range: 85, r: 36, wait: 0.4, last: 8,
-            dmg: [80, 11, 0.6], stun: 0.5 },
+          { id: 'tong', name: 'Tong Bedil', text: 'Lay up to 5. They blow up near a hero, or at a click. Close ones add up.', cd: 6, shape: 'lob', trap: true, stack: 5, range: 85, r: 36, wait: 0.4, last: 30,
+            dmg: [55, 7, 0.4], stun: 0.5 },
           { id: 'dentum', name: 'Meriam Kampong Ayer', text: 'Fire across the map. Far shots weaken and spare foes in their fountain.', cd: 55, shape: 'bolt', range: 1900, full: 240, half: 1200, width: 13, speed: 470, pierce: true, push: 26,
             dmg: [160, 25, 0.95] }
         ]

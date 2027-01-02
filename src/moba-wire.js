@@ -709,7 +709,7 @@ window.LC = window.LC || {};
       this.recall = null; this.taps = 0;
       if (this.cast) {
         out.cast = this.cast;
-        if (t > this.cast.until || h.hp <= 0 || !busy && h.cds[this.cast.slot] <= STEP) this.cast = null;
+        if (this.cast.slot === S.FUSE || t > this.cast.until || h.hp <= 0 || !busy && h.cds[this.cast.slot] <= STEP) this.cast = null;
       }
       if (this.spell) { out.spell = true; if (t > this.spell.until || h.hp <= 0 || !busy && !h.dash && h.spellCd <= STEP) this.spell = null; }
       return out;

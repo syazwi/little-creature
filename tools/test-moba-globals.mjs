@@ -116,6 +116,20 @@ function guestCast(kind, choice, change) {
   assert.ok(sent);
   return { ...setupMatch, warning, ball, protectedAlly };
 }
+// a guest lays two barrels apart, sees them, and sets off one by its mark, then the rest
+{
+  const { options, m, h } = setup('damit'), feed = new W.Feed(m), seat = feed.join(0), hand = new W.Hand(), mirror = new W.Mirror({ ...options, you: 0 }), seen = [], real = [];
+  m.heroes.forEach(o => { if (o !== h) o.x = 1500; });
+  for (let i = 0; i < 150; i++) {
+    S.fill(m); S.step(m, [hand.input(h, m.t)], dt); feed.look();
+    if (i === 45) h.cds[1] = 0;
+    mirror.take(feed.pack(seat), 100 + m.t); mirror.news(JSON.parse(JSON.stringify(feed.news(seat)))); S.fill(mirror.m);
+    const mine = S.barrels(mirror.m, mirror.me, true); if (i === 89 || i === 119 || i === 149) { seen.push(mine.length); real.push(S.barrels(m, h).length); }
+    const input = i === 12 || i === 60 ? { cast: { slot: 1, ax: i === 12 ? 1 : -1, ay: 0, target: 0 } } : i === 90 ? { cast: { slot: S.FUSE, ax: 0, ay: 0, target: S.mark(mine[0]), press: 7 } } : i === 120 ? { cast: { slot: S.FUSE, ax: 0, ay: 0, target: 0, press: 8 } } : {};
+    const out = mirror.step(input, 100 + m.t); if (out?.packet) hand.take(W.readInput(out.packet), m.t, seat);
+  }
+  assert.equal(seen.join(), '2,1,0'); assert.equal(real.join(), '2,1,0');
+}
 assert.ok(guestCast('tuah', 2).protectedAlly);
 const leap = guestCast('semaun', 3);
 assert.ok(leap.warning && S.dist(leap.h, leap.target) < 25 && S.effect(leap.h, 'fury'));

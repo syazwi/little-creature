@@ -232,6 +232,7 @@ window.LC = window.LC || {};
       b.art = 'ic_' + sk.id; b.locked = !S.opened(h, slot); b.more = ui.next(h, slot);
       cd = b.locked || b.more ? 0 : h.cds[slot]; duration = S.cooldown(h, slot);
       if (parts && !b.locked && !cd) b.chain = parts.map(function (_, n) { return !b.more || n >= h.step; });
+      if (sk.stack && !b.locked) { var laid = S.barrels(ui.world.m, h).length; b.chain = []; for (var q = 0; q < sk.stack; q++) b.chain.push(q < laid); if (cd > 0 && ui.canLight(h, slot)) b.more = true; }   // barrels out there, and a gold edge when a press sets them off
       b.colors = [['#343d78', '#356fa0', '#102f54'], ['#25745d', '#1d4b4c', '#0e2436'], ['#763154', '#5a2d5d', '#311b40']][slot];
     } else if (b.id === 'attack') {
       b.art = 'ic_hit_' + LC.MobaMoves.base(LC.MobaMoves.look(h, 1));

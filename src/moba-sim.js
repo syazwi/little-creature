@@ -65,6 +65,7 @@ window.LC = window.LC || {};
   function blowOf(h) { var T = tigerOf(h); return powerOf(h) * (T ? T.blow : 1); }   // what an attack does
   var FEET = /^(dash|leap|hop|step)$/;   // skills that need free feet
   function bound(h, slot) { return slot < 3 && !!effect(h, 'mute') || !!effect(h, 'tied') && (slot === 3 ? !!D.spells[h.spell].dash : slot >= 0 && FEET.test(skillOf(h, slot).shape)); }   // slot 3: the battle spell
+  var FUSE = 5;   // in an input, this slot is no skill: it sets off barrels that lie there
   var LEAP = 4;   // the tiger's leap has a place of its own, so that a spark already on its way stays a spark
   var MATE = 10;   // and so has each skill of each friend, 3 for each: a durian in the air stays a durian, whoever is on the field when it lands
   function placeOf(h, slot) { return slot === 0 && tigerOf(h) ? LEAP : mates(h) ? MATE + h.who * 3 + slot : slot; }
@@ -471,7 +472,7 @@ window.LC = window.LC || {};
     if (!raw || typeof raw !== 'object') return IDLE;
     var x = num(raw.x), y = num(raw.y), d = Math.hypot(x, y), c = raw.cast, cast = null, p = raw.ping, ping = null;
     if (d > 1) { x /= d; y /= d; }
-    if (c && typeof c === 'object' && (c.slot === 0 || c.slot === 1 || c.slot === 2)) {
+    if (c && typeof c === 'object' && (c.slot === 0 || c.slot === 1 || c.slot === 2 || c.slot === FUSE)) {
       var ax = num(c.ax), ay = num(c.ay), n = Math.hypot(ax, ay);
       if (n > 1) { ax /= n; ay /= n; }
       var chosen = c.target === undefined ? 0 : Number.isInteger(c.target) && c.target >= 0 ? c.target : -1;
@@ -717,6 +718,7 @@ window.LC = window.LC || {};
       if (sk.guard) cover(m, h, sk.guard[0] + sk.guard[1] * (h.level - 1), sk.last, h);   // Tampi: and a shield for herself
     } else if (sk.shape === 'lob' || sk.shape === 'slam') {
       var x = sk.shape === 'lob' ? h.x + ax * sk.range : h.x, y = sk.shape === 'lob' ? h.y + ay * sk.range : h.y;
+      if (sk.stack) { var laid = barrels(m, h); if (laid.length >= sk.stack) laid[0].gone = true; }   // one too many: the oldest is taken away
       zone(m, h, sk, keep, x, y).trap = !!sk.trap;
       if (sk.shape === 'slam' && !sk.free) h.root = sk.wait;
       if (sk.guard) cover(m, h, sk.guard[0] + sk.guard[1] * (h.level - 1), sk.keep, h);   // Gelang Asap: nobody hits well in the smoke
@@ -808,6 +810,27 @@ window.LC = window.LC || {};
       near(h.x, h.y, sk.r + 4, h.team, true).slice().forEach(function (u) { harm(m, h, sk, u); });
     }
   }
+  // ---- barrels of powder (Tong Bedil): up to sk.stack of them lie about. An enemy hero sets one off, or its owner does; those that touch it go up with it
+  function barrels(m, h, armed) { return m.zones.filter(function (z) { return z.by === h.id && z.trap && !z.gone && !(armed && z.wait > 0) && !!keptSkill(h, z.slot, z.part).stack; }); }
+  function mark(z) { return z.id % 250 + 1; }   // a barrel's name in an input: one byte
+  function pile(all, z) {   // z, and every barrel that touches it, or touches one that does
+    var out = [z];
+    for (var i = 0; i < out.length; i++) all.forEach(function (o) { if (out.indexOf(o) < 0 && dist(o, out[i]) <= o.r) out.push(o); });
+    return out;
+  }
+  function blast(m, h, list) {   // each enemy is hit once, as hard as all the barrels that reach him
+    var sk = keptSkill(h, list[0].slot, list[0].part), hit = [], times = [];
+    list.forEach(function (z) {
+      z.gone = true;
+      emit(m, 'burst', { kind: z.kind, by: z.by, x: Math.round(z.x), y: Math.round(z.y), r: z.r });
+      caught(z).forEach(function (u) { var i = hit.indexOf(u); if (i < 0) { hit.push(u); times.push(1); } else times[i]++; });
+    });
+    hit.forEach(function (u, i) { harm(m, h, sk, u, times[i]); });
+  }
+  function ignite(m, h, which) {   // which: the mark of one barrel, or 0 for all of them
+    var all = barrels(m, h, true), one = which ? all.find(function (z) { return mark(z) === which; }) : null;
+    if (which ? one : all.length) blast(m, h, which ? pile(all, one) : all);
+  }
   function zone(m, h, sk, slot, x, y) {
     var z = { id: ++m.lastId, kind: sk.id, team: h.team, by: h.id, slot: slot, shape: 'circle', x: x, y: y, ax: 0, ay: 0, r: sk.r, len: 0,
       wait: sk.wait || 0, full: sk.wait || 0, left: sk.last || 0, ticks: sk.ticks || 0, next: 0, bound: sk.shape === 'slam', part: sk.part };
@@ -850,6 +873,7 @@ window.LC = window.LC || {};
     if (z.left < z.rest) z.vx = z.vy = 0; else { z.x += z.vx * dt; z.y += z.vy * dt; }
   }
   function stepZone(m, z, dt) {   // false when it is over
+    if (z.gone) return false;
     var h = find(m, z.by), sk = keptSkill(h, z.slot, z.part);
     if (sk.follow && z.wait <= 0) { if (h.hp <= 0) return false; z.x = h.x; z.y = h.y; }   // the sisters dance round her
     if (h.type === 'tower' && h.hp <= 0 && z.shape === 'line') return false;   // no lantern, no beam. A stone already in the air still lands
@@ -888,6 +912,7 @@ window.LC = window.LC || {};
     drift(z, dt);
     if (z.trap) {
       var sprung = near(z.x, z.y, z.r * 0.7, 1 - z.team).some(function (u) { return u.type === 'hero'; });
+      if (sprung && sk.stack) { blast(m, h, pile(barrels(m, h, true), z)); return false; }
       if (sprung) {
         emit(m, 'burst', { kind: z.kind, by: z.by, x: Math.round(z.x), y: Math.round(z.y), r: z.r });
         caught(z).forEach(function (u) { harm(m, h, sk, u); });
@@ -1076,7 +1101,8 @@ window.LC = window.LC || {};
     if (lost && !hard && !tied && !h.root && !h.dash) astray(m, h, lost, dt);
     if (h.janji) chargeJanji(m, h, stun || tied);
     if (input.swap) swap(m, h, input.swap - 1);
-    if (input.cast && !stun && !h.root && opened(h, input.cast.slot) && h.cds[input.cast.slot] <= 0 && !bound(h, input.cast.slot)) {
+    if (input.cast && input.cast.slot === FUSE) { if (!stun) ignite(m, h, input.cast.target); }
+    else if (input.cast && !stun && !h.root && opened(h, input.cast.slot) && h.cds[input.cast.slot] <= 0 && !bound(h, input.cast.slot)) {
       cast(m, h, input.cast.slot, input.cast.ax, input.cast.ay, input.cast.target);
       moving = moving && !h.root && !h.dash;
     }
@@ -1565,7 +1591,7 @@ window.LC = window.LC || {};
   C.wire({ emit: emit, near: near, mend: mend, effect: effect, afflict: afflict, zone: zone, shoot: shoot, ping: ping });
   Crowd.wire({ emit: emit, effect: effect });
   Night.wire({ emit: emit, near: near, find: find, effect: effect, dist: dist, hurt: hurt, gain: gain, walk: walk });
-  LC.Moba = { ranking: ranking, create: create, spec: spec, mates: mates, canSwap: canSwap, songOf: songOf, life: life, kos: kos, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill, drift: drift,
+  LC.Moba = { FUSE: FUSE, barrels: barrels, pile: pile, mark: mark, ranking: ranking, create: create, spec: spec, mates: mates, canSwap: canSwap, songOf: songOf, life: life, kos: kos, gear: gearOf, solid: pushOut, cooldown: cooldown, canBuy: canBuy, allowed: allowed, places: places, tier: tierOf, price: price, nextItem: nextItem, worth: worth, honours: honours, mvp: mvp, step: step, aim: aim, touches: touches, pickTarget: pickTarget, near: near, find: find, fill: fill, drift: drift,
     globalTarget: globalTarget,
     guarded: guarded, led: led, unled: unled, standing: standing, targetable: targetable, maxOf: maxOf, power: powerOf, defence: defenceOf, damage: damage, speed: speedOf,
     skill: skillOf, kept: keptSkill, castOf: castOf, tiger: tigerOf, range: rangeOf, boon: boonOf, become: become, awardBoss: awardBoss, bossPower: bossPower, powerTargets: powerTargets, opened: opened, bound: bound, effect: effect, form: form, inZone: inZone, sight: sight, rate: rateOf, tempo: tempoOf, reach: reach, blow: function (h) { return blowOf(h) * lightness(h); }, mend: mend, heavy: heavy, landing: landing, dist: dist, clean: clean, hurt: hurt, gain: gain, random: random,

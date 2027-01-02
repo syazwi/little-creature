@@ -567,7 +567,7 @@ One health bar, one Power stat, a passive, two skills and an ultimate. Damage is
 **Pak Damit**, the cannon master of Kampong Ayer (v3.89)
 - Passive, *Peluru Pecah:* every fourth shot bursts, and does 60% to everyone within 32 px.
 - Skill 1, *Peluru Berantai* (9 s): two balls on a chain, 118 px: 75 + 11/lv + 70% and a 40% slow for 1.5 s.
-- Skill 2, *Tong Bedil* (15.5 s): a barrel within 85 px. It waits 8 s for an enemy hero and blows up over 36 px: 80 + 11/lv + 60% and a 0.5 s stun.
+- Skill 2, *Tong Bedil* (6 s): a barrel within 85 px, up to five at once, 30 s each. An enemy hero sets it off, or Pak Damit does: a click or tap on a barrel, or the skill pressed while it recharges (all of them). Barrels within 36 px of each other go up together. Each does 55 + 7/lv + 40% over 36 px, added up, and one 0.5 s stun.
 - *Meriam Kampong Ayer* has a 55 s cooldown. Aim by direction. The minimap shows the aim line and the moving shot. The cannonball travels up to 1,900 px and pierces units. It deals 160 + 25/lv + 95% Power up to 240 px, falling linearly to half at 1,200 px and beyond. Beyond 240 px heroes in their own fountain are safe from damage and push. It never hits structures.
 
 **Puteri Santubong**, the weaving princess (v3.89)

@@ -11,7 +11,9 @@ const { Moba: S, MobaBots, MobaData: D, MobaMap: M, MobaNight: Night, Murai, Mob
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what || 'value'}: ${a} is not within ${by} of ${b}`);
 const plain = (v) => JSON.parse(JSON.stringify(v));
 let checks = 0;
-function test(name, run) { try { run(); checks++; } catch (e) { console.error(`FAILED: ${name}`); throw e; } }
+// MOBA_PART=1/4: only the first of four parts, so that four can run side by side
+const [part, parts] = (process.env.MOBA_PART || '1/1').split('/').map(Number); let asked = 0;
+function test(name, run) { if (asked++ % parts !== part - 1) return; try { run(); checks++; } catch (e) { console.error(`FAILED: ${name}`); throw e; } }
 
 // a match with the given heroes. quiet: no laskar, no camps, and towers do not shoot
 function match(kinds, { quiet = true, seed = 7, leaders } = {}) {
@@ -1290,6 +1292,15 @@ test('Pak Damit: every fourth shot bursts, the barrel waits for a hero, and the 
   Object.assign(foe, { x: z.x + 10, y: z.y }); run(m, 0.1); assert.ok(!m.zones.includes(z)); assert.ok(foe.hp < foe.max && S.effect(foe, 'stun'));
   h.cds = [0, 0, 0]; once(m, 0, cast(1, 0.9, 0)); run(m, D.heroes.damit.skills[1].last + 0.6); assert.ok(!m.zones.some((q) => q.kind === 'tong'), 'and in the end it is gone');
   Object.assign(foe, { x: h.x + 210, y: h.y }); foe.hp = foe.max; foe.effects = []; Object.assign(by, { x: h.x + 150, y: h.y }); by.hp = by.max; h.cds = [0, 0, 0]; once(m, 0, cast(2)); run(m, 0.6); assert.ok(foe.hp < foe.max && by.hp < by.max, 'through both');
+});
+test('Tong Bedil: up to five barrels, those that touch go up together and add up, by a hero or by a click', () => {
+  const sk = D.heroes.damit.skills[1], lay = (m, h, k) => { h.cds = [0, 0, 0]; once(m, 0, cast(1, k, 0)); run(m, 0.5); }, light = (target) => ({ x: 0, y: 0, cast: { slot: S.FUSE, ax: 0, ay: 0, target } });
+  const fresh = () => { const m = match([['damit', 0, 700, 480], ['badang', 1, 1300, 480], ['kesuma', 1, 1300, 500]]); ups(m, 4); return m; };
+  const harmOf = (n, how) => { const m = fresh(), [h, foe] = m.heroes; for (let i = 0; i < n; i++) lay(m, h, 0.9); const z = S.barrels(m, h, true); assert.equal(z.length, Math.min(n, sk.stack)); foe.hp = foe.max = 9000; Object.assign(foe, { x: z[0].x + (how ? 30 : 10), y: z[0].y }); run(m, 0.1); if (how) { assert.equal(foe.hp, 9000, 'at the edge it waits'); once(m, 0, light(how === 'one' ? S.mark(z[0]) : 0)); } run(m, 0.1); assert.equal(S.barrels(m, h).length, 0); assert.ok(S.effect(foe, 'stun').left <= sk.stun); return 9000 - foe.hp; };
+  const one = harmOf(1); assert.ok(one > 0); near(harmOf(3), one * 3, 6); near(harmOf(5), one * 5, 10); near(harmOf(7), one * 5, 10); near(harmOf(5, 'one'), one * 5, 10); near(harmOf(2, 'all'), one * 2, 6);
+  const m = fresh(), [h, foe, other] = m.heroes; lay(m, h, 0.9); lay(m, h, -0.9); let z = S.barrels(m, h, true); once(m, 0, light(S.mark(z[0]))); run(m, 0.1); { const left = S.barrels(m, h); assert.ok(left.length === 1 && left[0].id === z[1].id, 'the far one stays'); }
+  once(m, 1, light(0)); run(m, 0.1); assert.equal(S.barrels(m, h).length, 1, 'nobody else can set it off'); once(m, 0, light(99999)); run(m, 0.1); assert.equal(S.barrels(m, h).length, 1, 'nor a wrong name');
+  h.cds = [0, 0, 0]; once(m, 0, cast(1, 0.9, 0)); once(m, 0, light(0)); assert.equal(S.barrels(m, h).length, 1, 'one still in the air does not go up'); run(m, 0.5); foe.hp = other.hp = 0; assert.equal(S.barrels(m, h, true).length, 1);
 });
 test('tied: no walking, no leaping and no battle step, but blows and other skills go on', () => {
   const m = match([['santubong', 0, 700, 480], ['kancil', 1, 790, 480], ['pelita', 1, 800, 540]]), [h, foe] = m.heroes; ups(m, 4); foe.spell = 'langkah'; once(m, 0, cast(0)); run(m, 0.35); assert.ok(S.effect(foe, 'tied')); assert.ok(!S.effect(foe, 'stun'));

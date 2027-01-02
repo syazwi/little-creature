@@ -357,6 +357,7 @@ window.LC = window.LC || {};
       }
       if (this.world.chief) { this.chiefPress(p); return; }
       if (h.hp <= 0) { if (this.dead && !this.panBy) this.panBy = { id: p.id, x: p.x, y: p.y }; return; }   // take hold of the field and look around
+      if (this.aimKey < 0 && !this.attackMove && !(p.button > 0) && this.tapBarrel(p.x, p.y, touch ? 42 : 28)) return;
       if (touch) {
         if (!this.stick && (this.left ? p.x > this.W * 0.6 : p.x < this.W * 0.4) && p.y > 240) { this.stick = { id: p.id, bx: p.x, by: p.y, x: p.x, y: p.y }; return; }
         this.tapFoe(p.x, p.y);
@@ -463,8 +464,19 @@ window.LC = window.LC || {};
       return { ax: dx, ay: dy };
     }
     refuse(slot) { var b = this.btns.find(function (q) { return slot === 3 ? q.id === 'spell' : q.slot === slot; }); this.shakeBtn[b.id] = this.time.now; LC.MobaSound.play('no'); }
+    // ---- barrels (Tong Bedil): one under your finger, or all of them with the button while the next is not ready yet
+    barrelAt(x, y, r) {
+      var h = this.hero(), best = null, d = r, self = this;
+      if (!h || h.hp <= 0) return null;
+      S.barrels(this.world.m, h, true).forEach(function (z) { var q = self.world.toScreen(z.x, z.y - 7), n = Math.hypot(q.x - x, q.y - y); if (n < d) { d = n; best = z; } });
+      return best;
+    }
+    light(z) { this.pressN = (this.pressN || 0) % 1e6 + 1; this.fuse = { target: z ? S.mark(z) : 0, press: this.pressN, until: this.time.now + 250 }; LC.Audio.sfx('click'); }
+    tapBarrel(x, y, r) { var z = this.barrelAt(x, y, r); if (z) this.light(z); return !!z; }
+    canLight(h, slot) { return !!S.skill(h, slot).stack && h.cds[slot] > 0 && S.cooldown(h, slot) - h.cds[slot] > 0.6 && S.barrels(this.world.m, h, true).length > 0; }   // not in the first moment, so that a double tap does no harm
     canCast(slot, b) {   // every press answers at once, even when the answer is no
       var h = this.hero();
+      if (h.hp > 0 && S.opened(h, slot) && h.cds[slot] > 0.25 && this.canLight(h, slot)) { this.light(null); return false; }
       if (S.opened(h, slot) && h.cds[slot] <= (this.next(h, slot) ? 0.5 : 0.25) && h.hp > 0) return true;
       b = b || this.btns.find(function (q) { return q.slot === slot; });
       this.shakeBtn[b.id] = this.time.now; LC.MobaSound.play('no');
@@ -544,7 +556,7 @@ window.LC = window.LC || {};
       var out = { x: 0, y: 0, attack: false, taps: 0, target: 0, cast: null, recall: false, spell: false, buy: '', tier: 0, sell: '', ping: null, rise: this.trialAnswer || null, answer: this.answered || 0, swap: 0 }, h = this.hero(), self = this, asked = this.asked;
       this.trialAnswer = null; this.answered = 0;
       this.asked = {}; out.buy = asked.buy || ''; out.tier = asked.tier || 0; out.sell = asked.sell || ''; out.ping = asked.ping || null;   // these work while waiting to come back, too
-      if (this.panel || !h || h.hp <= 0 || this.trialOn()) { this.cast = null; this.wantRecall = false; this.wantSpell = this.taps = 0; this.wantSwap = null; return out; }
+      if (this.panel || !h || h.hp <= 0 || this.trialOn()) { this.cast = this.fuse = null; this.wantRecall = false; this.wantSpell = this.taps = 0; this.wantSwap = null; return out; }
       out.bossPower = !!asked.bossPower;
       if (this.wantSwap) { if (this.time.now > this.wantSwap.until) this.wantSwap = null; else if (S.canSwap(h, this.wantSwap.to)) { out.swap = this.wantSwap.to + 1; this.wantSwap = null; } }
       function on(act) { return self.held(act) ? 1 : 0; }
@@ -562,7 +574,10 @@ window.LC = window.LC || {};
       if (aim && S.targetable(this.world.m, aim, h.team) && S.dist(aim, h) > S.reach(S.range(h, aim), aim) - 1) {   // a finger on an enemy just out of reach: step up to that one first, do not hit somebody else
         var way = M.steer(h.x, h.y, aim.x, aim.y); out.x = way.x; out.y = way.y; this.taps = out.taps; out.taps = 0;
       }
-      if (this.cast) {   // kept for a moment, so a press just before it is ready still counts
+      if (this.fuse) {
+        if (this.time.now > this.fuse.until) this.fuse = null;
+        else if (!S.effect(h, 'stun')) { out.cast = { slot: S.FUSE, ax: 0, ay: 0, target: this.fuse.target, press: this.fuse.press }; this.fuse = null; }
+      } else if (this.cast) {   // kept for a moment, so a press just before it is ready still counts
         if (h.cds[this.cast.slot] > 1 || this.time.now > this.cast.until) this.cast = null;
         else if (S.bound(h, this.cast.slot)) { if (h.cds[this.cast.slot] <= 0) this.refuse(this.cast.slot); this.cast = null; }   // tied: no leaping away
         else { out.cast = { slot: this.cast.slot, ax: this.cast.ax, ay: this.cast.ay, target: this.cast.target, press: this.cast.press }; if (h.cds[this.cast.slot] <= 0 && !h.root && !S.effect(h, 'stun')) this.cast = null; }
@@ -818,12 +833,18 @@ window.LC = window.LC || {};
           b.was = open ? cd : 0;
           if (more) { ring = 0xffd166; ringW = 5 + Math.round(Math.sin(time / 70) * 1.4); }   // whole steps: every width is a picture that is kept
           if (b.slot === 2 && open && cd <= 0) { ring = 0xffc94a; ringW = 5; }
+          var laid = open && sk.stack ? S.barrels(self.world.m, h).length : 0;
+          if (laid && self.canLight(h, b.slot)) { ring = 0xff8a2e; ringW = 5; }   // press now and they go up
           L.disc(x, y, b.r, fill, 0.9 * f); L.ring(x, y, b.r - 1, ring, f, ringW);
           if (!open) { P.disc(x, y, b.r - 3, 0x181425, 0.72 * f); self.put(b.label, 'Lv ' + D.unlock[b.slot], b.r > 40 ? 26 : 22, QUIET).setVisible(true); }
           else if (cd > 0 && !more) { P.pie(x, y, b.r - 3, Math.min(1, cd / S.cooldown(h, b.slot)), 0x181425, 0.78 * f); self.put(b.label, cd > 1 ? Math.ceil(cd) : cd.toFixed(1), 26, '#ffffff').setVisible(true); }
           else if (stun) P.disc(x, y, b.r - 3, 0x181425, 0.6 * f);
           if (stun) b.label.setVisible(false);
           b.icon.setAlpha((open ? cd > 0 && !more || stun ? 0.55 : 1 : 0.35) * f).setPosition(x, y);
+          if (open && sk.stack) for (var s5 = 0; s5 < sk.stack; s5++) {   // how many barrels lie out there
+            var bx = x + (s5 - (sk.stack - 1) / 2) * (b.r > 40 ? 12 : 9), by = y - b.r + (b.r > 40 ? 12 : 8), br = b.r > 40 ? 4.4 : 3.2;
+            P.disc(bx, by, br + 1.6, 0x181425, f); P.disc(bx, by, br, s5 < laid ? 0xff8a2e : 0x6b4c5a, f);
+          }
           if (chain && (more || cd <= 0) && !stun) for (var n = 0; n < 3; n++) {   // three moves: the ones that are still to come shine
             var px = x + (n - 1) * (b.r > 40 ? 15 : 10), py = y - b.r + (b.r > 40 ? 12 : 8), pr = b.r > 40 ? 5 : 3.4, lit = n >= (more ? h.step : 0);
             P.disc(px, py, pr + 1.8, 0x181425, f); P.disc(px, py, pr, lit ? 0xffd166 : 0x6b4c5a, f);
@@ -1153,7 +1174,7 @@ window.LC = window.LC || {};
       if (sk.bind) dmg += 'Tied for ' + sk.bind + ' s: no walking, no leaping.\n';
       if (sk.refund) dmg += 'If it hits a hero, ready again after ' + (sk.cd * sk.refund).toFixed(0) + ' s.\n';
       if (sk.fury) dmg = 'Attacks ' + Math.round(sk.fury * 100) + '% faster and heals ' + Math.round(sk.drain * 100) + '% of the damage done, for ' + sk.last + ' s.\n';
-      return t + dmg + (sk.stun ? (sk.draw ? 'In the air for ' : 'Stuns for ') + sk.stun + ' s.\n' : '') + (sk.slow ? 'Slows by ' + Math.round(sk.slow * 100) + '% for ' + sk.slowFor + ' s.\n' : '') + 'Ready again after ' + sk.cd + ' s.' + (D.unlock[i] > 1 ? '\nOpens at level ' + D.unlock[i] + '.' : '');
+      return t + dmg + (sk.stun ? (sk.draw ? 'In the air for ' : 'Stuns for ') + sk.stun + ' s.\n' : '') + (sk.slow ? 'Slows by ' + Math.round(sk.slow * 100) + '% for ' + sk.slowFor + ' s.\n' : '') + (sk.stack ? 'Each lies there for ' + sk.last + ' s. Press the skill while it recharges to set them all off.\n' : '') + 'Ready again after ' + sk.cd + ' s.' + (D.unlock[i] > 1 ? '\nOpens at level ' + D.unlock[i] + '.' : '');
     }
     prepare() {   // a clean slate for the next match
       this.resetChief(); this.reelSeen = false; this.reelWait = 0;

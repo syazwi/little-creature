@@ -64,10 +64,18 @@ window.LC = window.LC || {};
     }, decal: function (d, z) { d.ims.push(this.add.image(z.x, z.y, 'moba', 'tong').setOrigin(0.5, 0.86).setVisible(false)); },
     draw: function (d, x, y, k, time) {
       var z = d.z, im = d.ims[0], on = z.trap && z.wait <= 0 && this.sees(x, y, 30), blink = Math.floor(time / 160) % 2;
-      im.setVisible(on); if (!on) return; im.setPosition(x, y + 2).setDepth(y).setAlpha(k < 1 ? 0.75 : 1); if (blink && Math.random() < 0.6) this.part(x + 1, y - 17, some(-14, 14), -26, 0, 0.3, Math.random() < 0.5 ? 0xffe27a : 0xff8a2e, 1);
+      im.setVisible(on); if (!on) return;
+      var me = this.m.zones.indexOf(z), under = 0; for (var i = 0; i < me; i++) { var o = this.m.zones[i]; if (o.kind === z.kind && o.by === z.by && o.wait <= 0 && Math.hypot(o.x - z.x, o.y - z.y) < 12) under++; }   // on top of others: they stand in a heap
+      x += [0, -11, 11, -6, 6][under % 5]; y += [0, 3, 3, -8, -8][under % 5];
+      im.setPosition(x, y + 2).setDepth(y).setAlpha(k < 1 ? 0.75 : 1); if (blink && Math.random() < 0.6) this.part(x + 1, y - 17, some(-14, 14), -26, 0, 0.3, Math.random() < 0.5 ? 0xffe27a : 0xff8a2e, 1);
     }, lies: function (g, z, k, foe) {
       if (!z.trap) return false;
-      g.fillStyle(foe ? 0xff4a3c : 0xffb347, 0.13 * k).fillCircle(z.x, z.y, z.r); g.lineStyle(1.6, foe ? 0xff4a3c : 0xffc46a, 0.8 * k).strokeCircle(z.x, z.y, z.r); g.fillStyle(0x1a1520, 0.3 * k).fillEllipse(z.x, z.y + 2, 17, 6); return true;
+      g.fillStyle(foe ? 0xff4a3c : 0xffb347, 0.13 * k).fillCircle(z.x, z.y, z.r); g.lineStyle(1.6, foe ? 0xff4a3c : 0xffc46a, 0.8 * k).strokeCircle(z.x, z.y, z.r); g.fillStyle(0x1a1520, 0.3 * k).fillEllipse(z.x, z.y + 2, 17, 6);
+      var all = this.m.zones.filter(function (o) { return o.kind === z.kind && o.by === z.by && o.trap && o.wait <= 0; }), heap = S.pile(all, z), n = heap.length, i;
+      if (n > 1 && heap.every(function (o) { return all.indexOf(o) >= all.indexOf(z); })) for (i = 0; i < n; i++) {   // so many go up together
+        g.fillStyle(0x181425, k).fillCircle(z.x + (i - (n - 1) / 2) * 7, z.y + 13, 3.4); g.fillStyle(foe ? 0xff4a3c : 0xffb347, k).fillCircle(z.x + (i - (n - 1) / 2) * 7, z.y + 13, 2.3);
+      }
+      return true;
     } },
     pecah: { burst: function (e, near) { this.ring(e.x, e.y - 8, 4, e.r, 0.28, 0xffc46a, 4, 0.3); this.burst(e.x, e.y - 10, 12, [0xffe27a, 0xff9a3c, 0x8d8a94], 110); this.puffsAt(e.x, e.y - 2, 3, 22, 6, 0.4, 0.45); this.say('cebis', near ? 2 : 4, e.x, e.y); } },
     // ---- Puteri Santubong
